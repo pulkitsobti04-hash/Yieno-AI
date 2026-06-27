@@ -1,0 +1,75 @@
+<!--
+ * NovaMorph Platform — Proprietary Source Code
+ * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ *
+ * This software is the confidential and proprietary
+ * information of NovaMorph Inc. Unauthorized copying,
+ * modification, distribution, or use of this software
+ * is strictly prohibited.
+ *
+ * Built independently. Not affiliated with or derived
+ * from any third-party platform.
+ *
+ * Author: NovaMorph Engineering Team
+ * Version: 2.0.0
+ * License: Proprietary
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="NovaMorph — India's #1 Generative AI Media Platform. Create AI videos, images, and audio with cinematic quality." />
+  <title>NovaMorph — Generative AI Media Platform</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            base: '#08090C',
+            surface: '#11131A',
+            elevated: '#161820',
+            accent: '#10B981',
+          },
+          fontFamily: { sans: ['Space Grotesk', 'system-ui', 'sans-serif'] },
+        }
+      }
+    };
+  </script>
+
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="noise-overlay" aria-hidden="true"></div>
+
+  <div id="app">
+    <div id="auth-portal-root"></div>
+
+    <div id="main-app" style="display:none">
+      <div id="header-root"></div>
+      <main id="content-area">
+        <div id="view-discovery"></div>
+        <div id="view-creator"    style="display:none"></div>
+        <div id="view-automation" style="display:none"></div>
+        <div id="view-projects"   style="display:none"></div>
+        <div id="view-pricing"    style="display:none"></div>
+        <div id="view-billing"    style="display:none"></div>
+        <div id="view-settings"   style="display:none"></div>
+        <footer id="footer-root"></footer>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast-root" role="alert" aria-live="polite" aria-atomic="false"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

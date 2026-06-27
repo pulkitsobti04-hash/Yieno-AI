@@ -1,0 +1,13 @@
+NovaMorph Proprietary License
+Copyright (c) 2025 NovaMorph Inc.
+
+All rights reserved. No part of this software,
+including source code, design, architecture, or
+documentation, may be reproduced, distributed,
+or transmitted in any form without prior written
+permission from NovaMorph Inc.
+
+This platform was independently designed and built.
+Any similarity to existing platforms is coincidental
+and refers only to general industry UI patterns,
+which are not subject to copyright protection.
