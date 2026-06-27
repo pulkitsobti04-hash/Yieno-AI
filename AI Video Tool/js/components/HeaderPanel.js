@@ -1,0 +1,149 @@
+/**
+ * NovaMorph Platform — Proprietary Source Code
+ * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ *
+ * This software is the confidential and proprietary
+ * information of NovaMorph Inc. Unauthorized copying,
+ * modification, distribution, or use of this software
+ * is strictly prohibited.
+ *
+ * Built independently. Not affiliated with or derived
+ * from any third-party platform.
+ *
+ * Author: NovaMorph Engineering Team
+ * Version: 2.0.0
+ * License: Proprietary
+ */
+
+// js/components/HeaderPanel.js — NovaMorph v2.0 Top Navbar
+import { setLang, getLang, getAllLangs } from '../services/i18n.js';
+
+const CREDITS_TOTAL = 200;
+let creditsUsed     = 55;
+let headerEl        = null;
+
+const NAV_LINKS = [
+  { label: 'Discover',   view: 'discover'   },
+  { label: 'Studio',     view: 'studio'     },
+  { label: 'Projects',   view: 'projects'   },
+  { label: 'Autopilot',  view: 'automation' },
+  { label: 'Pricing',    view: 'pricing'    },
+];
+
+const VIEW_DISPATCH = {
+  discover:   'discovery',
+  studio:     'creator',
+  projects:   'projects',
+  automation: 'automation',
+  pricing:    'pricing',
+};
+
+function creditsRemaining() {
+  return CREDITS_TOTAL - creditsUsed;
+}
+
+function buildLangSelect() {
+  const cur  = getLang().toUpperCase();
+  const langs = getAllLangs();
+  return `
+    <div class="nm-lang-switcher" id="nm-lang-wrap">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      <select id="nm-lang-select" aria-label="Select language">
+        ${langs.map(l => `<option value="${l.code}"${l.code === getLang() ? ' selected' : ''}>${l.code.toUpperCase()}</option>`).join('')}
+      </select>
+    </div>`;
+}
+
+function buildNavbar(activeView) {
+  const navLinksHtml = NAV_LINKS.map(l => `
+    <a class="nm-navlink${activeView === l.view ? ' active' : ''}"
+       data-view="${l.view}"
+       role="button"
+       tabindex="0"
+       aria-label="Navigate to ${l.label}">${l.label}</a>`).join('');
+
+  return `
+    <nav class="nm-navbar" role="navigation" aria-label="Main navigation">
+      <div class="nm-logo" id="nm-logo" role="button" tabindex="0" aria-label="NovaMorph home">
+        <div class="nm-logo-icon">N</div>
+        <span>NovaMorph</span>
+        <span class="nm-beta-badge">BETA</span>
+      </div>
+
+      <div class="nm-nav-links" id="nm-nav-links">
+        ${navLinksHtml}
+      </div>
+
+      <div class="nm-nav-right">
+        ${buildLangSelect()}
+        <div class="nm-credits-pill" id="nm-credits-pill">
+          <div class="nm-credits-dot"></div>
+          <span id="nm-credits-text">${creditsRemaining()} / ${CREDITS_TOTAL} Credits</span>
+        </div>
+        <button class="nm-upgrade-btn" id="nm-upgrade-btn" type="button">⚡ Upgrade</button>
+        <div class="nm-avatar" id="nm-avatar" role="button" tabindex="0" aria-label="Account settings">A</div>
+      </div>
+    </nav>`;
+}
+
+function dispatch(view) {
+  document.dispatchEvent(new CustomEvent('nav:navigate', { detail: view }));
+}
+
+function bindEvents(container) {
+  // Logo → discovery
+  container.querySelector('#nm-logo')?.addEventListener('click', () => dispatch('discovery'));
+  container.querySelector('#nm-logo')?.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dispatch('discovery'); }
+  });
+
+  // Nav links
+  container.querySelectorAll('.nm-navlink').forEach(link => {
+    link.addEventListener('click', () => {
+      const view = VIEW_DISPATCH[link.dataset.view] ?? link.dataset.view;
+      dispatch(view);
+    });
+    link.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        const view = VIEW_DISPATCH[link.dataset.view] ?? link.dataset.view;
+        dispatch(view);
+      }
+    });
+  });
+
+  // Upgrade button → pricing
+  container.querySelector('#nm-upgrade-btn')?.addEventListener('click', () => dispatch('pricing'));
+
+  // Avatar → settings
+  container.querySelector('#nm-avatar')?.addEventListener('click', () => dispatch('settings'));
+  container.querySelector('#nm-avatar')?.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dispatch('settings'); }
+  });
+
+  // Language select
+  const langSel = container.querySelector('#nm-lang-select');
+  langSel?.addEventListener('change', () => {
+    setLang(langSel.value);
+  });
+}
+
+/**
+ * Mount the top navbar into the given container element.
+ * @param {HTMLElement} container
+ */
+export function mountHeader(container) {
+  headerEl = container;
+  container.innerHTML = buildNavbar('discover');
+  bindEvents(container);
+}
+
+/**
+ * Update the credits display in the navbar.
+ * @param {number} used
+ */
+export function updateCredits(used) {
+  creditsUsed = used;
+  const el = headerEl?.querySelector('#nm-credits-text');
+  if (el) el.textContent = `${creditsRemaining()} / ${CREDITS_TOTAL} Credits`;
+}

@@ -1,0 +1,533 @@
+/**
+ * NovaMorph Platform — Proprietary Source Code
+ * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ *
+ * This software is the confidential and proprietary
+ * information of NovaMorph Inc. Unauthorized copying,
+ * modification, distribution, or use of this software
+ * is strictly prohibited.
+ *
+ * Built independently. Not affiliated with or derived
+ * from any third-party platform.
+ *
+ * Author: NovaMorph Engineering Team
+ * Version: 2.0.0
+ * License: Proprietary
+ */
+
+// js/app.js — NovaMorph Application Root v2.0
+import { animate } from './motion.js';
+import { mountAuthPortal }     from './components/AuthPortal.js';
+import { mountHeader }         from './components/HeaderPanel.js';
+import { mountSidebar, setActiveNav } from './components/NavigationSidebar.js';
+import { mountDiscovery }      from './components/DiscoveryFeed.js';
+import { mountCreatorCanvas }  from './components/CreatorCanvas.js';
+import { mountAutomationHub }  from './components/AutomationHub.js';
+import { t }                   from './services/i18n.js';
+
+// ---------------------------------------------------------------- Toast system
+
+const toastRoot = document.getElementById('toast-root');
+const TOAST_ICONS = {
+  success: `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+  error:   `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+  warning: `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
+  info:    `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
+};
+
+function showToast({ type = 'info', title = '', message = '', duration = 4000 } = {}) {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `
+    ${TOAST_ICONS[type] ?? TOAST_ICONS.info}
+    <div class="toast-body">
+      ${title   ? `<div class="toast-title">${title}</div>`   : ''}
+      ${message ? `<div class="toast-msg">${message}</div>`   : ''}
+    </div>`;
+  toastRoot?.appendChild(el);
+  setTimeout(() => {
+    el.classList.add('removing');
+    el.addEventListener('animationend', () => el.remove(), { once: true });
+  }, duration);
+}
+
+document.addEventListener('toast:show', (e) => showToast(e.detail));
+
+// ---------------------------------------------------------------- Pricing Page (INR)
+
+function buildPricingPage() {
+  const TIERS = [
+    {
+      name: 'Free',
+      priceINR: 0,
+      credits: '200 daily credits',
+      popular: false,
+      features: ['200 credits / day', 'Standard video quality', '1 active project', 'Watermarked exports'],
+    },
+    {
+      name: 'Starter',
+      priceINR: 199,
+      priceUSD: '$2.4',
+      credits: '4,000 credits / mo',
+      popular: false,
+      features: ['4,000 credits / month', 'HD video exports', '5 active projects', 'No watermark', 'Email support'],
+    },
+    {
+      name: 'Pro',
+      priceINR: 799,
+      priceUSD: '$9.6',
+      credits: '12,000 credits / mo',
+      popular: true,
+      features: ['12,000 credits / month', '4K video exports', '20 active projects', 'Priority render queue', 'Automation Hub access', 'API access'],
+    },
+    {
+      name: 'Studio',
+      priceINR: 1999,
+      priceUSD: '$24',
+      credits: '24,000 credits / mo',
+      popular: false,
+      features: ['24,000 credits / month', '4K + HDR exports', 'Unlimited projects', 'Instant render queue', 'Full Automation Hub', 'API + webhooks', 'Dedicated support', 'Custom brand kit'],
+    },
+  ];
+
+  const COSTS = [
+    {
+      icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="3"/></svg>`,
+      label: '1 Image generation', value: '1 Credit',
+    },
+    {
+      icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>`,
+      label: '10s Talking Head', value: '5 Credits',
+    },
+    {
+      icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15.6 11.6L22 7v10l-6.4-4.5v-1zM2 7h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/></svg>`,
+      label: '10s Advanced Video', value: '15 Credits',
+    },
+  ];
+
+  const checkIcon = `<svg class="pricing-feature-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+
+  const tiersHtml = TIERS.map(tier => `
+    <div class="pricing-card${tier.popular ? ' popular' : ''}">
+      ${tier.popular ? `<div class="popular-badge">Most Popular</div>` : ''}
+      <div>
+        <div class="pricing-tier-name">${tier.name}</div>
+        <div class="pricing-price">
+          <span class="pricing-amount">${tier.priceINR === 0 ? 'Free' : `₹${tier.priceINR}`}</span>
+          ${tier.priceINR > 0 ? `<span class="pricing-period">/mo</span>` : ''}
+        </div>
+        ${tier.priceUSD ? `<div class="pricing-usd-equiv">(~${tier.priceUSD})</div>` : ''}
+        <div class="pricing-credits" style="margin-top:4px">${tier.credits}</div>
+      </div>
+      <div class="pricing-features">
+        ${tier.features.map(f => `<div class="pricing-feature">${checkIcon}<span>${f}</span></div>`).join('')}
+      </div>
+      <button class="btn ${tier.popular ? 'btn-primary' : 'btn-outline'} btn-full" style="margin-top:auto">
+        ${tier.priceINR === 0 ? 'Current Plan' : `Get ${tier.name}`}
+      </button>
+    </div>`).join('');
+
+  const costsHtml = COSTS.map(c => `
+    <div class="credit-cost-item">
+      <div class="credit-cost-icon">${c.icon}</div>
+      <div>
+        <div class="credit-cost-label">${c.label}</div>
+        <div class="credit-cost-value">${c.value}</div>
+      </div>
+    </div>`).join('');
+
+  return `
+    <div class="pricing-wrap view-enter">
+      <section class="pricing-hero glass">
+        <span class="section-eyebrow">Plans and credits</span>
+        <h1>Scale from prototype to production launch.</h1>
+        <p>World-class AI tools at Indian prices — starting at just ₹199/mo.</p>
+        <div class="pricing-proof-row">
+          <span>4K exports</span>
+          <span>Priority queues</span>
+          <span>UPI Payments</span>
+          <span>₹199/mo only</span>
+        </div>
+      </section>
+
+      <div class="pricing-toggle-row">
+        <span class="pricing-toggle-label active" id="toggle-monthly">Monthly</span>
+        <label class="toggle-switch" style="cursor:pointer">
+          <input type="checkbox" id="billing-toggle" />
+          <span class="toggle-track"></span>
+        </label>
+        <span class="pricing-toggle-label" id="toggle-annual">Annual</span>
+        <span class="pricing-badge-save">Save 20%</span>
+      </div>
+
+      <div class="pricing-grid">${tiersHtml}</div>
+
+      <div class="nm-payment-row">
+        <span>Accepted payments:</span>
+        <div class="nm-payment-icons">
+          <span class="nm-pay-pill">UPI</span>
+          <span class="nm-pay-pill">Razorpay</span>
+          <span class="nm-pay-pill">Visa</span>
+          <span class="nm-pay-pill">Mastercard</span>
+          <span class="nm-pay-pill">NetBanking</span>
+        </div>
+      </div>
+
+      <div class="credit-costs premium-section">
+        <div class="credit-costs-title">Credit Cost Reference</div>
+        <div class="credit-cost-grid">${costsHtml}</div>
+      </div>
+
+      <section class="pricing-cta glass">
+        <div>
+          <span class="section-eyebrow">Need a demo build?</span>
+          <h2>Prepare a full hackathon showcase in minutes.</h2>
+          <p>Start with Pro for 4K exports, automation access and priority render routing.</p>
+        </div>
+        <button class="btn btn-primary btn-lg btn-glow" id="pricing-cta-btn">⚡ Upgrade to Pro</button>
+      </section>
+    </div>`;
+}
+
+function bindPricingEvents(container) {
+  const toggle   = container.querySelector('#billing-toggle');
+  const monthly  = container.querySelector('#toggle-monthly');
+  const annual   = container.querySelector('#toggle-annual');
+  const amounts  = container.querySelectorAll('.pricing-amount');
+  const monthlyPrices = [0, 199,  799,  1999];
+  const annualPrices  = [0, 159,  639,  1599];
+
+  toggle?.addEventListener('change', () => {
+    const isAnnual = toggle.checked;
+    monthly?.classList.toggle('active', !isAnnual);
+    annual?.classList.toggle('active',   isAnnual);
+    const prices = isAnnual ? annualPrices : monthlyPrices;
+    amounts.forEach((el, i) => {
+      el.textContent = prices[i] === 0 ? 'Free' : `₹${prices[i]}`;
+    });
+  });
+
+  container.querySelectorAll('.pricing-card .btn, #pricing-cta-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.textContent.trim() === 'Current Plan') return;
+      showToast({ type: 'info', title: 'Upgrade', message: 'Redirecting to checkout…' });
+    });
+  });
+}
+
+// ---------------------------------------------------------------- Settings Page
+
+function buildSettingsPage() {
+  const PREFS = [
+    { key: 'email',    on: true  },
+    { key: 'motion',   on: false },
+    { key: 'autosave', on: true  },
+  ];
+  return `
+    <div class="automation-wrap view-enter" style="max-width:680px">
+      <div>
+        <h1 style="font-size:22px;font-weight:800;letter-spacing:-0.4px">${t('settings.title')}</h1>
+        <p style="font-size:13px;color:var(--text-muted);margin-top:3px">${t('settings.sub')}</p>
+      </div>
+
+      <div class="auto-section">
+        <div class="auto-section-header">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          ${t('settings.profile')}
+        </div>
+        <div class="auto-section-body" style="padding-bottom:16px">
+          <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px">
+            <div style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#059669);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:#000;flex-shrink:0">A</div>
+            <div>
+              <div style="font-size:16px;font-weight:700">Creator Account</div>
+              <div style="font-size:13px;color:var(--text-muted)">anujkhanna904@gmail.com</div>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div class="field"><label class="field-label">${t('settings.displayName')}</label><input class="input" value="Creator Account" /></div>
+            <div class="field"><label class="field-label">${t('settings.username')}</label><input class="input" value="@creator" /></div>
+          </div>
+          <button class="btn btn-primary" data-action="save" style="margin-top:14px">${t('settings.save')}</button>
+        </div>
+      </div>
+
+      <div class="auto-section">
+        <div class="auto-section-header">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          ${t('settings.preferences')}
+        </div>
+        <div class="auto-section-body">
+          ${PREFS.map(r => `
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <div class="toggle-name">${t(`settings.pref.${r.key}`)}</div>
+                <div class="toggle-desc">${t(`settings.pref.${r.key}.sub`)}</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" ${r.on ? 'checked' : ''} />
+                <span class="toggle-track"></span>
+              </label>
+            </div>`).join('')}
+        </div>
+      </div>
+
+      <div class="auto-section" style="border-color:rgba(239,68,68,0.3)">
+        <div class="auto-section-header" style="color:var(--red)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          ${t('settings.dangerZone')}
+        </div>
+        <div class="auto-section-body" style="padding-bottom:16px;display:flex;gap:10px">
+          <button class="btn btn-outline" data-action="danger" style="border-color:rgba(239,68,68,0.4);color:var(--red);font-size:12px">${t('settings.deleteProjects')}</button>
+          <button class="btn btn-outline" data-action="danger" style="border-color:rgba(239,68,68,0.4);color:var(--red);font-size:12px">${t('settings.deleteAccount')}</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ---------------------------------------------------------------- Projects Page
+
+function buildProjectsPage() {
+  const SAMPLE_PROJECTS = [
+    { title: 'AI News Roundup — June 27', type: 'Video', duration: '50s', status: 'Complete',  date: 'Today',     img: 10 },
+    { title: 'Product Launch Reel — Q2',  type: 'Video', duration: '30s', status: 'Draft',     date: 'Yesterday', img: 20 },
+    { title: 'Brand Identity Kit',        type: 'Image', duration: '—',   status: 'Complete',  date: 'Jun 24',    img: 30 },
+    { title: 'Music Video — Summer',      type: 'Video', duration: '40s', status: 'Rendering', date: 'Jun 23',    img: 40 },
+  ];
+
+  const statusColors = { Complete: 'var(--accent)', Draft: 'var(--text-muted)', Rendering: 'var(--indigo)' };
+  const statusBg     = { Complete: 'var(--accent-dim)', Draft: 'rgba(107,114,128,0.1)', Rendering: 'var(--indigo-dim)' };
+
+  return `
+    <div class="projects-wrap view-enter">
+      <section class="projects-hero glass">
+        <div>
+          <span class="section-eyebrow">Project library</span>
+          <h1>Every render, draft and export in one polished board.</h1>
+          <p>${SAMPLE_PROJECTS.length} projects tracked across active production, drafts and completed exports.</p>
+        </div>
+        <button class="btn btn-primary btn-glow" id="btn-new-project">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          New Project
+        </button>
+      </section>
+
+      <div class="project-stats-grid">
+        <div class="project-stat glass"><span>Complete</span><strong>02</strong></div>
+        <div class="project-stat glass"><span>Rendering</span><strong>01</strong></div>
+        <div class="project-stat glass"><span>Drafts</span><strong>01</strong></div>
+      </div>
+
+      <div class="project-card-grid">
+        ${SAMPLE_PROJECTS.map((proj, i) => `
+          <div class="project-card glass" id="proj-${i}" style="--status-color:${statusColors[proj.status]};--status-bg:${statusBg[proj.status]}">
+            <div class="project-thumb">
+              <img src="https://picsum.photos/seed/${proj.img}/420/260" alt="${proj.title}" />
+              <span>${proj.type}</span>
+            </div>
+            <div class="project-card-body">
+              <div>
+                <h3>${proj.title}</h3>
+                <p>${proj.duration} · ${proj.date}</p>
+              </div>
+              <div class="project-card-footer">
+                <span class="project-status">${proj.status}</span>
+                <button class="btn-icon" title="Open" aria-label="Open ${proj.title}">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+}
+
+// ---------------------------------------------------------------- Footer
+
+function buildFooter() {
+  const COLS = [
+    { title: 'Product',   links: ['Discovery Feed', 'Creator Studio', 'Automation Hub', 'API Access', 'Pricing'] },
+    { title: 'AI Models', links: ['Video Engine', 'Image Generation', 'Voice Clone', 'Music Sync', 'Avatar AI'] },
+    { title: 'Resources', links: ['Documentation', 'API Reference', 'Changelog', 'Blog', 'Status'] },
+    { title: 'Company',   links: ['About', 'Careers', 'Privacy Policy', 'Terms of Service', 'Contact'] },
+  ];
+
+  const SOCIALS = [
+    { name: 'YouTube',    path: 'M22.54 6.42a2.78 2.78 0 0 0-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46A2.78 2.78 0 0 0 1.46 6.42 29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.41 19.1C5.12 19.56 12 19.56 12 19.56s6.88 0 8.59-.46a2.78 2.78 0 0 0 1.95-1.95 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.34z M9.75 15.02l5.75-3.27-5.75-3.27v6.54z' },
+    { name: 'Discord',    path: 'M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057.1 18.08.114 18.103.132 18.116a19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z' },
+    { name: 'Instagram',  path: 'M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2m-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6m9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3z' },
+    { name: 'X / Twitter', path: 'M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.746l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z' },
+    { name: 'LinkedIn',   path: 'M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6zM2 9h4v12H2z M4 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4z' },
+  ];
+
+  return `
+    <div class="footer-inner">
+      <div class="footer-top">
+        <div>
+          <div class="logo-mark">
+            <div class="logo-icon">N</div>
+            <span>NovaMorph</span>
+          </div>
+          <p class="footer-brand-desc">${t('footer.desc')}</p>
+          <div class="footer-socials">
+            ${SOCIALS.map(s => `
+              <div class="social-icon" title="${s.name}">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="${s.path}"/></svg>
+              </div>`).join('')}
+          </div>
+        </div>
+        ${COLS.map(col => `
+          <div>
+            <div class="footer-col-title">${col.title}</div>
+            ${col.links.map(l => `<span class="footer-link">${l}</span>`).join('')}
+          </div>`).join('')}
+      </div>
+      <div class="footer-bottom">
+        <span>${t('footer.rights')}</span>
+        <div style="display:flex;gap:16px">
+          <span class="footer-link">${t('footer.privacy')}</span>
+          <span class="footer-link">${t('footer.terms')}</span>
+          <span class="footer-link">${t('footer.cookies')}</span>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ---------------------------------------------------------------- Router
+
+const VIEWS = ['discovery', 'creator', 'automation', 'projects', 'pricing', 'billing', 'settings'];
+let currentView = null;
+
+function renderView(view, options = {}) {
+  if (!VIEWS.includes(view)) view = 'discovery';
+
+  VIEWS.forEach(v => {
+    const el = document.getElementById(`view-${v}`);
+    if (el) el.style.display = 'none';
+  });
+
+  const target = document.getElementById(`view-${view}`);
+  if (!target) return;
+  target.style.display = 'block';
+
+  setActiveNav(view);
+
+  switch (view) {
+    case 'discovery':
+      mountDiscovery(target);
+      break;
+    case 'creator':
+      mountCreatorCanvas(target, options);
+      break;
+    case 'automation':
+      mountAutomationHub(target);
+      break;
+    case 'projects': {
+      target.innerHTML = buildProjectsPage();
+      target.querySelector('#btn-new-project')?.addEventListener('click', () => navigate('creator'));
+      target.querySelectorAll('[id^="proj-"]').forEach(el => {
+        el.addEventListener('click', () => navigate({ view: 'creator' }));
+      });
+      animate(target, { opacity: [0, 1], y: [10, 0] }, { duration: 0.32 });
+      break;
+    }
+    case 'pricing':
+    case 'billing': {
+      target.innerHTML = buildPricingPage();
+      bindPricingEvents(target);
+      animate(target, { opacity: [0, 1], y: [10, 0] }, { duration: 0.32 });
+      break;
+    }
+    case 'settings': {
+      target.innerHTML = buildSettingsPage();
+      animate(target, { opacity: [0, 1], y: [10, 0] }, { duration: 0.32 });
+      target.querySelectorAll('[data-action="danger"]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          showToast({ type: 'warning', title: t('toast.danger'), message: t('toast.danger.msg') });
+        });
+      });
+      target.querySelectorAll('[data-action="save"]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          showToast({ type: 'success', title: t('toast.saved'), message: t('toast.saved.msg') });
+        });
+      });
+      break;
+    }
+  }
+
+  const contentArea = document.getElementById('content-area');
+  if (contentArea) contentArea.scrollTop = 0;
+}
+
+function navigate(detail) {
+  let view    = detail;
+  let options = {};
+
+  if (detail && typeof detail === 'object') {
+    view    = detail.view;
+    options = detail;
+  }
+
+  if (!VIEWS.includes(view)) view = 'discovery';
+  if (view === currentView && view !== 'creator') return;
+  currentView = view;
+
+  const contentArea = document.getElementById('content-area');
+
+  // Page transition — fade + translate out
+  if (contentArea) {
+    contentArea.style.opacity   = '0';
+    contentArea.style.transform = 'translateY(8px)';
+    contentArea.style.transition = 'opacity 0.18s ease, transform 0.18s ease';
+  }
+
+  setTimeout(() => {
+    renderView(view, options);
+    if (contentArea) {
+      contentArea.style.opacity   = '1';
+      contentArea.style.transform = 'translateY(0)';
+    }
+  }, 180);
+}
+
+// ---------------------------------------------------------------- App init
+
+function initApp() {
+  const mainApp  = document.getElementById('main-app');
+  const footerEl = document.getElementById('footer-root');
+
+  mountHeader(document.getElementById('header-root'));
+  mountSidebar(document.getElementById('sidebar-root'));
+
+  if (footerEl) footerEl.innerHTML = buildFooter();
+
+  mainApp.style.display = 'block';
+  mainApp.style.opacity = '0';
+  animate(mainApp, { opacity: [0, 1] }, { duration: 0.4 });
+
+  navigate('discovery');
+
+  document.addEventListener('nav:navigate', (e) => navigate(e.detail));
+  document.addEventListener('timeline:export', () => {
+    showToast({ type: 'success', title: t('toast.export'),    message: t('toast.export.msg') });
+    setTimeout(() => {
+      showToast({ type: 'success', title: t('toast.download'), message: t('toast.download.msg') });
+    }, 2200);
+  });
+
+  document.addEventListener('lang:changed', () => {
+    mountHeader(document.getElementById('header-root'));
+    const footer = document.getElementById('footer-root');
+    if (footer) footer.innerHTML = buildFooter();
+    const saved = currentView;
+    currentView = null;
+    navigate(saved ?? 'discovery');
+  });
+}
+
+// ---------------------------------------------------------------- Bootstrap
+
+document.addEventListener('auth:success', () => {
+  initApp();
+});
+
+mountAuthPortal(document.getElementById('auth-portal-root'));
