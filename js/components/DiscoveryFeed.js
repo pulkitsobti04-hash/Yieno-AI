@@ -1,128 +1,243 @@
-﻿// js/components/DiscoveryFeed.js
+/**
+ * NovaMorph Platform — Proprietary Source Code
+ * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ * Version: 3.0.0
+ *
+ * This software is the confidential and proprietary
+ * information of NovaMorph Inc. Unauthorized copying,
+ * modification, distribution, or use of this software
+ * is strictly prohibited.
+ */
+// js/components/DiscoveryFeed.js — NovaMorph v3.0 Discovery
 import { animate, stagger } from '../motion.js';
-import { t } from '../services/i18n.js';
 
-const TOOLS = [
+const FALLBACK_IMG = 'https://images.pexels.com/photos/1169754/pexels-photo-1169754.jpeg?w=600&auto=compress';
+
+const ALL_TOOLS = [
+  /* ──── VIDEO ──── */
   {
-    id: 1,
+    id: 'news-studio',
     title: 'AI News Studio VFX',
     subtitle: 'Broadcast-quality news intros',
     category: 'VIDEO',
-    badge: 'NEW',
+    badge: 'HOT',
     image: 'https://images.pexels.com/photos/3944454/pexels-photo-3944454.jpeg?w=600&auto=compress',
     video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+    credits: 15,
+    preset: 'AI News Broadcast',
   },
   {
-    id: 2,
+    id: 'talking-head',
     title: 'Talking Head Generator',
     subtitle: 'Lip-synced AI presenter',
     category: 'VIDEO',
     badge: null,
     image: 'https://images.pexels.com/photos/3785079/pexels-photo-3785079.jpeg?w=600&auto=compress',
     video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackOnStreetAndDirt.mp4',
+    credits: 5,
+    preset: 'Talking Head',
   },
   {
-    id: 3,
+    id: 'motion-control',
     title: 'Motion Control Pro',
     subtitle: 'Camera motion & VFX',
     category: 'VIDEO',
     badge: null,
     image: 'https://images.pexels.com/photos/2873486/pexels-photo-2873486.jpeg?w=600&auto=compress',
     video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
+    credits: 15,
+    preset: 'Cinematic Reel',
   },
   {
-    id: 4,
-    title: 'AI Influencer Creator',
-    subtitle: 'Build your AI persona',
+    id: 'reels-factory',
+    title: 'Reels Factory',
+    subtitle: '30 ready Reels per month',
     category: 'VIDEO',
     badge: 'NEW',
     image: 'https://images.pexels.com/photos/5935791/pexels-photo-5935791.jpeg?w=600&auto=compress',
     video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+    credits: 10,
+    preset: 'Social Content',
   },
   {
-    id: 5,
-    title: 'Smart Shot: Cinematic Reels',
-    subtitle: 'AI-directed cinematic cuts',
+    id: 'ai-dubbing',
+    title: 'AI Dubbing Studio',
+    subtitle: 'Hindi, Tamil, Telugu dubbing',
     category: 'VIDEO',
-    badge: null,
+    badge: 'NEW',
     image: 'https://images.pexels.com/photos/3062541/pexels-photo-3062541.jpeg?w=600&auto=compress',
     video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4',
+    credits: 8,
+    preset: 'AI Dubbing',
   },
   {
-    id: 6,
+    id: 'music-video',
     title: 'Music Video Sync',
     subtitle: 'Beat-matched visuals',
-    category: 'AUDIO',
+    category: 'VIDEO',
     badge: null,
     image: 'https://images.pexels.com/photos/1540406/pexels-photo-1540406.jpeg?w=600&auto=compress',
     video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4',
+    credits: 15,
+    preset: 'Music Video',
   },
   {
-    id: 7,
-    title: '3D World Generator',
-    subtitle: 'Immersive 3D environments',
+    id: 'wedding-video',
+    title: 'Wedding Video AI',
+    subtitle: 'Cinematic wedding highlights',
+    category: 'VIDEO',
+    badge: 'NEW',
+    image: 'https://images.pexels.com/photos/1024993/pexels-photo-1024993.jpeg?w=600&auto=compress',
+    video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+    credits: 20,
+    preset: 'Wedding Cinematic',
+  },
+  {
+    id: 'cricket-highlights',
+    title: 'Cricket Highlights AI',
+    subtitle: 'Hindi commentary reels',
+    category: 'VIDEO',
+    badge: 'HOT',
+    image: 'https://images.pexels.com/photos/3718490/pexels-photo-3718490.jpeg?w=600&auto=compress',
+    video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/VolkswagenGTIReview.mp4',
+    credits: 10,
+    preset: 'Sports Highlight',
+  },
+  {
+    id: 'faceless-youtube',
+    title: 'Faceless YouTube Builder',
+    subtitle: 'Script to full video in 10 min',
+    category: 'VIDEO',
+    badge: 'NEW',
+    image: 'https://images.pexels.com/photos/1169754/pexels-photo-1169754.jpeg?w=600&auto=compress',
+    video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4',
+    credits: 25,
+    preset: 'Faceless YouTube',
+  },
+  {
+    id: 'influencer-creator',
+    title: 'AI Influencer Creator',
+    subtitle: 'Build your AI persona',
     category: 'VIDEO',
     badge: null,
-    image: 'https://images.pexels.com/photos/1169754/pexels-photo-1169754.jpeg?w=600&auto=compress',
-    video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+    image: 'https://images.pexels.com/photos/5935791/pexels-photo-5935791.jpeg?w=600&auto=compress',
+    video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4',
+    credits: 15,
+    preset: 'AI Influencer',
   },
   {
-    id: 8,
+    id: 'bg-changer',
+    title: 'Video Background Changer',
+    subtitle: 'One-click background swap',
+    category: 'VIDEO',
+    badge: null,
+    image: 'https://images.pexels.com/photos/3109807/pexels-photo-3109807.jpeg?w=600&auto=compress',
+    video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4',
+    credits: 5,
+    preset: 'Background Swap',
+  },
+  /* ──── IMAGE ──── */
+  {
+    id: 'gpt-image',
     title: 'GPT Image 2.0',
     subtitle: 'Hyper-realistic AI imagery',
     category: 'IMAGE',
     badge: null,
     image: 'https://images.pexels.com/photos/8386440/pexels-photo-8386440.jpeg?w=600&auto=compress',
     video: null,
+    credits: 1,
+    preset: 'Image Generation',
   },
   {
-    id: 9,
+    id: 'character-builder',
     title: 'Character Builder',
     subtitle: 'Consistent AI characters',
     category: 'IMAGE',
     badge: null,
     image: 'https://images.pexels.com/photos/6153354/pexels-photo-6153354.jpeg?w=600&auto=compress',
     video: null,
+    credits: 2,
+    preset: 'Character',
   },
   {
-    id: 10,
-    title: 'Video Background Changer',
-    subtitle: 'One-click background swap',
-    category: 'VIDEO',
+    id: 'brand-kit',
+    title: 'Brand Kit AI',
+    subtitle: 'Logo, colors, fonts, templates',
+    category: 'IMAGE',
     badge: 'NEW',
-    image: 'https://images.pexels.com/photos/3109807/pexels-photo-3109807.jpeg?w=600&auto=compress',
-    video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/VolkswagenGTIReview.mp4',
+    image: 'https://images.pexels.com/photos/196644/pexels-photo-196644.jpeg?w=600&auto=compress',
+    video: null,
+    credits: 5,
+    preset: 'Brand Kit',
   },
   {
-    id: 11,
+    id: '3d-world',
+    title: '3D World Generator',
+    subtitle: 'Immersive 3D environments',
+    category: 'IMAGE',
+    badge: null,
+    image: 'https://images.pexels.com/photos/1169754/pexels-photo-1169754.jpeg?w=600&auto=compress',
+    video: null,
+    credits: 3,
+    preset: '3D World',
+  },
+  /* ──── AUDIO ──── */
+  {
+    id: 'voice-clone',
     title: 'Voice Clone Studio',
     subtitle: 'Clone any voice with AI',
     category: 'AUDIO',
     badge: 'NEW',
     image: 'https://images.pexels.com/photos/3783471/pexels-photo-3783471.jpeg?w=600&auto=compress',
     video: null,
+    credits: 3,
+    preset: 'Voice Clone',
   },
   {
-    id: 12,
-    title: 'LipSync Pro',
-    subtitle: 'Perfect lip sync every time',
-    category: 'VIDEO',
-    badge: null,
+    id: 'hindi-voice',
+    title: 'Hindi AI Voice',
+    subtitle: '10+ Indian language voices',
+    category: 'AUDIO',
+    badge: 'HOT',
     image: 'https://images.pexels.com/photos/3756766/pexels-photo-3756766.jpeg?w=600&auto=compress',
-    video: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4',
+    video: null,
+    credits: 2,
+    preset: 'Hindi Voice',
   },
-];
-
-const MARQUEE_TAGS = [
-  'AI News Studio', 'Talking Head', 'Motion Control', 'Music Video', 'Character Builder',
-  '3D World', 'GPT Image 2.0', 'Voice Clone', 'Green Screen', 'Beat Matcher',
-  'LipSync Pro', 'Neural Rendering',
-];
-
-const HERO_STATS = [
-  { value: '50+', label: 'AI media tools', tone: 'accent' },
-  { value: '4K', label: 'HDR export path', tone: 'indigo' },
-  { value: '5x', label: 'parallel render lanes', tone: 'amber' },
+  /* ──── AUTO ──── */
+  {
+    id: 'whatsapp-bot',
+    title: 'WhatsApp Video Bot',
+    subtitle: 'Auto video replies on WhatsApp',
+    category: 'AUTO',
+    badge: 'NEW',
+    image: 'https://images.pexels.com/photos/5632399/pexels-photo-5632399.jpeg?w=600&auto=compress',
+    video: null,
+    credits: 10,
+    preset: 'WhatsApp Bot',
+  },
+  {
+    id: 'reels-autopilot',
+    title: 'Reels Autopilot',
+    subtitle: 'Auto-post daily Reels',
+    category: 'AUTO',
+    badge: 'HOT',
+    image: 'https://images.pexels.com/photos/3178818/pexels-photo-3178818.jpeg?w=600&auto=compress',
+    video: null,
+    credits: 15,
+    preset: 'Reels Autopilot',
+  },
+  {
+    id: 'ecommerce-video',
+    title: 'E-Commerce Video Gen',
+    subtitle: 'Auto product videos for Meesho/Amazon',
+    category: 'AUTO',
+    badge: 'NEW',
+    image: 'https://images.pexels.com/photos/5632402/pexels-photo-5632402.jpeg?w=600&auto=compress',
+    video: null,
+    credits: 8,
+    preset: 'Product Ad',
+  },
 ];
 
 const WORKFLOW_CARDS = [
@@ -149,90 +264,157 @@ const WORKFLOW_CARDS = [
   },
 ];
 
-const SPOTLIGHT_STEPS = [
-  { name: 'Scene Graph', value: 'Mapped', progress: 92 },
-  { name: 'Voice Sync', value: 'Clean', progress: 78 },
-  { name: 'Render Queue', value: 'Live', progress: 64 },
-];
+let feedEl       = null;
+let activeFilter = 'ALL';
 
-const FILTERS = ['All', 'Video', 'Image', 'Audio', 'NEW'];
-const FALLBACK_IMG = 'https://images.pexels.com/photos/1169754/pexels-photo-1169754.jpeg?w=600&auto=compress';
-
-let activeFilter = 'All';
-let feedEl = null;
+// ---------------------------------------------------------------- Tool click
 
 function openTool(id) {
-  const tool = TOOLS.find(tool => tool.id === Number(id));
+  const tool = ALL_TOOLS.find(t => t.id === id);
   document.dispatchEvent(new CustomEvent('nav:navigate', {
-    detail: { view: 'creator', preset: tool?.title ?? '' },
+    detail: { view: 'creator', preset: tool?.preset ?? tool?.title ?? '' },
   }));
 }
 
-window.handleTryNow = openTool;
+// ---------------------------------------------------------------- Icon helpers
 
 function workflowIcon(name) {
   const icons = {
     script: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h6"/></svg>',
-    spark: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8L4 10.7l6.1 1.9L12 19l1.9-6.4 6.1-1.9-6.1-1.9z"/><path d="M5 3v4"/><path d="M3 5h4"/><path d="M19 17v4"/><path d="M17 19h4"/></svg>',
+    spark:  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8L4 10.7l6.1 1.9L12 19l1.9-6.4 6.1-1.9-6.1-1.9z"/><path d="M5 3v4"/><path d="M3 5h4"/><path d="M19 17v4"/><path d="M17 19h4"/></svg>',
     rocket: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5c-1.1.9-1.5 3-1.5 3s2.1-.4 3-1.5c.5-.6.5-1.4 0-2s-1.2-.5-1.5-.5z"/><path d="M9 15 4 10l9-7 4 4-8 8z"/><path d="m15 9 4 4"/><path d="M9 15v4h4l7-9-4-4-7 9z"/></svg>',
   };
   return icons[name] ?? icons.spark;
 }
 
+// ---------------------------------------------------------------- Hero
+
 function hero() {
   return `
-    <section class="discovery-showreel">
-      <video class="showreel-video"
-        src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
-        autoplay muted loop playsinline preload="metadata"></video>
-      <div class="showreel-shade"></div>
-      <div class="showreel-grid" aria-hidden="true"></div>
-      <div class="showreel-content">
-        <div class="showreel-kicker"><span class="live-dot"></span>Neural media command center</div>
-        <h1 class="showreel-title"><span class="hero-word">${t('hero.title.1')}</span> <span class="hero-word">${t('hero.title.2')}</span> <span class="hero-word">${t('hero.title.3')}</span></h1>
-        <p class="showreel-sub">${t('hero.sub')}</p>
-        <div class="showreel-actions">
-          <button class="btn btn-primary btn-lg btn-glow" id="hero-start">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-            ${t('hero.start')}
+    <section class="nm-hero">
+      <div class="nm-hero-grid" aria-hidden="true"></div>
+      <div class="nm-orb nm-orb-1" aria-hidden="true"></div>
+      <div class="nm-orb nm-orb-2" aria-hidden="true"></div>
+
+      <div class="nm-hero-content">
+        <div class="nm-hero-pill">&#x1F1EE;&#x1F1F3; India's #1 AI Video Platform</div>
+
+        <h1 class="nm-hero-title">
+          Create. Generate.<br/>
+          <span class="nm-hero-highlight">Dominate.</span>
+        </h1>
+
+        <p class="nm-hero-sub">
+          50+ AI models for video, image &amp; audio.<br/>
+          Trusted by 10,000+ Indian creators &amp; brands.
+        </p>
+
+        <div class="nm-hero-cta">
+          <button class="nm-cta-primary" id="hero-start" type="button">
+            &#x1F680; Start Free &mdash; No Card Needed
           </button>
-          <button class="btn btn-outline btn-lg" id="hero-demo">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-            ${t('hero.demo')}
+          <button class="nm-cta-secondary" id="hero-demo" type="button">
+            &#x25B6; Watch 60s Demo
           </button>
         </div>
-        <div class="hero-stat-row">
-          ${HERO_STATS.map(s => `
-            <div class="hero-stat ${s.tone}">
-              <span class="hero-stat-value">${s.value}</span>
-              <span class="hero-stat-label">${s.label}</span>
-            </div>`).join('')}
+
+        <div class="nm-trust-row">
+          <span>&#x2713; Free 200 credits daily</span>
+          <span>&#x2713; UPI &amp; Card accepted</span>
+          <span>&#x2713; Hindi + English UI</span>
+          <span>&#x2713; No watermark on Pro</span>
         </div>
       </div>
-      <div class="showreel-console glass">
-        <div class="console-topline">
-          <span>NovaMorph Run</span>
-          <span class="console-pill">Live Preview</span>
+
+      <div class="nm-hero-showcase" aria-hidden="true">
+        <div class="nm-showcase-card nm-sc-main">
+          <video autoplay muted loop playsinline preload="none"
+            src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4">
+          </video>
+          <div class="nm-sc-label">AI Cinematic Reel</div>
         </div>
-        <div class="console-preview">
-          <div class="console-play">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-          </div>
-          <img src="${TOOLS[0].image}" alt="AI video preview" />
+        <div class="nm-showcase-card nm-sc-sm1">
+          <video autoplay muted loop playsinline preload="none"
+            src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4">
+          </video>
+          <div class="nm-sc-label">News Studio VFX</div>
         </div>
-        <div class="console-bars">
-          ${SPOTLIGHT_STEPS.map(step => `
-            <div class="console-bar-row">
-              <div class="console-bar-meta">
-                <span>${step.name}</span>
-                <strong>${step.value}</strong>
-              </div>
-              <div class="console-bar"><span style="--bar:${step.progress}%"></span></div>
-            </div>`).join('')}
+        <div class="nm-showcase-card nm-sc-sm2">
+          <video autoplay muted loop playsinline preload="none"
+            src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4">
+          </video>
+          <div class="nm-sc-label">Talking Head AI</div>
         </div>
       </div>
     </section>`;
 }
+
+// ---------------------------------------------------------------- Marquee strip
+
+function marquee() {
+  const ROW1 = [
+    'AI News Studio', 'Talking Head', 'Motion Control', 'Music Video', 'Reels Factory',
+    'AI Dubbing', 'Wedding Video AI', 'Brand Kit AI', 'WhatsApp Bot', 'Cricket Highlights',
+    'Voice Clone', 'Faceless YouTube',
+  ];
+  const ROW2 = [
+    { text: 'Hindi AI',        accent: true  },
+    { text: 'UPI Payments',    accent: false },
+    { text: 'Reels Autopilot', accent: true  },
+    { text: '&#x20B9;199/mo',  accent: false },
+    { text: 'WhatsApp Export', accent: true  },
+    { text: 'Cricket Updates', accent: false },
+    { text: 'Desi Content',    accent: true  },
+    { text: 'Faceless YouTube',accent: false },
+    { text: 'Parallel Render', accent: true  },
+    { text: 'Smart-Seam',      accent: false },
+  ];
+  const d1 = [...ROW1, ...ROW1];
+  const d2 = [...ROW2, ...ROW2];
+
+  return `
+    <div class="nm-marquee-wrap" aria-hidden="true">
+      <div class="nm-marquee">
+        <div class="nm-marquee-track">
+          ${d1.map(label => `<span>${label}</span>`).join('')}
+        </div>
+      </div>
+      <div class="nm-marquee nm-marquee-reverse">
+        <div class="nm-marquee-track">
+          ${d2.map(i => `<span${i.accent ? ' class="nm-pill-accent"' : ''}>${i.text}</span>`).join('')}
+        </div>
+      </div>
+    </div>`;
+}
+
+// ---------------------------------------------------------------- India features section
+
+function indiaSection() {
+  const CARDS = [
+    { icon: '&#x1F3A4;', title: 'Hindi AI Voice',    desc: 'Generate content in Hindi, Tamil, Bengali &amp; 10 more Indian languages' },
+    { icon: '&#x1F4B3;', title: 'UPI Payments',      desc: 'Pay with UPI, PhonePe, GPay or any Indian payment method' },
+    { icon: '&#x1F4F1;', title: 'WhatsApp Export',   desc: 'Export your videos directly to WhatsApp Status or Business' },
+    { icon: '&#x1F4FA;', title: 'Reels Autopilot',   desc: 'Auto-generate &amp; post daily Reels to Instagram without lifting a finger' },
+    { icon: '&#x1F4F0;', title: 'Hindi News Anchor', desc: 'AI news anchor presenting breaking news in Hindi automatically' },
+    { icon: '&#x1F4B0;', title: '&#x20B9;199/mo Only', desc: 'World-class AI tools at Indian prices — 10x cheaper than global alternatives' },
+  ];
+
+  return `
+    <section class="nm-india-section">
+      <div class="nm-india-badge">&#x1F1EE;&#x1F1F3; Built for India</div>
+      <h2>Features made for Indian creators</h2>
+      <div class="nm-india-grid">
+        ${CARDS.map(c => `
+          <div class="nm-india-card">
+            <div class="nm-india-icon">${c.icon}</div>
+            <h3>${c.title}</h3>
+            <p>${c.desc}</p>
+          </div>`).join('')}
+      </div>
+    </section>`;
+}
+
+// ---------------------------------------------------------------- Workflow section
 
 function workflowSection() {
   return `
@@ -261,6 +443,8 @@ function workflowSection() {
       </div>
     </section>`;
 }
+
+// ---------------------------------------------------------------- Dashboard section
 
 function dashboardSection() {
   return `
@@ -291,49 +475,39 @@ function dashboardSection() {
     </section>`;
 }
 
-function filterTabs() {
-  return `<div class="filter-tabs-row" id="filter-tabs">
-    ${FILTERS.map(f => `<button class="filter-tab${f === activeFilter ? ' active' : ''}" data-filter="${f}">${t('filter.' + f.toLowerCase())}</button>`).join('')}
-  </div>`;
-}
+// ---------------------------------------------------------------- Filter tabs
 
-function marquee() {
-  const doubled = [...MARQUEE_TAGS, ...MARQUEE_TAGS];
-  const doubled2 = [...MARQUEE_TAGS.slice().reverse(), ...MARQUEE_TAGS.slice().reverse()];
+function filterTabs() {
+  const TABS = [
+    { key: 'ALL',   label: 'All' },
+    { key: 'VIDEO', label: '🎬 Video' },
+    { key: 'IMAGE', label: '🖼️ Image' },
+    { key: 'AUDIO', label: '🎙️ Audio' },
+    { key: 'AUTO',  label: '🤖 Auto' },
+    { key: 'NEW',   label: '✨ New' },
+  ];
   return `
-    <div class="marquee-section" aria-hidden="true">
-      <div class="marquee-wrap">
-        <div class="marquee-track">${doubled.map((tag, i) => `<span class="marquee-tag${i % 2 ? ' alt' : ''}">${tag}</span>`).join('')}</div>
-      </div>
-      <div class="marquee-wrap">
-        <div class="marquee-track reverse">${doubled2.map((tag, i) => `<span class="marquee-tag${i % 2 ? ' alt' : ''}">${tag}</span>`).join('')}</div>
-      </div>
+    <div class="nm-filter-tabs" id="nm-filter-tabs">
+      ${TABS.map(tab => `
+        <button class="nm-filter-tab${tab.key === activeFilter ? ' active' : ''}" data-filter="${tab.key}">
+          ${tab.label}
+        </button>`).join('')}
     </div>`;
 }
 
-function buildPage() {
-  return `
-    ${hero()}
-    ${workflowSection()}
-    ${dashboardSection()}
-    ${filterTabs()}
-    ${marquee()}
-    <div class="discovery-grid" id="discovery-grid"></div>`;
-}
+// ---------------------------------------------------------------- Individual card (DOM-based for proper video isolation)
 
 function renderCard(tool, index) {
   const card = document.createElement('div');
-  card.className = 'tool-card';
-  card.style.animationDelay = `${index * 0.06}s`;
-  card.dataset.toolId = String(tool.id);
-  card.setAttribute('role', 'button');
-  card.setAttribute('tabindex', '0');
-  card.setAttribute('aria-label', `Try ${tool.title}`);
+  card.className = 'nm-card';
+  card.dataset.category = tool.category;
+  card.dataset.isNew = tool.badge === 'NEW' ? 'true' : 'false';
+  card.style.animationDelay = `${index * 0.05}s`;
 
   card.innerHTML = `
-    <div class="card-media">
+    <div class="nm-card-media">
       <img
-        class="card-img"
+        class="nm-card-img"
         src="${tool.image}"
         alt="${tool.title}"
         loading="lazy"
@@ -341,141 +515,210 @@ function renderCard(tool, index) {
       />
       ${tool.video ? `
         <video
-          class="card-video"
+          class="nm-card-video"
           src="${tool.video}"
-          muted
-          loop
-          playsinline
+          muted loop playsinline
           preload="none"
         ></video>` : ''}
-      <div class="card-overlay"></div>
+      <div class="nm-card-overlay"></div>
     </div>
-    <div class="card-top-badges">
-      ${tool.badge ? `<span class="badge-new">${tool.badge}</span>` : ''}
-      <span class="badge-category">${tool.category}</span>
+
+    <div class="nm-card-badges">
+      ${tool.badge ? `<span class="nm-badge-pill ${tool.badge === 'NEW' ? 'badge-new' : 'badge-hot'}">${tool.badge}</span>` : '<span></span>'}
+      <span class="nm-badge-cat">${tool.category}</span>
     </div>
-    <div class="card-bottom">
-      <h3 class="card-title">${tool.title}</h3>
-      <p class="card-subtitle">${tool.subtitle}</p>
-      <button class="try-now-btn" type="button">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-        Try Now
-      </button>
-    </div>`;
 
-  const video = card.querySelector('.card-video');
-  const img = card.querySelector('.card-img');
-  const button = card.querySelector('.try-now-btn');
+    <div class="nm-card-body">
+      <h3 class="nm-card-title">${tool.title}</h3>
+      <p class="nm-card-sub">${tool.subtitle}</p>
+      <div class="nm-card-footer">
+        <span class="nm-card-credits">${tool.credits} cr</span>
+        <button class="nm-try-btn" type="button">&#x25B6; Try Now</button>
+      </div>
+    </div>
+  `;
 
-  const playPreview = () => {
-    if (!video || !img) return;
-    video.play().catch(() => {});
-    video.style.opacity = '1';
-    img.style.opacity = '0';
-  };
+  // Isolated video — scoped to THIS card only
+  const video = card.querySelector('.nm-card-video');
+  const img   = card.querySelector('.nm-card-img');
 
-  const stopPreview = () => {
-    if (!video || !img) return;
-    video.pause();
-    video.currentTime = 0;
-    video.style.opacity = '0';
-    img.style.opacity = '1';
-  };
+  if (video) {
+    card.addEventListener('mouseenter', () => {
+      video.play().catch(() => {});
+      video.style.opacity = '1';
+      img.style.opacity   = '0';
+    });
+    card.addEventListener('mouseleave', () => {
+      video.pause();
+      video.currentTime   = 0;
+      video.style.opacity = '0';
+      img.style.opacity   = '1';
+    });
+  }
 
   card.addEventListener('click', () => openTool(tool.id));
-  card.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      openTool(tool.id);
-    }
-  });
-  button?.addEventListener('click', (event) => {
-    event.stopPropagation();
+  card.querySelector('.nm-try-btn').addEventListener('click', (e) => {
+    e.stopPropagation();
     openTool(tool.id);
+    document.dispatchEvent(new CustomEvent('toast:show', {
+      detail: { type: 'success', title: tool.title, message: `Loading ${tool.title}…` },
+    }));
   });
-  card.addEventListener('mouseenter', playPreview);
-  card.addEventListener('mouseleave', stopPreview);
-  card.addEventListener('focusin', playPreview);
-  card.addEventListener('focusout', stopPreview);
 
   return card;
 }
 
-function showSkeletons() {
-  const grid = document.getElementById('discovery-grid');
-  if (!grid) return;
-  grid.innerHTML = '';
-  const heights = ['280px','340px','300px','320px','360px','290px','310px','350px','280px','330px','300px','340px'];
-  heights.forEach(h => {
-    const s = document.createElement('div');
-    s.className = 'skeleton-card';
-    s.style.height = h;
-    grid.appendChild(s);
-  });
+// ---------------------------------------------------------------- Category horizontal-scroll section
+
+function buildCategorySection(emoji, label, tools) {
+  const section = document.createElement('section');
+  section.className = 'nm-category-section';
+  section.innerHTML = `
+    <div class="nm-cat-header">
+      <h2>${emoji} ${label}</h2>
+      <button class="nm-see-all" type="button" data-category="${label}">See all &#x2192;</button>
+    </div>
+    <div class="nm-h-scroll" id="scroll-${label.replace(/\s+/g,'-').toLowerCase()}"></div>`;
+
+  const scroll = section.querySelector('.nm-h-scroll');
+  tools.forEach((tool, i) => scroll.appendChild(renderCard(tool, i)));
+  return section;
 }
 
-function renderFeed(tools) {
-  showSkeletons();
-  setTimeout(() => {
-    const grid = document.getElementById('discovery-grid');
-    if (!grid) return;
-    grid.style.opacity = '0';
-    grid.style.transition = '';
-    grid.innerHTML = '';
-    tools.forEach((tool, i) => grid.appendChild(renderCard(tool, i)));
-    requestAnimationFrame(() => {
-      grid.style.transition = 'opacity 0.4s ease';
-      grid.style.opacity = '1';
-      animate(grid.querySelectorAll('.tool-card'), { opacity: [0, 1], y: [16, 0] }, { delay: stagger(0.04), duration: 0.34, easing: [0.16, 1, 0.3, 1] });
-    });
-  }, 850);
+// ---------------------------------------------------------------- Tool grid (for filter view)
+
+function buildFilterGrid(tools) {
+  const grid = document.createElement('div');
+  grid.className = 'nm-tool-grid';
+  tools.forEach((tool, i) => grid.appendChild(renderCard(tool, i)));
+  return grid;
 }
 
-function visibleTools() {
-  if (activeFilter === 'All') return TOOLS;
-  if (activeFilter === 'NEW') return TOOLS.filter(tool => tool.badge === 'NEW');
-  return TOOLS.filter(tool => tool.category === activeFilter.toUpperCase());
+// ---------------------------------------------------------------- Full page builder
+
+function buildPage(container) {
+  container.innerHTML = `
+    ${hero()}
+    ${marquee()}
+    ${indiaSection()}
+    ${workflowSection()}
+    ${dashboardSection()}
+    ${filterTabs()}
+    <div id="nm-main-content"></div>`;
+
+  renderMainContent(container);
 }
 
-function bindFilterTabs() {
-  feedEl?.querySelectorAll('.filter-tab').forEach(btn => {
+function renderMainContent(container) {
+  const slot = container.querySelector('#nm-main-content');
+  if (!slot) return;
+  slot.innerHTML = '';
+
+  if (activeFilter === 'ALL') {
+    const videoTools  = ALL_TOOLS.filter(t => t.category === 'VIDEO');
+    const imageTools  = ALL_TOOLS.filter(t => t.category === 'IMAGE');
+    const audioTools  = ALL_TOOLS.filter(t => t.category === 'AUDIO');
+    const autoTools   = ALL_TOOLS.filter(t => t.category === 'AUTO');
+    const trendTools  = ALL_TOOLS.filter(t => t.badge === 'HOT').slice(0, 6);
+
+    slot.appendChild(buildCategorySection('&#x1F525;', 'Trending Now', trendTools));
+    slot.appendChild(buildCategorySection('&#x1F3AC;', 'Video Tools', videoTools));
+    slot.appendChild(buildCategorySection('&#x1F5BC;&#xFE0F;', 'Image Tools', imageTools));
+    slot.appendChild(buildCategorySection('&#x1F399;&#xFE0F;', 'Audio Tools', audioTools));
+    slot.appendChild(buildCategorySection('&#x1F916;', 'Automation Tools', autoTools));
+  } else if (activeFilter === 'NEW') {
+    const newTools = ALL_TOOLS.filter(t => t.badge === 'NEW');
+    slot.innerHTML = '<div class="nm-filter-heading"><h2>✨ New Releases</h2></div>';
+    slot.appendChild(buildFilterGrid(newTools));
+  } else {
+    const filtered = ALL_TOOLS.filter(t => t.category === activeFilter);
+    const catLabel = { VIDEO: '🎬 Video', IMAGE: '🖼️ Image', AUDIO: '🎙️ Audio', AUTO: '🤖 Automation' };
+    slot.innerHTML = `<div class="nm-filter-heading"><h2>${catLabel[activeFilter] ?? activeFilter}</h2></div>`;
+    slot.appendChild(buildFilterGrid(filtered));
+  }
+
+  animate(
+    slot.querySelectorAll('.nm-category-section, .nm-tool-grid'),
+    { opacity: [0, 1], y: [14, 0] },
+    { delay: stagger(0.06), duration: 0.38, easing: [0.16, 1, 0.3, 1] }
+  );
+}
+
+// ---------------------------------------------------------------- Filter event binding
+
+function bindFilterTabs(container) {
+  container.querySelectorAll('.nm-filter-tab').forEach(btn => {
     btn.addEventListener('click', () => {
+      if (btn.dataset.filter === activeFilter) return;
       activeFilter = btn.dataset.filter;
-      feedEl.querySelectorAll('.filter-tab').forEach(b => b.classList.toggle('active', b === btn));
-      renderFeed(visibleTools());
+      container.querySelectorAll('.nm-filter-tab').forEach(b => b.classList.toggle('active', b === btn));
+      renderMainContent(container);
     });
   });
 }
+
+// ---------------------------------------------------------------- Mount
 
 export function mountDiscovery(container) {
   feedEl = container;
-  container.innerHTML = buildPage();
+  buildPage(container);
   container.classList.add('view-enter');
 
-  bindFilterTabs();
+  bindFilterTabs(container);
 
-  container.querySelector('#workflow-open')?.addEventListener('click', () => {
-    document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'creator' }));
-  });
-  container.querySelectorAll('.workflow-card').forEach((card, index) => {
-    card.addEventListener('click', () => {
-      document.dispatchEvent(new CustomEvent('nav:navigate', {
-        detail: { view: 'creator', preset: WORKFLOW_CARDS[index]?.title ?? '' },
-      }));
-    });
-  });
   container.querySelector('#hero-start')?.addEventListener('click', () => {
     document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'creator' }));
   });
   container.querySelector('#hero-demo')?.addEventListener('click', () => {
     document.dispatchEvent(new CustomEvent('toast:show', {
-      detail: { type: 'info', title: 'Demo showreel', message: 'Playing the NovaMorph showreel in the hero.' },
+      detail: { type: 'info', title: 'Demo showreel', message: 'Playing the NovaMorph showcase.' },
     }));
   });
 
-  animate(container.querySelectorAll('.hero-word'), { opacity: [0, 1], y: [18, 0] }, { delay: stagger(0.1), duration: 0.42, easing: [0.16, 1, 0.3, 1] });
-  animate(container.querySelector('.showreel-console'), { opacity: [0, 1], y: [24, 0], scale: [0.97, 1] }, { duration: 0.55, easing: [0.16, 1, 0.3, 1] });
-  animate(container.querySelectorAll('.workflow-card, .dashboard-strip'), { opacity: [0, 1], y: [18, 0] }, { delay: stagger(0.08, { startDelay: 0.12 }), duration: 0.42, easing: [0.16, 1, 0.3, 1] });
+  container.querySelector('#workflow-open')?.addEventListener('click', () => {
+    document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'creator' }));
+  });
+  container.querySelectorAll('.workflow-card').forEach((card, i) => {
+    card.addEventListener('click', () => {
+      document.dispatchEvent(new CustomEvent('nav:navigate', {
+        detail: { view: 'creator', preset: WORKFLOW_CARDS[i]?.title ?? '' },
+      }));
+    });
+  });
 
-  renderFeed(visibleTools());
+  container.querySelectorAll('.nm-see-all').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.dispatchEvent(new CustomEvent('toast:show', {
+        detail: { type: 'info', title: btn.dataset.category, message: 'Full catalog coming soon.' },
+      }));
+    });
+  });
+
+  // Entrance animations
+  const heroContent = container.querySelector('.nm-hero-content');
+  if (heroContent) {
+    animate(
+      heroContent.querySelectorAll('.nm-hero-pill, .nm-hero-title, .nm-hero-sub, .nm-hero-cta, .nm-trust-row'),
+      { opacity: [0, 1], y: [18, 0] },
+      { delay: stagger(0.08), duration: 0.42, easing: [0.16, 1, 0.3, 1] }
+    );
+  }
+
+  animate(
+    container.querySelectorAll('.nm-showcase-card'),
+    { opacity: [0, 1], x: [32, 0] },
+    { delay: stagger(0.1, { startDelay: 0.2 }), duration: 0.55, easing: [0.16, 1, 0.3, 1] }
+  );
+
+  animate(
+    container.querySelectorAll('.nm-india-card'),
+    { opacity: [0, 1], y: [16, 0] },
+    { delay: stagger(0.06, { startDelay: 0.1 }), duration: 0.38, easing: [0.16, 1, 0.3, 1] }
+  );
+
+  animate(
+    container.querySelectorAll('.workflow-card, .dashboard-strip'),
+    { opacity: [0, 1], y: [18, 0] },
+    { delay: stagger(0.08, { startDelay: 0.1 }), duration: 0.42, easing: [0.16, 1, 0.3, 1] }
+  );
 }

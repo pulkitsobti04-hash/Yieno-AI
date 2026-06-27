@@ -15,115 +15,136 @@
  * License: Proprietary
  */
 
-// js/app.js — NovaMorph Application Root v2.0
+// js/app.js — NovaMorph Application Root v3.0
 import { animate } from './motion.js';
-import { mountAuthPortal }     from './components/AuthPortal.js';
-import { mountHeader }         from './components/HeaderPanel.js';
-import { mountSidebar, setActiveNav } from './components/NavigationSidebar.js';
-import { mountDiscovery }      from './components/DiscoveryFeed.js';
-import { mountCreatorCanvas }  from './components/CreatorCanvas.js';
-import { mountAutomationHub }  from './components/AutomationHub.js';
-import { t }                   from './services/i18n.js';
+import { mountAuthPortal }              from './components/AuthPortal.js';
+import { mountHeader }                  from './components/HeaderPanel.js';
+import { mountSidebar, setActiveNav }   from './components/NavigationSidebar.js';
+import { mountDiscovery }               from './components/DiscoveryFeed.js';
+import { mountCreatorCanvas }           from './components/CreatorCanvas.js';
+import { mountAutomationHub }           from './components/AutomationHub.js';
+import { t }                            from './services/i18n.js';
+import { showToast, initToastListener } from './services/toastManager.js';
 
-// ---------------------------------------------------------------- Toast system
-
-const toastRoot = document.getElementById('toast-root');
-const TOAST_ICONS = {
-  success: `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>`,
-  error:   `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
-  warning: `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`,
-  info:    `<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
-};
-
-function showToast({ type = 'info', title = '', message = '', duration = 4000 } = {}) {
-  const el = document.createElement('div');
-  el.className = `toast ${type}`;
-  el.innerHTML = `
-    ${TOAST_ICONS[type] ?? TOAST_ICONS.info}
-    <div class="toast-body">
-      ${title   ? `<div class="toast-title">${title}</div>`   : ''}
-      ${message ? `<div class="toast-msg">${message}</div>`   : ''}
-    </div>`;
-  toastRoot?.appendChild(el);
-  setTimeout(() => {
-    el.classList.add('removing');
-    el.addEventListener('animationend', () => el.remove(), { once: true });
-  }, duration);
-}
-
-document.addEventListener('toast:show', (e) => showToast(e.detail));
-
-// ---------------------------------------------------------------- Pricing Page (INR)
+// ---------------------------------------------------------------- Pricing Page v3.0 (INR)
 
 function buildPricingPage() {
   const TIERS = [
     {
-      name: 'Free',
-      priceINR: 0,
+      name: 'FREE',
+      emoji: '',
+      priceMonthly: 0,
+      priceAnnual: 0,
       credits: '200 daily credits',
       popular: false,
-      features: ['200 credits / day', 'Standard video quality', '1 active project', 'Watermarked exports'],
+      features: [
+        '200 credits / day',
+        '5 video generations / day',
+        'Watermark on exports',
+        'Basic tools only',
+      ],
     },
     {
-      name: 'Starter',
-      priceINR: 199,
-      priceUSD: '$2.4',
+      name: 'STARTER',
+      emoji: '⭐',
+      priceMonthly: 199,
+      priceAnnual: 139,
       credits: '4,000 credits / mo',
       popular: false,
-      features: ['4,000 credits / month', 'HD video exports', '5 active projects', 'No watermark', 'Email support'],
+      features: [
+        '4,000 credits / month',
+        'No watermark',
+        'All basic tools',
+        'WhatsApp export',
+        'Email support',
+      ],
     },
     {
-      name: 'Pro',
-      priceINR: 799,
-      priceUSD: '$9.6',
+      name: 'PRO',
+      emoji: '🔥',
+      priceMonthly: 799,
+      priceAnnual: 559,
       credits: '12,000 credits / mo',
       popular: true,
-      features: ['12,000 credits / month', '4K video exports', '20 active projects', 'Priority render queue', 'Automation Hub access', 'API access'],
+      badge: 'MOST POPULAR',
+      features: [
+        '12,000 credits / month',
+        'Priority rendering',
+        'All tools unlocked',
+        'Hindi AI voices',
+        'Reels Autopilot',
+        'API access',
+      ],
     },
     {
-      name: 'Studio',
-      priceINR: 1999,
-      priceUSD: '$24',
+      name: 'STUDIO',
+      emoji: '👑',
+      priceMonthly: 1999,
+      priceAnnual: 1399,
       credits: '24,000 credits / mo',
       popular: false,
-      features: ['24,000 credits / month', '4K + HDR exports', 'Unlimited projects', 'Instant render queue', 'Full Automation Hub', 'API + webhooks', 'Dedicated support', 'Custom brand kit'],
+      features: [
+        '24,000 credits / month',
+        'Team collaboration (5 seats)',
+        'White label exports',
+        'Custom AI training',
+        'Dedicated support',
+        'Brand Kit AI',
+      ],
     },
   ];
 
   const COSTS = [
+    { icon: '🖼️', label: '1 Image generation',   value: '1 Credit'  },
+    { icon: '🎙️', label: '10s Talking Head',       value: '5 Credits' },
+    { icon: '🎬', label: '10s Advanced Video',     value: '15 Credits' },
+    { icon: '🎤', label: 'Voice Clone',             value: '3 Credits' },
+    { icon: '🌐', label: 'AI Dubbing (per min)',    value: '8 Credits' },
+  ];
+
+  const FAQS = [
     {
-      icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="3"/></svg>`,
-      label: '1 Image generation', value: '1 Credit',
+      q: 'Can I use UPI to pay?',
+      a: 'Yes! We support UPI, PhonePe, Google Pay, Paytm, Razorpay, Visa, Mastercard and NetBanking through our secure Indian payment gateway.',
     },
     {
-      icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>`,
-      label: '10s Talking Head', value: '5 Credits',
+      q: 'What happens when credits run out?',
+      a: 'You can top up credits anytime or wait for the next billing cycle. We send a warning at 20% remaining so you never get caught off guard.',
     },
     {
-      icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15.6 11.6L22 7v10l-6.4-4.5v-1zM2 7h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/></svg>`,
-      label: '10s Advanced Video', value: '15 Credits',
+      q: 'Is there a free trial?',
+      a: 'Yes — the FREE plan gives you 200 credits every day to explore all basic tools. No credit card required to get started.',
+    },
+    {
+      q: 'Can I cancel anytime?',
+      a: 'Absolutely. Cancel from your account settings at any time. Paid credits remain accessible until the end of your billing period.',
+    },
+    {
+      q: 'Do you support Hindi content?',
+      a: 'Yes! Hindi AI Voice, Hindi News Anchor, AI Dubbing and the UI itself support Hindi and 10+ Indian languages. Built for Bharat.',
     },
   ];
 
   const checkIcon = `<svg class="pricing-feature-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>`;
 
-  const tiersHtml = TIERS.map(tier => `
+  const tiersHtml = TIERS.map((tier, idx) => `
     <div class="pricing-card${tier.popular ? ' popular' : ''}">
-      ${tier.popular ? `<div class="popular-badge">Most Popular</div>` : ''}
-      <div>
-        <div class="pricing-tier-name">${tier.name}</div>
+      ${tier.popular ? `<div class="popular-badge">${tier.badge}</div>` : ''}
+      <div class="pricing-card-top">
+        <div class="pricing-tier-name">${tier.emoji ? tier.emoji + ' ' : ''}${tier.name}</div>
         <div class="pricing-price">
-          <span class="pricing-amount">${tier.priceINR === 0 ? 'Free' : `₹${tier.priceINR}`}</span>
-          ${tier.priceINR > 0 ? `<span class="pricing-period">/mo</span>` : ''}
+          <span class="pricing-amount" data-monthly="${tier.priceMonthly}" data-annual="${tier.priceAnnual}">
+            ${tier.priceMonthly === 0 ? 'Free' : `₹${tier.priceMonthly}`}
+          </span>
+          ${tier.priceMonthly > 0 ? `<span class="pricing-period">/mo</span>` : ''}
         </div>
-        ${tier.priceUSD ? `<div class="pricing-usd-equiv">(~${tier.priceUSD})</div>` : ''}
-        <div class="pricing-credits" style="margin-top:4px">${tier.credits}</div>
+        <div class="pricing-credits">${tier.credits}</div>
       </div>
       <div class="pricing-features">
         ${tier.features.map(f => `<div class="pricing-feature">${checkIcon}<span>${f}</span></div>`).join('')}
       </div>
-      <button class="btn ${tier.popular ? 'btn-primary' : 'btn-outline'} btn-full" style="margin-top:auto">
-        ${tier.priceINR === 0 ? 'Current Plan' : `Get ${tier.name}`}
+      <button class="btn ${tier.popular ? 'btn-primary' : 'btn-outline'} btn-full pricing-cta-btn" data-tier="${tier.name}" style="margin-top:auto">
+        ${tier.priceMonthly === 0 ? 'Current Plan' : `Get ${tier.name}`}
       </button>
     </div>`).join('');
 
@@ -136,17 +157,26 @@ function buildPricingPage() {
       </div>
     </div>`).join('');
 
+  const faqHtml = FAQS.map((faq, i) => `
+    <div class="faq-item" id="faq-${i}">
+      <button class="faq-q" data-faq="${i}" type="button">
+        <span>${faq.q}</span>
+        <svg class="faq-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="faq-a" id="faq-ans-${i}" style="display:none">${faq.a}</div>
+    </div>`).join('');
+
   return `
     <div class="pricing-wrap view-enter">
       <section class="pricing-hero glass">
-        <span class="section-eyebrow">Plans and credits</span>
-        <h1>Scale from prototype to production launch.</h1>
-        <p>World-class AI tools at Indian prices — starting at just ₹199/mo.</p>
+        <span class="section-eyebrow">Plans &amp; Credits</span>
+        <h1>World-class AI at Indian prices.</h1>
+        <p>50+ AI tools starting at just ₹199/mo. No hidden fees.</p>
         <div class="pricing-proof-row">
-          <span>4K exports</span>
-          <span>Priority queues</span>
-          <span>UPI Payments</span>
-          <span>₹199/mo only</span>
+          <span>✓ 4K exports</span>
+          <span>✓ Priority rendering</span>
+          <span>✓ UPI accepted</span>
+          <span>✓ ₹199/mo only</span>
         </div>
       </section>
 
@@ -157,7 +187,7 @@ function buildPricingPage() {
           <span class="toggle-track"></span>
         </label>
         <span class="pricing-toggle-label" id="toggle-annual">Annual</span>
-        <span class="pricing-badge-save">Save 20%</span>
+        <span class="pricing-badge-save">Save 30%</span>
       </div>
 
       <div class="pricing-grid">${tiersHtml}</div>
@@ -165,7 +195,10 @@ function buildPricingPage() {
       <div class="nm-payment-row">
         <span>Accepted payments:</span>
         <div class="nm-payment-icons">
-          <span class="nm-pay-pill">UPI</span>
+          <span class="nm-pay-pill">🔷 UPI</span>
+          <span class="nm-pay-pill">📱 PhonePe</span>
+          <span class="nm-pay-pill">🅶 GPay</span>
+          <span class="nm-pay-pill">Paytm</span>
           <span class="nm-pay-pill">Razorpay</span>
           <span class="nm-pay-pill">Visa</span>
           <span class="nm-pay-pill">Mastercard</span>
@@ -178,39 +211,57 @@ function buildPricingPage() {
         <div class="credit-cost-grid">${costsHtml}</div>
       </div>
 
+      <div class="faq-section premium-section">
+        <div class="auto-section-header">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          Frequently Asked Questions
+        </div>
+        <div class="faq-list">${faqHtml}</div>
+      </div>
+
       <section class="pricing-cta glass">
         <div>
-          <span class="section-eyebrow">Need a demo build?</span>
-          <h2>Prepare a full hackathon showcase in minutes.</h2>
-          <p>Start with Pro for 4K exports, automation access and priority render routing.</p>
+          <span class="section-eyebrow">Ready to create?</span>
+          <h2>Start free. Upgrade when you need more.</h2>
+          <p>200 free credits every day. No credit card. No watermark hassle on free tools.</p>
         </div>
-        <button class="btn btn-primary btn-lg btn-glow" id="pricing-cta-btn">⚡ Upgrade to Pro</button>
+        <button class="btn btn-primary btn-lg btn-glow" id="pricing-cta-btn">⚡ Start Free Today</button>
       </section>
     </div>`;
 }
 
 function bindPricingEvents(container) {
-  const toggle   = container.querySelector('#billing-toggle');
-  const monthly  = container.querySelector('#toggle-monthly');
-  const annual   = container.querySelector('#toggle-annual');
-  const amounts  = container.querySelectorAll('.pricing-amount');
-  const monthlyPrices = [0, 199,  799,  1999];
-  const annualPrices  = [0, 159,  639,  1599];
+  const toggle  = container.querySelector('#billing-toggle');
+  const monthly = container.querySelector('#toggle-monthly');
+  const annual  = container.querySelector('#toggle-annual');
 
   toggle?.addEventListener('change', () => {
     const isAnnual = toggle.checked;
     monthly?.classList.toggle('active', !isAnnual);
-    annual?.classList.toggle('active',   isAnnual);
-    const prices = isAnnual ? annualPrices : monthlyPrices;
-    amounts.forEach((el, i) => {
-      el.textContent = prices[i] === 0 ? 'Free' : `₹${prices[i]}`;
+    annual?.classList.toggle('active', isAnnual);
+    container.querySelectorAll('.pricing-amount').forEach(el => {
+      const m = parseInt(el.dataset.monthly, 10);
+      const a = parseInt(el.dataset.annual, 10);
+      el.textContent = (isAnnual ? a : m) === 0 ? 'Free' : `₹${isAnnual ? a : m}`;
     });
   });
 
-  container.querySelectorAll('.pricing-card .btn, #pricing-cta-btn').forEach(btn => {
+  container.querySelectorAll('.pricing-cta-btn, #pricing-cta-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       if (btn.textContent.trim() === 'Current Plan') return;
-      showToast({ type: 'info', title: 'Upgrade', message: 'Redirecting to checkout…' });
+      showToast({ type: 'info', title: 'Upgrade', message: 'Redirecting to secure checkout…' });
+    });
+  });
+
+  // FAQ accordion
+  container.querySelectorAll('.faq-q').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = btn.dataset.faq;
+      const ans = container.querySelector(`#faq-ans-${idx}`);
+      const icon = btn.querySelector('.faq-icon');
+      const isOpen = ans.style.display !== 'none';
+      ans.style.display = isOpen ? 'none' : 'block';
+      if (icon) icon.style.transform = isOpen ? '' : 'rotate(180deg)';
     });
   });
 }
@@ -284,32 +335,51 @@ function buildSettingsPage() {
     </div>`;
 }
 
-// ---------------------------------------------------------------- Projects Page
+// ---------------------------------------------------------------- Projects Page v3.0
 
 function buildProjectsPage() {
   const SAMPLE_PROJECTS = [
-    { title: 'AI News Roundup — June 27', type: 'Video', duration: '50s', status: 'Complete',  date: 'Today',     img: 10 },
-    { title: 'Product Launch Reel — Q2',  type: 'Video', duration: '30s', status: 'Draft',     date: 'Yesterday', img: 20 },
-    { title: 'Brand Identity Kit',        type: 'Image', duration: '—',   status: 'Complete',  date: 'Jun 24',    img: 30 },
-    { title: 'Music Video — Summer',      type: 'Video', duration: '40s', status: 'Rendering', date: 'Jun 23',    img: 40 },
+    {
+      title: 'AI News Roundup — June 27',
+      type: 'Video', duration: '50s', status: 'Complete',
+      date: 'Today', img: 'seed/10/420/260',
+    },
+    {
+      title: 'Product Launch Reel — Q2',
+      type: 'Video', duration: '30s', status: 'Draft',
+      date: 'Yesterday', img: 'seed/20/420/260',
+    },
+    {
+      title: 'Brand Identity Kit — D2C',
+      type: 'Image', duration: '—', status: 'Complete',
+      date: 'Jun 24', img: 'seed/30/420/260',
+    },
+    {
+      title: 'Music Video — Summer 2025',
+      type: 'Video', duration: '40s', status: 'Rendering',
+      date: 'Jun 23', img: 'seed/40/420/260',
+    },
   ];
 
-  const statusColors = { Complete: 'var(--accent)', Draft: 'var(--text-muted)', Rendering: 'var(--indigo)' };
-  const statusBg     = { Complete: 'var(--accent-dim)', Draft: 'rgba(107,114,128,0.1)', Rendering: 'var(--indigo-dim)' };
+  const STATUS_CONFIG = {
+    Complete:  { color: 'var(--accent)',  bg: 'var(--accent-dim)',  pulse: false },
+    Draft:     { color: 'var(--text-muted)', bg: 'rgba(107,114,128,0.1)', pulse: false },
+    Rendering: { color: 'var(--amber)', bg: 'var(--amber-dim)', pulse: true },
+    Failed:    { color: 'var(--red)',   bg: 'var(--red-dim)',   pulse: false },
+  };
 
   return `
     <div class="projects-wrap view-enter">
-      <section class="projects-hero glass">
+      <div class="projects-page-header">
         <div>
-          <span class="section-eyebrow">Project library</span>
-          <h1>Every render, draft and export in one polished board.</h1>
-          <p>${SAMPLE_PROJECTS.length} projects tracked across active production, drafts and completed exports.</p>
+          <h1 class="projects-title">My Projects</h1>
+          <span class="projects-count">${SAMPLE_PROJECTS.length} projects</span>
         </div>
         <button class="btn btn-primary btn-glow" id="btn-new-project">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          New Project
+          + New Project
         </button>
-      </section>
+      </div>
 
       <div class="project-stats-grid">
         <div class="project-stat glass"><span>Complete</span><strong>02</strong></div>
@@ -317,26 +387,29 @@ function buildProjectsPage() {
         <div class="project-stat glass"><span>Drafts</span><strong>01</strong></div>
       </div>
 
-      <div class="project-card-grid">
-        ${SAMPLE_PROJECTS.map((proj, i) => `
-          <div class="project-card glass" id="proj-${i}" style="--status-color:${statusColors[proj.status]};--status-bg:${statusBg[proj.status]}">
-            <div class="project-thumb">
-              <img src="https://picsum.photos/seed/${proj.img}/420/260" alt="${proj.title}" />
-              <span>${proj.type}</span>
-            </div>
-            <div class="project-card-body">
-              <div>
+      <div class="project-rows">
+        ${SAMPLE_PROJECTS.map((proj, i) => {
+          const cfg = STATUS_CONFIG[proj.status] ?? STATUS_CONFIG.Draft;
+          return `
+            <div class="project-row glass" id="proj-${i}" tabindex="0" role="button" aria-label="Open ${proj.title}">
+              <div class="project-row-thumb">
+                <img src="https://picsum.photos/${proj.img}" alt="${proj.title}"
+                  onerror="this.src='https://images.pexels.com/photos/1169754/pexels-photo-1169754.jpeg?w=420'" />
+                <span class="project-row-type">${proj.type}</span>
+              </div>
+              <div class="project-row-info">
                 <h3>${proj.title}</h3>
-                <p>${proj.duration} · ${proj.date}</p>
+                <p>${proj.duration} &middot; ${proj.date}</p>
               </div>
-              <div class="project-card-footer">
-                <span class="project-status">${proj.status}</span>
-                <button class="btn-icon" title="Open" aria-label="Open ${proj.title}">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
-                </button>
+              <div class="project-row-status" style="color:${cfg.color};background:${cfg.bg}">
+                ${cfg.pulse ? '<span class="status-pulse"></span>' : ''}
+                ${proj.status}
               </div>
-            </div>
-          </div>`).join('')}
+              <button class="btn-icon project-row-arrow" title="Open">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+            </div>`;
+        }).join('')}
       </div>
     </div>`;
 }
@@ -424,8 +497,11 @@ function renderView(view, options = {}) {
     case 'projects': {
       target.innerHTML = buildProjectsPage();
       target.querySelector('#btn-new-project')?.addEventListener('click', () => navigate('creator'));
-      target.querySelectorAll('[id^="proj-"]').forEach(el => {
-        el.addEventListener('click', () => navigate({ view: 'creator' }));
+      target.querySelectorAll('.project-row').forEach(el => {
+        el.addEventListener('click', () => navigate('creator'));
+        el.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('creator'); }
+        });
       });
       animate(target, { opacity: [0, 1], y: [10, 0] }, { duration: 0.32 });
       break;
@@ -492,6 +568,8 @@ function navigate(detail) {
 // ---------------------------------------------------------------- App init
 
 function initApp() {
+  initToastListener();
+
   const mainApp  = document.getElementById('main-app');
   const footerEl = document.getElementById('footer-root');
 

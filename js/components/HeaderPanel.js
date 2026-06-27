@@ -16,18 +16,18 @@
  */
 
 // js/components/HeaderPanel.js — NovaMorph v2.0 Top Navbar
-import { setLang, getLang, getAllLangs } from '../services/i18n.js';
+import { t, setLang, getLang, getAllLangs } from '../services/i18n.js';
 
 const CREDITS_TOTAL = 200;
 let creditsUsed     = 55;
 let headerEl        = null;
 
-const NAV_LINKS = [
-  { label: 'Discover',   view: 'discover'   },
-  { label: 'Studio',     view: 'studio'     },
-  { label: 'Projects',   view: 'projects'   },
-  { label: 'Autopilot',  view: 'automation' },
-  { label: 'Pricing',    view: 'pricing'    },
+const NAV_LINK_KEYS = [
+  { i18n: 'nav.discover',   view: 'discover'   },
+  { i18n: 'nav.creator',    view: 'studio'     },
+  { i18n: 'nav.projects',   view: 'projects'   },
+  { i18n: 'nav.automation', view: 'automation' },
+  { i18n: 'nav.pricing',    view: 'pricing'    },
 ];
 
 const VIEW_DISPATCH = {
@@ -55,12 +55,15 @@ function buildLangSelect() {
 }
 
 function buildNavbar(activeView) {
-  const navLinksHtml = NAV_LINKS.map(l => `
+  const navLinksHtml = NAV_LINK_KEYS.map(l => {
+    const label = t(l.i18n);
+    return `
     <a class="nm-navlink${activeView === l.view ? ' active' : ''}"
        data-view="${l.view}"
        role="button"
        tabindex="0"
-       aria-label="Navigate to ${l.label}">${l.label}</a>`).join('');
+       aria-label="${label}">${label}</a>`;
+  }).join('');
 
   return `
     <nav class="nm-navbar" role="navigation" aria-label="Main navigation">
@@ -78,9 +81,9 @@ function buildNavbar(activeView) {
         ${buildLangSelect()}
         <div class="nm-credits-pill" id="nm-credits-pill">
           <div class="nm-credits-dot"></div>
-          <span id="nm-credits-text">${creditsRemaining()} / ${CREDITS_TOTAL} Credits</span>
+          <span id="nm-credits-text">${creditsRemaining()} / ${CREDITS_TOTAL} ${t('creator.cost.unit')}</span>
         </div>
-        <button class="nm-upgrade-btn" id="nm-upgrade-btn" type="button">⚡ Upgrade</button>
+        <button class="nm-upgrade-btn" id="nm-upgrade-btn" type="button">⚡ ${t('nav.upgrade')}</button>
         <div class="nm-avatar" id="nm-avatar" role="button" tabindex="0" aria-label="Account settings">A</div>
       </div>
     </nav>`;
@@ -145,5 +148,5 @@ export function mountHeader(container) {
 export function updateCredits(used) {
   creditsUsed = used;
   const el = headerEl?.querySelector('#nm-credits-text');
-  if (el) el.textContent = `${creditsRemaining()} / ${CREDITS_TOTAL} Credits`;
+  if (el) el.textContent = `${creditsRemaining()} / ${CREDITS_TOTAL} ${t('creator.cost.unit')}`;
 }

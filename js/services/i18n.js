@@ -1,3 +1,19 @@
+/**
+ * NovaMorph Platform — Proprietary Source Code
+ * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ *
+ * This software is the confidential and proprietary
+ * information of NovaMorph Inc. Unauthorized copying,
+ * modification, distribution, or use of this software
+ * is strictly prohibited.
+ *
+ * Built independently. Not affiliated with or derived
+ * from any third-party platform.
+ *
+ * Author: NovaMorph Engineering Team
+ * Version: 2.0.0
+ * License: Proprietary
+ */
 // js/services/i18n.js — NovaMorph multilingual engine
 
 const TRANSLATIONS = {
@@ -132,6 +148,8 @@ const TRANSLATIONS = {
     'credits.label': 'Free Daily Credits Remaining',
     'credits.addon': 'Add-on Credits',
     'lang.label':    'Language',
+    'nav.pricing':   'Pricing',
+    'nav.upgrade':   'Upgrade',
   },
 
   hi: {
@@ -265,6 +283,8 @@ const TRANSLATIONS = {
     'credits.label': 'मुफ़्त दैनिक क्रेडिट शेष',
     'credits.addon': 'क्रेडिट जोड़ें',
     'lang.label':    'भाषा',
+    'nav.pricing':   'मूल्य निर्धारण',
+    'nav.upgrade':   'अपग्रेड',
   },
 
   es: {
@@ -398,6 +418,8 @@ const TRANSLATIONS = {
     'credits.label': 'Créditos diarios gratuitos restantes',
     'credits.addon': 'Créditos adicionales',
     'lang.label':    'Idioma',
+    'nav.pricing':   'Precios',
+    'nav.upgrade':   'Mejorar',
   },
 
   fr: {
@@ -531,6 +553,8 @@ const TRANSLATIONS = {
     'credits.label': 'Crédits quotidiens gratuits restants',
     'credits.addon': 'Crédits supplémentaires',
     'lang.label':    'Langue',
+    'nav.pricing':   'Tarifs',
+    'nav.upgrade':   'Mettre à niveau',
   },
 
   de: {
@@ -664,6 +688,8 @@ const TRANSLATIONS = {
     'credits.label': 'Kostenlose Tageskredite verbleibend',
     'credits.addon': 'Zusätzliche Credits',
     'lang.label':    'Sprache',
+    'nav.pricing':   'Preise',
+    'nav.upgrade':   'Upgraden',
   },
 
   ja: {
@@ -797,6 +823,8 @@ const TRANSLATIONS = {
     'credits.label': '無料デイリークレジット残高',
     'credits.addon': 'クレジット追加',
     'lang.label':    '言語',
+    'nav.pricing':   '料金',
+    'nav.upgrade':   'アップグレード',
   },
 };
 

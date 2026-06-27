@@ -1,11 +1,30 @@
-﻿// js/components/CreatorCanvas.js
+﻿/**
+ * NovaMorph Platform — Proprietary Source Code
+ * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ *
+ * This software is the confidential and proprietary
+ * information of NovaMorph Inc. Unauthorized copying,
+ * modification, distribution, or use of this software
+ * is strictly prohibited.
+ *
+ * Built independently. Not affiliated with or derived
+ * from any third-party platform.
+ *
+ * Author: NovaMorph Engineering Team
+ * Version: 2.0.0
+ * License: Proprietary
+ */
+// js/components/CreatorCanvas.js
 import { animate } from '../motion.js';
 import { startListening, stopListening, getIsListening } from '../services/speechEngine.js';
 import { mountTimeline, startRendering, resetTimeline } from './ParallelTimeline.js';
 import { t } from '../services/i18n.js';
 import { generateSceneBreakdown } from '../services/aiService.js';
 
-const PRESETS = ['AI News Broadcast', 'Cinematic Reel', 'Product Ad', 'Music Video'];
+const PRESETS = [
+  'AI News Broadcast', 'Cinematic Reel', 'Product Ad', 'Music Video',
+  'Wedding Cinematic', 'Hindi Dubbing', 'Faceless YouTube', 'Sports Highlight',
+];
 const PROMPT_CHIPS_KEYS = [
   'creator.chips.0',
   'creator.chips.1',
@@ -17,15 +36,23 @@ const STUDIO_SIGNAL_KEYS = [
   { label: 'creator.signal.2.label', value: 'creator.signal.2.value' },
 ];
 const MAX_CHARS = 2000;
+const CYCLING_PLACEHOLDERS = [
+  'A cinematic drone shot over Mumbai at sunrise, golden hour light, epic music...',
+  'AI news anchor presenting IPL highlights in Hindi with breaking news ticker...',
+  'Wedding highlights reel with romantic background music, slow-motion moments...',
+  'Product ad for D2C brand, slow motion, premium feel, minimalist aesthetic...',
+];
 
-let canvasEl     = null;
-let timelineEl   = null;
-let charCount    = 0;
-let currentPreset = PRESETS[0];
-let currentRatio  = '16:9';
+let canvasEl        = null;
+let timelineEl      = null;
+let charCount       = 0;
+let currentPreset   = PRESETS[0];
+let currentRatio    = '16:9';
 let currentDuration = 30;
-let smartSeam    = false;
-let generating   = false;
+let smartSeam       = false;
+let generating      = false;
+let placeholderIdx  = 0;
+let placeholderTimer = null;
 
 // ---------------------------------------------------------------- HTML builders
 
@@ -81,7 +108,9 @@ function buildRightPanel() {
     { r: '1:1',  cls: 'ar-1-1',  label: '1:1' },
   ];
 
-  const presetOpts = PRESETS.map(p => `<option value="${p}"${p === currentPreset ? ' selected' : ''}>${p}</option>`).join('');
+  const presetOpts = PRESETS.map(p =>
+    `<option value="${p}"${p === currentPreset ? ' selected' : ''}>${p}</option>`
+  ).join('');
 
   return `
     <div class="creator-panel studio-control-panel" id="right-panel" style="width:340px;flex-shrink:0;align-self:flex-start">
@@ -218,12 +247,47 @@ function buildPage() {
 // ---------------------------------------------------------------- Interactions
 
 function updateCharCount() {
-  const ta = canvasEl?.querySelector('#prompt-input');
+  const ta      = canvasEl?.querySelector('#prompt-input');
   const counter = canvasEl?.querySelector('#char-count');
   if (!ta || !counter) return;
   charCount = ta.value.length;
   counter.textContent = `${charCount} / ${MAX_CHARS}`;
-  counter.style.color = charCount > MAX_CHARS * 0.9 ? 'var(--amber)' : '';
+
+  // Live color: green → amber → red
+  if (charCount > MAX_CHARS * 0.75) {
+    counter.style.color = 'var(--red)';
+  } else if (charCount > MAX_CHARS * 0.5) {
+    counter.style.color = 'var(--amber)';
+  } else {
+    counter.style.color = charCount > 0 ? 'var(--accent)' : '';
+  }
+}
+
+function startCyclingPlaceholder() {
+  const ta = canvasEl?.querySelector('#prompt-input');
+  if (!ta) return;
+  if (placeholderTimer) clearInterval(placeholderTimer);
+
+  const cycle = () => {
+    if (ta.value.length > 0) return; // don't replace user text
+    ta.style.transition = 'opacity 0.3s ease';
+    ta.style.opacity = '0';
+    setTimeout(() => {
+      placeholderIdx = (placeholderIdx + 1) % CYCLING_PLACEHOLDERS.length;
+      ta.placeholder = CYCLING_PLACEHOLDERS[placeholderIdx];
+      ta.style.opacity = '1';
+    }, 300);
+  };
+
+  ta.placeholder = CYCLING_PLACEHOLDERS[0];
+  placeholderTimer = setInterval(cycle, 3000);
+}
+
+function stopCyclingPlaceholder() {
+  if (placeholderTimer) {
+    clearInterval(placeholderTimer);
+    placeholderTimer = null;
+  }
 }
 
 function updateCreditEstimate() {
@@ -474,6 +538,7 @@ export function mountCreatorCanvas(container, options = {}) {
   }
 
   bindEvents();
+  startCyclingPlaceholder();
   animate(container.querySelectorAll('.creator-command-hero, .creator-panel'), { opacity: [0, 1], y: [18, 0] }, { duration: 0.42, easing: [0.16, 1, 0.3, 1] });
 }
 

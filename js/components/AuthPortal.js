@@ -1,4 +1,20 @@
-﻿// js/components/AuthPortal.js
+﻿/**
+ * NovaMorph Platform — Proprietary Source Code
+ * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ *
+ * This software is the confidential and proprietary
+ * information of NovaMorph Inc. Unauthorized copying,
+ * modification, distribution, or use of this software
+ * is strictly prohibited.
+ *
+ * Built independently. Not affiliated with or derived
+ * from any third-party platform.
+ *
+ * Author: NovaMorph Engineering Team
+ * Version: 2.0.0
+ * License: Proprietary
+ */
+// js/components/AuthPortal.js
 import { animate, stagger } from '../motion.js';
 import { t, setLang, getLang } from '../services/i18n.js';
 
