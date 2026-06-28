@@ -1084,6 +1084,7 @@ function bindFilterTabs(container) {
 // ---------------------------------------------------------------- Typewriter
 
 function initTypewriter(container) {
+  if (container._typewriterCancel) { container._typewriterCancel(); container._typewriterCancel = null; }
   const el = container.querySelector('#nm-typewriter-el');
   if (!el) return;
   const phrases = [
@@ -1098,7 +1099,9 @@ function initTypewriter(container) {
   ];
   let pi = 0, ci = 0, deleting = false;
   let _timer = null;
+  let _cancelled = false;
   function tick() {
+    if (_cancelled) return;
     const phrase = phrases[pi];
     el.textContent = deleting ? phrase.slice(0, ci--) : phrase.slice(0, ci++);
     let delay = deleting ? 40 : 68;
@@ -1107,7 +1110,7 @@ function initTypewriter(container) {
     _timer = setTimeout(tick, delay);
   }
   tick();
-  container._typewriterTimer = _timer;
+  container._typewriterCancel = () => { _cancelled = true; clearTimeout(_timer); };
 }
 
 // ---------------------------------------------------------------- Counter animation
@@ -1192,6 +1195,7 @@ function initLiveFeed(container) {
 export function mountDiscovery(container) {
   if (_badgeInterval) { clearInterval(_badgeInterval); _badgeInterval = null; }
   if (container._liveFeedInterval) { clearInterval(container._liveFeedInterval); container._liveFeedInterval = null; }
+  if (container._typewriterCancel) { container._typewriterCancel(); container._typewriterCancel = null; }
   feedEl = container;
   buildPage(container);
   container.classList.add('view-enter');
