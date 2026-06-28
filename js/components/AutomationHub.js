@@ -181,8 +181,9 @@ function statusPill(status) {
 // ── Automation card ───────────────────────────────────────────────────────────
 
 function buildAutoCard(auto) {
+  const runClass = auto.status === 'running' ? ' nm-auto-card--running' : '';
   return `
-    <div class="nm-auto-card${auto.feature ? ' nm-bento-feature' : ''}" id="nm-auto-card-${auto.id}">
+    <div class="nm-auto-card${runClass}" id="nm-auto-card-${auto.id}">
       <div class="nm-auto-card-top">
         <div class="nm-auto-card-icon">${auto.icon}</div>
         <div class="nm-auto-card-info">

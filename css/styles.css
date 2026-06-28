@@ -4709,6 +4709,7 @@ body {
   display: flex;
   align-items: flex-start;
   gap: 12px;
+  flex: 1;
 }
 .nm-auto-card-icon {
   font-size: 24px;
@@ -4733,6 +4734,10 @@ body {
   font-size: 11.5px;
   color: var(--text-muted);
   line-height: 1.55;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 /* ── Toggle (reused from .toggle-switch but scoped) ── */
@@ -5526,32 +5531,27 @@ body {
 /* ── Automation bento grid ── */
 .nm-bento-auto {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  grid-auto-rows: minmax(160px, auto);
-  gap: 14px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
   padding: 16px;
 }
-.nm-bento-feature {
-  grid-column: span 2;
-  grid-row: span 2;
-}
-@media (max-width: 900px) {
-  .nm-bento-auto {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  .nm-bento-feature { grid-column: span 2; grid-row: span 1; }
+@media (max-width: 960px) {
+  .nm-bento-auto { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 600px) {
-  .nm-bento-auto {
-    grid-template-columns: 1fr;
-  }
-  .nm-bento-feature { grid-column: span 1; }
+  .nm-bento-auto { grid-template-columns: 1fr; }
 }
 
-/* Feature card enlarged appearance */
-.nm-bento-feature .nm-auto-card-icon { font-size: 32px; width: 52px; height: 52px; }
-.nm-bento-feature .nm-auto-card-title { font-size: 15.5px; }
-.nm-bento-feature .nm-auto-card-desc  { font-size: 12.5px; }
+/* Running automation card — green accent */
+.nm-auto-card--running {
+  border-color: rgba(16,185,129,0.3);
+  background: rgba(16,185,129,0.03);
+  box-shadow: inset 0 0 0 1px rgba(16,185,129,0.08);
+}
+.nm-auto-card--running:hover {
+  border-color: rgba(16,185,129,0.5);
+  box-shadow: 0 4px 20px rgba(16,185,129,0.1), inset 0 0 0 1px rgba(16,185,129,0.12);
+}
 
 /* ── Glass platform cards (animated status dots) ── */
 .nm-platform-glass {
