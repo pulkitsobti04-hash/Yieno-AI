@@ -379,7 +379,12 @@ function hero() {
       <div class="nm-hero-left">
         <div class="nm-hero-badge">
           <span class="nm-badge-dot"></span>
-          The AI Video Platform for Creators &mdash; Now in Beta
+          🇮🇳 India's #1 AI Video Platform &mdash; Now in Beta
+        </div>
+
+        <div class="nm-live-feed" id="nm-live-feed">
+          <span class="nm-live-dot"></span>
+          <span id="nm-live-text">🎬 Rahul from Delhi created an AI News video</span>
         </div>
 
         <h1 class="nm-hero-h1">
@@ -389,9 +394,8 @@ function hero() {
         </h1>
 
         <p class="nm-hero-p">
-          50+ AI models for video, image &amp; audio.
-          Publish to every platform automatically.
-          No editing skills needed.
+          <span id="nm-typewriter-el" class="nm-typewriter-text"></span><span class="nm-tw-cursor">|</span>
+          <span class="nm-hero-static-line">50+ AI models. No editing skills needed.</span>
         </p>
 
         <div class="nm-hero-btns">
@@ -1077,15 +1081,126 @@ function bindFilterTabs(container) {
   });
 }
 
+// ---------------------------------------------------------------- Typewriter
+
+function initTypewriter(container) {
+  const el = container.querySelector('#nm-typewriter-el');
+  if (!el) return;
+  const phrases = [
+    'AI News Anchor in Hindi',
+    'Cinematic Reels in 60s',
+    'Faceless YouTube Channel',
+    'Wedding Highlight Videos',
+    'Cricket Highlight Reels',
+    '30 Reels/month on Autopilot',
+    'Voice Clone in 10 seconds',
+    'WhatsApp Video Bot',
+  ];
+  let pi = 0, ci = 0, deleting = false;
+  let _timer = null;
+  function tick() {
+    const phrase = phrases[pi];
+    el.textContent = deleting ? phrase.slice(0, ci--) : phrase.slice(0, ci++);
+    let delay = deleting ? 40 : 68;
+    if (!deleting && ci > phrase.length) { delay = 1800; deleting = true; }
+    else if (deleting && ci < 0) { deleting = false; ci = 0; pi = (pi + 1) % phrases.length; delay = 300; }
+    _timer = setTimeout(tick, delay);
+  }
+  tick();
+  container._typewriterTimer = _timer;
+}
+
+// ---------------------------------------------------------------- Counter animation
+
+function animateHeroCounters(container) {
+  const els = container.querySelectorAll('.nm-hs-num[data-end]');
+  if (!els.length) return;
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      const el     = e.target;
+      const target = parseFloat(el.dataset.end);
+      const suffix = el.dataset.suffix || '';
+      const dur    = 2000;
+      const t0     = performance.now();
+      function frame(now) {
+        const p    = Math.min((now - t0) / dur, 1);
+        const ease = 1 - Math.pow(1 - p, 3);
+        const v    = target * ease;
+        let disp;
+        if (target >= 1000000)  disp = (v / 1000000).toFixed(1) + 'M';
+        else if (target >= 1000) disp = Math.floor(v / 1000) + 'K';
+        else if (target % 1 !== 0) disp = v.toFixed(1);
+        else disp = Math.floor(v).toString();
+        el.textContent = disp + suffix;
+        if (p < 1) requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+      obs.unobserve(el);
+    });
+  }, { threshold: 0.5 });
+  els.forEach(el => obs.observe(el));
+}
+
+// ---------------------------------------------------------------- Scroll reveal
+
+function initScrollReveal(container) {
+  const els = container.querySelectorAll('.nm-reveal');
+  if (!els.length) return;
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach((e, i) => {
+      if (!e.isIntersecting) return;
+      setTimeout(() => {
+        e.target.classList.add('nm-revealed');
+        obs.unobserve(e.target);
+      }, i * 60);
+    });
+  }, { threshold: 0.1 });
+  els.forEach(el => obs.observe(el));
+}
+
+// ---------------------------------------------------------------- Live activity feed
+
+function initLiveFeed(container) {
+  const textEl  = container.querySelector('#nm-live-text');
+  const feedEl2 = container.querySelector('#nm-live-feed');
+  if (!textEl || !feedEl2) return;
+  const msgs = [
+    '🎬 Rahul from Delhi created an AI News video',
+    '📱 Priya from Mumbai posted 3 Reels automatically',
+    '🏏 Arjun from Bangalore generated Cricket highlights',
+    '💒 Sneha from Pune created a Wedding reel',
+    '🛒 Meera from Jaipur auto-generated 5 product videos',
+    '🎙️ Vikram from Chennai cloned his Hindi voice',
+    '📺 Rohit from Hyderabad published Faceless YouTube',
+    '💬 Kavya from Kolkata set up WhatsApp video bot',
+  ];
+  let i = 0;
+  const id = setInterval(() => {
+    feedEl2.style.opacity = '0';
+    setTimeout(() => {
+      i = (i + 1) % msgs.length;
+      textEl.textContent = msgs[i];
+      feedEl2.style.opacity = '1';
+    }, 300);
+  }, 3500);
+  container._liveFeedInterval = id;
+}
+
 // ---------------------------------------------------------------- Mount
 
 export function mountDiscovery(container) {
   if (_badgeInterval) { clearInterval(_badgeInterval); _badgeInterval = null; }
+  if (container._liveFeedInterval) { clearInterval(container._liveFeedInterval); container._liveFeedInterval = null; }
   feedEl = container;
   buildPage(container);
   container.classList.add('view-enter');
 
   bindFilterTabs(container);
+  initTypewriter(container);
+  animateHeroCounters(container);
+  initScrollReveal(container);
+  initLiveFeed(container);
 
   container.querySelector('#hero-start')?.addEventListener('click', () => {
     document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'creator' }));

@@ -54,6 +54,22 @@ function buildLangSelect() {
     </div>`;
 }
 
+function buildMobileDrawer(activeView) {
+  const NAV_MOBILE = [
+    { view: 'discover',   label: '🏠 Discover'       },
+    { view: 'studio',     label: '🎨 Creator Studio'  },
+    { view: 'projects',   label: '📁 My Projects'     },
+    { view: 'automation', label: '⚡ Autopilot'        },
+    { view: 'pricing',    label: '💳 Pricing'          },
+  ];
+  return `
+    <div class="nm-mobile-drawer" id="nm-mobile-drawer" aria-label="Mobile navigation">
+      ${NAV_MOBILE.map(l => `
+        <button class="nm-mobile-link${activeView === l.view ? ' active' : ''}"
+          data-view="${l.view}" type="button">${l.label}</button>`).join('')}
+    </div>`;
+}
+
 function buildNavbar(activeView) {
   const navLinksHtml = NAV_LINK_KEYS.map(l => {
     const label = t(l.i18n);
@@ -92,7 +108,13 @@ function buildNavbar(activeView) {
         <button class="nm-upgrade-btn" id="nm-upgrade-btn" type="button">⚡ ${t('nav.upgrade')}</button>
         <div class="nm-avatar" id="nm-avatar" role="button" tabindex="0" aria-label="Account settings">A</div>
       </div>
-    </nav>`;
+
+      <button class="nm-hamburger" id="nm-hamburger" type="button"
+        aria-label="Toggle menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </nav>
+    ${buildMobileDrawer(activeView)}`;
 }
 
 function dispatch(view) {
@@ -135,6 +157,35 @@ function bindEvents(container) {
   langSel?.addEventListener('change', () => {
     setLang(langSel.value);
   });
+
+  // Hamburger + mobile drawer
+  const hamburger = container.querySelector('#nm-hamburger');
+  const drawer    = container.querySelector('#nm-mobile-drawer');
+
+  function closeDrawer() {
+    hamburger?.classList.remove('open');
+    drawer?.classList.remove('open');
+    hamburger?.setAttribute('aria-expanded', 'false');
+  }
+
+  hamburger?.addEventListener('click', () => {
+    const opening = !drawer?.classList.contains('open');
+    if (opening) {
+      drawer?.classList.add('open');
+      hamburger.classList.add('open');
+      hamburger.setAttribute('aria-expanded', 'true');
+    } else {
+      closeDrawer();
+    }
+  });
+
+  drawer?.querySelectorAll('.nm-mobile-link').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const view = VIEW_DISPATCH[btn.dataset.view] ?? btn.dataset.view;
+      dispatch(view);
+      closeDrawer();
+    });
+  });
 }
 
 /**
@@ -146,12 +197,16 @@ export function mountHeader(container) {
   container.innerHTML = buildNavbar('discover');
   bindEvents(container);
 
-  // ── Glass condense on scroll ──────────────────────────────────────
+  // ── Glass condense on scroll + close drawer ───────────────────────
   const contentArea = document.getElementById('content-area');
   if (contentArea) {
     contentArea.addEventListener('scroll', () => {
       const nav = container.querySelector('.nm-navbar');
       if (nav) nav.classList.toggle('nm-nav-scrolled', contentArea.scrollTop > 40);
+      if (contentArea.scrollTop > 60) {
+        container.querySelector('#nm-hamburger')?.classList.remove('open');
+        container.querySelector('#nm-mobile-drawer')?.classList.remove('open');
+      }
     }, { passive: true });
   }
 
