@@ -103,7 +103,7 @@ export async function generateSceneBreakdown(prompt, options = {}) {
           'anthropic-dangerous-direct-browser-access': 'true',
         },
         body: JSON.stringify({
-          model,
+          model: MODEL,
           max_tokens: 1400,
           messages: [{
             role:    'user',

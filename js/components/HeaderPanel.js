@@ -78,6 +78,12 @@ function buildNavbar(activeView) {
       </div>
 
       <div class="nm-nav-right">
+        <div class="nm-connected-platforms" aria-label="Connected platforms">
+          <span title="Instagram" class="nm-plat-dot nm-plat-dot--connected">📸</span>
+          <span title="YouTube"   class="nm-plat-dot nm-plat-dot--connected">📺</span>
+          <span title="WhatsApp"  class="nm-plat-dot nm-plat-dot--warning">💬</span>
+          <span title="Facebook"  class="nm-plat-dot">📘</span>
+        </div>
         ${buildLangSelect()}
         <div class="nm-credits-pill" id="nm-credits-pill">
           <div class="nm-credits-dot"></div>
@@ -140,13 +146,29 @@ export function mountHeader(container) {
   container.innerHTML = buildNavbar('discover');
   bindEvents(container);
 
-  // Scroll shrink: 60px → 44px when content area scrolls past 60px
+  // ── Glass condense on scroll ──────────────────────────────────────
   const contentArea = document.getElementById('content-area');
   if (contentArea) {
     contentArea.addEventListener('scroll', () => {
       const nav = container.querySelector('.nm-navbar');
-      if (nav) nav.classList.toggle('scrolled', contentArea.scrollTop > 60);
+      if (nav) nav.classList.toggle('nm-nav-scrolled', contentArea.scrollTop > 40);
     }, { passive: true });
+  }
+
+  // ── Magnetic upgrade button (desktop only) ────────────────────────
+  const upgradeBtn = container.querySelector('#nm-upgrade-btn');
+  if (upgradeBtn && !('ontouchstart' in window)) {
+    upgradeBtn.addEventListener('mousemove', e => {
+      const rect = upgradeBtn.getBoundingClientRect();
+      const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.35;
+      const dy = (e.clientY - (rect.top  + rect.height / 2)) * 0.35;
+      upgradeBtn.style.transform = `translate(${dx}px, ${dy}px) scale(1.04)`;
+      upgradeBtn.style.transition = 'transform 0.08s linear';
+    });
+    upgradeBtn.addEventListener('mouseleave', () => {
+      upgradeBtn.style.transform = '';
+      upgradeBtn.style.transition = 'transform 0.4s cubic-bezier(0.16,1,0.3,1)';
+    });
   }
 }
 

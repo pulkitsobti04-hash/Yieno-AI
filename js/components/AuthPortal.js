@@ -171,7 +171,9 @@ function renderTabContent(card) {
     tc.style.transform = 'translateY(0)';
   });
   bindTabEvents(card);
-  if (typeof window.lucide !== 'undefined') window.lucide.createIcons({ nodes: [tc] });
+  if (typeof window.lucide !== 'undefined') {
+    window.lucide.createIcons({ nodes: [tc] });
+  }
 }
 
 function bindTabEvents(card) {

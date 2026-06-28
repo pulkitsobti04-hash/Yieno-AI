@@ -121,7 +121,7 @@ function buildPricingPage() {
     },
     {
       q: 'Do you support Hindi content?',
-      a: 'Yes! Hindi AI Voice, Hindi News Anchor, AI Dubbing and the UI itself support Hindi and 10+ Indian languages. Built for Bharat.',
+      a: 'Yes! Hindi AI Voice, Hindi News Anchor, AI Dubbing and the UI itself support Hindi, Tamil, Telugu and 10+ languages.',
     },
   ];
 
@@ -291,7 +291,7 @@ function buildSettingsPage() {
             <div style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#059669);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:#000;flex-shrink:0">A</div>
             <div>
               <div style="font-size:16px;font-weight:700">Creator Account</div>
-              <div style="font-size:13px;color:var(--text-muted)">anujkhanna904@gmail.com</div>
+              <div style="font-size:13px;color:var(--text-muted)">novamorph@gmail.com</div>
             </div>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
@@ -414,52 +414,332 @@ function buildProjectsPage() {
     </div>`;
 }
 
+// ---------------------------------------------------------------- Shared page helpers
+
+function buildStubPage(title, desc) {
+  return `
+    <div class="nm-stub-page view-enter">
+      <span class="nm-stub-pill">Coming soon</span>
+      <h1>${title}</h1>
+      <p>${desc}</p>
+      <button class="nm-stub-back" data-view="discovery" type="button">&#8592; Back to home</button>
+    </div>`;
+}
+
+function buildNotFoundPage() {
+  return `
+    <div class="nm-stub-page view-enter">
+      <span class="nm-stub-pill nm-stub-pill--warn">404</span>
+      <h1>Page Not Found</h1>
+      <p>The page you're looking for doesn't exist or has been moved.</p>
+      <button class="nm-stub-back" data-view="discovery" type="button">&#8592; Back to home</button>
+    </div>`;
+}
+
+function bindStubBack(container) {
+  container.querySelectorAll('.nm-stub-back[data-view]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.dispatchEvent(new CustomEvent('nav:navigate', { detail: btn.dataset.view || 'discovery' }));
+    });
+  });
+}
+
+// ---------------------------------------------------------------- Privacy Policy
+
+function buildPrivacyPage() {
+  return `
+    <div class="nm-legal-page view-enter">
+      <span class="nm-stub-pill">Legal</span>
+      <h1>Privacy Policy</h1>
+      <p class="nm-legal-updated">Last updated: June 28, 2026</p>
+      <div class="nm-legal-body">
+        <section class="nm-legal-section">
+          <h2>1. Introduction</h2>
+          <p>NovaMorph Inc. ("NovaMorph", "we", "us" or "our") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose and safeguard your information when you use the NovaMorph platform and services. By using NovaMorph, you agree to the practices described in this policy.</p>
+        </section>
+        <section class="nm-legal-section">
+          <h2>2. Information We Collect</h2>
+          <p>We collect information you provide directly — including your name, email address and payment information when you register or subscribe. We also collect usage data such as the content you create, features you use and how you interact with the platform. Device and technical data — including your IP address, browser type, operating system and session identifiers — are collected automatically when you use our services.</p>
+        </section>
+        <section class="nm-legal-section">
+          <h2>3. How We Use Your Information</h2>
+          <p>We use your information to provide, improve and personalise NovaMorph services; to process payments and manage your account; and to send you important service updates and security alerts. Where you have opted in, we may send marketing communications. We analyse anonymised, aggregated usage data to improve our AI models and product experience. We do not sell your personal information to third parties.</p>
+        </section>
+        <section class="nm-legal-section">
+          <h2>4. Data Storage &amp; Security</h2>
+          <p>Your data is stored on secure, encrypted servers. We use TLS/SSL encryption for data in transit and AES-256 encryption for data at rest. We conduct regular security audits and enforce strict access controls to limit data exposure. While we take commercially reasonable measures, no transmission over the Internet can be guaranteed to be completely secure.</p>
+        </section>
+        <section class="nm-legal-section">
+          <h2>5. Third-Party Services</h2>
+          <p>NovaMorph integrates with third-party services including payment processors (Razorpay), cloud infrastructure providers and analytics platforms. These services have their own privacy policies and we encourage you to review them. We share only the minimum data necessary for these integrations to function and we do not allow third-party advertising networks to track users on our platform.</p>
+        </section>
+        <section class="nm-legal-section">
+          <h2>6. Your Rights</h2>
+          <p>Depending on your jurisdiction, you may have the right to access, correct or delete your personal data; to restrict or object to certain processing; and to data portability. To exercise any of these rights, please contact us at <a href="mailto:privacy@novamorph.com" class="nm-legal-link">privacy@novamorph.com</a>. We will respond within 30 days of receiving your request.</p>
+        </section>
+        <section class="nm-legal-section">
+          <h2>7. Cookies</h2>
+          <p>We use essential cookies to keep you signed in and remember your preferences. Analytics cookies are used to understand platform usage in anonymised form. You can control non-essential cookies through your browser settings, though disabling essential cookies may impair core functionality.</p>
+        </section>
+        <section class="nm-legal-section">
+          <h2>8. Changes to This Policy</h2>
+          <p>We may update this Privacy Policy periodically. Material changes will be communicated via email or a prominent notice on the platform at least 14 days before they take effect. Continued use of NovaMorph after changes take effect constitutes acceptance of the revised policy.</p>
+        </section>
+        <section class="nm-legal-section">
+          <h2>9. Contact Us</h2>
+          <p>For questions or concerns about this Privacy Policy, please email <a href="mailto:privacy@novamorph.com" class="nm-legal-link">privacy@novamorph.com</a>. For general enquiries, email <a href="mailto:hello@novamorph.com" class="nm-legal-link">hello@novamorph.com</a>.</p>
+        </section>
+      </div>
+      <button class="nm-stub-back" data-view="discovery" type="button">&#8592; Back to home</button>
+    </div>`;
+}
+
+// ---------------------------------------------------------------- Terms & Conditions
+
+function buildTermsPage() {
+  return `
+    <div class="nm-legal-page view-enter">
+      <span class="nm-stub-pill">Legal</span>
+      <h1>Terms &amp; Conditions</h1>
+      <p class="nm-legal-updated">Last updated: June 28, 2026</p>
+      <div class="nm-legal-body">
+        <section class="nm-legal-section">
+          <h2>1. Acceptance of Terms</h2>
+          <p>By accessing or using the NovaMorph platform, you confirm that you have read, understood and agree to be bound by these Terms &amp; Conditions and our Privacy Policy. If you do not agree with any part of these terms, you must discontinue use of the platform immediately. These terms apply to all visitors, users and others who access the service.</p>
+        </section>
+        <section class="nm-legal-section">
+          <h2>2. Description of Service</h2>
+          <p>NovaMorph provides a cloud-based AI media creation platform that enables users to generate, edit and publish video, image and audio content using artificial intelligence. The service includes Creator Studio, Automation Hub, AI model access and social media publishing tools. We reserve the right to modify, suspend or discontinue any part of the service at any time with reasonable notice.</p>
+        </section>
+        <section class="nm-legal-section">
+          <h2>3. User Accounts</h2>
+          <p>You must create an account to access the platform. You are responsible for maintaining the confidentiality of your account credentials and for all activity under your account. You must notify us immediately of any unauthorised use. You must be at least 13 years old (or the minimum digital age of consent in your jurisdiction) to register. Accounts may not be transferred to another person without our written consent.</p>
+        </section>
+        <section class="nm-legal-section">
+          <h2>4. Acceptable Use</h2>
+          <p>You agree not to use NovaMorph to generate illegal, abusive, defamatory, sexually explicit, or harmful content; to impersonate any person or entity; to violate any applicable law or regulation; to interfere with the service's security or integrity; or to use automated means to access the platform in excess of API rate limits. Violations may result in immediate account termination.</p>
+        </section>
+        <section class="nm-legal-section">
+          <h2>5. Content Ownership &amp; Licence</h2>
+          <p>You retain ownership of any original content you upload to the platform. By uploading content, you grant NovaMorph a non-exclusive, royalty-free licence to process, store and transmit that content solely to provide the service. You own all AI-generated outputs created from your prompts, subject to the limitations in Section 6. NovaMorph retains ownership of the platform, its models and all underlying technology.</p>
+        </section>
+        <section class="nm-legal-section">
+          <h2>6. AI-Generated Content</h2>
+          <p>AI-generated outputs are provided "as is." NovaMorph does not guarantee that outputs are accurate, free from bias or suitable for any particular purpose. You are solely responsible for reviewing and using AI-generated content appropriately. You must not use AI-generated content to deceive, defraud or mislead others. Copyright status of AI-generated content varies by jurisdiction and NovaMorph makes no legal warranty regarding intellectual property in outputs.</p>
+        </section>
+        <section class="nm-legal-section">
+          <h2>7. Payments &amp; Subscriptions</h2>
+          <p>Paid plans are billed on a monthly or annual basis as selected at checkout. All prices are inclusive of applicable taxes unless stated otherwise. Credits not used within a billing period do not carry forward unless specifically stated in your plan. Refunds are issued at our discretion and only for clear billing errors. Subscriptions may be cancelled at any time; paid credits remain accessible until the end of the current billing period.</p>
+        </section>
+        <section class="nm-legal-section">
+          <h2>8. Intellectual Property</h2>
+          <p>The NovaMorph name, logo, platform design and all underlying AI models, software and technology are the exclusive intellectual property of NovaMorph Inc. and are protected by applicable copyright, trademark and trade secret laws. You may not copy, modify, distribute, sell or create derivative works based on the platform or its technology without our express written permission.</p>
+        </section>
+        <section class="nm-legal-section">
+          <h2>9. Limitation of Liability</h2>
+          <p>To the maximum extent permitted by law, NovaMorph shall not be liable for any indirect, incidental, special, consequential or punitive damages arising from your use of or inability to use the service. Our total liability for any claim shall not exceed the amount you paid to NovaMorph in the three months preceding the event giving rise to the claim. Some jurisdictions do not allow certain limitations on liability, so these may not apply to you.</p>
+        </section>
+        <section class="nm-legal-section">
+          <h2>10. Termination</h2>
+          <p>We may suspend or terminate your account at any time if you violate these terms or if we determine, in our sole discretion, that continued access would be harmful to the platform or other users. You may terminate your account at any time through your account settings. Upon termination, your right to use the service ceases immediately and we may delete your data in accordance with our data retention policy.</p>
+        </section>
+        <section class="nm-legal-section">
+          <h2>11. Changes to Terms</h2>
+          <p>We may revise these Terms &amp; Conditions at any time. When we make material changes, we will provide at least 14 days' notice via email or a prominent in-platform notification before the new terms take effect. Your continued use of the platform after the effective date constitutes your acceptance of the revised terms.</p>
+        </section>
+        <section class="nm-legal-section">
+          <h2>12. Governing Law</h2>
+          <p>These Terms &amp; Conditions are governed by and construed in accordance with the laws of India. Any disputes arising from or relating to these terms shall be subject to the exclusive jurisdiction of the courts located in Mumbai, Maharashtra, India. If any provision of these terms is held to be invalid, the remaining provisions shall continue in full force.</p>
+        </section>
+        <section class="nm-legal-section">
+          <h2>13. Contact</h2>
+          <p>For questions about these Terms &amp; Conditions, please email <a href="mailto:legal@novamorph.com" class="nm-legal-link">legal@novamorph.com</a> or contact us at <a href="mailto:hello@novamorph.com" class="nm-legal-link">hello@novamorph.com</a>.</p>
+        </section>
+      </div>
+      <button class="nm-stub-back" data-view="discovery" type="button">&#8592; Back to home</button>
+    </div>`;
+}
+
+// ---------------------------------------------------------------- Contact Page
+
+function buildContactPage() {
+  return `
+    <div class="nm-contact-page view-enter">
+      <span class="nm-stub-pill">Contact</span>
+      <h1>Get in Touch</h1>
+      <p class="nm-contact-intro">Have a question, feedback or partnership enquiry? Our team responds within 24 hours.</p>
+      <p class="nm-contact-mailto">Or email us directly: <a href="mailto:hello@novamorph.com" class="nm-legal-link">hello@novamorph.com</a></p>
+
+      <div id="nm-contact-form-wrap">
+        <div class="nm-contact-form">
+          <div class="nm-cfield">
+            <label class="nm-cfield-label" for="contact-name">Your Name</label>
+            <input class="nm-cfield-input" id="contact-name" type="text" placeholder="Jane Doe" autocomplete="name" />
+            <span class="nm-cfield-err" id="err-name" role="alert"></span>
+          </div>
+          <div class="nm-cfield">
+            <label class="nm-cfield-label" for="contact-email">Email Address</label>
+            <input class="nm-cfield-input" id="contact-email" type="email" placeholder="you@example.com" autocomplete="email" />
+            <span class="nm-cfield-err" id="err-email" role="alert"></span>
+          </div>
+          <div class="nm-cfield">
+            <label class="nm-cfield-label" for="contact-message">Message</label>
+            <textarea class="nm-cfield-input nm-cfield-textarea" id="contact-message" rows="5" placeholder="Tell us what's on your mind…"></textarea>
+            <span class="nm-cfield-err" id="err-msg" role="alert"></span>
+          </div>
+          <button class="btn btn-primary btn-lg nm-contact-submit" id="contact-submit" type="button">
+            Send Message &#8594;
+          </button>
+        </div>
+      </div>
+
+      <div id="nm-contact-success" style="display:none" aria-live="polite">
+        <div class="nm-contact-success-box">
+          <div class="nm-success-icon">&#x2705;</div>
+          <h2>Message sent!</h2>
+          <p>Thank you for reaching out. We'll get back to you within 24 hours.</p>
+          <button class="nm-stub-back" data-view="discovery" type="button">&#8592; Back to home</button>
+        </div>
+      </div>
+
+      <button class="nm-stub-back nm-contact-back" data-view="discovery" type="button">&#8592; Back to home</button>
+    </div>`;
+}
+
+function bindContactForm(container) {
+  bindStubBack(container);
+
+  const submitBtn = container.querySelector('#contact-submit');
+  if (!submitBtn) return;
+
+  submitBtn.addEventListener('click', () => {
+    const nameEl  = container.querySelector('#contact-name');
+    const emailEl = container.querySelector('#contact-email');
+    const msgEl   = container.querySelector('#contact-message');
+    let valid = true;
+
+    ['err-name', 'err-email', 'err-msg'].forEach(id => {
+      const el = container.querySelector(`#${id}`);
+      if (el) el.textContent = '';
+    });
+
+    const nameValue = nameEl?.value.trim() ?? '';
+    const emailValue = emailEl?.value.trim() ?? '';
+    const msgValue = msgEl?.value.trim() ?? '';
+
+    if (!nameValue) {
+      const err = container.querySelector('#err-name');
+      if (err) err.textContent = 'Please enter your name.';
+      valid = false;
+    }
+    if (!emailValue || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue)) {
+      const err = container.querySelector('#err-email');
+      if (err) err.textContent = 'Please enter a valid email address.';
+      valid = false;
+    }
+    if (msgValue.length < 10) {
+      const err = container.querySelector('#err-msg');
+      if (err) err.textContent = 'Message must be at least 10 characters.';
+      valid = false;
+    }
+    if (!valid) return;
+
+    submitBtn.textContent = 'Sending…';
+    submitBtn.disabled = true;
+
+    setTimeout(() => {
+      const formWrap = container.querySelector('#nm-contact-form-wrap');
+      const success  = container.querySelector('#nm-contact-success');
+      const backBtn  = container.querySelector('.nm-contact-back');
+      if (formWrap) formWrap.style.display = 'none';
+      if (backBtn)  backBtn.style.display  = 'none';
+      if (success)  success.style.display  = 'block';
+    }, 800);
+  });
+}
+
+// ---------------------------------------------------------------- Footer event binding
+
+function bindFooterEvents(container) {
+  container.querySelector('.footer-logo-btn')?.addEventListener('click', () => navigate('discovery'));
+  container.querySelector('.footer-logo-btn')?.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('discovery'); }
+  });
+  container.querySelectorAll('.footer-link[data-view]').forEach(btn => {
+    btn.addEventListener('click', () => navigate(btn.dataset.view));
+  });
+}
+
 // ---------------------------------------------------------------- Footer
 
 function buildFooter() {
   const COLS = [
-    { title: 'Product',   links: ['Discovery Feed', 'Creator Studio', 'Automation Hub', 'API Access', 'Pricing'] },
-    { title: 'AI Models', links: ['Video Engine', 'Image Generation', 'Voice Clone', 'Music Sync', 'Avatar AI'] },
-    { title: 'Resources', links: ['Documentation', 'API Reference', 'Changelog', 'Blog', 'Status'] },
-    { title: 'Company',   links: ['About', 'Careers', 'Privacy Policy', 'Terms of Service', 'Contact'] },
+    { title: 'Product', links: [
+      { label: 'Discovery Feed',  view: 'discovery' },
+      { label: 'Creator Studio',  view: 'studio' },
+      { label: 'Automation Hub',  view: 'automation' },
+      { label: 'API Access',      view: 'api-access' },
+      { label: 'Pricing',         view: 'pricing' },
+    ]},
+    { title: 'AI Models', links: [
+      { label: 'Video Engine',        view: 'model-video-engine' },
+      { label: 'Image Generation',    view: 'model-image-generation' },
+      { label: 'Voice Clone',         view: 'model-voice-clone' },
+      { label: 'Music Sync',          view: 'model-music-sync' },
+      { label: 'Avatar AI',           view: 'model-avatar-ai' },
+    ]},
+    { title: 'Resources', links: [
+      { label: 'Documentation',  view: 'docs' },
+      { label: 'API Reference',  view: 'docs-api' },
+      { label: 'Changelog',      view: 'changelog' },
+      { label: 'Blog',           view: 'blog' },
+      { label: 'Status',         view: 'status' },
+    ]},
+    { title: 'Company', links: [
+      { label: 'About',                view: 'about' },
+      { label: 'Careers',              view: 'careers' },
+      { label: 'Privacy Policy',       view: 'privacy' },
+      { label: 'Terms & Conditions', view: 'terms' },
+      { label: 'Contact',              view: 'contact' },
+    ]},
   ];
 
   const SOCIALS = [
-    { name: 'YouTube',    path: 'M22.54 6.42a2.78 2.78 0 0 0-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46A2.78 2.78 0 0 0 1.46 6.42 29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.41 19.1C5.12 19.56 12 19.56 12 19.56s6.88 0 8.59-.46a2.78 2.78 0 0 0 1.95-1.95 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.34z M9.75 15.02l5.75-3.27-5.75-3.27v6.54z' },
-    { name: 'Discord',    path: 'M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057.1 18.08.114 18.103.132 18.116a19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z' },
-    { name: 'Instagram',  path: 'M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2m-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6m9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3z' },
-    { name: 'X / Twitter', path: 'M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.746l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z' },
-    { name: 'LinkedIn',   path: 'M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6zM2 9h4v12H2z M4 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4z' },
-  ];
+      { name: 'YouTube',   url: 'https://youtube.com/@novamorph',             path: 'M22.54 6.42a2.78 2.78 0 0 0-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46A2.78 2.78 0 0 0 1.46 6.42 29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.41 19.1C5.12 19.56 12 19.56 12 19.56s6.88 0 8.59-.46a2.78 2.78 0 0 0 1.95-1.95 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.34z M9.75 15.02l5.75-3.27-5.75-3.27v6.54z' },
+      { name: 'Discord',   url: 'https://discord.gg/novamorph',               path: 'M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057.1 18.08.114 18.103.132 18.116a19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z' },
+      { name: 'Instagram', url: 'https://instagram.com/novamorph',            path: 'M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2m-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6m9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3z' },
+      { name: 'X (Twitter)', url: 'https://x.com/novamorph',                 path: 'M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.746l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z' },
+      { name: 'LinkedIn',  url: 'https://linkedin.com/company/novamorph',    path: 'M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6zM2 9h4v12H2z M4 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4z' },
+    ];
 
   return `
     <div class="footer-inner">
       <div class="footer-top">
         <div>
-          <div class="logo-mark">
+          <div class="logo-mark footer-logo-btn" role="button" tabindex="0" id="footer-logo">
             <div class="logo-icon">N</div>
             <span>NovaMorph</span>
           </div>
           <p class="footer-brand-desc">${t('footer.desc')}</p>
           <div class="footer-socials">
             ${SOCIALS.map(s => `
-              <div class="social-icon" title="${s.name}">
+              <a class="social-icon" href="${s.url}" target="_blank" rel="noopener noreferrer" title="${s.name}" aria-label="${s.name}">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="${s.path}"/></svg>
-              </div>`).join('')}
+              </a>`).join('')}
           </div>
         </div>
         ${COLS.map(col => `
           <div>
             <div class="footer-col-title">${col.title}</div>
-            ${col.links.map(l => `<span class="footer-link">${l}</span>`).join('')}
+            ${col.links.map(l => `<button class="footer-link" data-view="${l.view}" type="button">${l.label}</button>`).join('')}
           </div>`).join('')}
       </div>
       <div class="footer-bottom">
         <span>${t('footer.rights')}</span>
-        <div style="display:flex;gap:16px">
-          <span class="footer-link">${t('footer.privacy')}</span>
-          <span class="footer-link">${t('footer.terms')}</span>
-          <span class="footer-link">${t('footer.cookies')}</span>
+        <div style="display:flex;gap:16px;flex-wrap:wrap">
+          <button class="footer-link" data-view="privacy" type="button">Privacy Policy</button>
+          <button class="footer-link" data-view="terms"   type="button">Terms &amp; Conditions</button>
+          <button class="footer-link" data-view="contact" type="button">Contact</button>
         </div>
       </div>
     </div>`;
@@ -467,11 +747,35 @@ function buildFooter() {
 
 // ---------------------------------------------------------------- Router
 
-const VIEWS = ['discovery', 'creator', 'automation', 'projects', 'pricing', 'billing', 'settings'];
+const VIEWS = [
+  'discovery', 'creator', 'automation', 'projects', 'pricing', 'billing', 'settings',
+  'api-access', 'model-video-engine', 'model-image-generation', 'model-voice-clone',
+  'model-music-sync', 'model-avatar-ai', 'studio',
+  'docs', 'docs-api', 'changelog', 'blog', 'status',
+  'about', 'careers', 'privacy', 'terms', 'contact', 'not-found',
+];
+
+const STUB_PAGES = {
+  'studio':                 { title: 'Creator Studio',        desc: 'The heart of NovaMorph. Create stunning videos with AI-powered tools.' },
+  'api-access':             { title: 'API Access',            desc: "Connect your apps to NovaMorph's AI pipeline via REST and webhook APIs. Full documentation coming soon." },
+  'model-video-engine':     { title: 'Video Engine',          desc: 'Our proprietary video generation model — cinematic quality, tuned for short-form and broadcast content.' },
+  'model-image-generation': { title: 'Image Generation',      desc: 'Generate studio-quality images from text prompts, with photorealistic and artistic style options.' },
+  'model-voice-clone':      { title: 'Voice Clone',           desc: 'Clone any voice with just 30 seconds of audio. Generate AI narration in Hindi, English and 10+ languages.' },
+  'model-music-sync':       { title: 'Music Sync',            desc: 'AI that synchronises your visuals to music beats automatically — mood, tempo and genre detection built in.' },
+  'model-avatar-ai':        { title: 'Avatar AI',             desc: 'Create a photorealistic AI presenter avatar from a single photo. Drop it into any video format.' },
+  'docs':                   { title: 'Documentation',         desc: 'Guides, tutorials and API references for building with NovaMorph. Full documentation launching soon.' },
+  'docs-api':               { title: 'API Reference',         desc: 'Explore every endpoint, parameter and response schema for the NovaMorph AI API.' },
+  'changelog':              { title: 'Changelog',             desc: 'Every update, fix and new feature shipped to NovaMorph. Updated with every release.' },
+  'blog':                   { title: 'Blog',                  desc: 'Creator stories, AI tips, product announcements and deep dives from the NovaMorph team.' },
+  'status':                 { title: 'Platform Status',       desc: 'Real-time uptime and incident reports for all NovaMorph services and APIs.' },
+  'about':                  { title: 'About NovaMorph',       desc: "We're building the world's most powerful AI video platform for creators and studios everywhere." },
+  'careers':                { title: 'Careers at NovaMorph',  desc: 'Help us build the future of AI-powered media. Were hiring across engineering, design and growth.' },
+};
+
 let currentView = null;
 
 function renderView(view, options = {}) {
-  if (!VIEWS.includes(view)) view = 'discovery';
+  if (!VIEWS.includes(view)) view = 'not-found';
 
   VIEWS.forEach(v => {
     const el = document.getElementById(`view-${v}`);
@@ -483,6 +787,11 @@ function renderView(view, options = {}) {
   target.style.display = 'block';
 
   setActiveNav(view);
+
+  // Clear previous content for dynamic views
+  if (!['discovery', 'creator', 'automation'].includes(view)) {
+      target.innerHTML = '';
+  }
 
   switch (view) {
     case 'discovery':
@@ -528,6 +837,34 @@ function renderView(view, options = {}) {
       });
       break;
     }
+    case 'privacy':
+      target.innerHTML = buildPrivacyPage();
+      bindStubBack(target);
+      animate(target, { opacity: [0, 1], y: [10, 0] }, { duration: 0.32 });
+      break;
+    case 'terms':
+      target.innerHTML = buildTermsPage();
+      bindStubBack(target);
+      animate(target, { opacity: [0, 1], y: [10, 0] }, { duration: 0.32 });
+      break;
+    case 'contact':
+      target.innerHTML = buildContactPage();
+      bindContactForm(target);
+      animate(target, { opacity: [0, 1], y: [10, 0] }, { duration: 0.32 });
+      break;
+    case 'not-found':
+        target.innerHTML = buildNotFoundPage();
+        bindStubBack(target);
+        animate(target, { opacity: [0, 1], y: [10, 0] }, { duration: 0.32 });
+        break;
+    default:
+        if (STUB_PAGES[view]) {
+            const { title, desc } = STUB_PAGES[view];
+            target.innerHTML = buildStubPage(title, desc);
+            bindStubBack(target);
+            animate(target, { opacity: [0, 1], y: [10, 0] }, { duration: 0.32 });
+        }
+        break;
   }
 
   const contentArea = document.getElementById('content-area');
@@ -543,8 +880,9 @@ function navigate(detail) {
     options = detail;
   }
 
-  if (!VIEWS.includes(view)) view = 'discovery';
-  if (view === currentView && view !== 'creator') return;
+  if (!VIEWS.includes(view)) view = 'not-found';
+  // Allow re-navigating to the same view, especially for 'creator' with different options
+  // if (view === currentView && view !== 'creator') return;
   currentView = view;
 
   const contentArea = document.getElementById('content-area');
@@ -573,10 +911,19 @@ function initApp() {
   const mainApp  = document.getElementById('main-app');
   const footerEl = document.getElementById('footer-root');
 
+  if (!mainApp) {
+    console.error('Critical: #main-app not found');
+    return;
+  }
+
   mountHeader(document.getElementById('header-root'));
   mountSidebar(document.getElementById('sidebar-root'));
 
-  if (footerEl) footerEl.innerHTML = buildFooter();
+  if (footerEl) {
+    footerEl.innerHTML = buildFooter();
+    bindFooterEvents(footerEl);
+  }
+
 
   mainApp.style.display = 'block';
   mainApp.style.opacity = '0';
@@ -595,7 +942,10 @@ function initApp() {
   document.addEventListener('lang:changed', () => {
     mountHeader(document.getElementById('header-root'));
     const footer = document.getElementById('footer-root');
-    if (footer) footer.innerHTML = buildFooter();
+    if (footer) {
+        footer.innerHTML = buildFooter();
+        bindFooterEvents(footer);
+    }
     const saved = currentView;
     currentView = null;
     navigate(saved ?? 'discovery');
@@ -604,8 +954,37 @@ function initApp() {
 
 // ---------------------------------------------------------------- Bootstrap
 
-document.addEventListener('auth:success', () => {
+// Start app only after auth succeeds, but also prevent "black screen" in live mode
+// when auth flow doesn't dispatch (e.g. blocked scripts / missing storage / runtime error).
+let _appStarted = false;
+function startAppOnce() {
+  if (_appStarted) return;
+  _appStarted = true;
   initApp();
+}
+
+document.addEventListener('auth:success', () => {
+  startAppOnce();
 });
 
 mountAuthPortal(document.getElementById('auth-portal-root'));
+
+// Fallback: if auth:success never fires, mount the UI after a short delay.
+// This keeps the page usable instead of staying hidden.
+setTimeout(() => {
+  if (_appStarted) return;
+
+  // Ensure main app becomes visible even if initApp fails halfway.
+  const mainApp = document.getElementById('main-app');
+  if (mainApp) mainApp.style.display = 'block';
+
+  try {
+    startAppOnce();
+  } catch (e) {
+    console.error("Critical: App initialization failed", e);
+    // Hard fail-safe: at least unhide main container.
+    const mainApp = document.getElementById('main-app');
+    if (mainApp) mainApp.style.display = 'block';
+  }
+
+}, 1500);
