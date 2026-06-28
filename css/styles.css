@@ -49,7 +49,7 @@
    RESET
    ============================================================ */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; overflow-x: hidden !important; }
 body {
   background: var(--bg-base);
   color: var(--text-primary);
@@ -57,7 +57,7 @@ body {
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+  overflow-x: hidden !important;
 }
 button { cursor: pointer; border: none; background: none; font-family: inherit; touch-action: manipulation; }
 input, textarea, select { font-family: inherit; }
@@ -4407,8 +4407,13 @@ body {
   .nm-hero-btns { flex-direction: column; }
   .nm-credit-pill { right: auto; left: 180px; }
 }
+@media (max-width: 768px) {
+  .nm-hero-right { display: none !important; }
+  .nm-hero { flex-direction: column !important; }
+  .creator-panels { grid-template-columns: 1fr !important; }
+  #right-panel { width: 100% !important; }
+}
 @media (max-width: 480px) {
-  .nm-hero-right { display: none; }
   .nm-hero { padding: 80px 16px 32px; }
 }
 
@@ -5989,7 +5994,47 @@ body {
 /* keep existing badge / category pill styles */
 
 @media (hover:none) {
-  .nm-tool-card:hover { transform:none; }   /* no lift on touch */
+  .nm-tool-card:hover { transform:none; }
+}
+
+/* ── Try Now hover CTA ── */
+.nm-tool-img { transition: opacity 0.3s ease; }
+.nm-tool-card:hover .nm-tool-img { opacity: 0.45; }
+.nm-try-now-btn {
+  display: block;
+  width: 100%;
+  background: #10B981;
+  color: #000;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-align: center;
+  padding: 11px 16px;
+  border-radius: 8px;
+  margin-top: 10px;
+  border: none;
+  cursor: pointer;
+  font-family: var(--font);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.22s cubic-bezier(0.16,1,0.3,1),
+              transform 0.22s cubic-bezier(0.16,1,0.3,1),
+              background 0.15s ease;
+  pointer-events: none;
+  flex-shrink: 0;
+}
+.nm-try-now-btn:hover { background: #0EA472; }
+.nm-tool-card:hover .nm-try-now-btn {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: all;
+}
+@media (hover: none) {
+  .nm-try-now-btn {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: all;
+  }
 }
 
 

@@ -918,6 +918,7 @@ function renderCard(tool, index) {
             <h3 class="nm-tool-title">${tool.title}</h3>
             <p class="nm-tool-sub">${tool.subtitle}</p>
             <span class="nm-tool-credits">${tool.credits} cr</span>
+            <button class="nm-try-now-btn" tabindex="-1" type="button">Try Now</button>
         </div>
     `;
 
@@ -964,7 +965,15 @@ function renderCard(tool, index) {
     }
     
     card.addEventListener('click', () => openTool(tool.id));
-    
+
+    const tryBtn = card.querySelector('.nm-try-now-btn');
+    if (tryBtn) {
+      tryBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openTool(tool.id);
+      });
+    }
+
     return card;
 }
 
