@@ -287,63 +287,102 @@ function workflowIcon(name) {
   return icons[name] ?? icons.spark;
 }
 
-// ---------------------------------------------------------------- Hero
+// ---------------------------------------------------------------- Hero (v4 — Jitter-inspired)
 
 function hero() {
   return `
     <section class="nm-hero">
-      <div class="nm-hero-grid" aria-hidden="true"></div>
-      <div class="nm-orb nm-orb-1" aria-hidden="true"></div>
-      <div class="nm-orb nm-orb-2" aria-hidden="true"></div>
+      <div class="nm-hero-bg">
+        <div class="nm-grid-overlay"></div>
+        <div class="nm-orb nm-orb-1" aria-hidden="true"></div>
+        <div class="nm-orb nm-orb-2" aria-hidden="true"></div>
+        <div class="nm-orb nm-orb-3" aria-hidden="true"></div>
+      </div>
 
-      <div class="nm-hero-content">
-        <div class="nm-hero-pill">&#x1F1EE;&#x1F1F3; India's #1 AI Video Platform</div>
+      <div class="nm-hero-left">
+        <div class="nm-hero-badge">
+          <span class="nm-badge-dot"></span>
+          &#x1F1EE;&#x1F1F3; India's #1 AI Video Platform &mdash; Now in Beta
+        </div>
 
-        <h1 class="nm-hero-title">
-          Create. Generate.<br/>
-          <span class="nm-hero-highlight">Dominate.</span>
+        <h1 class="nm-hero-h1">
+          Create videos<br/>
+          that <span class="nm-hero-gradient">dominate</span><br/>
+          every feed.
         </h1>
 
-        <p class="nm-hero-sub">
-          50+ AI models for video, image &amp; audio.<br/>
-          Trusted by 10,000+ Indian creators &amp; brands.
+        <p class="nm-hero-p">
+          50+ AI models for video, image &amp; audio.
+          Built for Indian creators, priced for India.
+          No editing skills needed.
         </p>
 
-        <div class="nm-hero-cta">
-          <button class="nm-cta-primary" id="hero-start" type="button">
+        <div class="nm-hero-btns">
+          <button class="nm-btn-primary nm-btn-lg" id="hero-start" type="button">
             &#x1F680; Start Free &mdash; No Card Needed
           </button>
-          <button class="nm-cta-secondary" id="hero-demo" type="button">
+          <button class="nm-btn-ghost nm-btn-lg" id="hero-demo" type="button">
             &#x25B6; Watch 60s Demo
           </button>
         </div>
 
-        <div class="nm-trust-row">
+        <div class="nm-trust-pills">
           <span>&#x2713; Free 200 credits daily</span>
-          <span>&#x2713; UPI &amp; Card accepted</span>
-          <span>&#x2713; Hindi + English UI</span>
-          <span>&#x2713; No watermark on Pro</span>
+          <span>&#x2713; UPI accepted</span>
+          <span>&#x2713; Hindi + English</span>
+          <span>&#x2713; Cancel anytime</span>
+        </div>
+
+        <div class="nm-social-proof">
+          <div class="nm-proof-avatars">
+            <div class="nm-proof-av" style="background:#10B981">A</div>
+            <div class="nm-proof-av" style="background:#6366F1">R</div>
+            <div class="nm-proof-av" style="background:#F59E0B">S</div>
+            <div class="nm-proof-av" style="background:#EF4444">P</div>
+            <div class="nm-proof-av" style="background:#8B5CF6">K</div>
+          </div>
+          <span class="nm-proof-text">Joined by <strong>10,000+</strong> Indian creators</span>
         </div>
       </div>
 
-      <div class="nm-hero-showcase" aria-hidden="true">
-        <div class="nm-showcase-card nm-sc-main">
-          <video autoplay muted loop playsinline preload="none"
-            src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4">
-          </video>
-          <div class="nm-sc-label">AI Cinematic Reel</div>
+      <div class="nm-hero-right" aria-hidden="true">
+        <div class="nm-mockup-main nm-float-1">
+          <div class="nm-mockup-header">
+            <div class="nm-mockup-dots"><span></span><span></span><span></span></div>
+            <span class="nm-mockup-title">Creator Studio</span>
+          </div>
+          <video class="nm-mockup-video"
+            src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
+            autoplay muted loop playsinline preload="none"></video>
+          <div class="nm-mockup-bar">
+            <span>&#x25B6; AI News Broadcast</span>
+            <span class="nm-mockup-gen">Generate</span>
+          </div>
         </div>
-        <div class="nm-showcase-card nm-sc-sm1">
-          <video autoplay muted loop playsinline preload="none"
-            src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4">
-          </video>
-          <div class="nm-sc-label">News Studio VFX</div>
+
+        <div class="nm-mockup-sm nm-mockup-sm1 nm-float-2">
+          <video src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"
+            autoplay muted loop playsinline preload="none"></video>
+          <span>News Studio VFX</span>
         </div>
-        <div class="nm-showcase-card nm-sc-sm2">
-          <video autoplay muted loop playsinline preload="none"
-            src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4">
-          </video>
-          <div class="nm-sc-label">Talking Head AI</div>
+
+        <div class="nm-mockup-sm nm-mockup-sm2 nm-float-3">
+          <video src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4"
+            autoplay muted loop playsinline preload="none"></video>
+          <span>Talking Head AI</span>
+        </div>
+
+        <div class="nm-stat-pill nm-float-4">
+          <span class="nm-stat-icon">&#x26A1;</span>
+          <div>
+            <div class="nm-stat-num">50+</div>
+            <div class="nm-stat-label">AI Models</div>
+          </div>
+        </div>
+
+        <div class="nm-credit-pill nm-float-5">
+          <span>&#x1F3AC;</span>
+          <span>Video generated in 2.3s</span>
         </div>
       </div>
     </section>`;
@@ -410,6 +449,167 @@ function indiaSection() {
             <h3>${c.title}</h3>
             <p>${c.desc}</p>
           </div>`).join('')}
+      </div>
+    </section>`;
+}
+
+// ---------------------------------------------------------------- Features section (v4 — Jitter-style)
+
+function featuresSection() {
+  return `
+    <section class="nm-features">
+      <div class="nm-features-header">
+        <p class="nm-features-eyebrow">WHY NOVAMORPH</p>
+        <h2 class="nm-features-h2">
+          Everything you need to create,<br/>nothing you don't.
+        </h2>
+      </div>
+
+      <div class="nm-feature-row">
+        <div class="nm-feature-text">
+          <span class="nm-feature-tag">&#x26A1; PARALLEL ENGINE</span>
+          <h3>50-second videos without crashes</h3>
+          <p>Our Anti-Burst Parallel Render Engine splits long videos into 5 simultaneous segments.
+          No more GPU timeouts. No more VRAM crashes. Just smooth, fast renders every time.</p>
+          <ul class="nm-feature-list">
+            <li>&#x2713; 5 parallel render tracks</li>
+            <li>&#x2713; Smart-Seam frame blending</li>
+            <li>&#x2713; Auto stitch &amp; export</li>
+          </ul>
+          <button class="nm-btn-primary nm-btn-lg" type="button" id="feat-parallel-btn">Try Parallel Engine &#x2192;</button>
+        </div>
+        <div class="nm-feature-demo">
+          <div class="nm-timeline-preview">
+            <div class="nm-tl-track" style="--delay:0s">
+              <span>Track 1: 0s&#x2013;10s</span>
+              <div class="nm-tl-bar"><div class="nm-tl-fill" style="--w:100%"></div></div>
+              <span class="nm-tl-status complete">&#x2713; Complete</span>
+            </div>
+            <div class="nm-tl-track" style="--delay:0.3s">
+              <span>Track 2: 9s&#x2013;20s</span>
+              <div class="nm-tl-bar"><div class="nm-tl-fill" style="--w:75%"></div></div>
+              <span class="nm-tl-status rendering">Rendering...</span>
+            </div>
+            <div class="nm-tl-track" style="--delay:0.6s">
+              <span>Track 3: 19s&#x2013;31s</span>
+              <div class="nm-tl-bar"><div class="nm-tl-fill" style="--w:45%"></div></div>
+              <span class="nm-tl-status rendering">Rendering...</span>
+            </div>
+            <div class="nm-tl-track" style="--delay:0.9s">
+              <span>Track 4: 30s&#x2013;41s</span>
+              <div class="nm-tl-bar"><div class="nm-tl-fill" style="--w:10%"></div></div>
+              <span class="nm-tl-status queued">Queued</span>
+            </div>
+            <div class="nm-tl-track" style="--delay:1.2s">
+              <span>Track 5: 40s&#x2013;50s</span>
+              <div class="nm-tl-bar"><div class="nm-tl-fill" style="--w:0%"></div></div>
+              <span class="nm-tl-status queued">Queued</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="nm-feature-row nm-feature-row-reverse">
+        <div class="nm-feature-demo">
+          <video class="nm-feature-video"
+            src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"
+            autoplay muted loop playsinline preload="none"></video>
+        </div>
+        <div class="nm-feature-text">
+          <span class="nm-feature-tag">&#x1F399;&#xFE0F; HINDI AI</span>
+          <h3>Create in Hindi, Tamil, Telugu &amp; more</h3>
+          <p>Generate AI news anchors, voiceovers and video content in 10+ Indian languages.
+          Your audience understands their language &mdash; now your content does too.</p>
+          <ul class="nm-feature-list">
+            <li>&#x2713; 10+ Indian language voices</li>
+            <li>&#x2713; AI news anchor in Hindi</li>
+            <li>&#x2713; Auto lip-sync dubbing</li>
+          </ul>
+          <button class="nm-btn-primary nm-btn-lg" type="button" id="feat-hindi-btn">Try Hindi AI &#x2192;</button>
+        </div>
+      </div>
+
+      <div class="nm-feature-row">
+        <div class="nm-feature-text">
+          <span class="nm-feature-tag">&#x1F916; AUTOPILOT</span>
+          <h3>Post daily Reels without lifting a finger</h3>
+          <p>Connect your Instagram, YouTube and TikTok. NovaMorph generates, captions and posts
+          your content automatically every single day.</p>
+          <ul class="nm-feature-list">
+            <li>&#x2713; 30 Reels/month auto-generated</li>
+            <li>&#x2713; Auto captions + hashtags</li>
+            <li>&#x2713; Scheduled posting</li>
+          </ul>
+          <button class="nm-btn-primary nm-btn-lg" type="button" id="feat-autopilot-btn">Enable Autopilot &#x2192;</button>
+        </div>
+        <div class="nm-feature-demo">
+          <video class="nm-feature-video"
+            src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackOnStreetAndDirt.mp4"
+            autoplay muted loop playsinline preload="none"></video>
+        </div>
+      </div>
+    </section>`;
+}
+
+// ---------------------------------------------------------------- Testimonials section (v4)
+
+function testimonials() {
+  return `
+    <section class="nm-testimonials">
+      <p class="nm-features-eyebrow" style="text-align:center">LOVED BY CREATORS</p>
+      <h2 class="nm-features-h2" style="text-align:center;margin-bottom:48px">
+        What Indian creators are saying
+      </h2>
+
+      <div class="nm-testi-grid">
+        <div class="nm-testi-card">
+          <div class="nm-testi-stars">&#x2605;&#x2605;&#x2605;&#x2605;&#x2605;</div>
+          <p>&#x201C;Finally an AI video tool made for India! The Hindi voice feature is mind-blowing.
+          I generated my first news video in 3 minutes.&#x201D;</p>
+          <div class="nm-testi-author">
+            <div class="nm-testi-av" style="background:#10B981">R</div>
+            <div>
+              <div class="nm-testi-name">Rahul Sharma</div>
+              <div class="nm-testi-role">YouTube Creator, Delhi</div>
+            </div>
+          </div>
+        </div>
+        <div class="nm-testi-card nm-testi-featured">
+          <div class="nm-testi-stars">&#x2605;&#x2605;&#x2605;&#x2605;&#x2605;</div>
+          <p>&#x201C;The Reels Autopilot alone is worth &#x20B9;799/mo. My Instagram grew 3x in one month
+          without me posting manually.&#x201D;</p>
+          <div class="nm-testi-author">
+            <div class="nm-testi-av" style="background:#6366F1">P</div>
+            <div>
+              <div class="nm-testi-name">Priya Mehta</div>
+              <div class="nm-testi-role">D2C Brand Owner, Mumbai</div>
+            </div>
+          </div>
+        </div>
+        <div class="nm-testi-card">
+          <div class="nm-testi-stars">&#x2605;&#x2605;&#x2605;&#x2605;&#x2605;</div>
+          <p>&#x201C;Wedding video AI is insane. I uploaded 50 photos and got a cinematic reel
+          in 5 minutes. My clients are obsessed with it.&#x201D;</p>
+          <div class="nm-testi-author">
+            <div class="nm-testi-av" style="background:#F59E0B">A</div>
+            <div>
+              <div class="nm-testi-name">Arjun Patel</div>
+              <div class="nm-testi-role">Wedding Photographer, Ahmedabad</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="nm-logo-strip">
+        <p>Trusted by creators at</p>
+        <div class="nm-logo-row">
+          <span>&#x1F4FA; Zee News</span>
+          <span>&#x1F6D2; Meesho</span>
+          <span>&#x1F3CF; CricBuzz</span>
+          <span>&#x1F3AC; MX Player</span>
+          <span>&#x1F4F1; ShareChat</span>
+          <span>&#x1F3B5; Wynk Music</span>
+        </div>
       </div>
     </section>`;
 }
@@ -600,6 +800,8 @@ function buildPage(container) {
   container.innerHTML = `
     ${hero()}
     ${marquee()}
+    ${featuresSection()}
+    ${testimonials()}
     ${indiaSection()}
     ${workflowSection()}
     ${dashboardSection()}
@@ -669,6 +871,17 @@ export function mountDiscovery(container) {
   container.querySelector('#hero-start')?.addEventListener('click', () => {
     document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'creator' }));
   });
+
+  // Feature section CTA buttons
+  container.querySelector('#feat-parallel-btn')?.addEventListener('click', () => {
+    document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'creator' }));
+  });
+  container.querySelector('#feat-hindi-btn')?.addEventListener('click', () => {
+    document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'creator' }));
+  });
+  container.querySelector('#feat-autopilot-btn')?.addEventListener('click', () => {
+    document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'automation' }));
+  });
   container.querySelector('#hero-demo')?.addEventListener('click', () => {
     document.dispatchEvent(new CustomEvent('toast:show', {
       detail: { type: 'info', title: 'Demo showreel', message: 'Playing the NovaMorph showcase.' },
@@ -694,20 +907,32 @@ export function mountDiscovery(container) {
     });
   });
 
-  // Entrance animations
-  const heroContent = container.querySelector('.nm-hero-content');
-  if (heroContent) {
+  // Entrance animations — v4 hero
+  const heroLeft = container.querySelector('.nm-hero-left');
+  if (heroLeft) {
     animate(
-      heroContent.querySelectorAll('.nm-hero-pill, .nm-hero-title, .nm-hero-sub, .nm-hero-cta, .nm-trust-row'),
+      heroLeft.querySelectorAll('.nm-hero-badge, .nm-hero-h1, .nm-hero-p, .nm-hero-btns, .nm-trust-pills, .nm-social-proof'),
       { opacity: [0, 1], y: [18, 0] },
       { delay: stagger(0.08), duration: 0.42, easing: [0.16, 1, 0.3, 1] }
     );
   }
 
   animate(
-    container.querySelectorAll('.nm-showcase-card'),
+    container.querySelectorAll('.nm-mockup-main, .nm-mockup-sm, .nm-stat-pill, .nm-credit-pill'),
     { opacity: [0, 1], x: [32, 0] },
     { delay: stagger(0.1, { startDelay: 0.2 }), duration: 0.55, easing: [0.16, 1, 0.3, 1] }
+  );
+
+  animate(
+    container.querySelectorAll('.nm-feature-row'),
+    { opacity: [0, 1], y: [16, 0] },
+    { delay: stagger(0.1, { startDelay: 0.05 }), duration: 0.45, easing: [0.16, 1, 0.3, 1] }
+  );
+
+  animate(
+    container.querySelectorAll('.nm-testi-card'),
+    { opacity: [0, 1], y: [16, 0] },
+    { delay: stagger(0.08, { startDelay: 0.05 }), duration: 0.38, easing: [0.16, 1, 0.3, 1] }
   );
 
   animate(

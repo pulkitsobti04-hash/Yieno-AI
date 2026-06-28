@@ -139,6 +139,15 @@ export function mountHeader(container) {
   headerEl = container;
   container.innerHTML = buildNavbar('discover');
   bindEvents(container);
+
+  // Scroll shrink: 60px → 44px when content area scrolls past 60px
+  const contentArea = document.getElementById('content-area');
+  if (contentArea) {
+    contentArea.addEventListener('scroll', () => {
+      const nav = container.querySelector('.nm-navbar');
+      if (nav) nav.classList.toggle('scrolled', contentArea.scrollTop > 60);
+    }, { passive: true });
+  }
 }
 
 /**
