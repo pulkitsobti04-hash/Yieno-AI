@@ -275,7 +275,7 @@ function buildSettingsPage() {
     { key: 'autosave', on: true  },
   ];
   return `
-    <div class="automation-wrap view-enter" style="max-width:680px">
+    <div class="automation-wrap view-enter" style="max-width:680px;margin:0 auto">
       <div>
         <h1 style="font-size:22px;font-weight:800;letter-spacing:-0.4px">${t('settings.title')}</h1>
         <p style="font-size:13px;color:var(--text-muted);margin-top:3px">${t('settings.sub')}</p>
