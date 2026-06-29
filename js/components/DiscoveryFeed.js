@@ -494,6 +494,107 @@ function marquee() {
     </div>`;
 }
 
+// ---------------------------------------------------------------- Bento Grid — global feature stats
+
+function bentoGrid() {
+  return `
+    <section class="nm-bento-section">
+      <div class="nm-bento-header">
+        <p class="nm-features-eyebrow">WHAT MAKES US DIFFERENT</p>
+        <h2 class="nm-features-h2">Built different.<br/><span class="nm-hero-gradient">At every level.</span></h2>
+      </div>
+      <div class="nm-bento-grid">
+
+        <div class="nm-bc nm-bc-big nm-reveal">
+          <div class="nm-bc-tag">&#x26A1; PROPRIETARY TECH</div>
+          <h3>Parallel Anti-Burst<br/>Render Engine</h3>
+          <p>5 simultaneous render tracks. Zero GPU crashes. 50-second videos without breaking a sweat — nothing else on the market does this.</p>
+          <div class="nm-bc-tracks">
+            <div class="nm-bc-track"><span>Track 1</span><div class="nm-bc-bar" style="--fill:100%;--delay:0s"></div></div>
+            <div class="nm-bc-track"><span>Track 2</span><div class="nm-bc-bar" style="--fill:80%;--delay:0.2s"></div></div>
+            <div class="nm-bc-track"><span>Track 3</span><div class="nm-bc-bar" style="--fill:55%;--delay:0.4s"></div></div>
+            <div class="nm-bc-track"><span>Track 4</span><div class="nm-bc-bar" style="--fill:25%;--delay:0.6s"></div></div>
+            <div class="nm-bc-track"><span>Track 5</span><div class="nm-bc-bar" style="--fill:5%;--delay:0.8s"></div></div>
+          </div>
+        </div>
+
+        <div class="nm-bc nm-bc-wide nm-reveal">
+          <div class="nm-bc-tag">&#x1F30D; GLOBAL VOICE</div>
+          <h3>20+ Language AI Voices</h3>
+          <p>English · Spanish · French · German · Japanese · Arabic · Portuguese · Hindi · and more</p>
+          <div class="nm-bc-lang-pills">
+            <span>EN</span><span>ES</span><span>FR</span><span>DE</span>
+            <span>JA</span><span>AR</span><span>PT</span><span>HI</span>
+          </div>
+        </div>
+
+        <div class="nm-bc nm-bc-stat nm-reveal">
+          <div class="nm-bc-stat-num">2.3<span>s</span></div>
+          <div class="nm-bc-stat-label">Avg. generation time</div>
+          <div class="nm-bc-stat-sub">Faster than any competitor</div>
+        </div>
+
+        <div class="nm-bc nm-bc-stat nm-bc-stat-accent nm-reveal">
+          <div class="nm-bc-stat-num">$9<span>/mo</span></div>
+          <div class="nm-bc-stat-label">Starting price</div>
+          <div class="nm-bc-stat-sub">4,000 credits included</div>
+        </div>
+
+        <div class="nm-bc nm-bc-wide nm-reveal">
+          <div class="nm-bc-tag">&#x1F4F1; GLOBAL DISTRIBUTION</div>
+          <h3>WhatsApp &amp; Social Export</h3>
+          <p>One click publishes to all connected platforms with auto-optimized formats and AI-written captions.</p>
+          <div class="nm-bc-plat-row">
+            <span title="Instagram">📸</span>
+            <span title="YouTube">📺</span>
+            <span title="Facebook">📘</span>
+            <span title="Snapchat">👻</span>
+            <span title="WhatsApp">💬</span>
+            <span title="Twitter/X">🐦</span>
+            <span title="LinkedIn">💼</span>
+          </div>
+        </div>
+
+        <div class="nm-bc nm-bc-stat nm-reveal">
+          <div class="nm-bc-stat-num">7</div>
+          <div class="nm-bc-stat-label">Platforms supported</div>
+          <div class="nm-bc-stat-sub">All in one workflow</div>
+        </div>
+
+        <div class="nm-bc nm-bc-stat nm-reveal">
+          <div class="nm-bc-stat-num">30<span>/mo</span></div>
+          <div class="nm-bc-stat-label">Reels Autopilot</div>
+          <div class="nm-bc-stat-sub">Posted while you sleep</div>
+        </div>
+
+        <div class="nm-bc nm-bc-full nm-bc-dark nm-reveal">
+          <div class="nm-bc-free-left">
+            <div class="nm-bc-tag">&#x1F381; FREE FOREVER</div>
+            <h3>200 Credits Daily — Free</h3>
+            <p>No credit card. No watermark on eligible tools. Resets every midnight UTC.</p>
+            <button class="nm-bc-cta" type="button" id="bento-start-btn">&#x1F680; Start Free Today</button>
+          </div>
+          <div class="nm-bc-free-right">
+            <div class="nm-bc-credit-ring">
+              <svg viewBox="0 0 120 120" width="120" height="120">
+                <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(16,185,129,0.12)" stroke-width="8"/>
+                <circle cx="60" cy="60" r="52" fill="none" stroke="#10B981" stroke-width="8"
+                  stroke-dasharray="326.7" stroke-dashoffset="81.7"
+                  stroke-linecap="round" transform="rotate(-90 60 60)"/>
+              </svg>
+              <div class="nm-bc-ring-inner">
+                <span class="nm-bc-ring-num">145</span>
+                <span class="nm-bc-ring-label">/ 200</span>
+              </div>
+            </div>
+            <span class="nm-bc-ring-caption">Credits remaining today</span>
+          </div>
+        </div>
+
+      </div>
+    </section>`;
+}
+
 // ---------------------------------------------------------------- Global Platforms bento section
 
 function globalPlatformsSection() {
@@ -947,6 +1048,7 @@ function buildPage(container) {
   const restOfThePage = document.createElement('div');
   restOfThePage.innerHTML = `
     ${marquee()}
+    ${bentoGrid()}
     ${featuresSection()}
     ${testimonials()}
     ${featuresHighlights()}
@@ -1153,6 +1255,9 @@ export function mountDiscovery(container) {
   initLiveFeed(container);
 
   container.querySelector('#hero-start')?.addEventListener('click', () => {
+    document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'creator' }));
+  });
+  container.querySelector('#bento-start-btn')?.addEventListener('click', () => {
     document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'creator' }));
   });
 

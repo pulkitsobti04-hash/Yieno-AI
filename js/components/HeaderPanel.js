@@ -62,11 +62,19 @@ function buildMobileDrawer(activeView) {
     { view: 'automation', label: '⚡ Autopilot'        },
     { view: 'pricing',    label: '💳 Pricing'          },
   ];
+  const pct = Math.round((creditsRemaining() / CREDITS_TOTAL) * 100);
   return `
     <div class="nm-mobile-drawer" id="nm-mobile-drawer" aria-label="Mobile navigation">
       ${NAV_MOBILE.map(l => `
         <button class="nm-mobile-link${activeView === l.view ? ' active' : ''}"
           data-view="${l.view}" type="button">${l.label}</button>`).join('')}
+      <div class="nm-drawer-bottom">
+        <div class="nm-drawer-credits-bar">
+          <div class="nm-drawer-credits-fill" style="width:${pct}%"></div>
+        </div>
+        <span class="nm-drawer-credits-text">${creditsRemaining()} / ${CREDITS_TOTAL} Free Credits</span>
+        <button class="nm-drawer-upgrade-btn" id="nm-drawer-upgrade" type="button">&#x26A1; Upgrade Plan</button>
+      </div>
     </div>`;
 }
 
@@ -185,6 +193,11 @@ function bindEvents(container) {
       dispatch(view);
       closeDrawer();
     });
+  });
+
+  container.querySelector('#nm-drawer-upgrade')?.addEventListener('click', () => {
+    dispatch('pricing');
+    closeDrawer();
   });
 }
 

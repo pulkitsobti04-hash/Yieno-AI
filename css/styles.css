@@ -6440,6 +6440,227 @@ body {
   .nm-upgrade-btn { padding: 6px 10px !important; font-size: 11px !important; }
 }
 
+/* ── Mobile drawer credits bar ── */
+.nm-drawer-bottom {
+  margin-top: 10px;
+  padding: 14px 16px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.nm-drawer-credits-bar {
+  height: 3px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.nm-drawer-credits-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #10B981, #34D399);
+  border-radius: 2px;
+  transition: width 0.6s ease;
+}
+.nm-drawer-credits-text {
+  color: rgba(255,255,255,0.4);
+  font-size: 12px;
+  font-weight: 500;
+}
+.nm-drawer-upgrade-btn {
+  background: #10B981;
+  color: #000;
+  border: none;
+  padding: 9px 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  font-family: var(--font);
+  transition: background 0.15s ease;
+  text-align: center;
+}
+.nm-drawer-upgrade-btn:hover { background: #0EA472; }
+
+/* ════════════════════════════════════
+   BENTO GRID SECTION
+   ════════════════════════════════════ */
+.nm-bento-section {
+  padding: 80px 40px;
+  max-width: 1160px;
+  margin: 0 auto;
+}
+.nm-bento-header {
+  text-align: center;
+  margin-bottom: 48px;
+}
+.nm-bento-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: 200px;
+  gap: 16px;
+}
+/* Individual bento cards */
+.nm-bc {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+  transition: border-color 0.25s ease, transform 0.25s ease;
+  opacity: 0;
+  transform: translateY(20px);
+}
+.nm-bc.nm-revealed {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 0.5s ease, transform 0.5s ease, border-color 0.25s ease;
+}
+.nm-bc:hover { border-color: rgba(16,185,129,0.3); }
+.nm-bc-tag {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+.nm-bc h3 {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+.nm-bc p {
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+/* Big card: 2x2 */
+.nm-bc-big {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+/* Wide card: 2x1 */
+.nm-bc-wide { grid-column: span 2; }
+/* Stat card: 1x1 */
+.nm-bc-stat {
+  align-items: flex-start;
+  justify-content: center;
+}
+.nm-bc-stat-num {
+  font-size: 48px;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  color: var(--text-primary);
+  line-height: 1;
+}
+.nm-bc-stat-num span { font-size: 22px; color: var(--accent); }
+.nm-bc-stat-label { font-size: 13px; font-weight: 700; color: var(--text-secondary); }
+.nm-bc-stat-sub { font-size: 11px; color: var(--text-muted); }
+.nm-bc-stat-accent { background: rgba(16,185,129,0.06); border-color: rgba(16,185,129,0.2); }
+.nm-bc-stat-accent .nm-bc-stat-num { color: var(--accent); }
+/* Full-width dark card */
+.nm-bc-full {
+  grid-column: span 4;
+  grid-row: auto;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  background: #0D1117;
+  border-color: rgba(16,185,129,0.2);
+  height: auto;
+  padding: 32px 40px;
+}
+.nm-bc-free-left { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+.nm-bc-free-left h3 { font-size: 24px; }
+.nm-bc-free-right {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.nm-bc-credit-ring { position: relative; width: 120px; height: 120px; }
+.nm-bc-ring-inner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.nm-bc-ring-num { font-size: 28px; font-weight: 900; color: var(--accent); line-height: 1; }
+.nm-bc-ring-label { font-size: 12px; color: var(--text-muted); }
+.nm-bc-ring-caption { font-size: 11px; color: var(--text-muted); }
+.nm-bc-cta {
+  background: #10B981;
+  color: #000;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  font-family: var(--font);
+  transition: background 0.15s ease, transform 0.15s ease;
+  align-self: flex-start;
+}
+.nm-bc-cta:hover { background: #0EA472; transform: translateY(-1px); }
+/* Bento render tracks */
+.nm-bc-tracks { display: flex; flex-direction: column; gap: 6px; margin-top: auto; }
+.nm-bc-track { display: flex; align-items: center; gap: 8px; }
+.nm-bc-track span { font-size: 10px; color: var(--text-muted); white-space: nowrap; width: 44px; flex-shrink: 0; }
+.nm-bc-bar {
+  flex: 1;
+  height: 4px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 2px;
+  overflow: hidden;
+  position: relative;
+}
+.nm-bc-bar::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: var(--fill, 0%);
+  background: linear-gradient(90deg, #10B981, #34D399);
+  border-radius: 2px;
+  animation: bcFill 1.2s var(--delay, 0s) cubic-bezier(0.16,1,0.3,1) both;
+}
+@keyframes bcFill { from { width: 0% } to { width: var(--fill, 0%) } }
+/* Language pills */
+.nm-bc-lang-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+.nm-bc-lang-pills span {
+  background: rgba(16,185,129,0.1);
+  border: 1px solid rgba(16,185,129,0.2);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 20px;
+}
+/* Platform icons in bento */
+.nm-bc-plat-row { display: flex; gap: 10px; font-size: 20px; margin-top: auto; }
+/* Mobile responsive */
+@media (max-width: 900px) {
+  .nm-bento-section { padding: 48px 20px; }
+  .nm-bento-grid { grid-template-columns: repeat(2, 1fr); }
+  .nm-bc-big { grid-column: span 2; grid-row: span 1; }
+  .nm-bc-full { flex-direction: column; padding: 24px; }
+  .nm-bc-free-right { align-self: flex-start; }
+}
+@media (max-width: 540px) {
+  .nm-bento-grid { grid-template-columns: 1fr; }
+  .nm-bc-wide, .nm-bc-big, .nm-bc-full { grid-column: span 1; }
+}
+
 /* ============================================================
    V6 — TYPEWRITER ANIMATION
    ============================================================ */
