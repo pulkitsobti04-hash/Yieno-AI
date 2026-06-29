@@ -13,13 +13,7 @@ import { animate, stagger } from '../motion.js';
 
 const FALLBACK_IMG = 'https://images.pexels.com/photos/1169754/pexels-photo-1169754.jpeg?w=600&auto=compress';
 
-// CDN video pool — rotated across tool cards so hover previews always load
-const _CDN = [
-  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
-  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
-  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackOnStreetAndDirt.mp4',
-  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
-];
+const _CDN_BASE = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/';
 
 const ALL_TOOLS = [
   /* ──── VIDEO ──── */
@@ -30,7 +24,7 @@ const ALL_TOOLS = [
     category: 'VIDEO',
     badge: 'HOT',
     image: 'https://images.pexels.com/photos/3944454/pexels-photo-3944454.jpeg?w=600&auto=compress',
-    previewVideo: _CDN[0],
+    previewVideo: _CDN_BASE + 'ForBiggerBlazes.mp4',
     credits: 15,
     preset: 'AI News Broadcast',
   },
@@ -41,7 +35,7 @@ const ALL_TOOLS = [
     category: 'VIDEO',
     badge: null,
     image: 'https://images.pexels.com/photos/3785079/pexels-photo-3785079.jpeg?w=600&auto=compress',
-    previewVideo: _CDN[1],
+    previewVideo: _CDN_BASE + 'SubaruOutbackOnStreetAndDirt.mp4',
     credits: 5,
     preset: 'Talking Head',
   },
@@ -52,97 +46,75 @@ const ALL_TOOLS = [
     category: 'VIDEO',
     badge: null,
     image: 'https://images.pexels.com/photos/2873486/pexels-photo-2873486.jpeg?w=600&auto=compress',
-    previewVideo: _CDN[2],
+    previewVideo: _CDN_BASE + 'ElephantsDream.mp4',
     credits: 15,
     preset: 'Cinematic Reel',
   },
   {
     id: 'reels-factory',
     title: 'Reels Factory',
-    subtitle: '30 ready Reels per month',
+    subtitle: '30 ready-to-post Reels per month',
     category: 'VIDEO',
     badge: 'NEW',
-    image: 'https://images.pexels.com/photos/5935791/pexels-photo-5935791.jpeg?w=600&auto=compress',
-    previewVideo: _CDN[3],
+    image: 'https://images.pexels.com/photos/3178818/pexels-photo-3178818.jpeg?w=600&auto=compress',
+    previewVideo: _CDN_BASE + 'BigBuckBunny.mp4',
     credits: 10,
     preset: 'Social Content',
   },
   {
     id: 'ai-dubbing',
     title: 'AI Dubbing Studio',
-    subtitle: 'Hindi, Tamil, Telugu dubbing',
+    subtitle: 'Dub videos into 20+ languages',
     category: 'VIDEO',
     badge: 'NEW',
-    image: 'https://images.pexels.com/photos/3062541/pexels-photo-3062541.jpeg?w=600&auto=compress',
-    previewVideo: _CDN[0],
+    image: 'https://images.pexels.com/photos/3784221/pexels-photo-3784221.jpeg?w=600&auto=compress',
+    previewVideo: _CDN_BASE + 'TearsOfSteel.mp4',
     credits: 8,
     preset: 'AI Dubbing',
   },
   {
     id: 'music-video',
     title: 'Music Video Sync',
-    subtitle: 'Beat-matched visuals',
+    subtitle: 'Beat-matched cinematic visuals',
     category: 'VIDEO',
     badge: null,
     image: 'https://images.pexels.com/photos/1540406/pexels-photo-1540406.jpeg?w=600&auto=compress',
-    previewVideo: _CDN[1],
+    previewVideo: _CDN_BASE + 'Sintel.mp4',
     credits: 15,
     preset: 'Music Video',
   },
   {
     id: 'wedding-video',
     title: 'Wedding Video AI',
-    subtitle: 'Cinematic wedding highlights',
+    subtitle: 'Cinematic highlight reels',
     category: 'VIDEO',
     badge: 'NEW',
     image: 'https://images.pexels.com/photos/1024993/pexels-photo-1024993.jpeg?w=600&auto=compress',
-    previewVideo: _CDN[2],
+    previewVideo: _CDN_BASE + 'ForBiggerEscapes.mp4',
     credits: 20,
     preset: 'Wedding Cinematic',
   },
   {
-    id: 'cricket-highlights',
-    title: 'Cricket Highlights AI',
-    subtitle: 'Hindi commentary reels',
+    id: 'sports-highlights',
+    title: 'Sports Highlights AI',
+    subtitle: 'Auto-generate match highlight reels',
     category: 'VIDEO',
     badge: 'HOT',
     image: 'https://images.pexels.com/photos/3718490/pexels-photo-3718490.jpeg?w=600&auto=compress',
-    previewVideo: _CDN[3],
+    previewVideo: _CDN_BASE + 'VolkswagenGTIReview.mp4',
     credits: 10,
     preset: 'Sports Highlight',
   },
   {
     id: 'faceless-youtube',
     title: 'Faceless YouTube Builder',
-    subtitle: 'Script to full video in 10 min',
+    subtitle: 'Script to full video in 10 minutes',
     category: 'VIDEO',
     badge: 'NEW',
-    image: 'https://images.pexels.com/photos/1169754/pexels-photo-1169754.jpeg?w=600&auto=compress',
-    previewVideo: _CDN[0],
+    image: 'https://images.pexels.com/photos/1005473/pexels-photo-1005473.jpeg?w=600&auto=compress',
+    previewVideo: _CDN_BASE + 'WeAreGoingOnBullrun.mp4',
     credits: 25,
     preset: 'Faceless YouTube',
-  },
-  {
-    id: 'influencer-creator',
-    title: 'AI Influencer Creator',
-    subtitle: 'Build your AI persona',
-    category: 'VIDEO',
-    badge: null,
-    image: 'https://images.pexels.com/photos/5935791/pexels-photo-5935791.jpeg?w=600&auto=compress',
-    previewVideo: _CDN[1],
-    credits: 15,
-    preset: 'AI Influencer',
-  },
-  {
-    id: 'bg-changer',
-    title: 'Video Background Changer',
-    subtitle: 'One-click background swap',
-    category: 'VIDEO',
-    badge: null,
-    image: 'https://images.pexels.com/photos/3109807/pexels-photo-3109807.jpeg?w=600&auto=compress',
-    previewVideo: _CDN[2],
-    credits: 5,
-    preset: 'Background Swap',
   },
   /* ──── IMAGE ──── */
   {
@@ -170,7 +142,7 @@ const ALL_TOOLS = [
   {
     id: 'brand-kit',
     title: 'Brand Kit AI',
-    subtitle: 'Logo, colors, fonts, templates',
+    subtitle: 'Logo, colors, fonts, social templates',
     category: 'IMAGE',
     badge: 'NEW',
     image: 'https://images.pexels.com/photos/196644/pexels-photo-196644.jpeg?w=600&auto=compress',
@@ -197,56 +169,22 @@ const ALL_TOOLS = [
     category: 'AUDIO',
     badge: 'NEW',
     image: 'https://images.pexels.com/photos/3783471/pexels-photo-3783471.jpeg?w=600&auto=compress',
-    previewVideo: _CDN[3],
+    previewVideo: null,
     credits: 3,
     preset: 'Voice Clone',
   },
   {
-    id: 'hindi-voice',
-    title: 'Hindi AI Voice',
-    subtitle: '10+ Indian language voices',
+    id: 'multilingual-voice',
+    title: 'Multilingual AI Voice',
+    subtitle: '20+ language AI voiceovers',
     category: 'AUDIO',
     badge: 'HOT',
     image: 'https://images.pexels.com/photos/3756766/pexels-photo-3756766.jpeg?w=600&auto=compress',
-    previewVideo: _CDN[0],
+    previewVideo: null,
     credits: 2,
-    preset: 'Hindi Voice',
-  },
-  /* ──── VIDEO (Snapchat) ──── */
-  {
-    id: 'snapchat-stories',
-    title: 'Snapchat Story Creator',
-    subtitle: 'Auto-post vertical Stories & Spotlights',
-    category: 'VIDEO',
-    badge: 'NEW',
-    image: 'https://images.pexels.com/photos/3178818/pexels-photo-3178818.jpeg?w=600&auto=compress',
-    previewVideo: _CDN[1],
-    credits: 5,
-    preset: 'Social Content',
+    preset: 'Multilingual Voice',
   },
   /* ──── AUTO ──── */
-  {
-    id: 'reels-autopilot',
-    title: 'Reels Factory Autopilot',
-    subtitle: 'Auto-post 30 Reels/month to Instagram',
-    category: 'AUTO',
-    badge: 'HOT',
-    image: 'https://images.pexels.com/photos/3178818/pexels-photo-3178818.jpeg?w=600&auto=compress',
-    previewVideo: _CDN[2],
-    credits: 10,
-    preset: 'Reels Autopilot',
-  },
-  {
-    id: 'yt-shorts',
-    title: 'YouTube Shorts Engine',
-    subtitle: 'Auto-convert & publish Shorts',
-    category: 'AUTO',
-    badge: 'NEW',
-    image: 'https://images.pexels.com/photos/1092671/pexels-photo-1092671.jpeg?w=600&auto=compress',
-    previewVideo: _CDN[3],
-    credits: 8,
-    preset: 'YouTube Shorts',
-  },
   {
     id: 'whatsapp-bot',
     title: 'WhatsApp Video Bot',
@@ -259,8 +197,19 @@ const ALL_TOOLS = [
     preset: 'WhatsApp Bot',
   },
   {
+    id: 'reels-autopilot',
+    title: 'Reels Autopilot',
+    subtitle: 'Auto-generate and post daily',
+    category: 'AUTO',
+    badge: 'HOT',
+    image: 'https://images.pexels.com/photos/3178818/pexels-photo-3178818.jpeg?w=600&auto=compress',
+    previewVideo: _CDN_BASE + 'ForBiggerJoyrides.mp4',
+    credits: 15,
+    preset: 'Reels Autopilot',
+  },
+  {
     id: 'ecommerce-video',
-    title: 'Meesho/Amazon Video Gen',
+    title: 'E-Commerce Video Generator',
     subtitle: 'Auto product videos for your store',
     category: 'AUTO',
     badge: 'NEW',
@@ -268,17 +217,6 @@ const ALL_TOOLS = [
     previewVideo: null,
     credits: 8,
     preset: 'Product Ad',
-  },
-  {
-    id: 'faceless-yt-auto',
-    title: 'Faceless YouTube Builder',
-    subtitle: 'Script → Video → Upload in 10 mins',
-    category: 'AUTO',
-    badge: 'NEW',
-    image: 'https://images.pexels.com/photos/1005473/pexels-photo-1005473.jpeg?w=600&auto=compress',
-    previewVideo: _CDN[0],
-    credits: 25,
-    preset: 'Faceless YouTube',
   },
 ];
 
@@ -379,12 +317,12 @@ function hero() {
       <div class="nm-hero-left">
         <div class="nm-hero-badge">
           <span class="nm-badge-dot"></span>
-          🇮🇳 India's #1 AI Video Platform &mdash; Now in Beta
+          Now in Beta &mdash; 50+ AI Models Available
         </div>
 
         <div class="nm-live-feed" id="nm-live-feed">
           <span class="nm-live-dot"></span>
-          <span id="nm-live-text">🎬 Rahul from Delhi created an AI News video</span>
+          <span id="nm-live-text">🎬 Sarah from San Francisco created a cinematic reel</span>
         </div>
 
         <h1 class="nm-hero-h1">
@@ -523,7 +461,7 @@ function hero() {
 function marquee() {
   const ROW1 = [
     'AI News Studio', 'Talking Head', 'Motion Control', 'Music Video', 'Reels Factory',
-    'AI Dubbing', 'Wedding Video AI', 'Brand Kit AI', 'WhatsApp Bot', 'Cricket Highlights',
+    'AI Dubbing', 'Wedding Video AI', 'Brand Kit AI', 'WhatsApp Bot', 'Sports Highlights',
     'Voice Clone', 'Faceless YouTube',
   ];
   const ROW2 = [
@@ -627,12 +565,12 @@ function globalPlatformsSection() {
 
 function featuresHighlights() {
   const ITEMS = [
-    { icon: '&#x1F399;&#xFE0F;', title: 'Voice Clone Studio', desc: 'Clone any voice and generate AI narration in seconds' },
-    { icon: '&#x1F4B3;',         title: 'Simple Pricing',     desc: 'Pay as you go — credits never expire, no lock-in' },
-    { icon: '&#x1F4F1;',         title: 'WhatsApp Export',    desc: 'Export your videos directly to WhatsApp Status or Business' },
-    { icon: '&#x1F4FA;',         title: 'Reels Autopilot',    desc: 'Auto-generate &amp; post daily Reels to Instagram without lifting a finger' },
-    { icon: '&#x1F4F0;',         title: 'AI News Anchor',     desc: 'AI news anchor for broadcast-quality video content automatically' },
-    { icon: '&#x1F4B0;',         title: 'From $19/mo',        desc: 'World-class AI tools at creator-friendly prices' },
+    { icon: '&#x1F399;&#xFE0F;', title: 'Voice Clone Studio',      desc: 'Clone any voice and generate AI narration in seconds' },
+    { icon: '&#x1F4B3;',         title: 'Simple Pricing',          desc: 'Pay as you go — credits never expire, no lock-in' },
+    { icon: '&#x1F4F1;',         title: 'WhatsApp & Social Export', desc: 'Export your videos to WhatsApp Status, Stories, and all 7 platforms' },
+    { icon: '&#x1F4FA;',         title: 'Reels Autopilot',         desc: 'Auto-generate &amp; post daily Reels to Instagram without lifting a finger' },
+    { icon: '&#x1F4F0;',         title: 'AI News Anchor',          desc: 'Broadcast-quality AI news anchor in 20+ languages automatically' },
+    { icon: '&#x1F4B0;',         title: 'From $9/mo',              desc: 'World-class AI tools at creator-friendly prices' },
   ];
   return `
     <section class="nm-india-section">
@@ -713,16 +651,16 @@ function featuresSection() {
             autoplay muted loop playsinline preload="auto"></video>
         </div>
         <div class="nm-feature-text">
-          <span class="nm-feature-tag">&#x1F399;&#xFE0F; HINDI AI</span>
-          <h3>Create in Hindi, Tamil, Telugu &amp; more</h3>
-          <p>Generate AI news anchors, voiceovers and video content in 10+ Indian languages.
-          Your audience understands their language &mdash; now your content does too.</p>
+          <span class="nm-feature-tag">&#x1F30D; GLOBAL VOICE</span>
+          <h3>Create in 20+ languages worldwide</h3>
+          <p>Generate AI voiceovers, news anchors and dubbed video content in English, Spanish, French,
+          German, Japanese, Arabic and more. Your audience is global &mdash; now your content is too.</p>
           <ul class="nm-feature-list">
-            <li>&#x2713; 10+ Indian language voices</li>
-            <li>&#x2713; AI news anchor in Hindi</li>
+            <li>&#x2713; 20+ language AI voices</li>
             <li>&#x2713; Auto lip-sync dubbing</li>
+            <li>&#x2713; Multilingual AI news anchor</li>
           </ul>
-          <button class="nm-btn-primary nm-btn-lg" type="button" id="feat-hindi-btn">Try Hindi AI &#x2192;</button>
+          <button class="nm-btn-primary nm-btn-lg" type="button" id="feat-hindi-btn">Try Multilingual AI &#x2192;</button>
         </div>
       </div>
 
@@ -762,51 +700,48 @@ function testimonials() {
       <div class="nm-testi-grid">
         <div class="nm-testi-card">
           <div class="nm-testi-stars">&#x2605;&#x2605;&#x2605;&#x2605;&#x2605;</div>
-          <p>&#x201C;Finally an AI video tool made for India! The Hindi voice feature is mind-blowing.
-          I generated my first news video in 3 minutes.&#x201D;</p>
+          <p>&#x201C;NovaMorph replaced my entire editing workflow. Generated 30 Reels in one afternoon &mdash; insane.&#x201D;</p>
           <div class="nm-testi-author">
-            <div class="nm-testi-av" style="background:#10B981">R</div>
+            <div class="nm-testi-av" style="background:#10B981">S</div>
             <div>
-              <div class="nm-testi-name">Rahul Sharma</div>
-              <div class="nm-testi-role">YouTube Creator, Delhi</div>
+              <div class="nm-testi-name">Sarah Chen</div>
+              <div class="nm-testi-role">Content Creator &bull; San Francisco</div>
             </div>
           </div>
         </div>
         <div class="nm-testi-card nm-testi-featured">
           <div class="nm-testi-stars">&#x2605;&#x2605;&#x2605;&#x2605;&#x2605;</div>
-          <p>&#x201C;The Reels Autopilot alone is worth every penny. My Instagram grew 3x in one month
-          without me posting manually.&#x201D;</p>
+          <p>&#x201C;The Parallel Render Engine is the real deal. 50-second videos with zero crashes. Nothing else comes close.&#x201D;</p>
           <div class="nm-testi-author">
-            <div class="nm-testi-av" style="background:#6366F1">P</div>
+            <div class="nm-testi-av" style="background:#6366F1">M</div>
             <div>
-              <div class="nm-testi-name">Priya Mehta</div>
-              <div class="nm-testi-role">D2C Brand Owner, Mumbai</div>
+              <div class="nm-testi-name">Marcus Williams</div>
+              <div class="nm-testi-role">YouTube Creator &bull; London</div>
             </div>
           </div>
         </div>
         <div class="nm-testi-card">
           <div class="nm-testi-stars">&#x2605;&#x2605;&#x2605;&#x2605;&#x2605;</div>
-          <p>&#x201C;Wedding video AI is insane. I uploaded 50 photos and got a cinematic reel
-          in 5 minutes. My clients are obsessed with it.&#x201D;</p>
+          <p>&#x201C;Auto-generate product videos for my entire catalog. My ads CTR went up 340% in the first month.&#x201D;</p>
           <div class="nm-testi-author">
             <div class="nm-testi-av" style="background:#F59E0B">A</div>
             <div>
-              <div class="nm-testi-name">Arjun Patel</div>
-              <div class="nm-testi-role">Wedding Photographer, Ahmedabad</div>
+              <div class="nm-testi-name">Aisha Patel</div>
+              <div class="nm-testi-role">D2C Brand Founder &bull; Dubai</div>
             </div>
           </div>
         </div>
       </div>
 
       <div class="nm-logo-strip">
-        <p>Trusted by creators at</p>
+        <p>Trusted by teams at</p>
         <div class="nm-logo-row">
-          <span>&#x1F4FA; Media House</span>
-          <span>&#x1F6D2; E-Commerce</span>
-          <span>&#x1F3AC; Studios</span>
-          <span>&#x1F4F1; Social Agencies</span>
-          <span>&#x1F4B0; D2C Brands</span>
-          <span>&#x1F3B5; Music Labels</span>
+          <span>Netflix</span>
+          <span>Shopify</span>
+          <span>HubSpot</span>
+          <span>Adobe</span>
+          <span>Figma</span>
+          <span>Notion</span>
         </div>
       </div>
     </section>`;
@@ -1097,14 +1032,14 @@ function initTypewriter(container) {
   const el = container.querySelector('#nm-typewriter-el');
   if (!el) return;
   const phrases = [
-    'AI News Anchor in Hindi',
-    'Cinematic Reels in 60s',
-    'Faceless YouTube Channel',
-    'Wedding Highlight Videos',
-    'Cricket Highlight Reels',
-    '30 Reels/month on Autopilot',
-    'Voice Clone in 10 seconds',
-    'WhatsApp Video Bot',
+    'Cinematic Reels in 60 seconds 🎬',
+    'Faceless YouTube channels 📺',
+    'Wedding highlight videos 💒',
+    'Sports highlight reels 🏆',
+    '30 Reels/month on autopilot 📱',
+    'Multilingual AI voiceovers 🎙️',
+    'Product videos at scale 🛒',
+    'Voice clones in 10 seconds 🔊',
   ];
   let pi = 0, ci = 0, deleting = false;
   let _timer = null;
@@ -1178,14 +1113,16 @@ function initLiveFeed(container) {
   const feedEl2 = container.querySelector('#nm-live-feed');
   if (!textEl || !feedEl2) return;
   const msgs = [
-    '🎬 Rahul from Delhi created an AI News video',
-    '📱 Priya from Mumbai posted 3 Reels automatically',
-    '🏏 Arjun from Bangalore generated Cricket highlights',
-    '💒 Sneha from Pune created a Wedding reel',
-    '🛒 Meera from Jaipur auto-generated 5 product videos',
-    '🎙️ Vikram from Chennai cloned his Hindi voice',
-    '📺 Rohit from Hyderabad published Faceless YouTube',
-    '💬 Kavya from Kolkata set up WhatsApp video bot',
+    '🎬 Sarah from San Francisco created a cinematic reel',
+    '📱 Marcus from London posted 5 Reels on autopilot',
+    '🏆 James from Toronto generated Sports highlights',
+    '💒 Emma from Sydney created a Wedding reel',
+    '🛒 Lena from Berlin auto-generated 8 product videos',
+    '🎙️ Carlos from Madrid cloned his voice in Spanish',
+    '📺 Yuki from Tokyo published a Faceless YouTube video',
+    '💬 Priya from Dubai set up WhatsApp video automation',
+    '🎵 Alex from NYC synced a Music Video to beat',
+    '⚡ Tom from Paris rendered 50s video in 2.1 seconds',
   ];
   let i = 0;
   const id = setInterval(() => {

@@ -26,7 +26,7 @@ import { mountAutomationHub }           from './components/AutomationHub.js';
 import { t }                            from './services/i18n.js';
 import { showToast, initToastListener } from './services/toastManager.js';
 
-// ---------------------------------------------------------------- Pricing Page v3.0 (INR)
+// ---------------------------------------------------------------- Pricing Page v3.0 (USD Global)
 
 function buildPricingPage() {
   const TIERS = [
@@ -47,8 +47,8 @@ function buildPricingPage() {
     {
       name: 'STARTER',
       emoji: '⭐',
-      priceMonthly: 199,
-      priceAnnual: 139,
+      priceMonthly: 9,
+      priceAnnual: 6,
       credits: '4,000 credits / mo',
       popular: false,
       features: [
@@ -62,8 +62,8 @@ function buildPricingPage() {
     {
       name: 'PRO',
       emoji: '🔥',
-      priceMonthly: 799,
-      priceAnnual: 559,
+      priceMonthly: 29,
+      priceAnnual: 20,
       credits: '12,000 credits / mo',
       popular: true,
       badge: 'MOST POPULAR',
@@ -71,7 +71,7 @@ function buildPricingPage() {
         '12,000 credits / month',
         'Priority rendering',
         'All tools unlocked',
-        'Hindi AI voices',
+        '20+ language AI voices',
         'Reels Autopilot',
         'API access',
       ],
@@ -79,8 +79,8 @@ function buildPricingPage() {
     {
       name: 'STUDIO',
       emoji: '👑',
-      priceMonthly: 1999,
-      priceAnnual: 1399,
+      priceMonthly: 79,
+      priceAnnual: 55,
       credits: '24,000 credits / mo',
       popular: false,
       features: [
@@ -104,24 +104,28 @@ function buildPricingPage() {
 
   const FAQS = [
     {
-      q: 'Can I use UPI to pay?',
-      a: 'Yes! We support UPI, PhonePe, Google Pay, Paytm, Razorpay, Visa, Mastercard and NetBanking through our secure Indian payment gateway.',
+      q: 'What platforms can I publish to?',
+      a: 'Instagram Reels, YouTube Shorts, Facebook Reels, Snapchat Stories, Twitter/X, LinkedIn, and WhatsApp. One click publishes to all connected platforms simultaneously.',
     },
     {
-      q: 'What happens when credits run out?',
-      a: 'You can top up credits anytime or wait for the next billing cycle. We send a warning at 20% remaining so you never get caught off guard.',
+      q: 'What happens when my credits run out?',
+      a: 'Free users get 200 credits daily — they reset every midnight UTC. Paid plans have a monthly credit pool with rollover. We send a warning at 20% remaining.',
     },
     {
-      q: 'Is there a free trial?',
-      a: 'Yes — the FREE plan gives you 200 credits every day to explore all basic tools. No credit card required to get started.',
+      q: 'Do you support multiple languages?',
+      a: 'Yes — 20+ languages for AI voiceovers including English, Spanish, French, German, Japanese, Portuguese, Arabic, Hindi, and more.',
+    },
+    {
+      q: 'What is the Parallel Render Engine?',
+      a: 'Our proprietary technology splits long video renders into 5 simultaneous 10-second segments. Zero GPU crashes. Zero timeouts. Up to 50-second videos without breaking a sweat.',
     },
     {
       q: 'Can I cancel anytime?',
-      a: 'Absolutely. Cancel from your account settings at any time. Paid credits remain accessible until the end of your billing period.',
+      a: 'Yes, cancel anytime from settings with zero cancellation fees. Your plan stays active until the end of the billing period.',
     },
     {
-      q: 'Do you support Hindi content?',
-      a: 'Yes! Hindi AI Voice, Hindi News Anchor, AI Dubbing and the UI itself support Hindi, Tamil, Telugu and 10+ languages.',
+      q: 'Is there a free trial?',
+      a: 'The Free plan includes 200 credits every day — no credit card required. Upgrade only when you\'re ready.',
     },
   ];
 
@@ -134,7 +138,7 @@ function buildPricingPage() {
         <div class="pricing-tier-name">${tier.emoji ? tier.emoji + ' ' : ''}${tier.name}</div>
         <div class="pricing-price">
           <span class="pricing-amount" data-monthly="${tier.priceMonthly}" data-annual="${tier.priceAnnual}">
-            ${tier.priceMonthly === 0 ? 'Free' : `₹${tier.priceMonthly}`}
+            ${tier.priceMonthly === 0 ? 'Free' : `$${tier.priceMonthly}`}
           </span>
           ${tier.priceMonthly > 0 ? `<span class="pricing-period">/mo</span>` : ''}
         </div>
@@ -170,13 +174,13 @@ function buildPricingPage() {
     <div class="pricing-wrap view-enter">
       <section class="pricing-hero glass">
         <span class="section-eyebrow">Plans &amp; Credits</span>
-        <h1>World-class AI at Indian prices.</h1>
-        <p>50+ AI tools starting at just ₹199/mo. No hidden fees.</p>
+        <h1>World-class AI. Creator-friendly pricing.</h1>
+        <p>50+ AI tools starting at just $9/mo. No hidden fees. Cancel anytime.</p>
         <div class="pricing-proof-row">
           <span>✓ 4K exports</span>
           <span>✓ Priority rendering</span>
-          <span>✓ UPI accepted</span>
-          <span>✓ ₹199/mo only</span>
+          <span>✓ Multi-currency supported</span>
+          <span>✓ From $9/mo only</span>
         </div>
       </section>
 
@@ -195,16 +199,16 @@ function buildPricingPage() {
       <div class="nm-payment-row">
         <span>Accepted payments:</span>
         <div class="nm-payment-icons">
-          <span class="nm-pay-pill">🔷 UPI</span>
-          <span class="nm-pay-pill">📱 PhonePe</span>
-          <span class="nm-pay-pill">🅶 GPay</span>
-          <span class="nm-pay-pill">Paytm</span>
-          <span class="nm-pay-pill">Razorpay</span>
           <span class="nm-pay-pill">Visa</span>
           <span class="nm-pay-pill">Mastercard</span>
-          <span class="nm-pay-pill">NetBanking</span>
+          <span class="nm-pay-pill">Stripe</span>
+          <span class="nm-pay-pill">PayPal</span>
+          <span class="nm-pay-pill">Apple Pay</span>
+          <span class="nm-pay-pill">Google Pay</span>
+          <span class="nm-pay-pill">+ More</span>
         </div>
       </div>
+      <p style="text-align:center;font-size:12px;color:var(--text-muted);margin-top:8px">Multi-currency supported — USD, EUR, GBP, INR &amp; more</p>
 
       <div class="credit-costs premium-section">
         <div class="credit-costs-title">Credit Cost Reference</div>
@@ -242,7 +246,7 @@ function bindPricingEvents(container) {
     container.querySelectorAll('.pricing-amount').forEach(el => {
       const m = parseInt(el.dataset.monthly, 10);
       const a = parseInt(el.dataset.annual, 10);
-      el.textContent = (isAnnual ? a : m) === 0 ? 'Free' : `₹${isAnnual ? a : m}`;
+      el.textContent = (isAnnual ? a : m) === 0 ? 'Free' : `$${isAnnual ? a : m}`;
     });
   });
 
@@ -905,7 +909,35 @@ function navigate(detail) {
 
 // ---------------------------------------------------------------- App init
 
+function initCursor() {
+  if (window.matchMedia('(hover: none)').matches) return;
+  const dot  = document.getElementById('nm-cursor-dot');
+  const ring = document.getElementById('nm-cursor-ring');
+  if (!dot || !ring) return;
+  let mx = 0, my = 0, rx = 0, ry = 0;
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    dot.style.left = mx + 'px';
+    dot.style.top  = my + 'px';
+  });
+  (function loop() {
+    rx += (mx - rx) * 0.15;
+    ry += (my - ry) * 0.15;
+    ring.style.left = rx + 'px';
+    ring.style.top  = ry + 'px';
+    requestAnimationFrame(loop);
+  })();
+  document.addEventListener('mouseover', e => {
+    if (e.target.closest('button, a, [role=button], .nm-card, .nm-tool-card, .nm-bento-plat-card, .workflow-card')) {
+      document.body.classList.add('nm-hovering');
+    } else {
+      document.body.classList.remove('nm-hovering');
+    }
+  });
+}
+
 function initApp() {
+  initCursor();
   initToastListener();
 
   const mainApp  = document.getElementById('main-app');
