@@ -475,7 +475,7 @@ function buildPrivacyPage() {
         </section>
         <section class="nm-legal-section">
           <h2>5. Third-Party Services</h2>
-          <p>NovaMorph integrates with third-party services including payment processors (Razorpay), cloud infrastructure providers and analytics platforms. These services have their own privacy policies and we encourage you to review them. We share only the minimum data necessary for these integrations to function and we do not allow third-party advertising networks to track users on our platform.</p>
+          <p>NovaMorph integrates with third-party services including payment processors (Stripe, PayPal), cloud infrastructure providers and analytics platforms. These services have their own privacy policies and we encourage you to review them. We share only the minimum data necessary for these integrations to function and we do not allow third-party advertising networks to track users on our platform.</p>
         </section>
         <section class="nm-legal-section">
           <h2>6. Your Rights</h2>
@@ -553,7 +553,7 @@ function buildTermsPage() {
         </section>
         <section class="nm-legal-section">
           <h2>12. Governing Law</h2>
-          <p>These Terms &amp; Conditions are governed by and construed in accordance with the laws of India. Any disputes arising from or relating to these terms shall be subject to the exclusive jurisdiction of the courts located in Mumbai, Maharashtra, India. If any provision of these terms is held to be invalid, the remaining provisions shall continue in full force.</p>
+          <p>These Terms &amp; Conditions are governed by and construed in accordance with the laws of the State of Delaware, United States. Any disputes arising from or relating to these terms shall be subject to binding arbitration or the exclusive jurisdiction of the courts located in Delaware, USA. If any provision of these terms is held to be invalid, the remaining provisions shall continue in full force.</p>
         </section>
         <section class="nm-legal-section">
           <h2>13. Contact</h2>
@@ -764,7 +764,7 @@ const STUB_PAGES = {
   'api-access':             { title: 'API Access',            desc: "Connect your apps to NovaMorph's AI pipeline via REST and webhook APIs. Full documentation coming soon." },
   'model-video-engine':     { title: 'Video Engine',          desc: 'Our proprietary video generation model — cinematic quality, tuned for short-form and broadcast content.' },
   'model-image-generation': { title: 'Image Generation',      desc: 'Generate studio-quality images from text prompts, with photorealistic and artistic style options.' },
-  'model-voice-clone':      { title: 'Voice Clone',           desc: 'Clone any voice with just 30 seconds of audio. Generate AI narration in Hindi, English and 10+ languages.' },
+  'model-voice-clone':      { title: 'Voice Clone',           desc: 'Clone any voice with just 30 seconds of audio. Generate AI narration in English, Spanish, French, Japanese and 20+ languages.' },
   'model-music-sync':       { title: 'Music Sync',            desc: 'AI that synchronises your visuals to music beats automatically — mood, tempo and genre detection built in.' },
   'model-avatar-ai':        { title: 'Avatar AI',             desc: 'Create a photorealistic AI presenter avatar from a single photo. Drop it into any video format.' },
   'docs':                   { title: 'Documentation',         desc: 'Guides, tutorials and API references for building with NovaMorph. Full documentation launching soon.' },

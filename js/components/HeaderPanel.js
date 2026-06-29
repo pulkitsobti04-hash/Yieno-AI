@@ -199,6 +199,13 @@ function bindEvents(container) {
     dispatch('pricing');
     closeDrawer();
   });
+
+  // Close drawer on outside click/tap
+  document.addEventListener('click', e => {
+    if (!drawer?.classList.contains('open')) return;
+    if (drawer.contains(e.target) || hamburger?.contains(e.target)) return;
+    closeDrawer();
+  }, { capture: true });
 }
 
 /**
