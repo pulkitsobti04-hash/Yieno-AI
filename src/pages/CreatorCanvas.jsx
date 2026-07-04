@@ -1,13 +1,14 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useToast } from '../context/ToastContext'
 import { useAuth } from '../context/AuthContext'
-import { generateSceneBreakdown } from '../services/aiService'
+import { useGeneration } from '../hooks/useGeneration'
 import { ALL_TOOLS } from '../data/tools'
 
 const PRESETS = ALL_TOOLS.map(t => ({
   id: t.id,
   label: t.preset || t.title,
+  category: t.category,
   emoji: t.category === 'VIDEO' ? '🎬' : t.category === 'IMAGE' ? '🖼️' : t.category === 'AUDIO' ? '🎙️' : '🤖',
   credits: t.credits,
   badge: t.badge,
@@ -20,7 +21,10 @@ const RATIOS = [
   { label: '4:5',  icon: '▩', desc: 'Portrait Feed' },
 ]
 
-const DURATIONS = [15, 30, 60, 90, 120, 180]
+// The Replicate video model only supports very short clips (see
+// novamorph-api/middleware/validate.js's videoSchema: duration 5-10s) —
+// offering longer options here would silently get clamped server-side.
+const DURATIONS = [5, 10]
 const STYLES    = ['Cinematic', 'Documentary', 'Commercial', 'Music Video', 'Vlog', 'Educational']
 const VOICE_LANGS = ['English', 'Hindi', 'Spanish', 'French', 'German', 'Japanese', 'Arabic', 'Portuguese']
 
@@ -37,22 +41,26 @@ export default function CreatorCanvas({ navigate, preset: initialPreset, onLogin
 
   const [selectedPreset, setPreset]   = useState(initialPreset || PRESETS[0].label)
   const [ratio,          setRatio]    = useState('16:9')
-  const [duration,       setDuration] = useState(30)
+  const [duration,       setDuration] = useState(5)
   const [style,          setStyle]    = useState('Cinematic')
   const [voiceLang,      setVoiceLang]= useState('English')
   const [smartSeam,      setSmartSeam]= useState(true)
 
-  const [generating,     setGenerating]    = useState(false)
-  const [breakdown,      setBreakdown]     = useState(null)
-  const [rendered,       setRendered]      = useState(false)
-  const [renderProgress, setRenderProgress]= useState(0)
   const [activeTab,      setActiveTab]     = useState('Settings')
 
   const textareaRef = useRef(null)
 
   const selectedPresetObj = PRESETS.find(p => p.label === selectedPreset) || PRESETS[0]
-  const remaining  = CREDITS_TOTAL - creditsUsed
-  const totalCost  = selectedPresetObj.credits + 2 + (smartSeam ? 2 : 0)
+  const genType = selectedPresetObj.category === 'IMAGE' ? 'image' : 'video'
+  const { status, result, progress, error: genError, creditsRemaining, generate: runGenerate, reset: resetGeneration } = useGeneration(genType)
+  const generating = status === 'submitting'
+  const processing = status === 'processing'
+  const complete   = status === 'complete'
+
+  const remaining  = creditsRemaining ?? (CREDITS_TOTAL - creditsUsed)
+  // Mirrors the backend's flat CREDIT_COSTS table (novamorph-api/lib/redis.js) —
+  // video >5s costs more than a short clip; images are a flat 1 credit.
+  const totalCost  = genType === 'image' ? 1 : (duration > 5 ? 25 : 15)
 
   const handlePromptChange = (e) => {
     const val = e.target.value.slice(0, MAX_CHARS)
@@ -90,32 +98,23 @@ export default function CreatorCanvas({ navigate, preset: initialPreset, onLogin
       onLoginRequired?.()
       return
     }
-    setGenerating(true); setBreakdown(null)
-    try {
-      const result = await generateSceneBreakdown(prompt, { preset: selectedPreset, duration, ratio, smartSeam })
-      setBreakdown(result)
-      showToast({ type: 'success', title: 'Scene breakdown ready!', message: `${result.scenes.length} scenes generated.` })
-    } catch {
-      showToast({ type: 'error', title: 'Generation failed', message: 'Please try again.' })
-    } finally {
-      setGenerating(false)
-    }
+
+    const params = genType === 'video'
+      ? { prompt, aspect_ratio: ratio, duration: Math.min(Math.max(duration, 5), 10), preset: selectedPreset }
+      : { prompt, aspect_ratio: ratio }
+
+    await runGenerate(params)
   }
 
-  const handleRender = () => {
-    if (!breakdown) { showToast({ type: 'warning', title: 'Generate first', message: 'Create a scene breakdown before rendering.' }); return }
-    setRendered(false); setRenderProgress(0)
-    const iv = setInterval(() => {
-      setRenderProgress(p => {
-        if (p >= 100) {
-          clearInterval(iv); setRendered(true)
-          showToast({ type: 'success', title: 'Video rendered!', message: 'Your video is ready to preview.' })
-          return 100
-        }
-        return p + 4 + Math.random() * 6
-      })
-    }, 120)
-  }
+  // Surface hook-driven success/failure as toasts once per transition.
+  useEffect(() => {
+    if (status === 'complete') {
+      showToast({ type: 'success', title: genType === 'video' ? 'Video ready!' : 'Image ready!', message: 'Your creation finished rendering.' })
+    } else if (status === 'failed') {
+      showToast({ type: 'error', title: 'Generation failed', message: genError || 'Please try again.' })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status])
 
   return (
     <div className="min-h-screen">
@@ -134,7 +133,7 @@ export default function CreatorCanvas({ navigate, preset: initialPreset, onLogin
               <div className="w-7 h-7 rounded-lg bg-accent/20 border border-accent/30 flex items-center justify-center text-[14px]">⚡</div>
               <div>
                 <div className="text-[15px] font-bold text-white leading-none">Creator Studio</div>
-                <div className="text-[11px] text-text-muted mt-0.5">{selectedPresetObj.credits} cr per render · {remaining} cr remaining</div>
+                <div className="text-[11px] text-text-muted mt-0.5">{totalCost} cr per render · {remaining} cr remaining</div>
               </div>
             </div>
           </div>
@@ -212,7 +211,7 @@ export default function CreatorCanvas({ navigate, preset: initialPreset, onLogin
                 {PRESETS.map(p => (
                   <button
                     key={p.id}
-                    onClick={() => setPreset(p.label)}
+                    onClick={() => { setPreset(p.label); resetGeneration() }}
                     className={`relative flex flex-col items-start gap-1 p-3 rounded-xl border text-left transition-all ${
                       selectedPreset === p.label
                         ? 'bg-accent/10 border-accent/40 text-accent'
@@ -364,116 +363,72 @@ export default function CreatorCanvas({ navigate, preset: initialPreset, onLogin
             {/* Generate CTA */}
             <motion.button
               onClick={handleGenerate}
-              disabled={generating}
+              disabled={generating || processing}
               className="w-full py-4 rounded-2xl bg-accent text-black text-[15px] font-bold hover:bg-accent-hover active:scale-[0.99] transition-all hover:shadow-glow disabled:opacity-60 flex items-center justify-center gap-2.5"
-              whileHover={{ scale: generating ? 1 : 1.01 }}
+              whileHover={{ scale: (generating || processing) ? 1 : 1.01 }}
               whileTap={{ scale: 0.99 }}
             >
-              {generating ? (
+              {generating || processing ? (
                 <>
                   <svg className="animate-spin w-5 h-5" viewBox="0 0 24 24" fill="none">
                     <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" strokeDasharray="30 60" />
                   </svg>
-                  Generating scene breakdown…
+                  {generating ? 'Submitting…' : `Generating ${genType}… ${Math.round(progress)}%`}
                 </>
               ) : (
-                <>⚡ Generate AI Scene Breakdown — {selectedPresetObj.credits + 2} credits</>
+                <>⚡ Generate {genType === 'video' ? 'Video' : 'Image'} — {totalCost} credits</>
               )}
             </motion.button>
 
-            {/* Breakdown output */}
+            {/* Generation result */}
             <AnimatePresence>
-              {breakdown && (
+              {(processing || complete || status === 'failed') && (
                 <motion.div
-                  className="glass rounded-2xl border border-accent/20 overflow-hidden"
+                  className="glass rounded-2xl border border-accent/20 overflow-hidden p-5"
                   initial={{ opacity: 0, y: 16 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
                   transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
                 >
-                  {/* Breakdown header */}
-                  <div className="flex items-start justify-between gap-3 p-5 border-b border-white/[0.06]">
+                  <div className="flex items-center gap-2 mb-4">
+                    <span className={`w-1.5 h-1.5 rounded-full ${status === 'failed' ? 'bg-red-400' : 'bg-accent animate-pulse2'}`} />
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+                      {status === 'failed' ? 'Generation failed' : complete ? `${genType === 'video' ? 'Video' : 'Image'} ready` : 'Rendering'}
+                    </span>
+                  </div>
+
+                  {processing && (
                     <div>
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse2" />
-                        <span className="text-[11px] font-semibold text-accent uppercase tracking-wider">Scene Breakdown</span>
+                      <div className="h-2 rounded-full bg-white/10 overflow-hidden mb-2">
+                        <motion.div className="h-full rounded-full bg-accent" animate={{ width: `${progress}%` }} transition={{ ease: 'linear' }} />
                       </div>
-                      <h3 className="text-[17px] font-bold text-white">{breakdown.title}</h3>
-                      <p className="text-[12px] text-text-muted mt-1">{breakdown.summary}</p>
+                      <p className="text-[12px] text-text-muted">
+                        {genType === 'video'
+                          ? 'Video models can take 45–90s, longer on a cold start.'
+                          : 'Almost there…'}
+                      </p>
                     </div>
-                    <div className="shrink-0 flex flex-col items-end gap-1">
-                      <span className="text-[10px] text-text-muted bg-white/[0.04] px-2 py-1 rounded-full border border-white/[0.06]">
-                        {breakdown.scenes.length} scenes
-                      </span>
-                      <span className="text-[10px] text-text-muted">{breakdown.tokens} tokens</span>
-                    </div>
-                  </div>
+                  )}
 
-                  {/* Scenes */}
-                  <div className="p-5 flex flex-col gap-3">
-                    {breakdown.scenes.map((scene, i) => (
-                      <motion.div
-                        key={scene.index}
-                        className="flex items-start gap-3 p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.05] hover:border-accent/20 transition-colors"
-                        initial={{ opacity: 0, x: -12 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ duration: 0.3, delay: i * 0.07 }}
-                      >
-                        <div className="flex flex-col items-center gap-1 shrink-0 pt-0.5">
-                          <div className="w-7 h-7 rounded-full bg-accent/20 border border-accent/40 flex items-center justify-center text-[11px] font-bold text-accent">{scene.index}</div>
-                          {i < breakdown.scenes.length - 1 && <div className="w-px flex-1 min-h-[14px] bg-accent/15 mt-1" />}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap mb-1">
-                            <span className="text-[13px] font-semibold text-white">{scene.title}</span>
-                            <span className="text-[10px] text-text-muted bg-white/[0.04] px-1.5 py-0.5 rounded border border-white/[0.06]">{scene.duration}</span>
-                            {scene.smSeam && <span className="text-[10px] text-accent bg-accent/10 px-1.5 py-0.5 rounded border border-accent/20">SmartSeam™</span>}
-                          </div>
-                          <p className="text-[12px] text-text-muted leading-snug mb-2">{scene.desc}</p>
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            {scene.visual && <span className="text-[10px] text-indigo-400 bg-indigo-400/10 px-1.5 py-0.5 rounded">{scene.visual}</span>}
-                            {scene.grade  && <span className="text-[10px] text-yellow-400 bg-yellow-400/10 px-1.5 py-0.5 rounded">{scene.grade}</span>}
-                            {scene.music  && <span className="text-[10px] text-text-muted">♪ {scene.music}</span>}
-                            {scene.voiceover && <span className="text-[10px] text-accent/70 italic">{scene.voiceover}</span>}
-                          </div>
-                        </div>
-                      </motion.div>
-                    ))}
-                  </div>
+                  {status === 'failed' && (
+                    <p className="text-[13px] text-red-400">{genError || 'Something went wrong. Credits were refunded.'}</p>
+                  )}
 
-                  {/* Render bar */}
-                  <div className="p-5 pt-0">
-                    <button
-                      onClick={handleRender}
-                      disabled={renderProgress > 0 && renderProgress < 100}
-                      className="w-full relative py-3.5 rounded-xl border font-semibold text-[14px] transition-all overflow-hidden disabled:opacity-60
-                        bg-white/[0.04] border-white/10 text-white hover:bg-white/[0.08] hover:border-accent/30"
-                    >
-                      {renderProgress > 0 && renderProgress < 100 ? (
-                        <>
-                          <span className="relative z-10">Rendering… {Math.round(renderProgress)}%</span>
-                          <motion.div
-                            className="absolute inset-y-0 left-0 bg-accent/15"
-                            initial={{ width: 0 }}
-                            animate={{ width: `${renderProgress}%` }}
-                            transition={{ ease: 'linear' }}
-                          />
-                        </>
-                      ) : rendered ? (
-                        '✅ Video Ready — open in Projects'
+                  {complete && result && (
+                    <>
+                      {genType === 'video' ? (
+                        <video src={result} controls className="w-full rounded-xl bg-black" style={{ maxHeight: 360 }} />
                       ) : (
-                        '🎬 Render Video'
+                        <img src={result} alt={prompt} className="w-full rounded-xl" />
                       )}
-                    </button>
-                    {rendered && (
                       <button
                         onClick={() => navigate('projects')}
-                        className="mt-2 w-full py-3 rounded-xl bg-accent text-black text-[13px] font-bold hover:bg-accent-hover transition-all"
+                        className="mt-4 w-full py-3 rounded-xl bg-accent text-black text-[13px] font-bold hover:bg-accent-hover transition-all"
                       >
                         Open in Projects →
                       </button>
-                    )}
-                  </div>
+                    </>
+                  )}
                 </motion.div>
               )}
             </AnimatePresence>
@@ -500,7 +455,13 @@ export default function CreatorCanvas({ navigate, preset: initialPreset, onLogin
                 {/* Background grid */}
                 <div className="absolute inset-0 opacity-[0.04]" style={{ backgroundImage: 'linear-gradient(rgba(255,255,255,.6) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.6) 1px,transparent 1px)', backgroundSize: '24px 24px' }} />
 
-                {breakdown ? (
+                {complete && result ? (
+                  genType === 'video' ? (
+                    <video src={result} muted loop autoPlay playsInline className="absolute inset-0 w-full h-full object-cover" />
+                  ) : (
+                    <img src={result} alt={prompt} className="absolute inset-0 w-full h-full object-cover" />
+                  )
+                ) : (processing || generating) ? (
                   <motion.div
                     className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center"
                     initial={{ opacity: 0, scale: 0.95 }}
@@ -508,21 +469,13 @@ export default function CreatorCanvas({ navigate, preset: initialPreset, onLogin
                     transition={{ duration: 0.4 }}
                   >
                     <div className="text-[28px] mb-2">🎬</div>
-                    <div className="text-[12px] font-semibold text-white">{breakdown.title}</div>
-                    <div className="text-[10px] text-text-muted mt-1">{breakdown.scenes.length} scenes · {duration}s · {ratio}</div>
-                    {rendered && (
-                      <div className="mt-2.5 px-3 py-1 rounded-full bg-accent/20 border border-accent/30 text-accent text-[11px] font-semibold">
-                        ✅ Rendered
+                    <div className="text-[10px] text-text-muted mt-1">{duration}s · {ratio}</div>
+                    <div className="mt-2 w-3/4">
+                      <div className="h-1 rounded-full bg-white/10 overflow-hidden">
+                        <motion.div className="h-full rounded-full bg-accent" animate={{ width: `${progress}%` }} transition={{ ease: 'linear' }} />
                       </div>
-                    )}
-                    {renderProgress > 0 && renderProgress < 100 && (
-                      <div className="mt-2 w-3/4">
-                        <div className="h-1 rounded-full bg-white/10 overflow-hidden">
-                          <motion.div className="h-full rounded-full bg-accent" animate={{ width: `${renderProgress}%` }} transition={{ ease: 'linear' }} />
-                        </div>
-                        <div className="text-[9px] text-text-muted mt-1">{Math.round(renderProgress)}% rendered</div>
-                      </div>
-                    )}
+                      <div className="text-[9px] text-text-muted mt-1">{Math.round(progress)}% rendered</div>
+                    </div>
                   </motion.div>
                 ) : (
                   <div className="text-center px-6 py-4">
@@ -541,19 +494,9 @@ export default function CreatorCanvas({ navigate, preset: initialPreset, onLogin
               </div>
               <div className="flex flex-col gap-2 text-[12px]">
                 <div className="flex justify-between items-center">
-                  <span className="text-text-muted">Scene breakdown</span>
-                  <span className="text-white font-semibold">2 cr</span>
+                  <span className="text-text-muted">{genType === 'image' ? 'Image generation' : `Video render (${duration}s)`}</span>
+                  <span className="text-white font-semibold">{totalCost} cr</span>
                 </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-text-muted">Video render</span>
-                  <span className="text-white font-semibold">{selectedPresetObj.credits} cr</span>
-                </div>
-                {smartSeam && (
-                  <div className="flex justify-between items-center">
-                    <span className="text-text-muted">SmartSeam™</span>
-                    <span className="text-white font-semibold">2 cr</span>
-                  </div>
-                )}
                 <div className="border-t border-white/[0.06] mt-1 pt-2 flex justify-between items-center">
                   <span className="text-white font-semibold">Total</span>
                   <span className={`font-bold text-[13px] ${totalCost > remaining ? 'text-red-400' : 'text-accent'}`}>{totalCost} cr</span>
@@ -578,7 +521,7 @@ export default function CreatorCanvas({ navigate, preset: initialPreset, onLogin
                 {ALL_TOOLS.filter(t => t.badge === 'HOT' || t.badge === 'NEW').slice(0, 4).map(t => (
                   <button
                     key={t.id}
-                    onClick={() => setPreset(t.preset || t.title)}
+                    onClick={() => { setPreset(t.preset || t.title); resetGeneration() }}
                     className="flex items-center justify-between px-3 py-2.5 rounded-xl border border-white/[0.06] bg-white/[0.02] hover:border-accent/30 hover:bg-white/[0.05] transition-all group"
                   >
                     <div className="min-w-0">

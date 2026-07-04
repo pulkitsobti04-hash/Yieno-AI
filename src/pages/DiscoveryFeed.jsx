@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useI18n } from '../context/I18nContext'
 import Hero from '../components/Hero'
 import VideoWall from '../components/VideoWall'
+import LiveCommunityFeed from '../components/LiveCommunityFeed'
 import { ALL_TOOLS } from '../data/tools'
 
 // ──────────────────────────────────────────────────────────── MARQUEE STRIP ─
@@ -269,6 +270,9 @@ export default function DiscoveryFeed({ navigate }) {
 
       {/* 3. OpenArt masonry grid — HERO SECTION */}
       <VideoWall navigate={navigate} />
+
+      {/* 3b. Real generations from the live backend — hidden until the first one exists */}
+      <LiveCommunityFeed navigate={navigate} />
 
       {/* 4. AI Tools discovery */}
       <section className="py-16 border-t border-white/[0.04]">
