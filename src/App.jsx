@@ -128,7 +128,7 @@ function AppContent() {
 
   const renderPage = () => {
     if (view === 'discovery')  return <DiscoveryFeed navigate={navigate} />
-    if (view === 'creator')    return <CreatorCanvas navigate={navigate} preset={viewOpts.preset} />
+    if (view === 'creator')    return <CreatorCanvas navigate={navigate} preset={viewOpts.preset} onLoginRequired={() => setAuthOpen(true)} />
     if (view === 'automation') return <AutomationHub navigate={navigate} />
     if (view === 'pricing' || view === 'billing') return <PricingPage navigate={navigate} />
     if (view === 'projects')   return <ProjectsPage navigate={navigate} />

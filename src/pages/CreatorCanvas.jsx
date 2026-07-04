@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useToast } from '../context/ToastContext'
+import { useAuth } from '../context/AuthContext'
 import { generateSceneBreakdown } from '../services/aiService'
 import { ALL_TOOLS } from '../data/tools'
 
@@ -26,8 +27,9 @@ const VOICE_LANGS = ['English', 'Hindi', 'Spanish', 'French', 'German', 'Japanes
 const CREDITS_TOTAL = 200
 const creditsUsed   = 55
 
-export default function CreatorCanvas({ navigate, preset: initialPreset }) {
+export default function CreatorCanvas({ navigate, preset: initialPreset, onLoginRequired }) {
   const showToast = useToast()
+  const { session } = useAuth()
 
   const [prompt,     setPrompt]    = useState(typeof initialPreset === 'string' && !PRESETS.find(p => p.label === initialPreset) ? initialPreset : '')
   const [charCount,  setCharCount] = useState(prompt.length)
@@ -81,6 +83,11 @@ export default function CreatorCanvas({ navigate, preset: initialPreset }) {
     if (!prompt.trim()) {
       showToast({ type: 'warning', title: 'Add a prompt', message: 'Describe your video idea first.' })
       textareaRef.current?.focus()
+      return
+    }
+    if (!session) {
+      showToast({ type: 'info', title: 'Sign in to generate', message: 'Create a free account to start generating videos.' })
+      onLoginRequired?.()
       return
     }
     setGenerating(true); setBreakdown(null)
