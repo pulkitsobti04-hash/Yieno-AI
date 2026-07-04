@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ToastProvider } from './context/ToastContext'
 import { I18nProvider } from './context/I18nContext'
-import { AuthProvider, useAuth } from './context/AuthContext'
+import { AuthProvider } from './context/AuthContext'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import AuthPortal from './components/AuthPortal'
@@ -43,9 +43,9 @@ const PAGE_TRANSITION = {
 }
 
 function AppContent() {
-  const { session, loading }      = useAuth()
   const [view,   setView]         = useState('discovery')
   const [viewOpts, setViewOpts]   = useState({})
+  const [authOpen, setAuthOpen]   = useState(false)
   const dotRef    = useRef(null)
   const ringRef   = useRef(null)
   const rafRef    = useRef(null)
@@ -126,18 +126,6 @@ function AppContent() {
     }
   }, [])
 
-  if (loading) {
-    return (
-      <div className="fixed inset-0 bg-base flex items-center justify-center">
-        <div className="w-8 h-8 rounded-full border-2 border-accent border-t-transparent animate-spin" />
-      </div>
-    )
-  }
-
-  if (!session) {
-    return <AuthPortal />
-  }
-
   const renderPage = () => {
     if (view === 'discovery')  return <DiscoveryFeed navigate={navigate} />
     if (view === 'creator')    return <CreatorCanvas navigate={navigate} preset={viewOpts.preset} />
@@ -158,7 +146,7 @@ function AppContent() {
       <div id="nm-cursor-ring" ref={ringRef} aria-hidden="true" />
       <div id="noise-overlay"  aria-hidden="true" />
 
-      <Navbar currentView={view} navigate={navigate} />
+      <Navbar currentView={view} navigate={navigate} onLoginClick={() => setAuthOpen(true)} />
 
       <main className="pt-[var(--navbar-h)]">
         <AnimatePresence mode="wait">
@@ -183,6 +171,15 @@ function AppContent() {
           Start Free
         </button>
       </div>
+
+      <AnimatePresence>
+        {authOpen && (
+          <AuthPortal
+            onClose={() => setAuthOpen(false)}
+            onSuccess={() => setAuthOpen(false)}
+          />
+        )}
+      </AnimatePresence>
     </>
   )
 }

@@ -53,7 +53,7 @@ function OtpInput({ onComplete }) {
   )
 }
 
-export default function AuthPortal({ onSuccess }) {
+export default function AuthPortal({ onSuccess, onClose }) {
   const { t, lang, setLang, getAllLangs } = useI18n()
   const showToast = useToast()
   const [tab, setTab]           = useState('google')
@@ -138,7 +138,14 @@ export default function AuthPortal({ onSuccess }) {
   useEffect(() => () => clearTimeout(timerRef.current), [])
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-base p-4">
+    <motion.div
+      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.2 }}
+      onClick={e => { if (e.target === e.currentTarget) onClose?.() }}
+    >
       {/* Background orbs */}
       <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
         <div className="absolute top-[-15%] left-[-10%] w-[500px] h-[500px] rounded-full bg-accent/8 blur-[120px]" />
@@ -149,10 +156,20 @@ export default function AuthPortal({ onSuccess }) {
         className="relative z-10 w-full max-w-[420px]"
         initial={{ opacity:0, y:24, scale:0.97 }}
         animate={{ opacity:1, y:0,  scale:1    }}
+        exit={{ opacity:0, y:12, scale:0.97 }}
         transition={{ duration:0.45, ease:[0.16,1,0.3,1] }}
       >
         {/* Card */}
-        <div className="glass rounded-2xl p-8 border border-white/[0.08]">
+        <div className="relative glass rounded-2xl p-8 border border-white/[0.08]">
+          {onClose && (
+            <button
+              onClick={onClose}
+              aria-label="Close"
+              className="absolute top-4 right-4 w-7 h-7 flex items-center justify-center rounded-full text-text-muted hover:text-white hover:bg-white/[0.06] transition-colors"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          )}
           {/* Logo */}
           <div className="flex items-center justify-center gap-2.5 mb-8">
             <div className="w-9 h-9 rounded-xl bg-accent flex items-center justify-center text-black text-[17px] font-900">N</div>
@@ -326,6 +343,6 @@ export default function AuthPortal({ onSuccess }) {
           </select>
         </div>
       </motion.div>
-    </div>
+    </motion.div>
   )
 }

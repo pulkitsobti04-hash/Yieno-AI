@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useI18n } from '../context/I18nContext'
+import { useAuth } from '../context/AuthContext'
 
 const CREDITS_TOTAL = 200
 const creditsUsed   = 55
@@ -13,8 +14,10 @@ const NAV = [
   { key:'nav.pricing',    view:'pricing'    },
 ]
 
-export default function Navbar({ currentView, navigate }) {
+export default function Navbar({ currentView, navigate, onLoginClick }) {
   const { t, lang, setLang, getAllLangs } = useI18n()
+  const { session, user } = useAuth()
+  const initial = user?.email?.[0]?.toUpperCase() || 'A'
   const [scrolled,     setScrolled]     = useState(false)
   const [menuOpen,     setMenuOpen]     = useState(false)
   const [searchFocus,  setSearchFocus]  = useState(false)
@@ -153,14 +156,23 @@ export default function Navbar({ currentView, navigate }) {
             ⚡ {t('nav.upgrade')}
           </button>
 
-          {/* Avatar */}
-          <button
-            onClick={() => navigate('settings')}
-            className="w-8 h-8 rounded-full bg-gradient-to-br from-accent to-emerald-700 flex items-center justify-center text-black text-[13px] font-800 shrink-0"
-            aria-label="Account settings"
-          >
-            A
-          </button>
+          {/* Avatar / Log in */}
+          {session ? (
+            <button
+              onClick={() => navigate('settings')}
+              className="w-8 h-8 rounded-full bg-gradient-to-br from-accent to-emerald-700 flex items-center justify-center text-black text-[13px] font-800 shrink-0"
+              aria-label="Account settings"
+            >
+              {initial}
+            </button>
+          ) : (
+            <button
+              onClick={onLoginClick}
+              className="px-3 py-1.5 rounded-lg border border-white/[0.1] text-[12px] font-700 text-white hover:bg-white/[0.06] transition-colors shrink-0"
+            >
+              Log in
+            </button>
+          )}
 
           {/* Hamburger */}
           <button
@@ -215,16 +227,27 @@ export default function Navbar({ currentView, navigate }) {
               ))}
             </div>
             <div className="px-4 pb-5 pt-2 border-t border-white/[0.06]">
-              <div className="h-1.5 rounded-full bg-white/10 mb-1.5 overflow-hidden">
-                <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${pct}%` }} />
-              </div>
-              <span className="text-[11px] text-text-muted">{remaining} / {CREDITS_TOTAL} Free Credits</span>
-              <button
-                onClick={() => { navigate('pricing'); setMenuOpen(false) }}
-                className="mt-3 w-full py-2.5 rounded-xl bg-accent text-black text-[13px] font-700"
-              >
-                ⚡ Upgrade Plan
-              </button>
+              {session ? (
+                <>
+                  <div className="h-1.5 rounded-full bg-white/10 mb-1.5 overflow-hidden">
+                    <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${pct}%` }} />
+                  </div>
+                  <span className="text-[11px] text-text-muted">{remaining} / {CREDITS_TOTAL} Free Credits</span>
+                  <button
+                    onClick={() => { navigate('pricing'); setMenuOpen(false) }}
+                    className="mt-3 w-full py-2.5 rounded-xl bg-accent text-black text-[13px] font-700"
+                  >
+                    ⚡ Upgrade Plan
+                  </button>
+                </>
+              ) : (
+                <button
+                  onClick={() => { onLoginClick?.(); setMenuOpen(false) }}
+                  className="w-full py-2.5 rounded-xl bg-accent text-black text-[13px] font-700"
+                >
+                  Log in
+                </button>
+              )}
             </div>
           </motion.div>
         )}
