@@ -218,17 +218,15 @@ export function mountHeader(container) {
   bindEvents(container);
 
   // ── Glass condense on scroll + close drawer ───────────────────────
-  const contentArea = document.getElementById('content-area');
-  if (contentArea) {
-    contentArea.addEventListener('scroll', () => {
-      const nav = container.querySelector('.nm-navbar');
-      if (nav) nav.classList.toggle('nm-nav-scrolled', contentArea.scrollTop > 40);
-      if (contentArea.scrollTop > 60) {
-        container.querySelector('#nm-hamburger')?.classList.remove('open');
-        container.querySelector('#nm-mobile-drawer')?.classList.remove('open');
-      }
-    }, { passive: true });
-  }
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY;
+    const nav = container.querySelector('.nm-navbar');
+    if (nav) nav.classList.toggle('nm-nav-scrolled', y > 40);
+    if (y > 60) {
+      container.querySelector('#nm-hamburger')?.classList.remove('open');
+      container.querySelector('#nm-mobile-drawer')?.classList.remove('open');
+    }
+  }, { passive: true });
 
   // ── Magnetic upgrade button (desktop only) ────────────────────────
   const upgradeBtn = container.querySelector('#nm-upgrade-btn');

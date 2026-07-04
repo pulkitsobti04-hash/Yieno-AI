@@ -871,8 +871,11 @@ function renderView(view, options = {}) {
         break;
   }
 
-  const contentArea = document.getElementById('content-area');
-  if (contentArea) contentArea.scrollTop = 0;
+  if (window._nmLenis) {
+    window._nmLenis.scrollTo(0, { immediate: true });
+  } else {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
 }
 
 function navigate(detail) {
@@ -936,8 +939,23 @@ function initCursor() {
   });
 }
 
+function initLenis() {
+  const Lenis = window.Lenis;
+  if (!Lenis) return;
+  const lenis = new Lenis({ lerp: 0.14, smoothWheel: true });
+  window._nmLenis = lenis;
+  let rafId;
+  function raf(time) { lenis.raf(time); rafId = requestAnimationFrame(raf); }
+  rafId = requestAnimationFrame(raf);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cancelAnimationFrame(rafId);
+    else rafId = requestAnimationFrame(raf);
+  });
+}
+
 function initApp() {
   initCursor();
+  initLenis();
   initToastListener();
 
   const mainApp  = document.getElementById('main-app');

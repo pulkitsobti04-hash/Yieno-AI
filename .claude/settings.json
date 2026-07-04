@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(curl -s \"https://api.github.com/repos/showlab/Show-1/git/trees/main?recursive=1\" --header \"Accept: application/vnd.github.v3+json\")",
+      "Bash(python3 -c \"import sys,json; data=json.load\\(sys.stdin\\); [print\\(item['path']\\) for item in data.get\\('tree',[]\\) if item['path'].endswith\\('.mp4'\\)]\")",
+      "Bash(curl -s \"https://api.github.com/repos/showlab/Show-1/branches\" --header \"Accept: application/vnd.github.v3+json\")",
+      "Bash(python3 -c \"import sys,json; [print\\(b['name']\\) for b in json.load\\(sys.stdin\\)]\")",
+      "Bash(curl -sL \"https://api.github.com/repos/showlab/Show-1/branches\")",
+      "Bash(curl -sL \"https://api.github.com/repos/showlab/Show-1/git/trees/a0e8ac18abd549e3cc1f317889f165b75b44d9d4?recursive=1\")",
+      "Bash(python3 -c ' *)"
+    ]
+  }
+}

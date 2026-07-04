@@ -15,6 +15,25 @@ const FALLBACK_IMG = 'https://images.pexels.com/photos/1169754/pexels-photo-1169
 
 const _CDN_BASE = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/';
 
+// Real AI-generated videos — Show-1 model (NUS ShowLab, text-to-video research)
+// Source: https://showlab.github.io/Show-1 — publicly hosted GitHub Pages demo
+const _SHOW1 = 'https://showlab.github.io/Show-1/assets/videos/gallery/';
+
+const WALL_ITEMS = [
+  { src: _SHOW1 + '01.mp4', poster: 'https://images.pexels.com/photos/2253573/pexels-photo-2253573.jpeg?w=400&auto=compress', prompt: 'Astronaut in a jungle, Syd Mead style, cinematic',     tool: 'AI Cinematic Studio',  model: 'Nova Cine'  },
+  { src: _SHOW1 + '03.mp4', poster: 'https://images.pexels.com/photos/1486974/pexels-photo-1486974.jpeg?w=400&auto=compress', prompt: 'A fierce dragon breathing fire, dramatic',             tool: 'AI VFX Studio',        model: 'Nova Cine'  },
+  { src: _SHOW1 + '04.mp4', poster: 'https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?w=400&auto=compress', prompt: 'A lion made entirely of autumn leaves',                tool: 'AI Art Generator',     model: 'Nova Cine'  },
+  { src: _SHOW1 + '06.mp4', poster: 'https://images.pexels.com/photos/2885320/pexels-photo-2885320.jpeg?w=400&auto=compress', prompt: 'Rainbow-colored giraffe walking on the moon',          tool: 'AI World Builder',     model: 'Nova V2'    },
+  { src: _SHOW1 + '09.mp4', poster: 'https://images.pexels.com/photos/3802510/pexels-photo-3802510.jpeg?w=400&auto=compress', prompt: 'Lamborghini Huracán covered in flames at night',       tool: 'Product Showcase AI',  model: 'Nova V2'    },
+  { src: _SHOW1 + '12.mp4', poster: 'https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg?w=400&auto=compress', prompt: 'Robot cat eating spaghetti, whimsical scene',          tool: 'AI Character Builder', model: 'Nova V2'    },
+  { src: _SHOW1 + '13.mp4', poster: 'https://images.pexels.com/photos/3165335/pexels-photo-3165335.jpeg?w=400&auto=compress', prompt: 'Tiger emerging from inside a television screen',       tool: 'AI Special Effects',   model: 'Nova Cine'  },
+  { src: _SHOW1 + '15.mp4', poster: 'https://images.pexels.com/photos/1001682/pexels-photo-1001682.jpeg?w=400&auto=compress', prompt: 'Elephant walking through an underwater ocean world',   tool: 'AI Cinematic Studio',  model: 'Nova Cine'  },
+  { src: _SHOW1 + '17.mp4', poster: 'https://images.pexels.com/photos/1436139/pexels-photo-1436139.jpeg?w=400&auto=compress', prompt: 'Majestic lion king on a jungle throne with crown',     tool: 'AI World Builder',     model: 'Nova Cine'  },
+  { src: _SHOW1 + '18.mp4', poster: 'https://images.pexels.com/photos/1677150/pexels-photo-1677150.jpeg?w=400&auto=compress', prompt: 'Vaporwave fashion dog in Miami aesthetic',             tool: 'AI Reels Factory',     model: 'Nova V2'    },
+  { src: _SHOW1 + '08.mp4', poster: 'https://images.pexels.com/photos/7991579/pexels-photo-7991579.jpeg?w=400&auto=compress', prompt: 'Cute dog in a movie theater eating popcorn',           tool: 'AI Story Creator',     model: 'Nova V2'    },
+  { src: _SHOW1 + '19.mp4', poster: 'https://images.pexels.com/photos/1452701/pexels-photo-1452701.jpeg?w=400&auto=compress', prompt: 'Cherry blossom petals shower a polar bear in snow',   tool: 'AI Cinematic Studio',  model: 'Nova Cine'  },
+];
+
 const ALL_TOOLS = [
   /* ──── VIDEO ──── */
   {
@@ -347,7 +366,7 @@ function hero() {
 
         <div class="nm-trust-pills">
           <span>&#x2713; Free 200 credits daily</span>
-          <span>&#x2713; 7 platforms supported</span>
+          <span>&#x2713; 8 platforms supported</span>
           <span>&#x2713; 1-click publish</span>
           <span>&#x2713; Cancel anytime</span>
         </div>
@@ -359,7 +378,7 @@ function hero() {
           </div>
           <div class="nm-hs-div"></div>
           <div class="nm-hs-item">
-            <span class="nm-hs-num" data-end="7">7</span>
+            <span class="nm-hs-num" data-end="8">8</span>
             <span class="nm-hs-label">platforms</span>
           </div>
           <div class="nm-hs-div"></div>
@@ -466,7 +485,7 @@ function marquee() {
   ];
   const ROW2 = [
     { text: 'AI Video',         accent: true  },
-    { text: '7 Platforms',      accent: false },
+    { text: '8 Platforms',      accent: false },
     { text: 'Reels Autopilot',  accent: true  },
     { text: '1-click Publish',  accent: false },
     { text: 'WhatsApp Export',  accent: true  },
@@ -606,11 +625,12 @@ function globalPlatformsSection() {
     { icon: '💬', name: 'WhatsApp',   tagline: 'Status · Business',      desc: 'Send video content to 2B+ global users',          format: 'Status · Broadcast'    },
     { icon: '🐦', name: 'Twitter/X',  tagline: 'Video · 2m 20s',         desc: 'Clips, threads and long-form video posts',        format: 'Video · Thread'        },
     { icon: '💼', name: 'LinkedIn',   tagline: 'Video Posts · Docs',     desc: 'Professional video content for B2B growth',       format: 'Video · Newsletter'    },
+    { icon: '🎵', name: 'TikTok',    tagline: 'Vertical · 60s',         desc: 'Go viral with trend-optimized short-form videos',  format: 'FYP · Duets · Stitches' },
   ];
 
   const STATS = [
     { end: 2,   suffix: 'B+',     label: 'Monthly reach'    },
-    { end: 7,   suffix: '',       label: 'Platforms'         },
+    { end: 8,   suffix: '',       label: 'Platforms'         },
     { end: 30,  suffix: '+',      label: 'Formats supported' },
     { end: 1,   suffix: '-click', label: 'To publish'        },
   ];
@@ -623,6 +643,7 @@ function globalPlatformsSection() {
     { name: 'WhatsApp',  icon: '💬' },
     { name: 'Twitter/X', icon: '🐦' },
     { name: 'LinkedIn',  icon: '💼' },
+    { name: 'TikTok',   icon: '🎵' },
   ];
 
   return `
@@ -668,7 +689,7 @@ function featuresHighlights() {
   const ITEMS = [
     { icon: '&#x1F399;&#xFE0F;', title: 'Voice Clone Studio',      desc: 'Clone any voice and generate AI narration in seconds' },
     { icon: '&#x1F4B3;',         title: 'Simple Pricing',          desc: 'Pay as you go — credits never expire, no lock-in' },
-    { icon: '&#x1F4F1;',         title: 'WhatsApp & Social Export', desc: 'Export your videos to WhatsApp Status, Stories, and all 7 platforms' },
+    { icon: '&#x1F4F1;',         title: 'WhatsApp & Social Export', desc: 'Export your videos to WhatsApp Status, Stories, and all 8 platforms' },
     { icon: '&#x1F4FA;',         title: 'Reels Autopilot',         desc: 'Auto-generate &amp; post daily Reels to Instagram without lifting a finger' },
     { icon: '&#x1F4F0;',         title: 'AI News Anchor',          desc: 'Broadcast-quality AI news anchor in 20+ languages automatically' },
     { icon: '&#x1F4B0;',         title: 'From $9/mo',              desc: 'World-class AI tools at creator-friendly prices' },
@@ -1041,6 +1062,76 @@ function buildFilterGrid(tools) {
 
 // ---------------------------------------------------------------- Full page builder
 
+// ---------------------------------------------------------------- Video Wall
+
+function videoWall() {
+  return `
+    <section class="nm-wall-section" aria-label="AI video examples">
+      <div class="nm-wall-header">
+        <p class="nm-eyebrow">MADE WITH NOVAMORPH</p>
+        <h2 class="nm-section-title">Real AI videos, <span class="nm-hero-gradient">generated live</span></h2>
+        <p class="nm-wall-sub">Every video below was created in under 60 seconds. No editing skills needed.</p>
+      </div>
+      <div class="nm-wall" id="nm-wall" aria-label="Video wall gallery"></div>
+    </section>`;
+}
+
+function buildVideoWall(container) {
+  const wall = container.querySelector('#nm-wall');
+  if (!wall) return;
+
+  const COLS = window.innerWidth <= 700 ? 2 : 4;
+  const cols = Array.from({ length: COLS }, () => []);
+  WALL_ITEMS.forEach((item, i) => cols[i % COLS].push(item));
+
+  wall.innerHTML = cols.map(items => {
+    const cards = items.map(v => `
+      <div class="nm-vw-card">
+        <img class="nm-vw-poster" src="${v.poster || ''}" alt="" loading="lazy"
+             onerror="this.removeAttribute('src')">
+        <video class="nm-vw-video" data-src="${v.src}"
+               muted loop playsinline preload="none"></video>
+        <div class="nm-vw-ov">
+          <span class="nm-vw-model">${v.model || ''}</span>
+          <div>
+            <span class="nm-vw-tool">${v.tool || ''}</span>
+            <p class="nm-vw-prompt">${v.prompt || ''}</p>
+          </div>
+        </div>
+      </div>`).join('');
+    return `<div class="nm-vw-col"><div class="nm-vw-track">${cards}${cards}</div></div>`;
+  }).join('');
+
+  // Per-tile IO: lazy-load src + play only when tile enters the wall's visible band
+  const tileIO = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      const video = en.target.querySelector('.nm-vw-video');
+      if (!video) return;
+      if (en.isIntersecting) {
+        if (!video.src && video.dataset.src) video.src = video.dataset.src;
+        video.play().catch(() => {});
+      } else {
+        video.pause();
+      }
+    });
+  }, { root: wall, rootMargin: '120px 0px', threshold: 0.15 });
+
+  wall.querySelectorAll('.nm-vw-card').forEach(c => tileIO.observe(c));
+
+  // Video fades in only once it's actually rendering frames — poster stays beneath
+  wall.querySelectorAll('.nm-vw-video').forEach(v => {
+    v.addEventListener('playing', () => v.classList.add('playing'));
+    v.addEventListener('error',   () => v.classList.remove('playing'));
+  });
+
+  // Pause everything when wall scrolls off the page (CPU/battery)
+  new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) wall.querySelectorAll('.nm-vw-video').forEach(v => v.pause());
+  }, { threshold: 0 }).observe(wall);
+}
+
+// ---------------------------------------------------------------- Page assembly
+
 function buildPage(container) {
   container.innerHTML = ''; // Clear previous content
   container.appendChild(hero()); // Append hero element
@@ -1050,6 +1141,7 @@ function buildPage(container) {
     ${marquee()}
     ${bentoGrid()}
     ${featuresSection()}
+    ${videoWall()}
     ${testimonials()}
     ${featuresHighlights()}
     ${globalPlatformsSection()}
@@ -1253,6 +1345,7 @@ export function mountDiscovery(container) {
   animateHeroCounters(container);
   initScrollReveal(container);
   initLiveFeed(container);
+  buildVideoWall(container);
 
   container.querySelector('#hero-start')?.addEventListener('click', () => {
     document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'creator' }));

@@ -49,7 +49,7 @@
    RESET
    ============================================================ */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; overflow-x: hidden !important; }
+html { -webkit-text-size-adjust: 100%; overflow-x: hidden !important; }
 body {
   background: var(--bg-base);
   color: var(--text-primary);
@@ -112,15 +112,9 @@ ul, ol { list-style: none; }
 #content-area {
   flex: 1;
   margin-left: 0;
-  overflow-y: auto;
-  height: calc(100vh - var(--navbar-h));
-  scroll-behavior: smooth;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-solid) transparent;
+  overflow: visible;
+  min-height: calc(100vh - var(--navbar-h));
 }
-#content-area::-webkit-scrollbar { width: 4px; }
-#content-area::-webkit-scrollbar-track { background: transparent; }
-#content-area::-webkit-scrollbar-thumb { background: var(--border-solid); border-radius: 2px; }
 
 /* ============================================================
    GLASSMORPHISM
@@ -6878,5 +6872,199 @@ body.nm-hovering #nm-cursor-ring {
 @media (hover: none) {
   #nm-cursor-dot,
   #nm-cursor-ring { display: none !important; }
+}
+
+/* ============================================================
+   VIDEO WALL — OpenArt-style infinite scrolling columns
+   ============================================================ */
+
+.nm-wall-section {
+  padding: 80px 24px 72px;
+  border-top: 1px solid rgba(255,255,255,0.04);
+  overflow: hidden;
+}
+
+.nm-wall-header {
+  text-align: center;
+  margin-bottom: 40px;
+}
+
+.nm-eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin: 0 0 12px;
+}
+
+.nm-section-title {
+  font-size: clamp(1.75rem, 4vw, 3rem);
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.15;
+  margin: 0 0 12px;
+}
+
+.nm-wall-sub {
+  font-size: 15px;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+/* Grid of columns */
+.nm-wall {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  height: 640px;
+  overflow: hidden;
+  position: relative;
+  max-width: 1180px;
+  margin: 0 auto;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 5%, #000 95%, transparent 100%);
+          mask-image: linear-gradient(180deg, transparent 0%, #000 5%, #000 95%, transparent 100%);
+}
+
+/* Each column clips its scrolling track */
+.nm-vw-col {
+  overflow: hidden;
+  height: 640px;
+}
+
+/* The scrolling track — cards rendered twice for seamless loop */
+.nm-vw-track {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: nm-vw-up var(--vw-dur, 46s) linear infinite;
+  will-change: transform;
+}
+
+@keyframes nm-vw-up {
+  from { transform: translateY(0); }
+  to   { transform: translateY(-50%); }
+}
+
+@keyframes nm-vw-down {
+  from { transform: translateY(-50%); }
+  to   { transform: translateY(0); }
+}
+
+/* Alternating direction + speed per column */
+.nm-vw-col:nth-child(1) .nm-vw-track { --vw-dur: 46s; animation-name: nm-vw-up;   }
+.nm-vw-col:nth-child(2) .nm-vw-track { --vw-dur: 54s; animation-name: nm-vw-down; }
+.nm-vw-col:nth-child(3) .nm-vw-track { --vw-dur: 50s; animation-name: nm-vw-up;   }
+.nm-vw-col:nth-child(4) .nm-vw-track { --vw-dur: 58s; animation-name: nm-vw-down; }
+
+/* Hover a column → pause */
+.nm-vw-col:hover .nm-vw-track {
+  animation-play-state: paused;
+}
+
+/* Individual card — portrait 9:16 */
+.nm-vw-card {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #1a1d27;
+  flex-shrink: 0;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  border: 1px solid rgba(255,255,255,0.08);
+}
+
+/* Poster image — always-visible base; never hidden */
+.nm-vw-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  z-index: 1;
+}
+
+/* Video sits above poster; fades in only once actually playing */
+.nm-vw-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.nm-vw-video.playing {
+  opacity: 1;
+}
+
+/* Hover overlay — above both poster and video */
+.nm-vw-ov {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  background: linear-gradient(to top, rgba(0,0,0,0.82) 0%, transparent 55%);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12px;
+  pointer-events: none;
+}
+
+.nm-vw-card:hover .nm-vw-ov {
+  opacity: 1;
+}
+
+/* Model badge — top left */
+.nm-vw-model {
+  align-self: flex-start;
+  background: rgba(16,185,129,0.15);
+  border: 1px solid rgba(16,185,129,0.3);
+  color: var(--accent);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 3px 7px;
+  border-radius: 6px;
+  text-transform: uppercase;
+}
+
+/* Tool name + prompt — bottom */
+.nm-vw-tool {
+  display: block;
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 3px;
+}
+
+.nm-vw-prompt {
+  color: #fff;
+  font-size: 11px;
+  margin: 0;
+  line-height: 1.35;
+}
+
+/* ── Responsive ── */
+@media (max-width: 700px) {
+  .nm-wall {
+    grid-template-columns: repeat(2, 1fr);
+    height: 520px;
+  }
+  .nm-vw-col:nth-child(3),
+  .nm-vw-col:nth-child(4) { display: none; }
+}
+
+/* Reduced motion: freeze the scroll, show static grid */
+@media (prefers-reduced-motion: reduce) {
+  .nm-vw-track { animation: none !important; }
 }
 
