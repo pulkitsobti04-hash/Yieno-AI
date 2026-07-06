@@ -29,19 +29,28 @@ export function getRedisClient() {
   return client()
 }
 
+// Real generation via fal.ai costs real money (a 5s 480p video ≈ $0.25).
+// "200 free credits/day" would bleed cash fast at those unit economics —
+// keep the free allotment small and 1 credit = 1 generation, flat.
 export const CREDIT_DEFAULTS = {
-  free: 200,
+  free: 3,
   starter: 4000,
   pro: 12000,
   studio: 24000
 }
 
 export const CREDIT_COSTS = {
-  'video-5s': 15,
-  'video-10s': 25,
-  'image': 1,
-  'voice': 3,
-  'talking-head': 5
+  video: 1,
+  image: 1,
+  voice: 1,
+  'talking-head': 1
+}
+
+// Real-world $ cost estimates used only for the spend guard below — NOT
+// the credit price shown to users. Update if fal's pricing changes.
+export const ESTIMATED_COST_USD = {
+  video: 0.25, // 5s @ 480p, $0.05/s
+  image: 0.01
 }
 
 export function creditKey(userId) {
@@ -50,6 +59,18 @@ export function creditKey(userId) {
 
 export function rateLimitKey(userId, action) {
   return `nm:rl:${action}:${userId}`
+}
+
+function todayUTC() {
+  return new Date().toISOString().slice(0, 10) // YYYY-MM-DD
+}
+
+export function dailyCountKey(userId) {
+  return `nm:daily-count:${todayUTC()}:${userId}`
+}
+
+export function dailySpendKey() {
+  return `nm:daily-spend:${todayUTC()}`
 }
 
 // Atomic credit deduction using Lua script
@@ -61,8 +82,8 @@ export async function deductCredits(userId, amount) {
   const lua = `
     local current = redis.call('GET', KEYS[1])
     if current == false then
-      redis.call('SET', KEYS[1], 200)
-      current = 200
+      redis.call('SET', KEYS[1], ${CREDIT_DEFAULTS.free})
+      current = ${CREDIT_DEFAULTS.free}
     end
     current = tonumber(current)
     if current < tonumber(ARGV[1]) then
@@ -97,4 +118,50 @@ export async function getCredits(userId) {
     return CREDIT_DEFAULTS.free
   }
   return parseInt(val)
+}
+
+// Hard per-identity daily generation cap + a global daily $ spend
+// kill-switch, on top of the credit balance — a bug or a single abusive
+// client burning through credits (or a credit-system bug) still can't
+// drain the fal.ai balance past MAX_DAILY_FAL_SPEND_USD in one day.
+// Atomic: checks both caps and reserves the spend in one round trip so
+// concurrent requests can't both slip through above the limit.
+export async function reserveDailyBudget(userId, type) {
+  const dailyCap = parseInt(process.env.DAILY_FREE_GENERATIONS || '3')
+  const maxSpend = parseFloat(process.env.MAX_DAILY_FAL_SPEND_USD || '15')
+  const estCost = ESTIMATED_COST_USD[type] ?? 0.25
+
+  const lua = `
+    local userCount = tonumber(redis.call('GET', KEYS[1]) or '0')
+    if userCount >= tonumber(ARGV[1]) then
+      return 'USER_CAP'
+    end
+    local globalSpend = tonumber(redis.call('GET', KEYS[2]) or '0')
+    if globalSpend + tonumber(ARGV[2]) > tonumber(ARGV[3]) then
+      return 'BUDGET_CAP'
+    end
+    redis.call('INCR', KEYS[1])
+    redis.call('EXPIRE', KEYS[1], 172800)
+    redis.call('INCRBYFLOAT', KEYS[2], ARGV[2])
+    redis.call('EXPIRE', KEYS[2], 172800)
+    return 'OK'
+  `
+
+  const result = await client().eval(
+    lua,
+    [dailyCountKey(userId), dailySpendKey()],
+    [dailyCap, estCost, maxSpend]
+  )
+  return { result, estCost }
+}
+
+// Rolls back both counters on generation failure — a failed generation
+// shouldn't count against the user's daily cap or the spend budget.
+export async function releaseDailyBudget(userId, estCost) {
+  try {
+    await client().decr(dailyCountKey(userId))
+    await client().incrbyfloat(dailySpendKey(), -estCost)
+  } catch (err) {
+    logger.error({ err, userId }, 'Daily budget release failed')
+  }
 }

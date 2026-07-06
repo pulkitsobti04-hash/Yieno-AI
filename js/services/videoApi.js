@@ -1,0 +1,113 @@
+/**
+ * NovaMorph Platform — Proprietary Source Code
+ * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ */
+// js/services/videoApi.js — real video/image generation via novamorph-api.
+// Never calls fal.ai directly from the browser; the API key lives only
+// on the backend. This module only talks to our own /api/* endpoints.
+
+const API_BASE = 'https://novamorph-api-production.up.railway.app';
+
+const ANON_ID_KEY = 'nm_anon_id';
+const POLL_INTERVAL_MS = 4000;
+const POLL_TIMEOUT_MS = 3 * 60 * 1000; // ~3 minutes
+
+// A stable per-browser identity so credits/daily caps can be enforced
+// server-side without requiring a real account yet.
+export function getAnonId() {
+  let id = localStorage.getItem(ANON_ID_KEY);
+  if (!id) {
+    id = crypto.randomUUID();
+    localStorage.setItem(ANON_ID_KEY, id);
+  }
+  return id;
+}
+
+async function apiFetch(path, options = {}) {
+  let res;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Anon-Id': getAnonId(),
+        ...options.headers,
+      },
+    });
+  } catch (err) {
+    throw { error: 'Could not reach the generation server. Check your connection and try again.' };
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw data;
+  return data;
+}
+
+export async function fetchCredits() {
+  return apiFetch('/api/credits');
+}
+
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+/**
+ * Submits a prompt for real video generation and polls until it
+ * completes, fails, or times out.
+ *
+ * @param {string} prompt
+ * @param {{ aspectRatio?: string, duration?: 5|10 }} opts
+ * @param {{ onProgress?: (pct:number) => void }} callbacks
+ * @returns {Promise<{ videoUrl: string, creditsRemaining: number }>}
+ */
+export async function generateVideo(prompt, opts = {}, { onProgress } = {}) {
+  const body = {
+    prompt,
+    aspect_ratio: opts.aspectRatio || '16:9',
+    duration: opts.duration === 10 ? 10 : 5,
+  };
+
+  const submitted = await apiFetch('/api/generate/video', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+
+  const jobId = submitted.job_id;
+  const creditsRemaining = submitted.credits_remaining;
+  onProgress?.(2);
+
+  const deadline = Date.now() + POLL_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    await sleep(POLL_INTERVAL_MS);
+
+    let status;
+    try {
+      status = await apiFetch(`/api/jobs/${jobId}`);
+    } catch {
+      continue; // network blip mid-poll — keep trying until the deadline
+    }
+
+    if (status.status === 'complete') {
+      onProgress?.(100);
+      return { videoUrl: status.video_url, creditsRemaining };
+    }
+    if (status.status === 'failed') {
+      throw { error: status.error || 'Generation failed. Your credit was refunded.' };
+    }
+    if (typeof status.progress === 'number') onProgress?.(Math.max(2, status.progress));
+  }
+
+  throw { error: 'Generation is taking longer than expected. Check My Projects shortly, or try again.' };
+}
+
+/**
+ * Submits a prompt for real image generation. Images resolve
+ * synchronously (no polling needed).
+ * @returns {Promise<{ imageUrl: string, creditsRemaining: number }>}
+ */
+export async function generateImage(prompt, opts = {}) {
+  const data = await apiFetch('/api/generate/image', {
+    method: 'POST',
+    body: JSON.stringify({ prompt, aspect_ratio: opts.aspectRatio || '16:9' }),
+  });
+  return { imageUrl: data.image_url, creditsRemaining: data.credits_remaining };
+}

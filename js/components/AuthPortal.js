@@ -142,6 +142,9 @@ function tabContent() {
 
 function buildCard() {
   return `
+    <button type="button" id="auth-close-btn" aria-label="Close" style="position:absolute;top:14px;right:14px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:999px;background:transparent;border:none;color:var(--text-muted);cursor:pointer;z-index:2">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
     <div class="auth-orbs">${buildOrbs()}</div>
     ${buildLangDropdown()}
     <div class="auth-header">
@@ -333,9 +336,27 @@ function simulateAuth() {
     .then(() => {
       animate(portal, { opacity: [1, 0] }, { duration: 0.25 }).then(() => {
         portal.style.display = 'none';
+        portal.innerHTML = '';
         document.dispatchEvent(new CustomEvent('auth:success'));
       });
     });
+}
+
+// Dismiss without signing in — the site is browsable without an account,
+// so closing this is just "not now", not a failure state.
+function closePortal() {
+  const portal = document.getElementById('auth-portal-root');
+  const card   = portal?.querySelector('.auth-card');
+  if (!portal) return;
+
+  const finish = () => {
+    portal.style.display = 'none';
+    portal.innerHTML = '';
+  };
+  if (!card) return finish();
+
+  animate(card, { opacity: [1, 0], scale: [1, 0.96], y: [0, 8] }, { duration: 0.25, easing: 'ease-in' })
+    .then(() => animate(portal, { opacity: [1, 0] }, { duration: 0.2 }).then(finish));
 }
 
 /**
@@ -343,18 +364,23 @@ function simulateAuth() {
  * Dispatches 'auth:success' on document when sign-in succeeds.
  */
 export function mountAuthPortal(container) {
-  // Wrapper
+  // Wrapper — translucent backdrop, not opaque, since this is now an
+  // optional/dismissible modal rather than a mandatory gate.
   const root = document.createElement('div');
-  root.style.cssText = 'position:fixed;inset:0;z-index:400;background:var(--bg-base);display:flex;align-items:center;justify-content:center';
+  root.style.cssText = 'position:fixed;inset:0;z-index:400;background:rgba(8,9,12,0.72);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center';
+  root.addEventListener('click', (e) => { if (e.target === root) closePortal(); });
   container.appendChild(root);
 
   // Card
   const card = document.createElement('div');
   card.className = 'auth-card';
+  card.style.position = 'relative';
   card.style.opacity = '0';
   card.style.transform = 'scale(0.9) translateY(12px)';
   card.innerHTML = buildCard();
   root.appendChild(card);
+
+  card.querySelector('#auth-close-btn')?.addEventListener('click', () => closePortal());
 
   // Entrance animation
   requestAnimationFrame(() => {

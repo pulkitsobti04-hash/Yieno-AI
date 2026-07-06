@@ -1,9 +1,15 @@
+/**
+ * NovaMorph Platform — Proprietary Source Code
+ * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ */
 import { z } from 'zod'
 
 export const videoSchema = z.object({
   prompt: z.string().min(3).max(500).trim(),
   aspect_ratio: z.enum(['16:9', '9:16', '1:1']).default('16:9'),
-  duration: z.number().int().min(5).max(10).default(5),
+  // fal-ai/wan-25-preview only accepts exactly 5 or 10 seconds — not an
+  // arbitrary range (confirmed against fal's live docs).
+  duration: z.union([z.literal(5), z.literal(10)]).default(5),
   preset: z.string().optional()
 })
 

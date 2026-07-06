@@ -1,9 +1,13 @@
+/**
+ * NovaMorph Platform — Proprietary Source Code
+ * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ */
 import { Router } from 'express'
 import { supabase } from '../lib/supabase.js'
 import { uploadBuffer, imageKey } from '../lib/r2.js'
 import { enhancePrompt } from '../lib/claude.js'
-import { getReplicate, VIDEO_MODEL_VERSION } from '../lib/replicate.js'
-import { requireAuth } from '../middleware/auth.js'
+import { getFal, VIDEO_MODEL_ID, DEFAULT_RESOLUTION } from '../lib/fal.js'
+import { identify } from '../middleware/identify.js'
 import { requireCredits } from '../middleware/credits.js'
 import { generationLimiter } from '../middleware/rateLimit.js'
 import { validate, videoSchema, imageSchema } from '../middleware/validate.js'
@@ -13,10 +17,10 @@ const router = Router()
 
 // ── Video Generation ──────────────────────────────────────────
 router.post('/video',
-  requireAuth,
+  identify,
   generationLimiter,
   validate(videoSchema),
-  requireCredits(req => req.body.duration > 5 ? 'video-10s' : 'video-5s'),
+  requireCredits('video'),
   async (req, res) => {
     const { prompt, aspect_ratio, duration } = req.body
     const userId = req.user.id
@@ -24,25 +28,19 @@ router.post('/video',
     try {
       const enhancedPrompt = await enhancePrompt(prompt, 'video')
 
-      // Replicate async prediction — returns immediately with ID
-      const prediction = await getReplicate().predictions.create({
-        model: VIDEO_MODEL_VERSION,
+      // fal's async queue — returns immediately with a request_id we poll.
+      const { request_id } = await getFal().queue.submit(VIDEO_MODEL_ID, {
         input: {
           prompt: enhancedPrompt,
-          num_frames: Math.min(duration * 16, 81),
           aspect_ratio,
-          sample_steps: 30,
-          sample_guide_scale: 6,
-          seed: Math.floor(Math.random() * 2147483647)
-        },
-        webhook: process.env.PUBLIC_API_URL
-          ? `${process.env.PUBLIC_API_URL}/api/webhooks/replicate`
-          : undefined,
-        webhook_events_filter: ['completed']
+          resolution: DEFAULT_RESOLUTION,
+          duration: String(duration), // fal expects the string "5" or "10", not a number
+          enable_safety_checker: true
+        }
       })
 
       const { error: insertErr } = await supabase.from('generation_jobs').insert({
-        id: prediction.id,
+        id: request_id,
         user_id: userId,
         prompt,
         enhanced_prompt: enhancedPrompt,
@@ -55,17 +53,17 @@ router.post('/video',
       if (insertErr) throw insertErr
 
       logger.info({
-        jobId: prediction.id,
+        jobId: request_id,
         userId,
         prompt: prompt.slice(0, 50)
       }, 'Video job created')
 
       res.status(202).json({
-        job_id: prediction.id,
+        job_id: request_id,
         status: 'processing',
         credits_remaining: req.creditsRemaining,
-        estimated_seconds: 45,
-        poll_url: `/api/jobs/${prediction.id}`
+        estimated_seconds: 60,
+        poll_url: `/api/jobs/${request_id}`
       })
 
     } catch (err) {
@@ -78,7 +76,7 @@ router.post('/video',
 
 // ── Image Generation ──────────────────────────────────────────
 router.post('/image',
-  requireAuth,
+  identify,
   generationLimiter,
   validate(imageSchema),
   requireCredits('image'),

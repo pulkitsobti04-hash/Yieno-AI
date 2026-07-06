@@ -18,8 +18,8 @@
 // js/components/HeaderPanel.js — NovaMorph v2.0 Top Navbar
 import { t, setLang, getLang, getAllLangs } from '../services/i18n.js';
 
-const CREDITS_TOTAL = 200;
-let creditsUsed     = 55;
+const CREDITS_TOTAL = 3;
+let creditsUsed     = 0;
 let headerEl        = null;
 
 const NAV_LINK_KEYS = [

@@ -1,16 +1,114 @@
+<!--
+ * NovaMorph Platform — Proprietary Source Code
+ * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ *
+ * This software is the confidential and proprietary
+ * information of NovaMorph Inc. Unauthorized copying,
+ * modification, distribution, or use of this software
+ * is strictly prohibited.
+ *
+ * Built independently. Not affiliated with or derived
+ * from any third-party platform.
+ *
+ * Author: NovaMorph Engineering Team
+ * Version: 4.0.0
+ * License: Proprietary
+-->
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-  <meta name="description" content="NovaMorph — The #1 Generative AI Media Platform. Create cinematic AI videos, images, and audio. Publish to 8 platforms in one click." />
-  <title>NovaMorph — Generative AI Media Platform</title>
+  <meta name="description" content="NovaMorph — The AI creator studio built for one-click distribution. Create cinematic AI videos, images, and audio, and publish to 7 platforms in one click." />
+  <title>NovaMorph — AI Creator Studio</title>
+
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            base: '#08090C',
+            surface: '#11131A',
+            elevated: '#161820',
+            accent: '#10B981',
+          },
+          fontFamily: { sans: ['Space Grotesk', 'system-ui', 'sans-serif'] },
+        }
+      }
+    };
+  </script>
+
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
-  <div id="root"></div>
-  <script type="module" src="/src/main.jsx"></script>
+  <div id="nm-cursor-dot" aria-hidden="true"></div>
+  <div id="nm-cursor-ring" aria-hidden="true"></div>
+  <div class="noise-overlay" aria-hidden="true"></div>
+
+  <div id="app">
+    <div id="auth-portal-root"></div>
+
+    <div id="main-app" style="display:none">
+      <div id="header-root"></div>
+      <main id="content-area">
+        <div id="view-discovery"></div>
+        <div id="view-creator"    style="display:none"></div>
+        <div id="view-automation" style="display:none"></div>
+        <div id="view-projects"   style="display:none"></div>
+        <div id="view-pricing"    style="display:none"></div>
+        <div id="view-billing"    style="display:none"></div>
+        <div id="view-settings"               style="display:none"></div>
+        <!-- Footer nav — stub / legal / contact views -->
+        <div id="view-studio"                 style="display:none"></div>
+        <div id="view-api-access"             style="display:none"></div>
+        <div id="view-model-video-engine"     style="display:none"></div>
+        <div id="view-model-image-generation" style="display:none"></div>
+        <div id="view-model-voice-clone"      style="display:none"></div>
+        <div id="view-model-music-sync"       style="display:none"></div>
+        <div id="view-model-avatar-ai"        style="display:none"></div>
+        <div id="view-docs"                   style="display:none"></div>
+        <div id="view-docs-api"               style="display:none"></div>
+        <div id="view-changelog"              style="display:none"></div>
+        <div id="view-blog"                   style="display:none"></div>
+        <div id="view-status"                 style="display:none"></div>
+        <div id="view-about"                  style="display:none"></div>
+        <div id="view-careers"                style="display:none"></div>
+        <div id="view-privacy"                style="display:none"></div>
+        <div id="view-terms"                  style="display:none"></div>
+        <div id="view-contact"                style="display:none"></div>
+        <div id="view-not-found"              style="display:none"></div>
+        <footer id="footer-root"></footer>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast-root" role="alert" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- Mobile bottom CTA (visible only on ≤768px) -->
+  <div class="nm-mob-cta" id="nm-mob-cta" aria-hidden="true">
+    <div class="nm-mob-cta-copy">
+      <div class="nm-mob-cta-title">🚀 Start Free Today</div>
+      <div class="nm-mob-cta-sub">3 credits daily · No card needed</div>
+    </div>
+    <button class="nm-mob-cta-btn" id="nm-mob-cta-btn" type="button">Start Free</button>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+  <script type="module">
+    // Wire mobile CTA → auth view after app is ready
+    document.addEventListener('auth:success', () => {
+      const btn = document.getElementById('nm-mob-cta-btn');
+      btn?.addEventListener('click', () => {
+        document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'creator' }));
+      });
+    });
+  </script>
 </body>
 </html>

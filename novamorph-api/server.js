@@ -1,3 +1,7 @@
+/**
+ * NovaMorph Platform — Proprietary Source Code
+ * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ */
 import 'dotenv/config'
 import express from 'express'
 import cors from 'cors'
@@ -6,9 +10,18 @@ import generateRouter from './routes/generate.js'
 import jobsRouter from './routes/jobs.js'
 import creditsRouter from './routes/credits.js'
 import showcaseRouter from './routes/showcase.js'
-import webhooksRouter from './routes/webhooks.js'
 import { globalLimiter } from './middleware/rateLimit.js'
 import { logger } from './lib/logger.js'
+
+// Defense-in-depth: every route/middleware in this app is already
+// wrapped (asyncHandler, or its own try/catch), but if anything still
+// slips through, log it instead of taking the whole process down.
+process.on('unhandledRejection', (err) => {
+  logger.error({ err }, 'Unhandled promise rejection')
+})
+process.on('uncaughtException', (err) => {
+  logger.error({ err }, 'Uncaught exception')
+})
 
 const app = express()
 
@@ -30,16 +43,10 @@ app.use(cors({
   },
   credentials: true,
   methods: ['GET', 'POST', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization']
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Anon-Id']
 }))
 
-// Capture the exact raw request bytes alongside the parsed body — the
-// Replicate webhook signature is computed over the raw payload, and
-// re-serializing req.body would almost never byte-match it.
-app.use(express.json({
-  limit: '16kb',
-  verify: (req, _res, buf) => { req.rawBody = buf.toString('utf8') }
-}))
+app.use(express.json({ limit: '16kb' }))
 
 // Global rate limit — per IP
 app.use(globalLimiter)
@@ -49,7 +56,6 @@ app.use('/api/generate', generateRouter)
 app.use('/api/jobs', jobsRouter)
 app.use('/api/credits', creditsRouter)
 app.use('/api/showcase', showcaseRouter)
-app.use('/api/webhooks', webhooksRouter)
 
 // Health + readiness
 app.get('/health', (_, res) => res.json({

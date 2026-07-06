@@ -365,8 +365,8 @@ function hero() {
         </div>
 
         <div class="nm-trust-pills">
-          <span>&#x2713; Free 200 credits daily</span>
-          <span>&#x2713; 8 platforms supported</span>
+          <span>&#x2713; Free 3 credits daily</span>
+          <span>&#x2713; 7 platforms supported</span>
           <span>&#x2713; 1-click publish</span>
           <span>&#x2713; Cancel anytime</span>
         </div>
@@ -378,7 +378,7 @@ function hero() {
           </div>
           <div class="nm-hs-div"></div>
           <div class="nm-hs-item">
-            <span class="nm-hs-num" data-end="8">8</span>
+            <span class="nm-hs-num" data-end="7">7</span>
             <span class="nm-hs-label">platforms</span>
           </div>
           <div class="nm-hs-div"></div>
@@ -485,7 +485,6 @@ function marquee() {
   ];
   const ROW2 = [
     { text: 'AI Video',         accent: true  },
-    { text: '8 Platforms',      accent: false },
     { text: 'Reels Autopilot',  accent: true  },
     { text: '1-click Publish',  accent: false },
     { text: 'WhatsApp Export',  accent: true  },
@@ -589,7 +588,7 @@ function bentoGrid() {
         <div class="nm-bc nm-bc-full nm-bc-dark nm-reveal">
           <div class="nm-bc-free-left">
             <div class="nm-bc-tag">&#x1F381; FREE FOREVER</div>
-            <h3>200 Credits Daily — Free</h3>
+            <h3>3 Credits Daily — Free</h3>
             <p>No credit card. No watermark on eligible tools. Resets every midnight UTC.</p>
             <button class="nm-bc-cta" type="button" id="bento-start-btn">&#x1F680; Start Free Today</button>
           </div>
@@ -598,12 +597,12 @@ function bentoGrid() {
               <svg viewBox="0 0 120 120" width="120" height="120">
                 <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(16,185,129,0.12)" stroke-width="8"/>
                 <circle cx="60" cy="60" r="52" fill="none" stroke="#10B981" stroke-width="8"
-                  stroke-dasharray="326.7" stroke-dashoffset="81.7"
+                  stroke-dasharray="326.7" stroke-dashoffset="108.9"
                   stroke-linecap="round" transform="rotate(-90 60 60)"/>
               </svg>
               <div class="nm-bc-ring-inner">
-                <span class="nm-bc-ring-num">145</span>
-                <span class="nm-bc-ring-label">/ 200</span>
+                <span class="nm-bc-ring-num">2</span>
+                <span class="nm-bc-ring-label">/ 3</span>
               </div>
             </div>
             <span class="nm-bc-ring-caption">Credits remaining today</span>
@@ -625,12 +624,11 @@ function globalPlatformsSection() {
     { icon: '💬', name: 'WhatsApp',   tagline: 'Status · Business',      desc: 'Send video content to 2B+ global users',          format: 'Status · Broadcast'    },
     { icon: '🐦', name: 'Twitter/X',  tagline: 'Video · 2m 20s',         desc: 'Clips, threads and long-form video posts',        format: 'Video · Thread'        },
     { icon: '💼', name: 'LinkedIn',   tagline: 'Video Posts · Docs',     desc: 'Professional video content for B2B growth',       format: 'Video · Newsletter'    },
-    { icon: '🎵', name: 'TikTok',    tagline: 'Vertical · 60s',         desc: 'Go viral with trend-optimized short-form videos',  format: 'FYP · Duets · Stitches' },
   ];
 
   const STATS = [
     { end: 2,   suffix: 'B+',     label: 'Monthly reach'    },
-    { end: 8,   suffix: '',       label: 'Platforms'         },
+    { end: 7,   suffix: '',       label: 'Platforms'         },
     { end: 30,  suffix: '+',      label: 'Formats supported' },
     { end: 1,   suffix: '-click', label: 'To publish'        },
   ];
@@ -643,7 +641,6 @@ function globalPlatformsSection() {
     { name: 'WhatsApp',  icon: '💬' },
     { name: 'Twitter/X', icon: '🐦' },
     { name: 'LinkedIn',  icon: '💼' },
-    { name: 'TikTok',   icon: '🎵' },
   ];
 
   return `
@@ -689,7 +686,7 @@ function featuresHighlights() {
   const ITEMS = [
     { icon: '&#x1F399;&#xFE0F;', title: 'Voice Clone Studio',      desc: 'Clone any voice and generate AI narration in seconds' },
     { icon: '&#x1F4B3;',         title: 'Simple Pricing',          desc: 'Pay as you go — credits never expire, no lock-in' },
-    { icon: '&#x1F4F1;',         title: 'WhatsApp & Social Export', desc: 'Export your videos to WhatsApp Status, Stories, and all 8 platforms' },
+    { icon: '&#x1F4F1;',         title: 'WhatsApp & Social Export', desc: 'Export your videos to WhatsApp Status, Stories, and all 7 platforms' },
     { icon: '&#x1F4FA;',         title: 'Reels Autopilot',         desc: 'Auto-generate &amp; post daily Reels to Instagram without lifting a finger' },
     { icon: '&#x1F4F0;',         title: 'AI News Anchor',          desc: 'Broadcast-quality AI news anchor in 20+ languages automatically' },
     { icon: '&#x1F4B0;',         title: 'From $9/mo',              desc: 'World-class AI tools at creator-friendly prices' },
@@ -911,8 +908,8 @@ function dashboardSection() {
       <div class="dashboard-metrics">
         <div class="dash-meter">
           <span>Credits</span>
-          <strong>145</strong>
-          <div class="dash-ring" style="--pct:72%"></div>
+          <strong>2</strong>
+          <div class="dash-ring" style="--pct:67%"></div>
         </div>
         <div class="dash-meter">
           <span>Queue</span>

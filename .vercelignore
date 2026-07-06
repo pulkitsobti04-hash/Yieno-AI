@@ -4,3 +4,21 @@ memory
 *.md
 *.jsonl
 .git
+
+# Retired React frontend and unrelated services — the live site is the
+# vanilla js/ + css/ + index.html build, served with no bundler.
+src
+novamorph-api
+supabase
+utils
+server.js
+vite.config.js
+tailwind.config.js
+postcss.config.js
+dist
+
+# Stray nested duplicate of this repo — not part of the deployed site.
+AI Video Tool
+.venv
+.agents
+.claude

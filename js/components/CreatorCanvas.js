@@ -17,9 +17,8 @@
 // js/components/CreatorCanvas.js
 import { animate } from '../motion.js';
 import { startListening, stopListening, getIsListening } from '../services/speechEngine.js';
-import { mountTimeline, startRendering, resetTimeline } from './ParallelTimeline.js';
 import { t } from '../services/i18n.js';
-import { generateSceneBreakdown } from '../services/aiService.js';
+import { generateVideo } from '../services/videoApi.js';
 
 const PRESETS = [
   'AI News Broadcast', 'Cinematic Reel', 'Product Ad', 'Music Video',
@@ -44,11 +43,10 @@ const CYCLING_PLACEHOLDERS = [
 ];
 
 let canvasEl        = null;
-let timelineEl      = null;
 let charCount       = 0;
 let currentPreset   = PRESETS[0];
 let currentRatio    = '16:9';
-let currentDuration = 30;
+let currentDuration = 5;
 let smartSeam       = false;
 let generating      = false;
 let placeholderIdx  = 0;
@@ -122,10 +120,12 @@ function buildRightPanel() {
         <span class="status-pill">${t('creator.ready')}</span>
       </div>
 
-      <div class="studio-preview-card">
-        <img src="https://picsum.photos/seed/studio-preview/520/320" alt="Generated preview" />
+      <div class="studio-preview-card" id="studio-preview-card">
+        <div class="studio-preview-placeholder" id="studio-preview-placeholder">
+          <span>No video generated yet</span>
+        </div>
         <div class="studio-preview-overlay">
-          <span>Live preview</span>
+          <span>Preview</span>
           <strong>${currentRatio}</strong>
         </div>
       </div>
@@ -142,7 +142,7 @@ function buildRightPanel() {
         </div>
       </div>
 
-      <!-- Duration Slider -->
+      <!-- Duration -->
       <div class="param-section">
         <div class="param-label">${t('creator.duration')}</div>
         <div class="slider-wrap">
@@ -150,13 +150,12 @@ function buildRightPanel() {
             <span class="slider-label">${t('creator.duration.label')}</span>
             <span class="slider-value" id="dur-value">${currentDuration}s</span>
           </div>
-          <input class="range-input" type="range" id="dur-slider" min="10" max="50" step="5" value="${currentDuration}" />
+          <!-- The video model only supports 5s or 10s clips — not an
+               arbitrary range (confirmed against fal.ai's live docs). -->
+          <input class="range-input" type="range" id="dur-slider" min="5" max="10" step="5" value="${currentDuration}" />
           <div class="slider-steps">
+            <span class="slider-step">5s</span>
             <span class="slider-step">10s</span>
-            <span class="slider-step">20s</span>
-            <span class="slider-step">30s</span>
-            <span class="slider-step">40s</span>
-            <span class="slider-step">50s</span>
           </div>
         </div>
       </div>
@@ -185,31 +184,25 @@ function buildRightPanel() {
       <div class="credit-estimate-card">
         <div class="estimate-label">${t('creator.cost.label')}</div>
         <div class="estimate-row">
-          <span>Advanced Video (${currentDuration}s)</span>
-          <strong id="credit-estimate">${Math.ceil(currentDuration / 10) * 15} ${t('creator.cost.unit')}</strong>
+          <span>Video (${currentDuration}s)</span>
+          <strong id="credit-estimate">1 ${t('creator.cost.unit')}</strong>
         </div>
       </div>
     </div>`;
 }
 
-function buildAiPanel() {
+function buildProgressPanel() {
   return `
-    <div class="ai-script-panel" id="ai-script-panel" style="display:none">
-      <div class="ai-script-header">
-        <div class="ai-script-icon">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m12 3-1.9 5.8L4 10.7l6.1 1.9L12 19l1.9-6.4 6.1-1.9-6.1-1.9z"/><path d="M5 3v4"/><path d="M3 5h4"/><path d="M19 17v4"/><path d="M17 19h4"/></svg>
-        </div>
-        <div>
-          <h3 class="ai-script-title" id="ai-script-title">${t('creator.ai.title')}</h3>
-          <p class="ai-script-sub" id="ai-script-sub">${t('creator.ai.sub')}</p>
-        </div>
+    <div class="generation-progress-panel" id="generation-progress-panel" style="display:none">
+      <div class="generation-progress-row">
+        <span id="generation-progress-label">Generating your video…</span>
+        <span id="generation-progress-pct">0%</span>
       </div>
-      <div class="ai-script-segments" id="ai-script-segments"></div>
+      <div class="generation-progress-track">
+        <div class="generation-progress-fill" id="generation-progress-fill" style="width:0%"></div>
+      </div>
+      <p class="generation-progress-note">Real generation via fal.ai — typically 45–90s, longer on a cold start.</p>
     </div>`;
-}
-
-function buildTimeline() {
-  return `<div class="timeline-wrap" id="timeline-section"></div>`;
 }
 
 function buildPage() {
@@ -239,8 +232,7 @@ function buildPage() {
         ${buildRightPanel()}
       </div>
 
-      ${buildAiPanel()}
-      ${buildTimeline()}
+      ${buildProgressPanel()}
     </div>`;
 }
 
@@ -292,8 +284,9 @@ function stopCyclingPlaceholder() {
 
 function updateCreditEstimate() {
   const el = canvasEl?.querySelector('#credit-estimate');
-  if (!el) return;
-  el.textContent = `${Math.ceil(currentDuration / 10) * 15} ${t('creator.cost.unit')}`;
+  if (el) el.textContent = `1 ${t('creator.cost.unit')}`;
+  const label = canvasEl?.querySelector('.estimate-row span');
+  if (label) label.textContent = `Video (${currentDuration}s)`;
 }
 
 function bindMic() {
@@ -344,38 +337,10 @@ function bindMic() {
   });
 }
 
-function renderAiScript(result) {
-  const panel = canvasEl?.querySelector('#ai-script-panel');
-  const segs  = canvasEl?.querySelector('#ai-script-segments');
-  if (!panel || !segs) return;
-
-  const modelEl = panel.querySelector('#ai-script-sub');
-  if (modelEl) modelEl.textContent = `${t('creator.ai.model')}: ${result.model} — ${t('creator.ai.sub').split('—')[1]?.trim() ?? ''}`;
-
-  segs.innerHTML = result.segments.map((seg, i) => `
-    <div class="ai-seg-card" style="animation-delay:${i * 0.07}s">
-      <div class="ai-seg-num">${seg.id}</div>
-      <div class="ai-seg-body">
-        <div class="ai-seg-label">${seg.label}</div>
-        <div class="ai-seg-script">${seg.script}</div>
-        ${seg.visual    ? `<div class="ai-seg-meta">🎬 ${seg.visual}</div>` : ''}
-        ${seg.bgMusic   ? `<div class="ai-seg-meta">🎵 ${seg.bgMusic}</div>` : ''}
-        ${seg.voiceover ? `<div class="ai-seg-vo">"${seg.voiceover}"</div>` : ''}
-      </div>
-      <div class="ai-seg-dur">${seg.duration}s</div>
-    </div>`).join('');
-
-  panel.style.display = 'block';
-  animate(panel, { opacity: [0, 1], y: [14, 0] }, { duration: 0.4, easing: [0.16, 1, 0.3, 1] });
-}
-
-async function triggerGenerate() {
-  const prompt = canvasEl?.querySelector('#prompt-input')?.value?.trim();
-  if (!prompt || generating) return;
-  generating = true;
-
+function setGenerateButtonState(state) {
   const btn = canvasEl?.querySelector('#btn-generate');
-  if (btn) {
+  if (!btn) return;
+  if (state === 'generating') {
     btn.disabled = true;
     btn.innerHTML = `
       <svg class="spin-anim" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
@@ -386,43 +351,74 @@ async function triggerGenerate() {
       s.textContent = '@keyframes spin{to{transform:rotate(360deg)}}.spin-anim{animation:spin 0.8s linear infinite}';
       document.head.appendChild(s);
     }
-    animate(btn, { scale: [1, 0.97, 1] }, { duration: 0.25, easing: 'ease-in-out' });
+  } else {
+    btn.disabled = false;
+    btn.innerHTML = `
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      ${state === 'again' ? t('creator.generateAgain') : t('creator.generate')}`;
   }
+}
+
+function setProgress(pct) {
+  const fill = canvasEl?.querySelector('#generation-progress-fill');
+  const label = canvasEl?.querySelector('#generation-progress-pct');
+  if (fill) fill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+  if (label) label.textContent = `${Math.round(Math.min(100, Math.max(0, pct)))}%`;
+}
+
+function showGeneratedVideo(videoUrl) {
+  const card = canvasEl?.querySelector('#studio-preview-card');
+  if (!card) return;
+  card.querySelector('#studio-preview-placeholder')?.remove();
+  card.querySelector('video')?.remove();
+  const video = document.createElement('video');
+  video.src = videoUrl;
+  video.controls = true;
+  video.loop = true;
+  video.playsInline = true;
+  video.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:inherit';
+  card.insertBefore(video, card.firstChild);
+}
+
+async function triggerGenerate() {
+  const prompt = canvasEl?.querySelector('#prompt-input')?.value?.trim();
+  if (!prompt || generating) return;
+  generating = true;
+  setGenerateButtonState('generating');
+  animate(canvasEl.querySelector('#btn-generate'), { scale: [1, 0.97, 1] }, { duration: 0.25, easing: 'ease-in-out' });
+
+  const progressPanel = canvasEl?.querySelector('#generation-progress-panel');
+  if (progressPanel) {
+    progressPanel.style.display = 'block';
+    progressPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  setProgress(0);
 
   document.dispatchEvent(new CustomEvent('toast:show', {
-    detail: { type: 'info', title: t('toast.generating'), message: t('toast.generating.msg') },
+    detail: { type: 'info', title: 'Generating…', message: 'Real AI generation via fal.ai — typically 45–90s.' },
   }));
 
   try {
-    const result = await generateSceneBreakdown(prompt, {
-      duration: currentDuration,
-      preset:   currentPreset,
-      ratio:    currentRatio,
-    });
-    renderAiScript(result);
+    const { videoUrl } = await generateVideo(
+      prompt,
+      { aspectRatio: currentRatio, duration: currentDuration },
+      { onProgress: setProgress }
+    );
+    showGeneratedVideo(videoUrl);
+    document.dispatchEvent(new CustomEvent('toast:show', {
+      detail: { type: 'success', title: 'Video ready!', message: 'Your AI video finished rendering.' },
+    }));
+    setGenerateButtonState('again');
   } catch (err) {
-    console.error('[NovaMorph] AI generation error:', err);
-  }
-
-  // Start timeline after AI panel appears
-  setTimeout(() => {
-    const section = canvasEl?.querySelector('#timeline-section');
-    if (section) {
-      section.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      startRendering();
-    }
-  }, 600);
-
-  // Re-enable generate after render completes
-  setTimeout(() => {
+    console.error('[NovaMorph] Video generation error:', err);
+    document.dispatchEvent(new CustomEvent('toast:show', {
+      detail: { type: 'error', title: 'Generation failed', message: err?.error || 'Something went wrong. Your credit was refunded.' },
+    }));
+    setGenerateButtonState('idle');
+  } finally {
     generating = false;
-    if (btn) {
-      btn.disabled = false;
-      btn.innerHTML = `
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-        ${t('creator.generateAgain')}`;
-    }
-  }, 9500);
+    if (progressPanel) progressPanel.style.display = 'none';
+  }
 }
 
 function bindEvents() {
@@ -450,15 +446,10 @@ function bindEvents() {
   canvasEl.querySelector('#btn-clear')?.addEventListener('click', () => {
     const ta2 = canvasEl.querySelector('#prompt-input');
     if (ta2) { ta2.value = ''; updateCharCount(); }
-    resetTimeline();
-    const aiPanel = canvasEl.querySelector('#ai-script-panel');
-    if (aiPanel) aiPanel.style.display = 'none';
+    const progressPanel = canvasEl.querySelector('#generation-progress-panel');
+    if (progressPanel) progressPanel.style.display = 'none';
     generating = false;
-    const btn = canvasEl.querySelector('#btn-generate');
-    if (btn) {
-      btn.disabled = false;
-      btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>${t('creator.generate')}`;
-    }
+    setGenerateButtonState('idle');
   });
 
   // Attach (decorative — shows toast)
@@ -514,10 +505,6 @@ function bindEvents() {
 export function mountCreatorCanvas(container, options = {}) {
   canvasEl = container;
   container.innerHTML = buildPage();
-
-  // Mount timeline into its section
-  timelineEl = container.querySelector('#timeline-section');
-  if (timelineEl) mountTimeline(timelineEl);
 
   // Load preset if provided
   if (options.preset) {

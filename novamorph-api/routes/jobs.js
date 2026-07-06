@@ -1,15 +1,20 @@
+/**
+ * NovaMorph Platform — Proprietary Source Code
+ * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ */
 import { Router } from 'express'
 import { supabase } from '../lib/supabase.js'
-import { getReplicate } from '../lib/replicate.js'
+import { getFal, VIDEO_MODEL_ID } from '../lib/fal.js'
 import { finalizeCompletedJob, failJob } from '../lib/jobs.js'
-import { requireAuth } from '../middleware/auth.js'
+import { identify } from '../middleware/identify.js'
 import { validateParam } from '../middleware/validate.js'
+import { asyncHandler } from '../lib/asyncHandler.js'
 import { z } from 'zod'
 import { logger } from '../lib/logger.js'
 
 const router = Router()
 
-router.get('/:jobId', requireAuth, validateParam('jobId', z.string().min(1).max(128)), async (req, res) => {
+router.get('/:jobId', identify, validateParam('jobId', z.string().min(1).max(128)), asyncHandler(async (req, res) => {
   const { jobId } = req.params
   const userId = req.user.id
 
@@ -35,41 +40,40 @@ router.get('/:jobId', requireAuth, validateParam('jobId', z.string().min(1).max(
 
   // Image jobs resolve synchronously in routes/generate.js and are never
   // left in 'processing' — anything reaching here is a video job, which
-  // is the only type that needs polling against Replicate.
-  let prediction
+  // is the only type that needs polling against fal's queue.
+  let status
   try {
-    prediction = await getReplicate().predictions.get(jobId)
+    status = await getFal().queue.status(VIDEO_MODEL_ID, { requestId: jobId, logs: true })
   } catch (err) {
-    logger.error({ err, jobId }, 'Replicate poll failed')
+    logger.error({ err, jobId }, 'fal queue status poll failed')
     return res.json({ status: 'processing', progress: null })
   }
 
-  if (prediction.status === 'succeeded') {
+  if (status.status === 'COMPLETED') {
     try {
-      const sourceUrl = Array.isArray(prediction.output)
-        ? prediction.output[0]
-        : prediction.output
+      const result = await getFal().queue.result(VIDEO_MODEL_ID, { requestId: jobId })
+      const sourceUrl = result?.data?.video?.url
 
       const permanentUrl = await finalizeCompletedJob({ jobId, userId, job, sourceUrl })
       return res.json({ status: 'complete', video_url: permanentUrl })
 
     } catch (err) {
-      logger.error({ err, jobId }, 'Post-processing failed')
-      // Don't fail the response — video might still be accessible
-      return res.json({ status: 'processing', progress: 95 })
+      // fal's queue has no distinct FAILED state — a COMPLETED status
+      // whose result fetch throws (missing output, safety-checker
+      // rejection, etc.) is the only signal we get that it failed.
+      logger.error({ err, jobId }, 'Job completed but result fetch/finalize failed — treating as failed')
+      await failJob({ jobId, userId, creditsCost: job.credits_cost })
+      return res.json({ status: 'failed', error: 'Generation failed. Credits refunded.' })
     }
   }
 
-  if (prediction.status === 'failed' || prediction.status === 'canceled') {
-    await failJob({ jobId, userId, creditsCost: job.credits_cost })
-    return res.json({ status: 'failed', error: 'Generation failed. Credits refunded.' })
-  }
-
-  // Still processing — estimate progress from logs
-  const logLines = prediction.logs?.split('\n').length || 0
-  const estimatedProgress = Math.min(Math.floor(logLines * 2.5), 90)
+  // IN_QUEUE or IN_PROGRESS — estimate progress from log line count
+  const logLines = status.logs?.length || 0
+  const estimatedProgress = status.status === 'IN_PROGRESS'
+    ? Math.min(20 + logLines * 5, 90)
+    : 5
 
   res.json({ status: 'processing', progress: estimatedProgress })
-})
+}))
 
 export default router

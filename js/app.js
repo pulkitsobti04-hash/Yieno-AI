@@ -35,11 +35,11 @@ function buildPricingPage() {
       emoji: '',
       priceMonthly: 0,
       priceAnnual: 0,
-      credits: '200 daily credits',
+      credits: '3 daily credits',
       popular: false,
       features: [
-        '200 credits / day',
-        '5 video generations / day',
+        '3 credits / day',
+        '3 video generations / day',
         'Watermark on exports',
         'Basic tools only',
       ],
@@ -109,7 +109,7 @@ function buildPricingPage() {
     },
     {
       q: 'What happens when my credits run out?',
-      a: 'Free users get 200 credits daily — they reset every midnight UTC. Paid plans have a monthly credit pool with rollover. We send a warning at 20% remaining.',
+      a: 'Free users get 3 credits daily — they reset every midnight UTC. Paid plans have a monthly credit pool with rollover. We send a warning at 20% remaining.',
     },
     {
       q: 'Do you support multiple languages?',
@@ -125,7 +125,7 @@ function buildPricingPage() {
     },
     {
       q: 'Is there a free trial?',
-      a: 'The Free plan includes 200 credits every day — no credit card required. Upgrade only when you\'re ready.',
+      a: 'The Free plan includes 3 credits every day — no credit card required. Upgrade only when you\'re ready.',
     },
   ];
 
@@ -708,14 +708,6 @@ function buildFooter() {
     ]},
   ];
 
-  const SOCIALS = [
-      { name: 'YouTube',   url: 'https://youtube.com/@novamorph',             path: 'M22.54 6.42a2.78 2.78 0 0 0-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46A2.78 2.78 0 0 0 1.46 6.42 29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.41 19.1C5.12 19.56 12 19.56 12 19.56s6.88 0 8.59-.46a2.78 2.78 0 0 0 1.95-1.95 29 29 0 0 0 .46-5.33 29 29 0 0 0-.46-5.34z M9.75 15.02l5.75-3.27-5.75-3.27v6.54z' },
-      { name: 'Discord',   url: 'https://discord.gg/novamorph',               path: 'M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057.1 18.08.114 18.103.132 18.116a19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z' },
-      { name: 'Instagram', url: 'https://instagram.com/novamorph',            path: 'M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2m-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6m9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3z' },
-      { name: 'X (Twitter)', url: 'https://x.com/novamorph',                 path: 'M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.746l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z' },
-      { name: 'LinkedIn',  url: 'https://linkedin.com/company/novamorph',    path: 'M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6zM2 9h4v12H2z M4 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4z' },
-    ];
-
   return `
     <div class="footer-inner">
       <div class="footer-top">
@@ -725,12 +717,6 @@ function buildFooter() {
             <span>NovaMorph</span>
           </div>
           <p class="footer-brand-desc">${t('footer.desc')}</p>
-          <div class="footer-socials">
-            ${SOCIALS.map(s => `
-              <a class="social-icon" href="${s.url}" target="_blank" rel="noopener noreferrer" title="${s.name}" aria-label="${s.name}">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="${s.path}"/></svg>
-              </a>`).join('')}
-          </div>
         </div>
         ${COLS.map(col => `
           <div>
@@ -772,7 +758,7 @@ const STUB_PAGES = {
   'changelog':              { title: 'Changelog',             desc: 'Every update, fix and new feature shipped to NovaMorph. Updated with every release.' },
   'blog':                   { title: 'Blog',                  desc: 'Creator stories, AI tips, product announcements and deep dives from the NovaMorph team.' },
   'status':                 { title: 'Platform Status',       desc: 'Real-time uptime and incident reports for all NovaMorph services and APIs.' },
-  'about':                  { title: 'About NovaMorph',       desc: "We're building the world's most powerful AI video platform for creators and studios everywhere." },
+  'about':                  { title: 'About NovaMorph',       desc: "We're building the AI creator studio built for one-click distribution — generate once, publish everywhere." },
   'careers':                { title: 'Careers at NovaMorph',  desc: 'Help us build the future of AI-powered media. Were hiring across engineering, design and growth.' },
 };
 
@@ -1004,8 +990,9 @@ function initApp() {
 
 // ---------------------------------------------------------------- Bootstrap
 
-// Start app only after auth succeeds, but also prevent "black screen" in live mode
-// when auth flow doesn't dispatch (e.g. blocked scripts / missing storage / runtime error).
+// The site is fully browsable without an account — login is optional
+// and triggered on demand (see HeaderPanel's "Log in" affordance), not
+// a gate blocking first paint. Start immediately.
 let _appStarted = false;
 function startAppOnce() {
   if (_appStarted) return;
@@ -1013,28 +1000,14 @@ function startAppOnce() {
   initApp();
 }
 
-document.addEventListener('auth:success', () => {
-  startAppOnce();
+// A successful sign-in just dismisses whatever triggered it — the app
+// is already running, so there's nothing else to "start".
+document.addEventListener('auth:success', () => {});
+
+// Any element (e.g. the header's "Log in" button) can request the
+// optional sign-in modal via this event, instead of it being forced on load.
+document.addEventListener('auth:open', () => {
+  mountAuthPortal(document.getElementById('auth-portal-root'));
 });
 
-mountAuthPortal(document.getElementById('auth-portal-root'));
-
-// Fallback: if auth:success never fires, mount the UI after a short delay.
-// This keeps the page usable instead of staying hidden.
-setTimeout(() => {
-  if (_appStarted) return;
-
-  // Ensure main app becomes visible even if initApp fails halfway.
-  const mainApp = document.getElementById('main-app');
-  if (mainApp) mainApp.style.display = 'block';
-
-  try {
-    startAppOnce();
-  } catch (e) {
-    console.error("Critical: App initialization failed", e);
-    // Hard fail-safe: at least unhide main container.
-    const mainApp = document.getElementById('main-app');
-    if (mainApp) mainApp.style.display = 'block';
-  }
-
-}, 1500);
+startAppOnce();

@@ -1,13 +1,18 @@
+/**
+ * NovaMorph Platform — Proprietary Source Code
+ * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ */
 import { Router } from 'express'
 import { z } from 'zod'
 import { supabase } from '../lib/supabase.js'
-import { requireAuth } from '../middleware/auth.js'
+import { identify } from '../middleware/identify.js'
 import { validateParam } from '../middleware/validate.js'
+import { asyncHandler } from '../lib/asyncHandler.js'
 
 const router = Router()
 
 // Public — no auth required for showcase feed
-router.get('/', async (req, res) => {
+router.get('/', asyncHandler(async (req, res) => {
   const limit = Math.min(parseInt(req.query.limit) || 24, 48)
   const offset = parseInt(req.query.offset) || 0
 
@@ -20,21 +25,21 @@ router.get('/', async (req, res) => {
 
   if (error) return res.status(500).json({ error: 'Failed to fetch showcase' })
   res.json({ videos: data, total: data?.length })
-})
+}))
 
-// Like a video — requires auth (the increment_likes RPC is a raw
-// UPDATE with no ownership check, so an unauthenticated route here
-// would let anyone spam likes on any video from a script).
+// Like a video — requires an identity (auth or anon id) so the
+// increment_likes RPC (a raw UPDATE with no ownership check) isn't
+// wide open to anonymous script spam with zero rate-limiting signal.
 router.post('/:videoId/like',
-  requireAuth,
+  identify,
   validateParam('videoId', z.string().uuid()),
-  async (req, res) => {
+  asyncHandler(async (req, res) => {
     const { videoId } = req.params
 
     const { error } = await supabase.rpc('increment_likes', { video_id: videoId })
     if (error) return res.status(500).json({ error: 'Failed to like video' })
     res.json({ success: true })
-  }
+  })
 )
 
 export default router
