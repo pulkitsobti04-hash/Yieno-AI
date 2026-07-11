@@ -30,10 +30,11 @@ export function getRedisClient() {
 }
 
 // Real generation via fal.ai costs real money (a 5s 480p video ≈ $0.25).
-// "200 free credits/day" would bleed cash fast at those unit economics —
-// keep the free allotment small and 1 credit = 1 generation, flat.
+// 1 credit = 1 generation, flat. The global MAX_DAILY_FAL_SPEND_USD
+// kill-switch below (reserveDailyBudget) is what actually caps spend —
+// the free credit balance is a UX number, not the safety net.
 export const CREDIT_DEFAULTS = {
-  free: 3,
+  free: 200,
   starter: 4000,
   pro: 12000,
   studio: 24000
@@ -127,7 +128,7 @@ export async function getCredits(userId) {
 // Atomic: checks both caps and reserves the spend in one round trip so
 // concurrent requests can't both slip through above the limit.
 export async function reserveDailyBudget(userId, type) {
-  const dailyCap = parseInt(process.env.DAILY_FREE_GENERATIONS || '3')
+  const dailyCap = parseInt(process.env.DAILY_FREE_GENERATIONS || '200')
   const maxSpend = parseFloat(process.env.MAX_DAILY_FAL_SPEND_USD || '15')
   const estCost = ESTIMATED_COST_USD[type] ?? 0.25
 

@@ -12,7 +12,6 @@
     "cron": "node cron/resetCredits.js"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.20.0",
     "@aws-sdk/client-s3": "^3.490.0",
     "@fal-ai/client": "^1.2.0",
     "@supabase/supabase-js": "^2.39.0",

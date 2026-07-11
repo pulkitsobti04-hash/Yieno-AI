@@ -5,7 +5,7 @@
 import { Router } from 'express'
 import { supabase } from '../lib/supabase.js'
 import { uploadBuffer, imageKey } from '../lib/r2.js'
-import { enhancePrompt } from '../lib/claude.js'
+import { enhancePrompt } from '../lib/groq.js'
 import { getFal, VIDEO_MODEL_ID, DEFAULT_RESOLUTION } from '../lib/fal.js'
 import { identify } from '../middleware/identify.js'
 import { requireCredits } from '../middleware/credits.js'
