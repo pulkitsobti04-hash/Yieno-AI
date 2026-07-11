@@ -18,17 +18,9 @@
 // js/components/HeaderPanel.js — NovaMorph v2.0 Top Navbar
 import { t, setLang, getLang, getAllLangs } from '../services/i18n.js';
 
-const CREDITS_TOTAL = 3;
+const CREDITS_TOTAL = 200;
 let creditsUsed     = 0;
 let headerEl        = null;
-
-const NAV_LINK_KEYS = [
-  { i18n: 'nav.discover',   view: 'discover'   },
-  { i18n: 'nav.creator',    view: 'studio'     },
-  { i18n: 'nav.projects',   view: 'projects'   },
-  { i18n: 'nav.automation', view: 'automation' },
-  { i18n: 'nav.pricing',    view: 'pricing'    },
-];
 
 const VIEW_DISPATCH = {
   discover:   'discovery',
@@ -79,26 +71,12 @@ function buildMobileDrawer(activeView) {
 }
 
 function buildNavbar(activeView) {
-  const navLinksHtml = NAV_LINK_KEYS.map(l => {
-    const label = t(l.i18n);
-    return `
-    <a class="nm-navlink${activeView === l.view ? ' active' : ''}"
-       data-view="${l.view}"
-       role="button"
-       tabindex="0"
-       aria-label="${label}">${label}</a>`;
-  }).join('');
-
   return `
     <nav class="nm-navbar" role="navigation" aria-label="Main navigation">
       <div class="nm-logo" id="nm-logo" role="button" tabindex="0" aria-label="NovaMorph home">
         <div class="nm-logo-icon">N</div>
         <span>NovaMorph</span>
         <span class="nm-beta-badge">BETA</span>
-      </div>
-
-      <div class="nm-nav-links" id="nm-nav-links">
-        ${navLinksHtml}
       </div>
 
       <div class="nm-nav-right">
@@ -134,21 +112,6 @@ function bindEvents(container) {
   container.querySelector('#nm-logo')?.addEventListener('click', () => dispatch('discovery'));
   container.querySelector('#nm-logo')?.addEventListener('keydown', e => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dispatch('discovery'); }
-  });
-
-  // Nav links
-  container.querySelectorAll('.nm-navlink').forEach(link => {
-    link.addEventListener('click', () => {
-      const view = VIEW_DISPATCH[link.dataset.view] ?? link.dataset.view;
-      dispatch(view);
-    });
-    link.addEventListener('keydown', e => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        const view = VIEW_DISPATCH[link.dataset.view] ?? link.dataset.view;
-        dispatch(view);
-      }
-    });
   });
 
   // Upgrade button → pricing

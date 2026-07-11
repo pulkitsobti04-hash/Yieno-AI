@@ -109,7 +109,7 @@ function buildPricingPage() {
     },
     {
       q: 'What happens when my credits run out?',
-      a: 'Free users get 3 credits daily — they reset every midnight UTC. Paid plans have a monthly credit pool with rollover. We send a warning at 20% remaining.',
+      a: 'Free users get 200 credits daily — they reset every midnight UTC. Paid plans have a monthly credit pool with rollover. We send a warning at 20% remaining.',
     },
     {
       q: 'Do you support multiple languages?',
@@ -125,7 +125,7 @@ function buildPricingPage() {
     },
     {
       q: 'Is there a free trial?',
-      a: 'The Free plan includes 3 credits every day — no credit card required. Upgrade only when you\'re ready.',
+      a: 'The Free plan includes 200 credits every day — no credit card required. Upgrade only when you\'re ready.',
     },
   ];
 
@@ -903,17 +903,30 @@ function initCursor() {
   const dot  = document.getElementById('nm-cursor-dot');
   const ring = document.getElementById('nm-cursor-ring');
   if (!dot || !ring) return;
-  let mx = 0, my = 0, rx = 0, ry = 0;
+  // Both stay hidden until the first real mousemove — otherwise the ring's
+  // lerp loop below starts animating toward (0,0) immediately on page load
+  // and renders a stray dot pinned at the viewport's top-left corner.
+  dot.style.opacity = '0';
+  ring.style.opacity = '0';
+  let mx = 0, my = 0, rx = 0, ry = 0, started = false;
   document.addEventListener('mousemove', e => {
     mx = e.clientX; my = e.clientY;
     dot.style.left = mx + 'px';
     dot.style.top  = my + 'px';
+    if (!started) {
+      started = true;
+      rx = mx; ry = my;
+      dot.style.opacity = '1';
+      ring.style.opacity = '1';
+    }
   });
   (function loop() {
-    rx += (mx - rx) * 0.15;
-    ry += (my - ry) * 0.15;
-    ring.style.left = rx + 'px';
-    ring.style.top  = ry + 'px';
+    if (started) {
+      rx += (mx - rx) * 0.15;
+      ry += (my - ry) * 0.15;
+      ring.style.left = rx + 'px';
+      ring.style.top  = ry + 'px';
+    }
     requestAnimationFrame(loop);
   })();
   document.addEventListener('mouseover', e => {

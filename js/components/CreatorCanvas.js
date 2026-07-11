@@ -500,14 +500,22 @@ function bindEvents() {
 /**
  * Mount the Creator Canvas into the given container.
  * @param {HTMLElement} container
- * @param {{ preset?: string }} options
+ * @param {{ preset?: string, initialPrompt?: string }} options
  */
 export function mountCreatorCanvas(container, options = {}) {
   canvasEl = container;
   container.innerHTML = buildPage();
 
-  // Load preset if provided
-  if (options.preset) {
+  // Verbatim prompt from the hero prompt bar — takes priority over preset.
+  if (options.initialPrompt) {
+    const ta = container.querySelector('#prompt-input');
+    if (ta) {
+      ta.value = options.initialPrompt;
+      ta.focus();
+      ta.setSelectionRange(ta.value.length, ta.value.length);
+      updateCharCount();
+    }
+  } else if (options.preset) {
     const match = PRESETS.find(p => p.toLowerCase().includes(options.preset.toLowerCase().split(' ')[0]));
     if (match) {
       currentPreset = match;

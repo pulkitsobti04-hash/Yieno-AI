@@ -287,40 +287,25 @@ function workflowIcon(name) {
   return icons[name] ?? icons.spark;
 }
 
-// ---------------------------------------------------------------- Hero (v4 — Jitter-inspired)
+// ---------------------------------------------------------------- Hero (prompt-bar centerpiece)
 
-function PreviewBox({ src, poster, className }) {
-  const box = document.createElement('div');
-  box.className = `nm-preview-box ${className || ''}`;
+const PROMPT_TOOLS = [
+  { id: 'video',     label: '🎬 Video' },
+  { id: 'image',     label: '🖼️ Image' },
+  { id: 'character', label: '🧑‍🎤 Character' },
+  { id: 'audio',     label: '🎙️ Voice' },
+];
 
-  let failed = false;
-  const reduce = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  if (failed || reduce || !src) {
-    box.innerHTML = `<img class="nm-preview-media" src="${poster}" alt="" />`;
-  } else {
-    const video = document.createElement('video');
-    video.className = 'nm-preview-media';
-    video.src = src;
-    video.poster = poster;
-    video.muted = true;
-    video.loop = true;
-    video.autoplay = true;
-    video.playsInline = true;
-    video.preload = 'metadata';
-    video.onerror = () => {
-      failed = true;
-      box.innerHTML = `<img class="nm-preview-media" src="${poster}" alt="" />`;
-    };
-    box.appendChild(video);
-  }
-
-  return box;
-}
+const PROMPT_SUGGESTIONS = [
+  'Cinematic drone shot over a neon-lit city at night',
+  'Product ad for a sneaker brand, studio lighting',
+  'Talking-head intro for a tech podcast',
+  'Anime-style character walk cycle, soft rim light',
+];
 
 function hero() {
   const heroSection = document.createElement('section');
-  heroSection.className = 'nm-hero';
+  heroSection.className = 'nm-hero nm-hero-centered';
   heroSection.id = 'nm-hero';
 
   heroSection.innerHTML = `
@@ -333,146 +318,185 @@ function hero() {
         <div class="nm-orb nm-orb-3" aria-hidden="true"></div>
       </div>
 
-      <div class="nm-hero-left">
+      <div class="nm-hero-center">
         <div class="nm-hero-badge">
           <span class="nm-badge-dot"></span>
-          Now in Beta &mdash; 50+ AI Models Available
+          Now in Beta &mdash; be one of the first creators
         </div>
 
         <div class="nm-live-feed" id="nm-live-feed">
           <span class="nm-live-dot"></span>
-          <span id="nm-live-text">🎬 Sarah from San Francisco created a cinematic reel</span>
+          <span id="nm-live-text">🎬 A creator just generated a cinematic reel</span>
         </div>
 
-        <h1 class="nm-hero-h1">
-          <span class="nm-hl"><span>Create videos</span></span>
-          <span class="nm-hl"><span>that <span class="nm-hero-gradient">dominate</span></span></span>
-          <span class="nm-hl"><span>every feed.</span></span>
+        <h1 class="nm-hero-h1 nm-hero-h1-centered">
+          <span class="nm-hl"><span>What would you like</span></span>
+          <span class="nm-hl"><span>to <span class="nm-hero-gradient">create</span> today?</span></span>
         </h1>
 
         <p class="nm-hero-p">
           <span id="nm-typewriter-el" class="nm-typewriter-text"></span><span class="nm-tw-cursor">|</span>
-          <span class="nm-hero-static-line">50+ AI models. No editing skills needed.</span>
+          <span class="nm-hero-static-line">No editing skills needed.</span>
         </p>
 
-        <div class="nm-hero-btns">
-          <button class="nm-btn-primary nm-btn-lg" id="hero-start" type="button">
-            &#x1F680; Start Free &mdash; No Card Needed
+        <form class="nm-prompt-bar" id="nm-prompt-bar">
+          <select class="nm-prompt-tool" id="nm-prompt-tool" aria-label="Creation type">
+            ${PROMPT_TOOLS.map(pt => `<option value="${pt.id}">${pt.label}</option>`).join('')}
+          </select>
+          <input class="nm-prompt-input" id="nm-prompt-input" type="text"
+            placeholder="Describe what you want to create…" autocomplete="off" />
+          <button class="nm-prompt-generate" id="nm-prompt-generate" type="submit">
+            &#x2728; Generate
           </button>
-          <button class="nm-btn-ghost nm-btn-lg" id="hero-demo" type="button">
-            &#x25B6; Watch 60s Demo
-          </button>
+        </form>
+
+        <div class="nm-prompt-chips" id="nm-prompt-chips">
+          ${PROMPT_SUGGESTIONS.map(s => `<button class="nm-prompt-chip" type="button">${s}</button>`).join('')}
         </div>
 
         <div class="nm-trust-pills">
-          <span>&#x2713; Free 3 credits daily</span>
+          <span>&#x2713; Free 200 credits daily</span>
           <span>&#x2713; 7 platforms supported</span>
           <span>&#x2713; 1-click publish</span>
-          <span>&#x2713; Cancel anytime</span>
-        </div>
-
-        <div class="nm-hero-stats" id="nm-hero-stats">
-          <div class="nm-hs-item">
-            <span class="nm-hs-num" data-end="2" data-suffix="M+">2M+</span>
-            <span class="nm-hs-label">videos created</span>
-          </div>
-          <div class="nm-hs-div"></div>
-          <div class="nm-hs-item">
-            <span class="nm-hs-num" data-end="7">7</span>
-            <span class="nm-hs-label">platforms</span>
-          </div>
-          <div class="nm-hs-div"></div>
-          <div class="nm-hs-item">
-            <span class="nm-hs-num" data-end="50" data-suffix="K+">50K+</span>
-            <span class="nm-hs-label">creators</span>
-          </div>
-          <div class="nm-hs-div"></div>
-          <div class="nm-hs-item">
-            <span class="nm-hs-num" data-end="4.9" data-suffix="&#x2605;">4.9&#x2605;</span>
-            <span class="nm-hs-label">rating</span>
-          </div>
-        </div>
-
-        <div class="nm-social-proof">
-          <div class="nm-proof-avatars">
-            <div class="nm-proof-av" style="background:#10B981">A</div>
-            <div class="nm-proof-av" style="background:#6366F1">R</div>
-            <div class="nm-proof-av" style="background:#F59E0B">S</div>
-            <div class="nm-proof-av" style="background:#EF4444">P</div>
-            <div class="nm-proof-av" style="background:#8B5CF6">K</div>
-          </div>
-          <span class="nm-proof-text">Joined by <strong>50,000+</strong> creators worldwide</span>
-        </div>
-      </div>
-
-      <div class="nm-hero-right" aria-hidden="true">
-        <div class="nm-mockup-main nm-float-1 nm-hero-glass" id="nm-mockup-main">
-          <div class="nm-mockup-header">
-            <div class="nm-mockup-dots"><span></span><span></span><span></span></div>
-            <span class="nm-mockup-title">Creator Studio</span>
-          </div>
-          <div class="nm-mockup-bar">
-            <span>&#x25B6; AI News Broadcast</span>
-            <span class="nm-mockup-gen">Generate</span>
-          </div>
-        </div>
-
-        <div class="nm-mockup-sm nm-mockup-sm1 nm-float-2">
-          <span>News Studio VFX</span>
-        </div>
-
-        <div class="nm-mockup-sm nm-mockup-sm2 nm-float-3">
-          <span>Talking Head AI</span>
-        </div>
-
-        <div class="nm-stat-pill nm-float-4">
-          <span class="nm-stat-icon">&#x26A1;</span>
-          <div>
-            <div class="nm-stat-num">50+</div>
-            <div class="nm-stat-label">AI Models</div>
-          </div>
-        </div>
-
-        <div class="nm-credit-pill nm-float-5">
-          <span>&#x1F3AC;</span>
-          <span>Video generated in 2.3s</span>
+          <button class="nm-hero-demo-link" id="hero-demo" type="button">&#x25B6; Watch 60s Demo</button>
         </div>
       </div>
     `;
 
-    const mockupMain = heroSection.querySelector('#nm-mockup-main');
-    const mockupSm1 = heroSection.querySelector('.nm-mockup-sm1');
-    const mockupSm2 = heroSection.querySelector('.nm-mockup-sm2');
+  const promptForm  = heroSection.querySelector('#nm-prompt-bar');
+  const promptInput = heroSection.querySelector('#nm-prompt-input');
+  const promptTool  = heroSection.querySelector('#nm-prompt-tool');
 
-    const studioPreview = PreviewBox({
-      src: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
-      poster: 'https://images.pexels.com/photos/3944454/pexels-photo-3944454.jpeg?w=600&auto=compress',
+  heroSection.querySelectorAll('.nm-prompt-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      promptInput.value = chip.textContent;
+      promptInput.focus();
     });
-    mockupMain.insertBefore(studioPreview, mockupMain.querySelector('.nm-mockup-bar'));
+  });
 
-    const newsVfxPreview = PreviewBox({
-      src: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
-      poster: 'https://images.pexels.com/photos/2873486/pexels-photo-2873486.jpeg?w=600&auto=compress',
-    });
-    mockupSm1.insertBefore(newsVfxPreview, mockupSm1.querySelector('span'));
-
-    const talkingHeadPreview = PreviewBox({
-      src: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackOnStreetAndDirt.mp4',
-      poster: 'https://images.pexels.com/photos/3785079/pexels-photo-3785079.jpeg?w=600&auto=compress',
-    });
-    mockupSm2.insertBefore(talkingHeadPreview, mockupSm2.querySelector('span'));
-    
-    const generateBtn = heroSection.querySelector('.nm-mockup-gen');
-    generateBtn.addEventListener('click', () => {
-        const video = studioPreview.querySelector('video');
-        if (video) {
-            video.currentTime = 0;
-            video.play();
-        }
-    });
-
+  promptForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const value = promptInput.value.trim();
+    document.dispatchEvent(new CustomEvent('nav:navigate', {
+      detail: { view: 'creator', initialPrompt: value, tool: promptTool.value }
+    }));
+  });
 
   return heroSection;
+}
+
+// ── Kinetic hero timeline: headline → prompt bar → chips → stats ─────────
+function initHeroTimeline(container) {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hlSpans = container.querySelectorAll('.nm-hl > span');
+  const targets = {
+    badge: container.querySelector('.nm-hero-badge'),
+    live:  container.querySelector('.nm-live-feed'),
+    bar:   container.querySelector('.nm-prompt-bar'),
+    chips: container.querySelector('.nm-prompt-chips'),
+    trust: container.querySelector('.nm-trust-pills'),
+  };
+
+  // Headline reveal always goes through the WAAPI helper, never GSAP.
+  // The CSS default is a raw `transform: translateY(100%)` (so the
+  // headline stays hidden if JS never runs at all). GSAP's yPercent
+  // tracking doesn't know that transform came from CSS rather than its
+  // own cache, and ends up compounding on top of it instead of replacing
+  // it — the span never actually reaches 0. WAAPI's animate() sets an
+  // explicit keyframe list with no such cache, so it's reliable here.
+  if (hlSpans.length) {
+    animate(hlSpans, { y: ['100%', '0%'] }, { delay: stagger(0.12, { startDelay: 0.05 }), duration: 0.58, easing: [0.16, 1, 0.3, 1] });
+  }
+
+  if (reduce || !window.gsap) {
+    // WAAPI fallback for the rest too — same beats, no scrubbing.
+    animate(
+      [targets.badge, targets.live, targets.bar, targets.chips, targets.trust].filter(Boolean),
+      { opacity: [0, 1], y: [18, 0] },
+      { delay: stagger(0.08, { startDelay: 0.3 }), duration: 0.42, easing: [0.16, 1, 0.3, 1] }
+    );
+    return;
+  }
+
+  const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
+  tl.from(targets.badge, { opacity: 0, y: 14, duration: 0.4 })
+    .from(targets.live,  { opacity: 0, y: 14, duration: 0.4 }, '-=0.28')
+    .from(targets.bar,   { opacity: 0, y: 24, duration: 0.5 }, '+=0.4')
+    .from(targets.chips, { opacity: 0, y: 16, duration: 0.4 }, '-=0.25')
+    .from(targets.trust, { opacity: 0, y: 12, duration: 0.35 }, '-=0.2');
+}
+
+// ── Magnetic primary CTA (Generate button) — desktop pointer only ────────
+function initMagneticGenerate(container) {
+  if ('ontouchstart' in window) return;
+  const btn = container.querySelector('#nm-prompt-generate');
+  if (!btn) return;
+  btn.addEventListener('mousemove', e => {
+    const rect = btn.getBoundingClientRect();
+    const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.3;
+    const dy = (e.clientY - (rect.top + rect.height / 2)) * 0.3;
+    btn.style.transform = `translate(${dx}px, ${dy}px) scale(1.03)`;
+    btn.style.transition = 'transform 0.08s linear';
+  });
+  btn.addEventListener('mouseleave', () => {
+    btn.style.transform = '';
+    btn.style.transition = 'transform 0.4s cubic-bezier(0.16,1,0.3,1)';
+  });
+}
+
+// ---------------------------------------------------------------- Model chip row
+
+function modelChipRow() {
+  const MODELS = [
+    { name: 'Nova Cine',   desc: 'Cinematic video' },
+    { name: 'Nova V2',     desc: 'Fast video' },
+    { name: 'Nova Image',  desc: 'Image generation' },
+    { name: 'Nova Voice',  desc: 'Voice clone' },
+    { name: 'Nova Avatar', desc: 'Talking avatars' },
+  ];
+  return `
+    <div class="nm-model-chip-row">
+      <span class="nm-model-chip-label">Powered by</span>
+      <div class="nm-model-chips">
+        ${MODELS.map(m => `
+          <span class="nm-model-chip">
+            <span class="nm-model-chip-dot"></span>
+            <span class="nm-model-chip-name">${m.name}</span>
+            <span class="nm-model-chip-desc">${m.desc}</span>
+          </span>`).join('')}
+      </div>
+    </div>`;
+}
+
+// ---------------------------------------------------------------- Suite tiles
+
+function suiteTiles() {
+  const TILES = [
+    { title: 'Image',    desc: 'Studio-quality stills from a prompt.',        view: 'model-image-generation', img: 'https://images.pexels.com/photos/1640777/pexels-photo-1640777.jpeg?w=500&auto=compress' },
+    { title: 'Video',    desc: 'Cinematic AI video, tuned for short-form.',   view: 'creator',                img: 'https://images.pexels.com/photos/3944454/pexels-photo-3944454.jpeg?w=500&auto=compress' },
+    { title: 'Character',desc: 'Photoreal AI presenters from one photo.',     view: 'model-avatar-ai',        img: 'https://images.pexels.com/photos/3785079/pexels-photo-3785079.jpeg?w=500&auto=compress' },
+    { title: 'Voice',    desc: 'Clone any voice in 20+ languages.',          view: 'model-voice-clone',      img: 'https://images.pexels.com/photos/3784221/pexels-photo-3784221.jpeg?w=500&auto=compress' },
+    { title: 'Autopilot',desc: 'Auto-generate & publish on a schedule.',      view: 'automation',             img: 'https://images.pexels.com/photos/3178818/pexels-photo-3178818.jpeg?w=500&auto=compress' },
+    { title: 'Edit',     desc: 'Timeline editing with Smart-Seam cuts.',      view: 'creator',                img: 'https://images.pexels.com/photos/2873486/pexels-photo-2873486.jpeg?w=500&auto=compress' },
+  ];
+  return `
+    <section class="nm-suite-section">
+      <div class="nm-suite-header">
+        <p class="nm-features-eyebrow">ONE STUDIO</p>
+        <h2 class="nm-features-h2">Every tool.<br/><span class="nm-hero-gradient">One workspace.</span></h2>
+      </div>
+      <div class="nm-suite-grid">
+        ${TILES.map(tl => `
+          <div class="nm-suite-card nm-reveal" data-view="${tl.view}" role="button" tabindex="0">
+            <div class="nm-suite-media"><img src="${tl.img}" alt="" loading="lazy" /></div>
+            <div class="nm-suite-body">
+              <h3>${tl.title}</h3>
+              <p>${tl.desc}</p>
+              <span class="nm-suite-open">Open &#x2192;</span>
+            </div>
+          </div>`).join('')}
+      </div>
+    </section>`;
 }
 
 // ---------------------------------------------------------------- Marquee strip
@@ -692,13 +716,13 @@ function featuresHighlights() {
     { icon: '&#x1F4B0;',         title: 'From $9/mo',              desc: 'World-class AI tools at creator-friendly prices' },
   ];
   return `
-    <section class="nm-india-section">
-      <div class="nm-india-badge">&#x2728; Key Features</div>
+    <section class="nm-featstrip-section">
+      <div class="nm-featstrip-badge">&#x2728; Key Features</div>
       <h2>Everything you need to create at scale</h2>
-      <div class="nm-india-grid">
+      <div class="nm-featstrip-grid">
         ${ITEMS.map(c => `
-          <div class="nm-india-card nm-reveal">
-            <div class="nm-india-icon">${c.icon}</div>
+          <div class="nm-featstrip-card nm-reveal">
+            <div class="nm-featstrip-icon">${c.icon}</div>
             <h3>${c.title}</h3>
             <p>${c.desc}</p>
           </div>`).join('')}
@@ -1136,9 +1160,11 @@ function buildPage(container) {
   const restOfThePage = document.createElement('div');
   restOfThePage.innerHTML = `
     ${marquee()}
+    ${modelChipRow()}
+    ${videoWall()}
+    ${suiteTiles()}
     ${bentoGrid()}
     ${featuresSection()}
-    ${videoWall()}
     ${testimonials()}
     ${featuresHighlights()}
     ${globalPlatformsSection()}
@@ -1304,16 +1330,16 @@ function initLiveFeed(container) {
   const feedEl2 = container.querySelector('#nm-live-feed');
   if (!textEl || !feedEl2) return;
   const msgs = [
-    '🎬 Sarah from San Francisco created a cinematic reel',
-    '📱 Marcus from London posted 5 Reels on autopilot',
-    '🏆 James from Toronto generated Sports highlights',
-    '💒 Emma from Sydney created a Wedding reel',
-    '🛒 Lena from Berlin auto-generated 8 product videos',
-    '🎙️ Carlos from Madrid cloned his voice in Spanish',
-    '📺 Yuki from Tokyo published a Faceless YouTube video',
-    '💬 Priya from Dubai set up WhatsApp video automation',
-    '🎵 Alex from NYC synced a Music Video to beat',
-    '⚡ Tom from Paris rendered 50s video in 2.1 seconds',
+    '🎬 A creator just generated a cinematic reel',
+    '📱 A creator just posted Reels on autopilot',
+    '🏆 A sports highlight reel was just generated',
+    '💒 A wedding highlight reel was just created',
+    '🛒 A batch of product videos was just auto-generated',
+    '🎙️ A voice was just cloned for narration',
+    '📺 A faceless YouTube video was just published',
+    '💬 WhatsApp video automation was just set up',
+    '🎵 A music video was just beat-synced',
+    '⚡ A 50s video was just rendered in 2.1 seconds',
   ];
   let i = 0;
   const id = setInterval(() => {
@@ -1361,6 +1387,12 @@ export function mountDiscovery(container) {
   container.querySelector('#feat-autopilot-btn')?.addEventListener('click', () => {
     document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'automation' }));
   });
+  container.querySelectorAll('.nm-suite-card').forEach(card => {
+    const go = () => document.dispatchEvent(new CustomEvent('nav:navigate', { detail: card.dataset.view }));
+    card.addEventListener('click', go);
+    card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  });
+
   container.querySelector('#hero-demo')?.addEventListener('click', () => {
     document.dispatchEvent(new CustomEvent('toast:show', {
       detail: { type: 'info', title: 'Demo showreel', message: 'Playing the NovaMorph showcase.' },
@@ -1414,31 +1446,9 @@ export function mountDiscovery(container) {
     shimmerEl.addEventListener('transitionend', () => shimmerEl.remove(), { once: true });
   }, 350);
 
-  // Entrance animations — v4 hero
-  const heroLeft = container.querySelector('.nm-hero-left');
-  if (heroLeft) {
-    animate(
-      heroLeft.querySelectorAll('.nm-hero-badge, .nm-hero-h1, .nm-hero-p, .nm-hero-btns, .nm-trust-pills, .nm-hero-stats, .nm-social-proof'),
-      { opacity: [0, 1], y: [18, 0] },
-      { delay: stagger(0.08), duration: 0.42, easing: [0.16, 1, 0.3, 1] }
-    );
-  }
-
-  // ── Kinetic headline — clip reveal with stagger ───────────────────────
-  const hlSpans = container.querySelectorAll('.nm-hl > span');
-  if (hlSpans.length) {
-    animate(
-      hlSpans,
-      { y: ['100%', '0%'] },
-      { delay: stagger(0.12, { startDelay: 0.05 }), duration: 0.58, easing: [0.16, 1, 0.3, 1] }
-    );
-  }
-
-  animate(
-    container.querySelectorAll('.nm-mockup-main, .nm-mockup-sm, .nm-stat-pill, .nm-credit-pill'),
-    { opacity: [0, 1], x: [32, 0] },
-    { delay: stagger(0.1, { startDelay: 0.2 }), duration: 0.55, easing: [0.16, 1, 0.3, 1] }
-  );
+  // Entrance animations — kinetic hero (GSAP timeline if available, else WAAPI fallback)
+  initHeroTimeline(container);
+  initMagneticGenerate(container);
 
   animate(
     container.querySelectorAll('.nm-feature-row'),
@@ -1453,7 +1463,7 @@ export function mountDiscovery(container) {
   );
 
   animate(
-    container.querySelectorAll('.nm-india-card'),
+    container.querySelectorAll('.nm-featstrip-card'),
     { opacity: [0, 1], y: [16, 0] },
     { delay: stagger(0.06, { startDelay: 0.1 }), duration: 0.38, easing: [0.16, 1, 0.3, 1] }
   );
@@ -1488,7 +1498,7 @@ export function mountDiscovery(container) {
       }
     });
   }, { threshold: 0.12 });
-  container.querySelectorAll('.nm-reveal, .nm-india-card, .nm-bento-plat-card, .workflow-card, .nm-testi-card').forEach(el => {
+  container.querySelectorAll('.nm-reveal, .nm-featstrip-card, .nm-bento-plat-card, .workflow-card, .nm-testi-card').forEach(el => {
     el.classList.add('nm-reveal');
     revealObserver.observe(el);
   });
@@ -1579,7 +1589,7 @@ export function mountDiscovery(container) {
         card.style.transition = 'transform 0.45s cubic-bezier(0.16,1,0.3,1)';
       });
     }
-    container.querySelectorAll('.nm-card, .nm-bento-plat-card, .nm-india-card').forEach(addTilt);
+    container.querySelectorAll('.nm-card, .nm-bento-plat-card, .nm-featstrip-card, .nm-suite-card').forEach(addTilt);
     // Re-run tilt binding after filter changes (delegated on slot)
     const slot = container.querySelector('#nm-main-content');
     if (slot) {

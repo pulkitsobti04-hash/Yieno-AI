@@ -11,16 +11,25 @@
  * from any third-party platform.
  *
  * Author: NovaMorph Engineering Team
- * Version: 2.0.0
+ * Version: 3.0.0
  * License: Proprietary
  */
 
-// NavigationSidebar.js — Sidebar replaced by top navbar in v2.0
-// setActiveNav delegates to the top navbar managed by HeaderPanel.js
+// js/components/NavigationSidebar.js — Left app-rail (OpenArt-style studio nav).
+// Collapsed icon rail on desktop, expands to ~220px on hover. Hidden ≤900px,
+// where HeaderPanel's hamburger drawer takes over as the nav surface instead.
+
+const NAV_ITEMS = [
+  { view: 'discovery',  label: 'Home',       icon: 'home' },
+  { view: 'creator',    label: 'Create',     icon: 'sparkles' },
+  { view: 'projects',   label: 'Library',    icon: 'folder' },
+  { view: 'automation', label: 'Automation', icon: 'zap' },
+  { view: 'pricing',    label: 'Pricing',    icon: 'credit-card' },
+];
 
 const VIEW_TO_NAV = {
-  discovery: 'discover',
-  creator:   'studio',
+  discovery: 'discovery',
+  creator:   'creator',
   projects:  'projects',
   automation:'automation',
   pricing:   'pricing',
@@ -28,21 +37,71 @@ const VIEW_TO_NAV = {
   settings:  'pricing',
 };
 
-/**
- * mountSidebar — sidebar removed in v2.0; hides the container if present.
- * @param {HTMLElement|null} container
- */
-export function mountSidebar(container) {
-  if (container) container.style.display = 'none';
+function iconSvg(name) {
+  const ICONS = {
+    home: '<circle cx="12" cy="12" r="1"/><path d="M3 11l9-7 9 7"/><path d="M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9"/>',
+    sparkles: '<path d="M12 3l1.6 4.8L18 9.5l-4.4 1.7L12 16l-1.6-4.8L6 9.5l4.4-1.7z"/><path d="M19 15l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
+    folder: '<path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/>',
+    zap: '<path d="M13 2 4 14h6l-1 8 9-12h-6z"/>',
+    'credit-card': '<rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>',
+  };
+  return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ''}</svg>`;
+}
+
+function dispatch(view) {
+  document.dispatchEvent(new CustomEvent('nav:navigate', { detail: view }));
+}
+
+function buildRail() {
+  return `
+    <nav class="nm-rail" id="nm-rail" aria-label="Primary navigation">
+      <div class="nm-rail-logo" id="nm-rail-logo" role="button" tabindex="0" aria-label="NovaMorph home">
+        <div class="nm-rail-logo-icon">N</div>
+        <span class="nm-rail-label nm-rail-brand">NovaMorph</span>
+      </div>
+      <div class="nm-rail-items">
+        ${NAV_ITEMS.map(item => `
+          <button class="nm-rail-item" data-view="${item.view}" type="button" aria-label="${item.label}">
+            <span class="nm-rail-icon">${iconSvg(item.icon)}</span>
+            <span class="nm-rail-label">${item.label}</span>
+          </button>`).join('')}
+      </div>
+    </nav>`;
+}
+
+function bindEvents(container) {
+  container.querySelector('#nm-rail-logo')?.addEventListener('click', () => dispatch('discovery'));
+  container.querySelector('#nm-rail-logo')?.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dispatch('discovery'); }
+  });
+
+  container.querySelectorAll('.nm-rail-item').forEach(btn => {
+    btn.addEventListener('click', () => dispatch(btn.dataset.view));
+  });
 }
 
 /**
- * setActiveNav — updates the active state on the top navbar links.
+ * mountSidebar — renders the left app-rail into the given container.
+ * @param {HTMLElement|null} container
+ */
+export function mountSidebar(container) {
+  if (!container) return;
+  container.innerHTML = buildRail();
+  bindEvents(container);
+  setActiveNav('discovery');
+}
+
+/**
+ * setActiveNav — syncs the active state on both the rail and the (mobile)
+ * top-navbar links managed by HeaderPanel.js.
  * @param {string} viewId
  */
 export function setActiveNav(viewId) {
   const navKey = VIEW_TO_NAV[viewId] ?? viewId;
-  document.querySelectorAll('.nm-navlink').forEach(link => {
+  document.querySelectorAll('.nm-rail-item').forEach(item => {
+    item.classList.toggle('active', item.dataset.view === navKey);
+  });
+  document.querySelectorAll('.nm-mobile-link').forEach(link => {
     link.classList.toggle('active', link.dataset.view === navKey);
   });
 }
