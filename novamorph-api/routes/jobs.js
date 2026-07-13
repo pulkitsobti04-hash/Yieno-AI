@@ -62,7 +62,7 @@ router.get('/:jobId', identify, validateParam('jobId', z.string().min(1).max(128
       // whose result fetch throws (missing output, safety-checker
       // rejection, etc.) is the only signal we get that it failed.
       logger.error({ err, jobId }, 'Job completed but result fetch/finalize failed — treating as failed')
-      await failJob({ jobId, userId, creditsCost: job.credits_cost })
+      await failJob({ jobId, userId, creditsCost: job.credits_cost, duration: job.duration })
       return res.json({ status: 'failed', error: 'Generation failed. Credits refunded.' })
     }
   }

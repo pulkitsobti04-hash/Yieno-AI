@@ -1,6 +1,6 @@
 import { supabase } from './supabase.js'
 import { uploadFromUrl, videoKey } from './r2.js'
-import { refundCredits } from './redis.js'
+import { refundCredits, releaseFreeVideo, releaseDailyBudget, ESTIMATED_COST_USD } from './redis.js'
 import { logger } from './logger.js'
 
 // Shared between the polling route (routes/jobs.js) and the Replicate
@@ -38,12 +38,22 @@ export async function finalizeCompletedJob({ jobId, userId, job, sourceUrl }) {
   return permanentUrl
 }
 
-export async function failJob({ jobId, userId, creditsCost }) {
+// Video jobs fail asynchronously (submit succeeds, fal's queue reports
+// failure later during polling) — a distinct path from the synchronous
+// req.refundCredits() in routes/generate.js's catch block, but it must
+// undo the exact same three things: the credit debit (or free-video use,
+// on the free plan), and the daily-spend-guard reservation.
+export async function failJob({ jobId, userId, creditsCost, duration }) {
+  const action = duration === 10 ? 'video_10s' : 'video_5s'
+  const estCost = ESTIMATED_COST_USD[action]
+
   await Promise.all([
     supabase.from('generation_jobs')
       .update({ status: 'failed' })
       .eq('id', jobId),
-    refundCredits(userId, creditsCost)
+    creditsCost > 0 ? refundCredits(userId, creditsCost) : releaseFreeVideo(userId),
+    releaseDailyBudget(userId, estCost),
+    supabase.from('transactions').insert({ user_id: userId, type: 'refund', amount: creditsCost, action, job_id: jobId })
   ])
   logger.warn({ jobId }, 'Video job failed — credits refunded')
 }

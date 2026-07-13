@@ -10,6 +10,8 @@
  */
 // js/components/DiscoveryFeed.js — NovaMorph v3.0 Discovery
 import { animate, stagger } from '../motion.js';
+import { generateImage as generateImageGemini, generateVideo as generateVideoVeo } from '../services/novaApi.js';
+import { getAccount, refreshCredits } from './HeaderPanel.js';
 
 const FALLBACK_IMG = 'https://images.pexels.com/photos/1169754/pexels-photo-1169754.jpeg?w=600&auto=compress';
 
@@ -354,8 +356,10 @@ function hero() {
           ${PROMPT_SUGGESTIONS.map(s => `<button class="nm-prompt-chip" type="button">${s}</button>`).join('')}
         </div>
 
+        <div class="nm-hero-result" id="nm-hero-result" aria-live="polite"></div>
+
         <div class="nm-trust-pills">
-          <span>&#x2713; Free 200 credits daily</span>
+          <span>&#x2713; 20 free credits daily + 3 free videos</span>
           <span>&#x2713; 7 platforms supported</span>
           <span>&#x2713; 1-click publish</span>
           <button class="nm-hero-demo-link" id="hero-demo" type="button">&#x25B6; Watch 60s Demo</button>
@@ -374,15 +378,72 @@ function hero() {
     });
   });
 
-  promptForm.addEventListener('submit', (e) => {
+  const generateBtn = heroSection.querySelector('#nm-prompt-generate');
+  const resultEl    = heroSection.querySelector('#nm-hero-result');
+  const btnDefaultHtml = generateBtn.innerHTML;
+
+  promptForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const value = promptInput.value.trim();
-    document.dispatchEvent(new CustomEvent('nav:navigate', {
-      detail: { view: 'creator', initialPrompt: value, tool: promptTool.value }
-    }));
+    if (!value) return;
+    const tool = promptTool.value;
+
+    // Character/Voice don't have a direct quick-generate pipeline yet —
+    // send those into Creator Studio like before. Video/Image generate
+    // right here on the homepage.
+    if (tool !== 'video' && tool !== 'image') {
+      document.dispatchEvent(new CustomEvent('nav:navigate', {
+        detail: { view: 'creator', initialPrompt: value, tool }
+      }));
+      return;
+    }
+
+    generateBtn.disabled = true;
+    promptInput.disabled = true;
+    resultEl.innerHTML = '';
+    resultEl.classList.remove('nm-hero-result--visible');
+    generateBtn.textContent = tool === 'video' ? 'Generating… ~30-60s' : 'Generating…';
+
+    try {
+      if (tool === 'image') {
+        const { imageUrl } = await generateImageGemini(value);
+        renderHeroResult(resultEl, 'image', imageUrl, value);
+      } else {
+        const { videoUrl } = await generateVideoVeo(value, {
+          onStatus: (s) => { generateBtn.textContent = s; },
+        });
+        renderHeroResult(resultEl, 'video', videoUrl, value);
+      }
+    } catch (err) {
+      document.dispatchEvent(new CustomEvent('toast:show', {
+        detail: {
+          type: 'error',
+          title: 'Generation failed',
+          message: err?.error || 'Something went wrong. Please try again.',
+        },
+      }));
+    } finally {
+      generateBtn.disabled = false;
+      promptInput.disabled = false;
+      generateBtn.innerHTML = btnDefaultHtml;
+    }
   });
 
   return heroSection;
+}
+
+function renderHeroResult(container, type, url, prompt) {
+  const media = type === 'video'
+    ? `<video src="${url}" controls autoplay loop muted playsinline></video>`
+    : `<img src="${url}" alt="${prompt.replace(/"/g, '&quot;')}" />`;
+  container.innerHTML = `
+    <div class="nm-hero-result-card">
+      ${media}
+      <div class="nm-hero-result-actions">
+        <a class="nm-hero-result-open" href="${url}" target="_blank" rel="noopener noreferrer">Open full size &#x2192;</a>
+      </div>
+    </div>`;
+  requestAnimationFrame(() => container.classList.add('nm-hero-result--visible'));
 }
 
 // ── Kinetic hero timeline: headline → prompt bar → chips → stats ─────────
@@ -536,6 +597,30 @@ function marquee() {
     </div>`;
 }
 
+// Keeps the homepage's "free forever" bento tile honest — pulls the same
+// real balance HeaderPanel already fetched rather than a second hardcoded
+// number that could drift from what's actually charged.
+function applyCreditTileData(container) {
+  const account = getAccount();
+  if ((account.plan || 'free') !== 'free') return; // tile is free-plan-specific messaging
+
+  const max = account.max ?? 20;
+  const remaining = account.credits ?? max;
+  const heading = container.querySelector('.nm-bc-free-left h3');
+  const ringNum = container.querySelector('#nm-bc-ring-num');
+  const ringLabel = container.querySelector('#nm-bc-ring-label');
+  const ringCircle = container.querySelector('#nm-bc-ring-circle');
+
+  if (heading) heading.textContent = `${max} Credits Daily + 3 Free Videos`;
+  if (ringNum) ringNum.textContent = String(remaining);
+  if (ringLabel) ringLabel.textContent = `/ ${max}`;
+  if (ringCircle) {
+    const circumference = 326.7; // matches this circle's fixed r=52 dasharray
+    const pct = max > 0 ? Math.max(0, Math.min(1, remaining / max)) : 0;
+    ringCircle.setAttribute('stroke-dashoffset', String(circumference * (1 - pct)));
+  }
+}
+
 // ---------------------------------------------------------------- Bento Grid — global feature stats
 
 function bentoGrid() {
@@ -612,24 +697,24 @@ function bentoGrid() {
         <div class="nm-bc nm-bc-full nm-bc-dark nm-reveal">
           <div class="nm-bc-free-left">
             <div class="nm-bc-tag">&#x1F381; FREE FOREVER</div>
-            <h3>3 Credits Daily — Free</h3>
-            <p>No credit card. No watermark on eligible tools. Resets every midnight UTC.</p>
+            <h3>20 Credits Daily + 3 Free Videos</h3>
+            <p>No credit card. Image credits reset every midnight UTC; 3 free videos are yours for life.</p>
             <button class="nm-bc-cta" type="button" id="bento-start-btn">&#x1F680; Start Free Today</button>
           </div>
           <div class="nm-bc-free-right">
             <div class="nm-bc-credit-ring">
               <svg viewBox="0 0 120 120" width="120" height="120">
-                <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(16,185,129,0.12)" stroke-width="8"/>
-                <circle cx="60" cy="60" r="52" fill="none" stroke="#10B981" stroke-width="8"
-                  stroke-dasharray="326.7" stroke-dashoffset="108.9"
-                  stroke-linecap="round" transform="rotate(-90 60 60)"/>
+                <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(139, 92, 246,0.12)" stroke-width="8"/>
+                <circle cx="60" cy="60" r="52" fill="none" stroke="#8B5CF6" stroke-width="8"
+                  stroke-dasharray="326.7" stroke-dashoffset="0"
+                  stroke-linecap="round" transform="rotate(-90 60 60)" id="nm-bc-ring-circle"/>
               </svg>
               <div class="nm-bc-ring-inner">
-                <span class="nm-bc-ring-num">2</span>
-                <span class="nm-bc-ring-label">/ 3</span>
+                <span class="nm-bc-ring-num" id="nm-bc-ring-num">20</span>
+                <span class="nm-bc-ring-label" id="nm-bc-ring-label">/ 20</span>
               </div>
             </div>
-            <span class="nm-bc-ring-caption">Credits remaining today</span>
+            <span class="nm-bc-ring-caption" id="nm-bc-ring-caption">Image credits remaining today</span>
           </div>
         </div>
 
@@ -845,7 +930,7 @@ function testimonials() {
           <div class="nm-testi-stars">&#x2605;&#x2605;&#x2605;&#x2605;&#x2605;</div>
           <p>&#x201C;NovaMorph replaced my entire editing workflow. Generated 30 Reels in one afternoon &mdash; insane.&#x201D;</p>
           <div class="nm-testi-author">
-            <div class="nm-testi-av" style="background:#10B981">S</div>
+            <div class="nm-testi-av" style="background:#8B5CF6">S</div>
             <div>
               <div class="nm-testi-name">Sarah Chen</div>
               <div class="nm-testi-role">Content Creator &bull; San Francisco</div>
@@ -1369,6 +1454,9 @@ export function mountDiscovery(container) {
   initScrollReveal(container);
   initLiveFeed(container);
   buildVideoWall(container);
+
+  applyCreditTileData(container); // paint with whatever's cached immediately
+  refreshCredits().then(() => applyCreditTileData(container));
 
   container.querySelector('#hero-start')?.addEventListener('click', () => {
     document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'creator' }));

@@ -8,20 +8,32 @@ import { uploadBuffer, imageKey } from '../lib/r2.js'
 import { enhancePrompt } from '../lib/groq.js'
 import { getFal, VIDEO_MODEL_ID, DEFAULT_RESOLUTION } from '../lib/fal.js'
 import { identify } from '../middleware/identify.js'
-import { requireCredits } from '../middleware/credits.js'
+import { requireCredits, gateVideoGeneration } from '../middleware/credits.js'
 import { generationLimiter } from '../middleware/rateLimit.js'
 import { validate, videoSchema, imageSchema } from '../middleware/validate.js'
+import { ESTIMATED_COST_USD } from '../lib/redis.js'
 import { logger } from '../lib/logger.js'
 
 const router = Router()
+
+// Best-effort audit log — never lets a logging failure break generation.
+async function logTransaction(userId, type, amount, action, jobId) {
+  try {
+    await supabase.from('transactions').insert({ user_id: userId, type, amount, action, job_id: jobId })
+  } catch (err) {
+    logger.error({ err, userId, type, action }, 'Transaction log failed')
+  }
+}
 
 // ── Video Generation ──────────────────────────────────────────
 router.post('/video',
   identify,
   generationLimiter,
   validate(videoSchema),
-  requireCredits('video'),
+  gateVideoGeneration(),
   async (req, res) => {
+    // gateVideoGeneration() may have forced duration to 5 for free-plan
+    // requests — re-read from req.body after it runs, not the original.
     const { prompt, aspect_ratio, duration } = req.body
     const userId = req.user.id
 
@@ -48,9 +60,12 @@ router.post('/video',
         status: 'processing',
         aspect_ratio,
         duration,
-        credits_cost: req.creditsCost
+        credits_cost: req.creditsCost,
+        api_cost_usd: ESTIMATED_COST_USD[req.creditsAction]
       })
       if (insertErr) throw insertErr
+
+      await logTransaction(userId, 'debit', req.creditsCost, req.creditsAction, request_id)
 
       logger.info({
         jobId: request_id,
@@ -62,12 +77,15 @@ router.post('/video',
         job_id: request_id,
         status: 'processing',
         credits_remaining: req.creditsRemaining,
+        is_free_video: req.isFreeVideo,
+        free_videos_remaining: req.freeVideosRemaining,
         estimated_seconds: 60,
         poll_url: `/api/jobs/${request_id}`
       })
 
     } catch (err) {
       await req.refundCredits()
+      await logTransaction(userId, 'refund', req.creditsCost, req.creditsAction, null)
       logger.error({ err, userId }, 'Video generation failed')
       res.status(500).json({ error: 'Generation failed. Credits refunded.' })
     }
@@ -138,9 +156,12 @@ router.post('/image',
         status: 'complete',
         video_url: imageUrl,
         aspect_ratio,
-        credits_cost: req.creditsCost
+        credits_cost: req.creditsCost,
+        api_cost_usd: ESTIMATED_COST_USD.image
       })
       if (insertErr) throw insertErr
+
+      await logTransaction(userId, 'debit', req.creditsCost, 'image', jobId)
 
       res.json({
         image_url: imageUrl,
@@ -149,6 +170,7 @@ router.post('/image',
 
     } catch (err) {
       await req.refundCredits()
+      await logTransaction(userId, 'refund', req.creditsCost, 'image', null)
       logger.error({ err, userId }, 'Image generation failed')
       res.status(500).json({ error: err.message })
     }

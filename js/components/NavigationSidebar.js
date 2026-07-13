@@ -22,6 +22,7 @@
 const NAV_ITEMS = [
   { view: 'discovery',  label: 'Home',       icon: 'home' },
   { view: 'creator',    label: 'Create',     icon: 'sparkles' },
+  { view: 'chat',       label: 'Chat',       icon: 'chat' },
   { view: 'projects',   label: 'Library',    icon: 'folder' },
   { view: 'automation', label: 'Automation', icon: 'zap' },
   { view: 'pricing',    label: 'Pricing',    icon: 'credit-card' },
@@ -30,6 +31,7 @@ const NAV_ITEMS = [
 const VIEW_TO_NAV = {
   discovery: 'discovery',
   creator:   'creator',
+  chat:      'chat',
   projects:  'projects',
   automation:'automation',
   pricing:   'pricing',
@@ -41,6 +43,7 @@ function iconSvg(name) {
   const ICONS = {
     home: '<circle cx="12" cy="12" r="1"/><path d="M3 11l9-7 9 7"/><path d="M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9"/>',
     sparkles: '<path d="M12 3l1.6 4.8L18 9.5l-4.4 1.7L12 16l-1.6-4.8L6 9.5l4.4-1.7z"/><path d="M19 15l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
+    chat: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
     folder: '<path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/>',
     zap: '<path d="M13 2 4 14h6l-1 8 9-12h-6z"/>',
     'credit-card': '<rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>',

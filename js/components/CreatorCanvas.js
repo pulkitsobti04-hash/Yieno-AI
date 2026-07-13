@@ -19,6 +19,7 @@ import { animate } from '../motion.js';
 import { startListening, stopListening, getIsListening } from '../services/speechEngine.js';
 import { t } from '../services/i18n.js';
 import { generateVideo } from '../services/videoApi.js';
+import { getAccount, refreshCredits } from './HeaderPanel.js';
 
 const PRESETS = [
   'AI News Broadcast', 'Cinematic Reel', 'Product Ad', 'Music Video',
@@ -96,6 +97,11 @@ function buildLeftPanel() {
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
         ${t('creator.generate')}
       </button>
+
+      <div class="upsell-inline" id="upsell-inline" style="display:none">
+        <p id="upsell-message"></p>
+        <button class="btn btn-outline btn-full" id="upsell-view-plans" type="button">View Plans</button>
+      </div>
     </div>`;
 }
 
@@ -157,6 +163,7 @@ function buildRightPanel() {
             <span class="slider-step">5s</span>
             <span class="slider-step">10s</span>
           </div>
+          <p class="dur-plan-note" id="dur-plan-note"></p>
         </div>
       </div>
 
@@ -180,12 +187,12 @@ function buildRightPanel() {
         </div>
       </div>
 
-      <!-- Credit cost estimate -->
+      <!-- Credit cost estimate — shown BEFORE generating, always read
+           from the server's real rates (getAccount()), never hardcoded. -->
       <div class="credit-estimate-card">
         <div class="estimate-label">${t('creator.cost.label')}</div>
-        <div class="estimate-row">
-          <span>Video (${currentDuration}s)</span>
-          <strong id="credit-estimate">1 ${t('creator.cost.unit')}</strong>
+        <div id="credit-estimate-wrap">
+          <div class="estimate-row"><span>Video (${currentDuration}s)</span><strong>… ${t('creator.cost.unit')}</strong></div>
         </div>
       </div>
     </div>`;
@@ -245,7 +252,7 @@ function updateCharCount() {
   charCount = ta.value.length;
   counter.textContent = `${charCount} / ${MAX_CHARS}`;
 
-  // Live color: green → amber → red
+  // Live color: accent → amber → red
   if (charCount > MAX_CHARS * 0.75) {
     counter.style.color = 'var(--red)';
   } else if (charCount > MAX_CHARS * 0.5) {
@@ -282,11 +289,65 @@ function stopCyclingPlaceholder() {
   }
 }
 
+function currentVideoAction() {
+  return currentDuration === 10 ? 'video_10s' : 'video_5s';
+}
+
+// Cost shown here must always come from the server's real rates
+// (getAccount(), populated by HeaderPanel's refreshCredits) — never a
+// hardcoded guess — so the displayed price and the charged price can't drift.
 function updateCreditEstimate() {
-  const el = canvasEl?.querySelector('#credit-estimate');
-  if (el) el.textContent = `1 ${t('creator.cost.unit')}`;
-  const label = canvasEl?.querySelector('.estimate-row span');
-  if (label) label.textContent = `Video (${currentDuration}s)`;
+  const wrap = canvasEl?.querySelector('#credit-estimate-wrap');
+  if (!wrap) return;
+  const account = getAccount();
+
+  if (account.plan === 'free') {
+    const limit = account.free_videos_limit ?? 3;
+    const remaining = Math.max(limit - (account.free_videos_used ?? 0), 0);
+    wrap.innerHTML = `
+      <div class="estimate-row"><span>Video (5s, free tier)</span><strong>Free</strong></div>
+      <div class="estimate-sub">${remaining} of ${limit} free videos left</div>`;
+  } else {
+    const cost = account.rates?.[currentVideoAction()] ?? (currentDuration === 10 ? 30 : 15);
+    wrap.innerHTML = `<div class="estimate-row"><span>Video (${currentDuration}s)</span><strong>${cost} ${t('creator.cost.unit')}</strong></div>`;
+  }
+}
+
+// Free-plan videos are server-forced to 5s on the cheapest model — mirror
+// that constraint in the UI so the slider never implies a capability the
+// backend will silently override.
+function applyPlanConstraints() {
+  const account = getAccount();
+  const slider = canvasEl?.querySelector('#dur-slider');
+  const note = canvasEl?.querySelector('#dur-plan-note');
+  if (!slider) return;
+
+  if (account.plan === 'free') {
+    if (currentDuration !== 5) {
+      currentDuration = 5;
+      slider.value = '5';
+      const durVal = canvasEl.querySelector('#dur-value');
+      if (durVal) durVal.textContent = '5s';
+    }
+    slider.disabled = true;
+    if (note) note.textContent = 'Free plan videos are fixed at 5s — upgrade for 10s clips.';
+  } else {
+    slider.disabled = false;
+    if (note) note.textContent = '';
+  }
+  updateCreditEstimate();
+}
+
+function showUpsell(message) {
+  const card = canvasEl?.querySelector('#upsell-inline');
+  const msgEl = canvasEl?.querySelector('#upsell-message');
+  if (msgEl) msgEl.textContent = message;
+  if (card) card.style.display = 'block';
+}
+
+function hideUpsell() {
+  const card = canvasEl?.querySelector('#upsell-inline');
+  if (card) card.style.display = 'none';
 }
 
 function bindMic() {
@@ -384,6 +445,7 @@ async function triggerGenerate() {
   const prompt = canvasEl?.querySelector('#prompt-input')?.value?.trim();
   if (!prompt || generating) return;
   generating = true;
+  hideUpsell();
   setGenerateButtonState('generating');
   animate(canvasEl.querySelector('#btn-generate'), { scale: [1, 0.97, 1] }, { duration: 0.25, easing: 'ease-in-out' });
 
@@ -399,25 +461,36 @@ async function triggerGenerate() {
   }));
 
   try {
-    const { videoUrl } = await generateVideo(
+    const { videoUrl, creditsRemaining, isFreeVideo, freeVideosRemaining } = await generateVideo(
       prompt,
       { aspectRatio: currentRatio, duration: currentDuration },
       { onProgress: setProgress }
     );
     showGeneratedVideo(videoUrl);
+    const successMessage = isFreeVideo
+      ? `Free video used · ${freeVideosRemaining} free video${freeVideosRemaining === 1 ? '' : 's'} left`
+      : `${getAccount().rates?.[currentVideoAction()] ?? (currentDuration === 10 ? 30 : 15)} credits used · ${creditsRemaining} remaining`;
     document.dispatchEvent(new CustomEvent('toast:show', {
-      detail: { type: 'success', title: 'Video ready!', message: 'Your AI video finished rendering.' },
+      detail: { type: 'success', title: 'Video ready!', message: successMessage },
     }));
     setGenerateButtonState('again');
   } catch (err) {
     console.error('[NovaMorph] Video generation error:', err);
-    document.dispatchEvent(new CustomEvent('toast:show', {
-      detail: { type: 'error', title: 'Generation failed', message: err?.error || 'Something went wrong. Your credit was refunded.' },
-    }));
+    if (err?.error === 'upgrade_required' || err?.error === 'Insufficient credits') {
+      showUpsell(err.message || 'You\'re out of credits for this action — upgrade or top up to keep generating.');
+      document.dispatchEvent(new CustomEvent('toast:show', {
+        detail: { type: 'warning', title: 'Upgrade needed', message: err.message || 'Out of credits.' },
+      }));
+    } else {
+      document.dispatchEvent(new CustomEvent('toast:show', {
+        detail: { type: 'error', title: 'Generation failed', message: err?.error || 'Something went wrong. Your credit was refunded.' },
+      }));
+    }
     setGenerateButtonState('idle');
   } finally {
     generating = false;
     if (progressPanel) progressPanel.style.display = 'none';
+    refreshCredits().then(applyPlanConstraints);
   }
 }
 
@@ -495,6 +568,11 @@ function bindEvents() {
   canvasEl.querySelector('#btn-back-discovery')?.addEventListener('click', () => {
     document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'discovery' }));
   });
+
+  // Insufficient-credits upsell → pricing (never a dead end)
+  canvasEl.querySelector('#upsell-view-plans')?.addEventListener('click', () => {
+    document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'pricing' }));
+  });
 }
 
 /**
@@ -534,6 +612,8 @@ export function mountCreatorCanvas(container, options = {}) {
 
   bindEvents();
   startCyclingPlaceholder();
+  applyPlanConstraints(); // paint with whatever's cached immediately
+  refreshCredits().then(applyPlanConstraints); // then reconcile with the server
   animate(container.querySelectorAll('.creator-command-hero, .creator-panel'), { opacity: [0, 1], y: [18, 0] }, { duration: 0.42, easing: [0.16, 1, 0.3, 1] });
 }
 

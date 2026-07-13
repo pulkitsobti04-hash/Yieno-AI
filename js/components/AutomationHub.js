@@ -287,7 +287,7 @@ function buildPlatformCard(p) {
 // ── Activity item ─────────────────────────────────────────────────────────────
 
 function buildActivityItem(item, idx) {
-  const dotColor = item.status === 'success' ? '#10B981' : item.status === 'warning' ? '#F59E0B' : '#6366F1';
+  const dotColor = item.status === 'success' ? '#22C55E' : item.status === 'warning' ? '#F59E0B' : '#6366F1';
   return `
     <div class="nm-activity-item" id="nm-act-${idx}">
       <div class="nm-activity-dot" style="background:${dotColor}"></div>
@@ -575,7 +575,7 @@ export function mountAutomationHub(container) {
     const newEl = document.createElement('div');
     newEl.className = 'nm-activity-item nm-activity-new';
     newEl.id = 'nm-act-live-' + _liveIdx;
-    const dotColor = item.status === 'success' ? '#10B981' : item.status === 'warning' ? '#F59E0B' : '#6366F1';
+    const dotColor = item.status === 'success' ? '#22C55E' : item.status === 'warning' ? '#F59E0B' : '#6366F1';
     newEl.innerHTML = `
       <div class="nm-activity-dot" style="background:${dotColor}"></div>
       <div class="nm-activity-body">
@@ -594,7 +594,7 @@ export function mountAutomationHub(container) {
       newEl.style.transition = 'opacity 0.4s ease, transform 0.4s ease, background 0.6s ease';
       newEl.style.opacity = '1';
       newEl.style.transform = 'translateY(0)';
-      newEl.style.background = 'rgba(16,185,129,0.04)';
+      newEl.style.background = 'rgba(139, 92, 246,0.04)';
       setTimeout(() => { newEl.style.background = ''; }, 900);
     });
     // Remove oldest if > 8 items

@@ -1,0 +1,31 @@
+/**
+ * NovaMorph Platform — Proprietary Source Code
+ * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ */
+// api/_lib/moderate.js — basic prompt validation before calling paid APIs.
+// Not a substitute for a real moderation model, but catches empty/oversized/
+// obviously-abusive prompts cheaply before we spend money on generation.
+
+const MAX_PROMPT_LEN = 800;
+
+// Deliberately narrow — real-world abuse (CSAM, non-consensual sexual content
+// of real people, etc.) needs a proper moderation API; this is a cheap first
+// filter, not the whole safety story.
+const BLOCKED_PATTERNS = [
+  /\bchild(ren)?\s+(sex|nude|naked|porn)/i,
+  /\bcsam\b/i,
+];
+
+export function moderatePrompt(prompt) {
+  if (typeof prompt !== 'string' || !prompt.trim()) {
+    return { ok: false, error: 'Prompt is required.' };
+  }
+  const trimmed = prompt.trim();
+  if (trimmed.length > MAX_PROMPT_LEN) {
+    return { ok: false, error: `Prompt too long (max ${MAX_PROMPT_LEN} characters).` };
+  }
+  if (BLOCKED_PATTERNS.some(re => re.test(trimmed))) {
+    return { ok: false, error: 'This prompt isn\'t allowed.' };
+  }
+  return { ok: true, prompt: trimmed };
+}

@@ -23,123 +23,88 @@ import { mountSidebar, setActiveNav }   from './components/NavigationSidebar.js'
 import { mountDiscovery }               from './components/DiscoveryFeed.js';
 import { mountCreatorCanvas }           from './components/CreatorCanvas.js';
 import { mountAutomationHub }           from './components/AutomationHub.js';
+import { mountChat }                    from './components/ChatPanel.js';
 import { t }                            from './services/i18n.js';
 import { showToast, initToastListener } from './services/toastManager.js';
+import { fetchCredits }                 from './services/videoApi.js';
 
 // ---------------------------------------------------------------- Pricing Page v3.0 (USD Global)
 
-function buildPricingPage() {
+// Real API cost (approx): image ≈ $0.02, 5s video ≈ $0.45-0.90 — so free
+// is generous with images, strict with video. Rate/plan numbers here
+// mirror novamorph-api's CREDIT_COSTS/CREDIT_DEFAULTS (lib/redis.js); the
+// live `rates` fetched from GET /api/credits is what actually gets
+// charged and is preferred whenever available — these are the display
+// fallback if that fetch fails.
+const FALLBACK_RATES = { image: 1, video_5s: 15, video_10s: 30, chat: 0 };
+const RATE_LABELS = {
+  image:    { icon: '🖼️', label: '1 Image generation' },
+  video_5s: { icon: '🎬', label: '5s Video (free tier)' },
+  video_10s:{ icon: '🎬', label: '10s Video' },
+  chat:     { icon: '💬', label: 'AI Chat' },
+};
+
+function buildPricingPage(account = {}) {
+  const plan  = account.plan || 'free';
+  const rates = account.rates || FALLBACK_RATES;
+
   const TIERS = [
     {
-      name: 'FREE',
-      emoji: '',
-      priceMonthly: 0,
-      priceAnnual: 0,
-      credits: '3 daily credits',
-      popular: false,
+      key: 'free', name: 'FREE', priceMonthly: 0, credits: '20 credits / day',
       features: [
-        '3 credits / day',
-        '3 video generations / day',
-        'Watermark on exports',
-        'Basic tools only',
+        '20 image credits / day — resets midnight UTC',
+        '3 lifetime free videos — a taste, then upgrade',
+        'Watermarked exports',
       ],
     },
     {
-      name: 'STARTER',
-      emoji: '⭐',
-      priceMonthly: 9,
-      priceAnnual: 6,
-      credits: '4,000 credits / mo',
-      popular: false,
+      key: 'starter', name: 'STARTER', priceMonthly: 19, credits: '500 credits / mo',
       features: [
-        '4,000 credits / month',
-        'No watermark',
-        'All basic tools',
-        'WhatsApp export',
-        'Email support',
+        '500 credits / month, rolls over',
+        '≈ 33 videos, or 500 images, or a mix',
+        'No watermark, standard queue',
       ],
     },
     {
-      name: 'PRO',
-      emoji: '🔥',
-      priceMonthly: 29,
-      priceAnnual: 20,
-      credits: '12,000 credits / mo',
-      popular: true,
-      badge: 'MOST POPULAR',
+      key: 'pro', name: 'PRO', priceMonthly: 49, credits: '1,500 credits / mo', popular: true, badge: 'MOST POPULAR',
       features: [
-        '12,000 credits / month',
-        'Priority rendering',
-        'All tools unlocked',
-        '20+ language AI voices',
-        'Reels Autopilot',
-        'API access',
+        '1,500 credits / month, rolls over',
+        '≈ 100 videos',
+        'Priority queue, 10s clips, premium model access',
       ],
     },
-    {
-      name: 'STUDIO',
-      emoji: '👑',
-      priceMonthly: 79,
-      priceAnnual: 55,
-      credits: '24,000 credits / mo',
-      popular: false,
-      features: [
-        '24,000 credits / month',
-        'Team collaboration (5 seats)',
-        'White label exports',
-        'Custom AI training',
-        'Dedicated support',
-        'Brand Kit AI',
-      ],
-    },
-  ];
-
-  const COSTS = [
-    { icon: '🖼️', label: '1 Image generation',   value: '1 Credit'  },
-    { icon: '🎙️', label: '10s Talking Head',       value: '5 Credits' },
-    { icon: '🎬', label: '10s Advanced Video',     value: '15 Credits' },
-    { icon: '🎤', label: 'Voice Clone',             value: '3 Credits' },
-    { icon: '🌐', label: 'AI Dubbing (per min)',    value: '8 Credits' },
   ];
 
   const FAQS = [
     {
-      q: 'What platforms can I publish to?',
-      a: 'Instagram Reels, YouTube Shorts, Facebook Reels, Snapchat Stories, Twitter/X, LinkedIn, and WhatsApp. One click publishes to all connected platforms simultaneously.',
-    },
-    {
       q: 'What happens when my credits run out?',
-      a: 'Free users get 200 credits daily — they reset every midnight UTC. Paid plans have a monthly credit pool with rollover. We send a warning at 20% remaining.',
+      a: 'Free plan: 20 image credits reset every midnight UTC, plus 3 lifetime free videos (not daily — once used, upgrade for more video). Paid plans get a monthly credit pool that rolls over — unused credits carry to next month.',
     },
     {
-      q: 'Do you support multiple languages?',
-      a: 'Yes — 20+ languages for AI voiceovers including English, Spanish, French, German, Japanese, Portuguese, Arabic, Hindi, and more.',
+      q: 'Why is video more expensive than images?',
+      a: 'A 5-second AI video costs roughly 25-45x more to generate than an image in real API costs. Credit rates reflect that directly — 1 credit for an image, 15 for a 5s video, 30 for a 10s video.',
     },
     {
-      q: 'What is the Parallel Render Engine?',
-      a: 'Our proprietary technology splits long video renders into 5 simultaneous 10-second segments. Zero GPU crashes. Zero timeouts. Up to 50-second videos without breaking a sweat.',
-    },
-    {
-      q: 'Can I cancel anytime?',
-      a: 'Yes, cancel anytime from settings with zero cancellation fees. Your plan stays active until the end of the billing period.',
+      q: 'Can I top up without a subscription?',
+      a: 'Yes — a one-time 200-credit top-up is available on any plan for $9 and never expires.',
     },
     {
       q: 'Is there a free trial?',
-      a: 'The Free plan includes 200 credits every day — no credit card required. Upgrade only when you\'re ready.',
+      a: 'The Free plan includes 20 image credits every day and 3 free videos to try, forever — no credit card required.',
     },
   ];
 
   const checkIcon = `<svg class="pricing-feature-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>`;
 
-  const tiersHtml = TIERS.map((tier, idx) => `
+  const tiersHtml = TIERS.map(tier => {
+    const isCurrent = tier.key === plan;
+    return `
     <div class="pricing-card${tier.popular ? ' popular' : ''}">
       ${tier.popular ? `<div class="popular-badge">${tier.badge}</div>` : ''}
       <div class="pricing-card-top">
-        <div class="pricing-tier-name">${tier.emoji ? tier.emoji + ' ' : ''}${tier.name}</div>
+        <div class="pricing-tier-name">${tier.name}</div>
         <div class="pricing-price">
-          <span class="pricing-amount" data-monthly="${tier.priceMonthly}" data-annual="${tier.priceAnnual}">
-            ${tier.priceMonthly === 0 ? 'Free' : `$${tier.priceMonthly}`}
-          </span>
+          <span class="pricing-amount">${tier.priceMonthly === 0 ? 'Free' : `$${tier.priceMonthly}`}</span>
           ${tier.priceMonthly > 0 ? `<span class="pricing-period">/mo</span>` : ''}
         </div>
         <div class="pricing-credits">${tier.credits}</div>
@@ -147,19 +112,25 @@ function buildPricingPage() {
       <div class="pricing-features">
         ${tier.features.map(f => `<div class="pricing-feature">${checkIcon}<span>${f}</span></div>`).join('')}
       </div>
-      <button class="btn ${tier.popular ? 'btn-primary' : 'btn-outline'} btn-full pricing-cta-btn" data-tier="${tier.name}" style="margin-top:auto">
-        ${tier.priceMonthly === 0 ? 'Current Plan' : `Get ${tier.name}`}
+      <button class="btn ${tier.popular ? 'btn-primary' : 'btn-outline'} btn-full pricing-cta-btn" data-tier="${tier.name}" ${isCurrent ? 'disabled' : ''} style="margin-top:auto">
+        ${isCurrent ? 'Current Plan' : `Get ${tier.name}`}
       </button>
-    </div>`).join('');
+    </div>`;
+  }).join('');
 
-  const costsHtml = COSTS.map(c => `
+  const costsHtml = Object.keys(RATE_LABELS).map(key => {
+    const meta = RATE_LABELS[key];
+    const cost = rates[key];
+    if (cost === undefined) return '';
+    return `
     <div class="credit-cost-item">
-      <div class="credit-cost-icon">${c.icon}</div>
+      <div class="credit-cost-icon">${meta.icon}</div>
       <div>
-        <div class="credit-cost-label">${c.label}</div>
-        <div class="credit-cost-value">${c.value}</div>
+        <div class="credit-cost-label">${meta.label}</div>
+        <div class="credit-cost-value">${cost === 0 ? 'Free' : `${cost} Credit${cost === 1 ? '' : 's'}`}</div>
       </div>
-    </div>`).join('');
+    </div>`;
+  }).join('');
 
   const faqHtml = FAQS.map((faq, i) => `
     <div class="faq-item" id="faq-${i}">
@@ -170,49 +141,40 @@ function buildPricingPage() {
       <div class="faq-a" id="faq-ans-${i}" style="display:none">${faq.a}</div>
     </div>`).join('');
 
+  const balanceHtml = account.credits !== undefined ? `
+    <div class="pricing-balance-strip">
+      <span>You're on <strong>${plan.toUpperCase()}</strong></span>
+      <span>·</span>
+      <span>${account.credits} / ${account.max} credits ${plan === 'free' ? 'today' : 'this cycle'}</span>
+      ${plan === 'free' ? `<span>·</span><span>${account.free_videos_remaining ?? 3} of ${account.free_videos_limit ?? 3} free videos left</span>` : ''}
+    </div>` : '';
+
   return `
     <div class="pricing-wrap view-enter">
       <section class="pricing-hero glass">
         <span class="section-eyebrow">Plans &amp; Credits</span>
-        <h1>World-class AI. Creator-friendly pricing.</h1>
-        <p>50+ AI tools starting at just $9/mo. No hidden fees. Cancel anytime.</p>
-        <div class="pricing-proof-row">
-          <span>✓ 4K exports</span>
-          <span>✓ Priority rendering</span>
-          <span>✓ Multi-currency supported</span>
-          <span>✓ From $9/mo only</span>
-        </div>
+        <h1>Honest pricing. No hidden burn rate.</h1>
+        <p>The credit cost of every action is visible before you generate. Cancel anytime.</p>
+        ${balanceHtml}
       </section>
-
-      <div class="pricing-toggle-row">
-        <span class="pricing-toggle-label active" id="toggle-monthly">Monthly</span>
-        <label class="toggle-switch" style="cursor:pointer">
-          <input type="checkbox" id="billing-toggle" />
-          <span class="toggle-track"></span>
-        </label>
-        <span class="pricing-toggle-label" id="toggle-annual">Annual</span>
-        <span class="pricing-badge-save">Save 30%</span>
-      </div>
 
       <div class="pricing-grid">${tiersHtml}</div>
 
-      <div class="nm-payment-row">
-        <span>Accepted payments:</span>
-        <div class="nm-payment-icons">
-          <span class="nm-pay-pill">Visa</span>
-          <span class="nm-pay-pill">Mastercard</span>
-          <span class="nm-pay-pill">Stripe</span>
-          <span class="nm-pay-pill">PayPal</span>
-          <span class="nm-pay-pill">Apple Pay</span>
-          <span class="nm-pay-pill">Google Pay</span>
-          <span class="nm-pay-pill">+ More</span>
-        </div>
-      </div>
-      <p style="text-align:center;font-size:12px;color:var(--text-muted);margin-top:8px">Multi-currency supported — USD, EUR, GBP, INR &amp; more</p>
+      <p class="pricing-checkout-note">💳 Card checkout via Stripe is coming soon — plans above reflect real pricing, but upgrading isn't live yet.</p>
 
       <div class="credit-costs premium-section">
-        <div class="credit-costs-title">Credit Cost Reference</div>
+        <div class="credit-costs-title">Credit Cost Reference — the same rate you're charged, no drift</div>
         <div class="credit-cost-grid">${costsHtml}</div>
+      </div>
+
+      <div class="topup-card premium-section">
+        <div class="topup-row">
+          <div>
+            <div class="credit-costs-title" style="margin-bottom:2px">Need a few more, right now?</div>
+            <p style="color:var(--text-muted);font-size:13px;margin:0">200 credits for $9 — one-time, never expires.</p>
+          </div>
+          <button class="btn btn-outline" id="topup-btn">Top up $9</button>
+        </div>
       </div>
 
       <div class="faq-section premium-section">
@@ -222,38 +184,14 @@ function buildPricingPage() {
         </div>
         <div class="faq-list">${faqHtml}</div>
       </div>
-
-      <section class="pricing-cta glass">
-        <div>
-          <span class="section-eyebrow">Ready to create?</span>
-          <h2>Start free. Upgrade when you need more.</h2>
-          <p>200 free credits every day. No credit card. No watermark hassle on free tools.</p>
-        </div>
-        <button class="btn btn-primary btn-lg btn-glow" id="pricing-cta-btn">⚡ Start Free Today</button>
-      </section>
     </div>`;
 }
 
 function bindPricingEvents(container) {
-  const toggle  = container.querySelector('#billing-toggle');
-  const monthly = container.querySelector('#toggle-monthly');
-  const annual  = container.querySelector('#toggle-annual');
-
-  toggle?.addEventListener('change', () => {
-    const isAnnual = toggle.checked;
-    monthly?.classList.toggle('active', !isAnnual);
-    annual?.classList.toggle('active', isAnnual);
-    container.querySelectorAll('.pricing-amount').forEach(el => {
-      const m = parseInt(el.dataset.monthly, 10);
-      const a = parseInt(el.dataset.annual, 10);
-      el.textContent = (isAnnual ? a : m) === 0 ? 'Free' : `$${isAnnual ? a : m}`;
-    });
-  });
-
-  container.querySelectorAll('.pricing-cta-btn, #pricing-cta-btn').forEach(btn => {
+  container.querySelectorAll('.pricing-cta-btn, #topup-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      if (btn.textContent.trim() === 'Current Plan') return;
-      showToast({ type: 'info', title: 'Upgrade', message: 'Redirecting to secure checkout…' });
+      if (btn.disabled) return;
+      showToast({ type: 'info', title: 'Coming soon', message: 'Payments aren\'t connected yet — check back shortly.' });
     });
   });
 
@@ -292,7 +230,7 @@ function buildSettingsPage() {
         </div>
         <div class="auto-section-body" style="padding-bottom:16px">
           <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px">
-            <div style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#059669);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:#000;flex-shrink:0">A</div>
+            <div style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#7C3AED);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:#000;flex-shrink:0">A</div>
             <div>
               <div style="font-size:16px;font-weight:700">Creator Account</div>
               <div style="font-size:13px;color:var(--text-muted)">novamorph@gmail.com</div>
@@ -738,7 +676,7 @@ function buildFooter() {
 // ---------------------------------------------------------------- Router
 
 const VIEWS = [
-  'discovery', 'creator', 'automation', 'projects', 'pricing', 'billing', 'settings',
+  'discovery', 'creator', 'automation', 'chat', 'projects', 'pricing', 'billing', 'settings',
   'api-access', 'model-video-engine', 'model-image-generation', 'model-voice-clone',
   'model-music-sync', 'model-avatar-ai', 'studio',
   'docs', 'docs-api', 'changelog', 'blog', 'status',
@@ -793,6 +731,9 @@ function renderView(view, options = {}) {
     case 'automation':
       mountAutomationHub(target);
       break;
+    case 'chat':
+      mountChat(target);
+      break;
     case 'projects': {
       target.innerHTML = buildProjectsPage();
       target.querySelector('#btn-new-project')?.addEventListener('click', () => navigate('creator'));
@@ -810,6 +751,14 @@ function renderView(view, options = {}) {
       target.innerHTML = buildPricingPage();
       bindPricingEvents(target);
       animate(target, { opacity: [0, 1], y: [10, 0] }, { duration: 0.32 });
+      // Re-render with the real, server-side account/rate data once it
+      // arrives — the placeholder above (fallback rates, no balance
+      // strip) is just what's visible before the first paint.
+      fetchCredits().then(account => {
+        if (currentView !== view) return; // user navigated away before this resolved
+        target.innerHTML = buildPricingPage(account);
+        bindPricingEvents(target);
+      }).catch(() => {}); // keep the fallback rendering — never block the page on this
       break;
     }
     case 'settings': {

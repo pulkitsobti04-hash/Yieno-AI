@@ -29,29 +29,41 @@ export function getRedisClient() {
   return client()
 }
 
-// Real generation via fal.ai costs real money (a 5s 480p video ≈ $0.25).
-// 1 credit = 1 generation, flat. The global MAX_DAILY_FAL_SPEND_USD
-// kill-switch below (reserveDailyBudget) is what actually caps spend —
-// the free credit balance is a UX number, not the safety net.
+// Video is ~25-45x more expensive than an image (5s video ≈ $0.25-0.50 vs
+// an image ≈ $0.01-0.02 via fal/Stability) — so credit rates are generous
+// for images and strict for video. The global MAX_DAILY_FAL_SPEND_USD
+// kill-switch below (reserveDailyBudget) is the real safety net; these
+// numbers are the UX-facing balance.
+// Free plan gets a small daily image allowance plus a separate LIFETIME
+// (not daily) video allowance — see useFreeVideo below. Starter/Pro
+// credits are a monthly grant that rolls over (see cron/resetCredits.js).
 export const CREDIT_DEFAULTS = {
-  free: 200,
-  starter: 4000,
-  pro: 12000,
-  studio: 24000
+  free: 20,
+  starter: 500,
+  pro: 1500
 }
 
+export const FREE_LIFETIME_VIDEOS = 3
+
+// Single source of truth for what every action costs — the UI must read
+// this (via GET /api/credits) rather than hardcode its own copy, so the
+// displayed price and the charged price can never drift apart.
 export const CREDIT_COSTS = {
-  video: 1,
   image: 1,
+  video_5s: 15,
+  video_10s: 30,
   voice: 1,
-  'talking-head': 1
+  'talking-head': 1,
+  chat: 0
 }
 
 // Real-world $ cost estimates used only for the spend guard below — NOT
-// the credit price shown to users. Update if fal's pricing changes.
+// the credit price shown to users. Update if fal's/Stability's pricing
+// changes.
 export const ESTIMATED_COST_USD = {
-  video: 0.25, // 5s @ 480p, $0.05/s
-  image: 0.01
+  video_5s: 0.25, // 5s @ 480p, $0.05/s
+  video_10s: 0.50,
+  image: 0.02
 }
 
 export function creditKey(userId) {
@@ -165,4 +177,44 @@ export async function releaseDailyBudget(userId, estCost) {
   } catch (err) {
     logger.error({ err, userId }, 'Daily budget release failed')
   }
+}
+
+// ── Free-plan lifetime video allowance ──────────────────────────
+// Free plan gets 3 videos total, ever — not a daily quota — as a taste
+// before upgrading. Stored separately from the credit balance (which
+// only ever covers images on the free plan) with no TTL, since it must
+// persist for the identity's whole lifetime, not reset at midnight.
+export function freeVideoKey(userId) {
+  return `nm:free-videos:${userId}`
+}
+
+// Atomic check-and-increment so concurrent requests can't both slip
+// through past the cap.
+export async function useFreeVideo(userId, limit = FREE_LIFETIME_VIDEOS) {
+  const key = freeVideoKey(userId)
+  const lua = `
+    local used = tonumber(redis.call('GET', KEYS[1]) or '0')
+    if used >= tonumber(ARGV[1]) then
+      return -1
+    end
+    return redis.call('INCR', KEYS[1])
+  `
+  const result = await client().eval(lua, [key], [limit])
+  if (result === -1) return { success: false, used: limit, limit }
+  return { success: true, used: result, limit }
+}
+
+// Best-effort rollback on generation failure — mirrors refundCredits.
+export async function releaseFreeVideo(userId) {
+  try {
+    const val = await client().decr(freeVideoKey(userId))
+    if (val < 0) await client().set(freeVideoKey(userId), 0)
+  } catch (err) {
+    logger.error({ err, userId }, 'Free video release failed')
+  }
+}
+
+export async function getFreeVideoUsage(userId) {
+  const val = await client().get(freeVideoKey(userId))
+  return val === null ? 0 : parseInt(val)
 }

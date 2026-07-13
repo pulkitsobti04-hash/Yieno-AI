@@ -73,6 +73,8 @@ export async function generateVideo(prompt, opts = {}, { onProgress } = {}) {
 
   const jobId = submitted.job_id;
   const creditsRemaining = submitted.credits_remaining;
+  const isFreeVideo = submitted.is_free_video;
+  const freeVideosRemaining = submitted.free_videos_remaining;
   onProgress?.(2);
 
   const deadline = Date.now() + POLL_TIMEOUT_MS;
@@ -88,7 +90,7 @@ export async function generateVideo(prompt, opts = {}, { onProgress } = {}) {
 
     if (status.status === 'complete') {
       onProgress?.(100);
-      return { videoUrl: status.video_url, creditsRemaining };
+      return { videoUrl: status.video_url, creditsRemaining, isFreeVideo, freeVideosRemaining };
     }
     if (status.status === 'failed') {
       throw { error: status.error || 'Generation failed. Your credit was refunded.' };
