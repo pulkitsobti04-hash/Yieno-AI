@@ -1,0 +1,57 @@
+/**
+ * NovaMorph Platform — Proprietary Source Code
+ * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ */
+// js/services/icons.js — a small local icon set, Lucide-style (24x24,
+// stroke-based, round caps/joins), rendered as inline SVG strings. Written
+// locally instead of depending on lucide.createIcons() at runtime: this app
+// re-renders most views via innerHTML template strings from many separate
+// mount functions, and a missed createIcons() call anywhere would leave a
+// literal, broken <i data-lucide> tag on screen — worse than the emoji
+// this replaces. Same visual language (consistent 1.8px stroke), zero
+// timing risk.
+
+const PATHS = {
+  video: '<rect x="2.5" y="5.5" width="14" height="13" rx="2.5"/><path d="M20.5 9.2 L20.5 14.8 L16.5 12z" fill="currentColor" stroke="none"/>',
+  clapperboard: '<path d="M20.2 6 3.8 8.6 3 13.5l16.4-2.6z"/><path d="M3 13.5h18v5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/><path d="m6.5 6.5 3 3.4M11.5 5.7l3 3.4M16.5 4.9l3 3.4" />',
+  image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5-9 9"/>',
+  'user-round': '<circle cx="12" cy="8" r="4"/><path d="M5 20.5a7 7 0 0 1 14 0"/>',
+  mic: '<rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8.5" y1="21" x2="15.5" y2="21"/>',
+  'message-square': '<path d="M4 5.5a1.5 1.5 0 0 1 1.5-1.5h13A1.5 1.5 0 0 1 20 5.5v10a1.5 1.5 0 0 1-1.5 1.5H9l-4.5 4v-4H5.5A1.5 1.5 0 0 1 4 15.5z"/>',
+  zap: '<path d="M13 2 4 14h6l-1 8 9-12h-6z"/>',
+  folder: '<path d="M3 6.2a1.2 1.2 0 0 1 1.2-1.2h4.6l2 2.2h9a1.2 1.2 0 0 1 1.2 1.2v9.6a1.2 1.2 0 0 1-1.2 1.2H4.2A1.2 1.2 0 0 1 3 17.8z"/>',
+  'credit-card': '<rect x="2.5" y="5.5" width="19" height="13" rx="2.2"/><line x1="2.5" y1="10" x2="21.5" y2="10"/>',
+  house: '<path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.8V19a1 1 0 0 0 1 1h4.2v-6h2.6v6H17a1 1 0 0 0 1-1V9.8"/>',
+  'arrow-right': '<line x1="4" y1="12" x2="19" y2="12"/><path d="m13 6 7 6-7 6"/>',
+  check: '<polyline points="20 6 9 17 4 12"/>',
+  'check-circle': '<circle cx="12" cy="12" r="9"/><path d="m8.2 12.5 2.6 2.6 5-5.6"/>',
+  x: '<line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/>',
+  'alert-triangle': '<path d="M12 3.5 2.5 20h19z"/><line x1="12" y1="9.5" x2="12" y2="14"/><circle cx="12" cy="17" r="0.6" fill="currentColor" stroke="none"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 13.5a1.8 1.8 0 0 1 0-3l1-1.7-2-3.4-1.9.6a1.8 1.8 0 0 1-2.6-1.5L13.5 2h-3l-.4 2.5a1.8 1.8 0 0 1-2.6 1.5l-1.9-.6-2 3.4 1 1.7a1.8 1.8 0 0 1 0 3l-1 1.7 2 3.4 1.9-.6a1.8 1.8 0 0 1 2.6 1.5l.4 2.5h3l.4-2.5a1.8 1.8 0 0 1 2.6-1.5l1.9.6 2-3.4z"/>',
+  upload: '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/>',
+  bot: '<rect x="4.5" y="9" width="15" height="10" rx="2.5"/><path d="M12 5.5V9"/><circle cx="12" cy="4" r="1.1" fill="currentColor" stroke="none"/><line x1="9" y1="14" x2="9" y2="14.01"/><line x1="15" y1="14" x2="15" y2="14.01"/><path d="M2.5 12.5v3M21.5 12.5v3"/>',
+  newspaper: '<rect x="3" y="5" width="14" height="15" rx="1.5"/><path d="M17 8.5h2.5A1.5 1.5 0 0 1 21 10v9a1.5 1.5 0 0 1-1.5 1.5H17"/><line x1="6.5" y1="9" x2="13.5" y2="9"/><line x1="6.5" y1="12.5" x2="13.5" y2="12.5"/><line x1="6.5" y1="16" x2="10.5" y2="16"/>',
+  'dollar-sign': '<line x1="12" y1="2" x2="12" y2="22"/><path d="M17 6.5c0-1.9-2.2-3-5-3s-5 1.1-5 3 2.2 3 5 3 5 1.1 5 3-2.2 3-5 3-5-1.1-5-3"/>',
+  gift: '<rect x="3.5" y="9" width="17" height="4.5" rx="0.8"/><rect x="4.5" y="13.5" width="15" height="7.5" rx="0.8"/><line x1="12" y1="9" x2="12" y2="21"/><path d="M12 9C10 9 8 7.8 8 6a2 2 0 0 1 4 0 2 2 0 0 1 4 0c0 1.8-2 3-4 3z"/>',
+  flame: '<path d="M12 2.5c1 3-3 4-3 8a3 3 0 0 0 6 0c0-1.5-1-2-1-3.5 2 1 3.5 3.5 3.5 6a5.5 5.5 0 0 1-11 0c0-4 3-6 5.5-10.5z"/>',
+  play: '<path d="M6.5 4.5v15l12-7.5z"/>',
+  'link-2': '<path d="M9.5 14.5 14.5 9.5"/><path d="M8 16.5 5.6 18.9a3 3 0 0 1-4.2-4.2L4 12.3"/><path d="M16 7.5l2.4-2.4a3 3 0 1 1 4.2 4.2L20.2 12"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><line x1="16" y1="3" x2="16" y2="7"/><line x1="8" y1="3" x2="8" y2="7"/><line x1="3" y1="10" x2="21" y2="10"/>',
+  'bar-chart-2': '<line x1="6" y1="20" x2="6" y2="12"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="18" y1="20" x2="18" y2="15"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a15.3 15.3 0 0 1 4 9 15.3 15.3 0 0 1-4 9 15.3 15.3 0 0 1-4-9 15.3 15.3 0 0 1 4-9z"/>',
+  wand: '<path d="M4 20 16.5 7.5"/><path d="m15 3 1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/><path d="M19 9.5 20 11l1.5.5L20 12l-1 1.5-1-1.5-1.5-.5L18 10z"/>',
+  'shopping-cart': '<circle cx="9" cy="20" r="1.2"/><circle cx="18" cy="20" r="1.2"/><path d="M2.5 3h2l2.6 12.6a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 2-1.6L21 8H6"/>',
+  heart: '<path d="M12 20.5s-7.5-4.6-9.8-9.4C.8 7.8 2.3 4.5 5.4 3.6c2-.6 4 .2 5.2 1.9l1.4 2 1.4-2c1.2-1.7 3.2-2.5 5.2-1.9 3.1.9 4.6 4.2 3.2 7.5-2.3 4.8-9.8 9.4-9.8 9.4z"/>',
+  pause: '<rect x="6" y="4.5" width="4.5" height="15" rx="1"/><rect x="13.5" y="4.5" width="4.5" height="15" rx="1"/>',
+};
+
+/**
+ * Returns an inline <svg> string for a named icon.
+ * @param {keyof typeof PATHS} name
+ * @param {number} size
+ */
+export function icon(name, size = 18) {
+  const path = PATHS[name];
+  if (!path) return '';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+}

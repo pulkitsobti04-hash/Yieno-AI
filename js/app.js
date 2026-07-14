@@ -27,6 +27,7 @@ import { mountChat }                    from './components/ChatPanel.js';
 import { t }                            from './services/i18n.js';
 import { showToast, initToastListener } from './services/toastManager.js';
 import { fetchCredits }                 from './services/videoApi.js';
+import { icon }                         from './services/icons.js';
 
 // ---------------------------------------------------------------- Pricing Page v3.0 (USD Global)
 
@@ -38,10 +39,10 @@ import { fetchCredits }                 from './services/videoApi.js';
 // fallback if that fetch fails.
 const FALLBACK_RATES = { image: 1, video_5s: 15, video_10s: 30, chat: 0 };
 const RATE_LABELS = {
-  image:    { icon: '🖼️', label: '1 Image generation' },
-  video_5s: { icon: '🎬', label: '5s Video (free tier)' },
-  video_10s:{ icon: '🎬', label: '10s Video' },
-  chat:     { icon: '💬', label: 'AI Chat' },
+  image:    { i: 'image', label: '1 Image generation' },
+  video_5s: { i: 'video', label: '5s Video (free tier)' },
+  video_10s:{ i: 'video', label: '10s Video' },
+  chat:     { i: 'message-square', label: 'AI Chat' },
 };
 
 function buildPricingPage(account = {}) {
@@ -124,7 +125,7 @@ function buildPricingPage(account = {}) {
     if (cost === undefined) return '';
     return `
     <div class="credit-cost-item">
-      <div class="credit-cost-icon">${meta.icon}</div>
+      <div class="credit-cost-icon">${icon(meta.i, 20)}</div>
       <div>
         <div class="credit-cost-label">${meta.label}</div>
         <div class="credit-cost-value">${cost === 0 ? 'Free' : `${cost} Credit${cost === 1 ? '' : 's'}`}</div>
@@ -160,7 +161,7 @@ function buildPricingPage(account = {}) {
 
       <div class="pricing-grid">${tiersHtml}</div>
 
-      <p class="pricing-checkout-note">💳 Card checkout via Stripe is coming soon — plans above reflect real pricing, but upgrading isn't live yet.</p>
+      <p class="pricing-checkout-note">${icon('credit-card', 13)} Card checkout via Stripe is coming soon — plans above reflect real pricing, but upgrading isn't live yet.</p>
 
       <div class="credit-costs premium-section">
         <div class="credit-costs-title">Credit Cost Reference — the same rate you're charged, no drift</div>
@@ -230,7 +231,7 @@ function buildSettingsPage() {
         </div>
         <div class="auto-section-body" style="padding-bottom:16px">
           <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px">
-            <div style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#7C3AED);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:#000;flex-shrink:0">A</div>
+            <div style="width:56px;height:56px;border-radius:50%;background:var(--border-solid);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:var(--bg-base);flex-shrink:0">A</div>
             <div>
               <div style="font-size:16px;font-weight:700">Creator Account</div>
               <div style="font-size:13px;color:var(--text-muted)">novamorph@gmail.com</div>
@@ -537,7 +538,7 @@ function buildContactPage() {
 
       <div id="nm-contact-success" style="display:none" aria-live="polite">
         <div class="nm-contact-success-box">
-          <div class="nm-success-icon">&#x2705;</div>
+          <div class="nm-success-icon">${icon('check-circle', 28)}</div>
           <h2>Message sent!</h2>
           <p>Thank you for reaching out. We'll get back to you within 24 hours.</p>
           <button class="nm-stub-back" data-view="discovery" type="button">&#8592; Back to home</button>
@@ -610,6 +611,7 @@ function bindFooterEvents(container) {
   container.querySelectorAll('.footer-link[data-view]').forEach(btn => {
     btn.addEventListener('click', () => navigate(btn.dataset.view));
   });
+  container.querySelector('#footer-start-free')?.addEventListener('click', () => navigate('creator'));
 }
 
 // ---------------------------------------------------------------- Footer
@@ -648,6 +650,10 @@ function buildFooter() {
 
   return `
     <div class="footer-inner">
+      <div class="footer-cta">
+        <h3>Start Free — 20 credits daily + 3 free videos, no card needed</h3>
+        <button class="footer-cta-btn" id="footer-start-free" type="button">Start Free</button>
+      </div>
       <div class="footer-top">
         <div>
           <div class="logo-mark footer-logo-btn" role="button" tabindex="0" id="footer-logo">
@@ -684,7 +690,7 @@ const VIEWS = [
 ];
 
 const STUB_PAGES = {
-  'studio':                 { title: 'Creator Studio',        desc: 'The heart of NovaMorph. Create stunning videos with AI-powered tools.' },
+  'studio':                 { title: 'Creator Studio',        desc: 'Type a prompt, pick a duration, get a video. This is where you do that.' },
   'api-access':             { title: 'API Access',            desc: "Connect your apps to NovaMorph's AI pipeline via REST and webhook APIs. Full documentation coming soon." },
   'model-video-engine':     { title: 'Video Engine',          desc: 'Our proprietary video generation model — cinematic quality, tuned for short-form and broadcast content.' },
   'model-image-generation': { title: 'Image Generation',      desc: 'Generate studio-quality images from text prompts, with photorealistic and artistic style options.' },
@@ -696,8 +702,8 @@ const STUB_PAGES = {
   'changelog':              { title: 'Changelog',             desc: 'Every update, fix and new feature shipped to NovaMorph. Updated with every release.' },
   'blog':                   { title: 'Blog',                  desc: 'Creator stories, AI tips, product announcements and deep dives from the NovaMorph team.' },
   'status':                 { title: 'Platform Status',       desc: 'Real-time uptime and incident reports for all NovaMorph services and APIs.' },
-  'about':                  { title: 'About NovaMorph',       desc: "We're building the AI creator studio built for one-click distribution — generate once, publish everywhere." },
-  'careers':                { title: 'Careers at NovaMorph',  desc: 'Help us build the future of AI-powered media. Were hiring across engineering, design and growth.' },
+  'about':                  { title: 'About NovaMorph',       desc: "We're a small team building a faster way to go from prompt to published video. New — be one of the first creators." },
+  'careers':                { title: 'Careers at NovaMorph',  desc: "We're hiring across engineering, design and growth. If you'd rather build than watch, reach out." },
 };
 
 let currentView = null;

@@ -18,12 +18,24 @@
 // js/components/HeaderPanel.js — NovaMorph v2.0 Top Navbar
 import { t, setLang, getLang, getAllLangs } from '../services/i18n.js';
 import { fetchCredits } from '../services/videoApi.js';
+import { icon } from '../services/icons.js';
+import { brandIcon } from '../services/brandIcons.js';
 
 // Server (novamorph-api's lib/redis.js CREDIT_COSTS/CREDIT_DEFAULTS) is
 // the single source of truth for both the balance and the rate table —
 // this is only a display-until-first-fetch placeholder, never charged.
 let account = { credits: null, max: 20, plan: 'free', rates: {}, free_videos_used: 0, free_videos_limit: 3 };
 let headerEl = null;
+
+// Shown only if the very first fetch fails (server unreachable/cold-
+// starting) — the honest default for a fresh free-tier user, so the pill
+// never gets stuck on a loading placeholder forever. Matches the server's
+// real free-tier defaults (novamorph-api/lib/redis.js).
+const FALLBACK_ACCOUNT = {
+  credits: 20, max: 20, plan: 'free',
+  rates: { image: 1, video_5s: 15, video_10s: 30, chat: 0 },
+  free_videos_used: 0, free_videos_limit: 3,
+};
 
 const RATE_LABELS = {
   image:     '1 Image generation',
@@ -43,6 +55,16 @@ function creditsRemaining() {
   return account.credits ?? account.max;
 }
 
+// While the balance hasn't resolved yet, show a shimmer skeleton instead
+// of text — never a bare "…" that could sit there forever if the fetch
+// never settles.
+function buildCreditsPillContent() {
+  if (account.credits === null) {
+    return '<span class="nm-credits-skeleton" aria-label="Loading credits"></span>';
+  }
+  return `${creditsRemaining()} / ${account.max} ${t('creator.cost.unit')}`;
+}
+
 function buildLangSelect() {
   const cur  = getLang().toUpperCase();
   const langs = getAllLangs();
@@ -57,25 +79,25 @@ function buildLangSelect() {
 
 function buildMobileDrawer(activeView) {
   const NAV_MOBILE = [
-    { view: 'discover',   label: '🏠 Discover'       },
-    { view: 'studio',     label: '🎨 Creator Studio'  },
-    { view: 'chat',       label: '💬 Chat'            },
-    { view: 'projects',   label: '📁 My Projects'     },
-    { view: 'automation', label: '⚡ Autopilot'        },
-    { view: 'pricing',    label: '💳 Pricing'          },
+    { view: 'discover',   label: 'Discover',       i: 'house' },
+    { view: 'studio',     label: 'Creator Studio', i: 'video' },
+    { view: 'chat',       label: 'Chat',           i: 'message-square' },
+    { view: 'projects',   label: 'My Projects',    i: 'folder' },
+    { view: 'automation', label: 'Autopilot',      i: 'zap' },
+    { view: 'pricing',    label: 'Pricing',        i: 'credit-card' },
   ];
   const pct = Math.round((creditsRemaining() / account.max) * 100);
   return `
     <div class="nm-mobile-drawer" id="nm-mobile-drawer" aria-label="Mobile navigation">
       ${NAV_MOBILE.map(l => `
         <button class="nm-mobile-link${activeView === l.view ? ' active' : ''}"
-          data-view="${l.view}" type="button">${l.label}</button>`).join('')}
+          data-view="${l.view}" type="button">${icon(l.i, 16)} ${l.label}</button>`).join('')}
       <div class="nm-drawer-bottom">
         <div class="nm-drawer-credits-bar">
           <div class="nm-drawer-credits-fill" style="width:${pct}%"></div>
         </div>
         <span class="nm-drawer-credits-text">${creditsRemaining()} / ${account.max} Credits</span>
-        <button class="nm-drawer-upgrade-btn" id="nm-drawer-upgrade" type="button">&#x26A1; Upgrade Plan</button>
+        <button class="nm-drawer-upgrade-btn" id="nm-drawer-upgrade" type="button">${icon('zap', 14)} Upgrade Plan</button>
       </div>
     </div>`;
 }
@@ -118,20 +140,20 @@ function buildNavbar(activeView) {
 
       <div class="nm-nav-right">
         <div class="nm-connected-platforms" aria-label="Connected platforms">
-          <span title="Instagram" class="nm-plat-dot nm-plat-dot--connected">📸</span>
-          <span title="YouTube"   class="nm-plat-dot nm-plat-dot--connected">📺</span>
-          <span title="WhatsApp"  class="nm-plat-dot nm-plat-dot--warning">💬</span>
-          <span title="Facebook"  class="nm-plat-dot">📘</span>
+          <span title="Instagram" class="nm-plat-dot nm-plat-dot--connected">${brandIcon('instagram', 14)}</span>
+          <span title="YouTube"   class="nm-plat-dot nm-plat-dot--connected">${brandIcon('youtube', 14)}</span>
+          <span title="WhatsApp"  class="nm-plat-dot nm-plat-dot--warning">${brandIcon('whatsapp', 14)}</span>
+          <span title="Facebook"  class="nm-plat-dot">${brandIcon('facebook', 14)}</span>
         </div>
         ${buildLangSelect()}
         <div class="nm-credits-pill-wrap">
           <button class="nm-credits-pill" id="nm-credits-pill" type="button" aria-haspopup="true" aria-expanded="false">
             <div class="nm-credits-dot"></div>
-            <span id="nm-credits-text">${account.credits === null ? '…' : `${creditsRemaining()} / ${account.max}`} ${t('creator.cost.unit')}</span>
+            <span id="nm-credits-text">${buildCreditsPillContent()}</span>
           </button>
           ${buildCreditsPopover()}
         </div>
-        <button class="nm-upgrade-btn" id="nm-upgrade-btn" type="button">⚡ ${t('nav.upgrade')}</button>
+        <button class="nm-upgrade-btn" id="nm-upgrade-btn" type="button">${icon('zap', 14)} ${t('nav.upgrade')}</button>
         <div class="nm-avatar" id="nm-avatar" role="button" tabindex="0" aria-label="Account settings">A</div>
       </div>
 
@@ -275,12 +297,19 @@ export async function refreshCredits() {
   try {
     account = await fetchCredits();
   } catch (err) {
-    return; // keep whatever was last shown rather than blanking it on a network blip
+    if (account.credits === null) {
+      // First load failed outright (server unreachable/cold-starting) —
+      // never leave the pill on a loading placeholder forever; fall back
+      // to the honest default for a fresh free-tier user instead.
+      account = { ...FALLBACK_ACCOUNT };
+    }
+    // Otherwise keep whatever was last successfully fetched — a later
+    // transient network blip shouldn't blank out real data.
   }
   if (!headerEl) return;
 
   const textEl = headerEl.querySelector('#nm-credits-text');
-  if (textEl) textEl.textContent = `${creditsRemaining()} / ${account.max} ${t('creator.cost.unit')}`;
+  if (textEl) textEl.innerHTML = buildCreditsPillContent();
 
   const popover = headerEl.querySelector('#nm-credits-popover');
   if (popover) popover.innerHTML = buildCreditsPopoverInner();

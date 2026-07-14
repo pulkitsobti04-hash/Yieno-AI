@@ -23,11 +23,17 @@ export function getAnonId() {
   return id;
 }
 
-async function apiFetch(path, options = {}) {
+// A hobby-tier host (Railway) can take a while to wake from sleep — without
+// a timeout, a cold-starting or unreachable server leaves any caller (e.g.
+// the credits pill) hanging forever with no fallback ever kicking in.
+async function apiFetch(path, { timeoutMs = 10000, ...options } = {}) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   let res;
   try {
     res = await fetch(`${API_BASE}${path}`, {
       ...options,
+      signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',
         'X-Anon-Id': getAnonId(),
@@ -35,7 +41,13 @@ async function apiFetch(path, options = {}) {
       },
     });
   } catch (err) {
-    throw { error: 'Could not reach the generation server. Check your connection and try again.' };
+    throw {
+      error: err.name === 'AbortError'
+        ? 'The server is taking too long to respond. Try again shortly.'
+        : 'Could not reach the generation server. Check your connection and try again.',
+    };
+  } finally {
+    clearTimeout(timeoutId);
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw data;

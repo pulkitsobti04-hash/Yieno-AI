@@ -64,12 +64,42 @@ function buildRail() {
       </div>
       <div class="nm-rail-items">
         ${NAV_ITEMS.map(item => `
-          <button class="nm-rail-item" data-view="${item.view}" type="button" aria-label="${item.label}">
+          <button class="nm-rail-item" data-view="${item.view}" data-label="${item.label}" type="button" aria-label="${item.label}">
+            <span class="nm-rail-active-bar" aria-hidden="true"></span>
             <span class="nm-rail-icon">${iconSvg(item.icon)}</span>
             <span class="nm-rail-label">${item.label}</span>
           </button>`).join('')}
       </div>
     </nav>`;
+}
+
+// A single shared tooltip appended to <body> — .nm-rail's own overflow:hidden
+// (needed to clip the collapsed rail's nowrap labels) would otherwise clip
+// any tooltip positioned to escape the ~64px-wide rail via CSS alone. Mouse
+// users already get a label via the existing hover-expand-the-whole-rail
+// behavior, so this portal only needs to cover the real gap: keyboard focus,
+// which triggers neither hover nor that expansion.
+let tooltipEl = null;
+function ensureTooltip() {
+  if (tooltipEl) return tooltipEl;
+  tooltipEl = document.createElement('div');
+  tooltipEl.className = 'nm-rail-tooltip-portal';
+  tooltipEl.setAttribute('role', 'tooltip');
+  document.body.appendChild(tooltipEl);
+  return tooltipEl;
+}
+
+function showTooltipFor(btn) {
+  const tip = ensureTooltip();
+  tip.textContent = btn.dataset.label;
+  const rect = btn.getBoundingClientRect();
+  tip.style.top = `${rect.top + rect.height / 2}px`;
+  tip.style.left = `${rect.right + 10}px`;
+  tip.classList.add('open');
+}
+
+function hideTooltip() {
+  tooltipEl?.classList.remove('open');
 }
 
 function bindEvents(container) {
@@ -80,6 +110,10 @@ function bindEvents(container) {
 
   container.querySelectorAll('.nm-rail-item').forEach(btn => {
     btn.addEventListener('click', () => dispatch(btn.dataset.view));
+    // Keyboard-focus only — mouse hover already reveals the inline label
+    // via .nm-rail:hover expanding the whole rail (see CSS).
+    btn.addEventListener('focus', () => showTooltipFor(btn));
+    btn.addEventListener('blur', hideTooltip);
   });
 }
 

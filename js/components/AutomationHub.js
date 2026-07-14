@@ -11,11 +11,13 @@
 // js/components/AutomationHub.js — NovaMorph v3.0
 // Global platforms — Instagram/YouTube/Facebook/Snapchat/WhatsApp/Twitter-X/LinkedIn
 import { animate, stagger } from '../motion.js';
+import { icon } from '../services/icons.js';
+import { brandIcon } from '../services/brandIcons.js';
 
 const AUTOMATIONS = [
   {
     id: 'reels-factory',
-    icon: '📱',
+    icon: icon('video', 20),
     title: 'Reels Factory Autopilot',
     desc: 'Auto-generate & post 30 Reels/month to Instagram. AI picks trending topics, writes captions and adds hashtags automatically.',
     status: 'setup',
@@ -30,7 +32,7 @@ const AUTOMATIONS = [
   },
   {
     id: 'yt-shorts',
-    icon: '📺',
+    icon: brandIcon('youtube', 20),
     title: 'YouTube Shorts Auto-Publisher',
     desc: 'Converts your long videos into Shorts automatically and posts to YouTube channel.',
     status: 'paused',
@@ -44,7 +46,7 @@ const AUTOMATIONS = [
   },
   {
     id: 'whatsapp-bot',
-    icon: '💬',
+    icon: brandIcon('whatsapp', 20),
     title: 'WhatsApp Video Bot',
     desc: 'Customers message your WhatsApp Business number, AI auto-generates and sends product videos instantly.',
     status: 'setup',
@@ -58,7 +60,7 @@ const AUTOMATIONS = [
   },
   {
     id: 'news-rss',
-    icon: '📰',
+    icon: icon('newspaper', 20),
     title: 'Daily News to Video',
     desc: 'Pulls trending news from RSS feeds, writes scripts and generates Hindi/English news anchor videos automatically.',
     status: 'running',
@@ -73,7 +75,7 @@ const AUTOMATIONS = [
   },
   {
     id: 'cricket-bot',
-    icon: '🏏',
+    icon: icon('flame', 20),
     title: 'Cricket Highlights Generator',
     desc: 'Auto-generates match highlight reels with Hindi commentary after every IPL/T20 match. Posts to YouTube and Instagram automatically.',
     status: 'paused',
@@ -87,7 +89,7 @@ const AUTOMATIONS = [
   },
   {
     id: 'ecommerce-videos',
-    icon: '🛒',
+    icon: icon('shopping-cart', 20),
     title: 'Product Video Auto-Generator',
     desc: 'Connect your Meesho/Amazon/Shopify store. AI auto-creates product videos for every item and posts to Instagram and WhatsApp.',
     status: 'setup',
@@ -102,7 +104,7 @@ const AUTOMATIONS = [
   },
   {
     id: 'wedding-bot',
-    icon: '💒',
+    icon: icon('heart', 20),
     title: 'Wedding Video Delivery Bot',
     desc: 'Clients upload photos via WhatsApp, AI creates cinematic highlight reel and delivers back automatically.',
     status: 'setup',
@@ -116,7 +118,7 @@ const AUTOMATIONS = [
   },
   {
     id: 'faceless-yt',
-    icon: '🎬',
+    icon: icon('bot', 20),
     title: 'Faceless YouTube Channel Bot',
     desc: 'Pick a niche, AI writes scripts, generates visuals and voiceover, uploads to YouTube — fully automated.',
     status: 'paused',
@@ -133,32 +135,32 @@ const AUTOMATIONS = [
 
 // Global platforms — Instagram/YouTube/Facebook/Snapchat/WhatsApp/Twitter-X/LinkedIn
 const PLATFORMS = [
-  { id: 'instagram', icon: '📸', name: 'Instagram',  status: 'connected'    },
-  { id: 'youtube',   icon: '📺', name: 'YouTube',    status: 'connected'    },
-  { id: 'facebook',  icon: '📘', name: 'Facebook',   status: 'warning'      },
-  { id: 'snapchat',  icon: '👻', name: 'Snapchat',   status: 'disconnected' },
-  { id: 'whatsapp',  icon: '💬', name: 'WhatsApp',   status: 'warning'      },
-  { id: 'twitter',   icon: '🐦', name: 'Twitter/X',  status: 'disconnected' },
-  { id: 'linkedin',  icon: '💼', name: 'LinkedIn',   status: 'disconnected' },
+  { id: 'instagram', icon: brandIcon('instagram', 18), name: 'Instagram',  status: 'connected'    },
+  { id: 'youtube',   icon: brandIcon('youtube', 18),   name: 'YouTube',    status: 'connected'    },
+  { id: 'facebook',  icon: brandIcon('facebook', 18),  name: 'Facebook',   status: 'warning'      },
+  { id: 'snapchat',  icon: brandIcon('snapchat', 18),  name: 'Snapchat',   status: 'disconnected' },
+  { id: 'whatsapp',  icon: brandIcon('whatsapp', 18),  name: 'WhatsApp',   status: 'warning'      },
+  { id: 'twitter',   icon: brandIcon('x', 18),         name: 'Twitter/X',  status: 'disconnected' },
+  { id: 'linkedin',  icon: brandIcon('linkedin', 18),  name: 'LinkedIn',   status: 'disconnected' },
 ];
 
 const ACTIVITIES = [
-  { time: '2 min ago',   icon: '📱', text: 'Reels Factory generated 3 new Reels',             platform: 'Instagram', status: 'success' },
-  { time: '15 min ago',  icon: '📺', text: 'YouTube Short uploaded successfully',              platform: 'YouTube',   status: 'success' },
-  { time: '1 hour ago',  icon: '📰', text: 'News script generated from NDTV RSS feed',         platform: 'RSS',       status: 'success' },
-  { time: '2 hours ago', icon: '🏏', text: 'Cricket highlight reel posted — IPL Match 23',     platform: 'Instagram', status: 'success' },
-  { time: '3 hours ago', icon: '🛒', text: 'Product video created for 5 Meesho items',         platform: 'Meesho',    status: 'success' },
-  { time: 'Yesterday',   icon: '⚠️', text: 'WhatsApp Bot setup incomplete',                   platform: 'WhatsApp',  status: 'warning' },
+  { time: '2 min ago',   icon: brandIcon('instagram', 16), text: 'Reels Factory generated 3 new Reels',    platform: 'Instagram', status: 'success' },
+  { time: '15 min ago',  icon: brandIcon('youtube', 16),   text: 'YouTube Short uploaded successfully',     platform: 'YouTube',   status: 'success' },
+  { time: '1 hour ago',  icon: icon('newspaper', 16),      text: 'News script generated from NDTV RSS feed', platform: 'RSS',       status: 'success' },
+  { time: '2 hours ago', icon: icon('flame', 16),          text: 'Cricket highlight reel posted',           platform: 'Instagram', status: 'success' },
+  { time: '3 hours ago', icon: icon('shopping-cart', 16),  text: 'Product video created for 5 Meesho items', platform: 'Meesho',    status: 'success' },
+  { time: 'Yesterday',   icon: icon('alert-triangle', 16), text: 'WhatsApp Bot setup incomplete',           platform: 'WhatsApp',  status: 'warning' },
 ];
 
 // Weekly schedule data (Mon=0 … Sun=6), today = Wed = index 2
 const SCHEDULE = {
-  0: [{ platform: '📸', time: '9:00 AM',  type: 'Reel' }],
-  1: [{ platform: '📺', time: '11:00 AM', type: 'Short' }],
-  2: [{ platform: '📸', time: '7:00 PM',  type: 'Reel' }, { platform: '💬', time: '8:00 PM', type: 'Status' }],
+  0: [{ platform: brandIcon('instagram', 14), time: '9:00 AM',  type: 'Reel' }],
+  1: [{ platform: brandIcon('youtube', 14),   time: '11:00 AM', type: 'Short' }],
+  2: [{ platform: brandIcon('instagram', 14), time: '7:00 PM',  type: 'Reel' }, { platform: brandIcon('whatsapp', 14), time: '8:00 PM', type: 'Status' }],
   3: [],
-  4: [{ platform: '📺', time: '10:00 AM', type: 'Short' }],
-  5: [{ platform: '📸', time: '6:00 PM',  type: 'Reel' }],
+  4: [{ platform: brandIcon('youtube', 14),   time: '10:00 AM', type: 'Short' }],
+  5: [{ platform: brandIcon('instagram', 14), time: '6:00 PM',  type: 'Reel' }],
   6: [],
 };
 
@@ -174,8 +176,8 @@ const platformState = Object.fromEntries(PLATFORMS.map(p => [p.id, p.status]));
 
 function statusPill(status) {
   if (status === 'running') return `<span class="nm-hub-pill nm-hub-pill--running">● Running</span>`;
-  if (status === 'paused')  return `<span class="nm-hub-pill nm-hub-pill--paused">⏸ Paused</span>`;
-  return `<span class="nm-hub-pill nm-hub-pill--setup">⚙ Setup Required</span>`;
+  if (status === 'paused')  return `<span class="nm-hub-pill nm-hub-pill--paused">${icon('pause', 12)} Paused</span>`;
+  return `<span class="nm-hub-pill nm-hub-pill--setup">${icon('settings', 12)} Setup Required</span>`;
 }
 
 // ── Automation card ───────────────────────────────────────────────────────────
@@ -198,7 +200,7 @@ function buildAutoCard(auto) {
       </div>
       <div class="nm-auto-card-footer">
         ${statusPill(auto.status)}
-        <button class="nm-configure-btn" data-auto="${auto.id}">⚙ Configure</button>
+        <button class="nm-configure-btn" data-auto="${auto.id}">${icon('settings', 13)} Configure</button>
       </div>
     </div>`;
 }
@@ -226,7 +228,7 @@ function buildField(f) {
     return `
       <div class="nm-modal-field">
         <label class="nm-modal-label">${f.label}</label>
-        <div class="nm-modal-file-drop">📁 Click to upload (CSV / JSON)</div>
+        <div class="nm-modal-file-drop">${icon('upload', 14)} Click to upload (CSV / JSON)</div>
       </div>`;
   }
   return `
@@ -245,7 +247,7 @@ function buildModal(auto) {
             <span>${auto.icon}</span>
             <span>${auto.title}</span>
           </div>
-          <button class="nm-modal-close-btn" data-close-modal="${auto.id}" aria-label="Close">✕</button>
+          <button class="nm-modal-close-btn" data-close-modal="${auto.id}" aria-label="Close">${icon('x', 16)}</button>
         </div>
         <div class="nm-modal-body">
           ${auto.config.map(buildField).join('')}
@@ -287,7 +289,7 @@ function buildPlatformCard(p) {
 // ── Activity item ─────────────────────────────────────────────────────────────
 
 function buildActivityItem(item, idx) {
-  const dotColor = item.status === 'success' ? '#22C55E' : item.status === 'warning' ? '#F59E0B' : '#6366F1';
+  const dotColor = item.status === 'success' ? '#4ADE80' : item.status === 'warning' ? '#FBBF24' : '#D7FF3E';
   return `
     <div class="nm-activity-item" id="nm-act-${idx}">
       <div class="nm-activity-dot" style="background:${dotColor}"></div>
@@ -339,7 +341,7 @@ function buildPage() {
 
       <section class="automation-hero glass">
         <div>
-          <span class="section-eyebrow">🤖 Automation Hub</span>
+          <span class="section-eyebrow">${icon('bot', 13)} Automation Hub</span>
           <h1>Run the content engine in the background.</h1>
           <p>Configure routines, platform links and export activity from a single operational dashboard.</p>
         </div>
@@ -369,7 +371,7 @@ function buildPage() {
       <!-- SECTION 1: Active Automations -->
       <div class="nm-hub-section">
         <div class="nm-hub-section-header">
-          <span>🤖 Active Automations</span>
+          <span>${icon('bot', 15)} Active Automations</span>
           <span class="nm-hub-section-count">${activeCount} running</span>
         </div>
         <div class="nm-bento-auto">
@@ -383,7 +385,7 @@ function buildPage() {
       <!-- SECTION 2: Connected Platforms -->
       <div class="nm-hub-section">
         <div class="nm-hub-section-header">
-          <span>🔗 Connected Platforms</span>
+          <span>${icon('link-2', 15)} Connected Platforms</span>
           <span class="nm-hub-section-count">${connectedCount} connected</span>
         </div>
         <div class="nm-platform-grid" id="nm-platform-grid">
@@ -394,7 +396,7 @@ function buildPage() {
       <!-- SECTION 3: Activity Feed -->
       <div class="nm-hub-section">
         <div class="nm-hub-section-header">
-          <span>📊 Activity Feed</span>
+          <span>${icon('bar-chart-2', 15)} Activity Feed</span>
           <span class="nm-hub-section-count">Today</span>
         </div>
         <div class="nm-activity-list" id="nm-activity-list">
@@ -405,7 +407,7 @@ function buildPage() {
       <!-- SECTION 4: Scheduled Content -->
       <div class="nm-hub-section">
         <div class="nm-hub-section-header">
-          <span>📅 Scheduled Content</span>
+          <span>${icon('calendar', 15)} Scheduled Content</span>
           <span class="nm-hub-section-count">This Week</span>
         </div>
         ${buildCalendar()}
@@ -559,12 +561,12 @@ export function mountAutomationHub(container) {
 
   // Live activity simulation — prepend a new item every 15s
   const LIVE_POOL = [
-    { icon: '📸', text: 'Instagram Reel published — 1.2K views',     platform: 'Instagram', status: 'success' },
-    { icon: '📺', text: 'YouTube Short queued for upload',            platform: 'YouTube',   status: 'success' },
-    { icon: '💬', text: 'WhatsApp Status sent to 340 contacts',       platform: 'WhatsApp',  status: 'success' },
-    { icon: '📘', text: 'Facebook Reel scheduled for 8 PM',           platform: 'Facebook',  status: 'success' },
-    { icon: '👻', text: 'Snapchat Story posted automatically',         platform: 'Snapchat',  status: 'success' },
-    { icon: '🎬', text: 'Faceless YouTube script generated',           platform: 'YouTube',   status: 'info'    },
+    { icon: brandIcon('instagram', 16), text: 'Instagram Reel published',           platform: 'Instagram', status: 'success' },
+    { icon: brandIcon('youtube', 16),   text: 'YouTube Short queued for upload',     platform: 'YouTube',   status: 'success' },
+    { icon: brandIcon('whatsapp', 16),  text: 'WhatsApp Status sent to your list',   platform: 'WhatsApp',  status: 'success' },
+    { icon: brandIcon('facebook', 16),  text: 'Facebook Reel scheduled for 8 PM',    platform: 'Facebook',  status: 'success' },
+    { icon: brandIcon('snapchat', 16),  text: 'Snapchat Story posted automatically', platform: 'Snapchat',  status: 'success' },
+    { icon: icon('bot', 16),            text: 'Faceless YouTube script generated',   platform: 'YouTube',   status: 'info'    },
   ];
   let _liveIdx = 0;
   _liveInterval = setInterval(() => {
@@ -575,7 +577,7 @@ export function mountAutomationHub(container) {
     const newEl = document.createElement('div');
     newEl.className = 'nm-activity-item nm-activity-new';
     newEl.id = 'nm-act-live-' + _liveIdx;
-    const dotColor = item.status === 'success' ? '#22C55E' : item.status === 'warning' ? '#F59E0B' : '#6366F1';
+    const dotColor = item.status === 'success' ? '#4ADE80' : item.status === 'warning' ? '#FBBF24' : '#D7FF3E';
     newEl.innerHTML = `
       <div class="nm-activity-dot" style="background:${dotColor}"></div>
       <div class="nm-activity-body">
@@ -594,7 +596,7 @@ export function mountAutomationHub(container) {
       newEl.style.transition = 'opacity 0.4s ease, transform 0.4s ease, background 0.6s ease';
       newEl.style.opacity = '1';
       newEl.style.transform = 'translateY(0)';
-      newEl.style.background = 'rgba(139, 92, 246,0.04)';
+      newEl.style.background = 'rgba(27,58,107,0.06)';
       setTimeout(() => { newEl.style.background = ''; }, 900);
     });
     // Remove oldest if > 8 items

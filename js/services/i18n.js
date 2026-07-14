@@ -125,7 +125,7 @@ const TRANSLATIONS = {
     'pricing.sub':     'Pick a credit pool that matches your render volume, export quality and automation needs.',
 
     'footer.rights':  '© 2026 NovaMorph, Inc. All rights reserved.',
-    'footer.desc':    'The next-generation AI media platform. Create stunning videos, images, and audio content in seconds.',
+    'footer.desc':    'Type a prompt, get a video. Then publish it everywhere.',
     'footer.privacy': 'Privacy',
     'footer.terms':   'Terms',
     'footer.cookies': 'Cookies',
