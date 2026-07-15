@@ -435,7 +435,6 @@ function initToolDropdown(heroSection) {
 function initHeroMediaGrid(container) {
   const tiles = container.querySelectorAll('.nm-hero-media-tile');
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const isMobile = window.matchMedia('(max-width: 640px)').matches;
 
   tiles.forEach((tile, i) => {
     const video = tile.querySelector('.nm-hero-media-video');
@@ -447,18 +446,25 @@ function initHeroMediaGrid(container) {
       video.play().then(() => {
         video.classList.add('playing');
         placeholder.classList.add('nm-hidden');
-      }).catch(() => {});
+      }).catch(() => {
+        // Autoplay blocked (e.g. data-saver mode) — fall back to tap-to-play
+        // rather than leaving the tile permanently blank.
+        tile.setAttribute('role', 'button');
+        tile.setAttribute('tabindex', '0');
+        tile.setAttribute('aria-label', 'Play sample clip');
+        tile.addEventListener('click', startPlayback, { once: true });
+      });
     };
 
-    if (reduce || isMobile) {
-      // Tap-to-play: no bandwidth spent until the creator asks for it.
-      tile.setAttribute('role', 'button');
-      tile.setAttribute('tabindex', '0');
-      tile.setAttribute('aria-label', 'Play sample clip');
-      const play = () => startPlayback();
-      tile.addEventListener('click', play);
-      tile.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(); } });
+    if (reduce) {
+      // Reduced motion: still show the clip (a static loop isn't the kind of
+      // motion this preference targets), just skip the continuous ken-burns
+      // zoom — that's handled separately via the CSS media query.
+      startPlayback();
     } else {
+      // Mobile only renders 1 of these 5 tiles anyway (see CSS), and each
+      // clip is ~450KB, so autoplaying on mobile too is cheap — the earlier
+      // tap-to-play gate here just made the hero look broken on phones.
       setTimeout(startPlayback, i * 220);
     }
   });
