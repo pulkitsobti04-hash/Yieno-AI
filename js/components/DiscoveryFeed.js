@@ -1360,13 +1360,27 @@ function buildVideoWall(container) {
     });
   }, { root: wall, rootMargin: '120px 0px', threshold: 0.15 });
 
-  wall.querySelectorAll('.nm-vw-card').forEach(c => tileIO.observe(c));
-
   // Video fades in only once it's actually rendering frames — poster stays beneath
   wall.querySelectorAll('.nm-vw-video').forEach(v => {
     v.addEventListener('playing', () => v.classList.add('playing'));
     v.addEventListener('error',   () => v.classList.remove('playing'));
   });
+
+  // tileIO's root is the wall itself, so it treats every card as "visible"
+  // the instant it's attached — even while the wall is still off-screen way
+  // below the hero. That fires ~24 video requests to the same external host
+  // immediately on page load, starving the hero's own clips of connections
+  // (this is what was actually breaking hero playback on mobile — not the
+  // hero code itself). Gate tileIO behind the wall having genuinely entered
+  // the real page viewport at least once, using a real-viewport observer.
+  new IntersectionObserver(([e], pageObs) => {
+    if (!e.isIntersecting) {
+      wall.querySelectorAll('.nm-vw-video').forEach(v => v.pause());
+      return;
+    }
+    wall.querySelectorAll('.nm-vw-card').forEach(c => tileIO.observe(c));
+    pageObs.disconnect();
+  }, { threshold: 0, rootMargin: '200px 0px' }).observe(wall);
 
   // Pause everything when wall scrolls off the page (CPU/battery)
   new IntersectionObserver(([e]) => {

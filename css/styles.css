@@ -4166,8 +4166,15 @@ body {
   gap: 5px;
 }
 
+/* Extra bottom clearance for the fixed .nm-mob-cta bar (~80px), which shows
+   at the same 768px breakpoint — without this the hero's tail content
+   (chips/CTA/trust pills) sits underneath it on first paint. */
+@media (max-width: 768px) {
+  .nm-hero { padding-bottom: 96px; }
+}
+
 @media (max-width: 640px) {
-  .nm-hero { padding: 120px 20px 48px; align-items: flex-end; }
+  .nm-hero { padding: 120px 20px 96px; align-items: flex-end; }
   .nm-hero-media-grid { grid-template-columns: 1fr; }
   .nm-hero-media-tile-1, .nm-hero-media-tile-2,
   .nm-hero-media-tile-3, .nm-hero-media-tile-4 { display: none; }
