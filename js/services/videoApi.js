@@ -1,8 +1,13 @@
 /**
- * NovaMorph Platform — Proprietary Source Code
- * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ * Yieno AI Platform — Proprietary Source Code
+ * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
-// js/services/videoApi.js — real video/image generation via novamorph-api.
+// js/services/videoApi.js — real video/image generation via yieno-ai-api.
+// NOTE: API_BASE below intentionally still points at the *existing* live
+// Railway hostname (novamorph-api-production...) — renaming the Railway
+// service (and/or attaching a custom domain) is a manual step on Railway's
+// dashboard. Update this constant only after that's done and you have the
+// real new hostname; changing it preemptively will break every request.
 // Never calls fal.ai directly from the browser; the API key lives only
 // on the backend. This module only talks to our own /api/* endpoints.
 

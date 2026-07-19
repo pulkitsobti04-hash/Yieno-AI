@@ -170,7 +170,7 @@ export default function VideoWall({ navigate }) {
               transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse2" />
-              Created with NovaMorph AI
+              Created with Yieno-AI AI
             </motion.div>
             <motion.h2
               className="text-[clamp(24px,3.5vw,40px)] font-800 tracking-tight text-white leading-tight"

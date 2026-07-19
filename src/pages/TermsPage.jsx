@@ -1,19 +1,19 @@
 import { motion } from 'framer-motion'
 
 const SECTIONS = [
-  { title:'1. Acceptance of Terms', body:'By accessing or using NovaMorph, you agree to be bound by these Terms of Service and our Privacy Policy. If you do not agree to these terms, please do not use our service.' },
-  { title:'2. Description of Service', body:'NovaMorph provides an AI-powered video creation platform that allows users to create, edit, and publish video content across multiple social media platforms.' },
-  { title:'3. User Accounts', body:'You must create an account to use NovaMorph. You are responsible for maintaining the confidentiality of your account credentials and for all activities that occur under your account.' },
-  { title:'4. Acceptable Use', body:'You agree not to use NovaMorph to create content that is illegal, harmful, threatening, abusive, harassing, defamatory, or otherwise objectionable. You may not use our service to generate NSFW, violent, or misleading content.' },
-  { title:'5. Intellectual Property', body:'You retain ownership of the content you create using NovaMorph. By using our service, you grant NovaMorph a limited license to process your content for the purpose of providing the service.' },
-  { title:'6. Credits and Payments', body:'NovaMorph uses a credit-based system. Free accounts receive 200 credits per day. Paid plans include additional credits as described on the Pricing page. Credits do not roll over and are non-refundable except as required by law.' },
-  { title:'7. Third-Party Platforms', body:'NovaMorph integrates with third-party platforms such as Instagram, YouTube, and WhatsApp. Your use of these platforms is governed by their respective terms of service.' },
-  { title:'8. Limitation of Liability', body:'NovaMorph is provided "as is" without warranty. To the maximum extent permitted by law, NovaMorph shall not be liable for any indirect, incidental, special, or consequential damages.' },
+  { title:'1. Acceptance of Terms', body:'By accessing or using Yieno-AI, you agree to be bound by these Terms of Service and our Privacy Policy. If you do not agree to these terms, please do not use our service.' },
+  { title:'2. Description of Service', body:'Yieno-AI provides an AI-powered video creation platform that allows users to create, edit, and publish video content across multiple social media platforms.' },
+  { title:'3. User Accounts', body:'You must create an account to use Yieno-AI. You are responsible for maintaining the confidentiality of your account credentials and for all activities that occur under your account.' },
+  { title:'4. Acceptable Use', body:'You agree not to use Yieno-AI to create content that is illegal, harmful, threatening, abusive, harassing, defamatory, or otherwise objectionable. You may not use our service to generate NSFW, violent, or misleading content.' },
+  { title:'5. Intellectual Property', body:'You retain ownership of the content you create using Yieno-AI. By using our service, you grant Yieno-AI a limited license to process your content for the purpose of providing the service.' },
+  { title:'6. Credits and Payments', body:'Yieno-AI uses a credit-based system. Free accounts receive 200 credits per day. Paid plans include additional credits as described on the Pricing page. Credits do not roll over and are non-refundable except as required by law.' },
+  { title:'7. Third-Party Platforms', body:'Yieno-AI integrates with third-party platforms such as Instagram, YouTube, and WhatsApp. Your use of these platforms is governed by their respective terms of service.' },
+  { title:'8. Limitation of Liability', body:'Yieno-AI is provided "as is" without warranty. To the maximum extent permitted by law, Yieno-AI shall not be liable for any indirect, incidental, special, or consequential damages.' },
   { title:'9. Termination', body:'We reserve the right to terminate or suspend your account at any time for violations of these Terms. You may delete your account at any time through the Settings page.' },
   { title:'10. Changes to Terms', body:'We may modify these Terms at any time. We will notify you of material changes via email or in-app notification. Continued use after changes constitutes acceptance.' },
   { title:'11. Governing Law', body:'These Terms are governed by the laws of the State of Delaware, United States, without regard to conflict of law provisions.' },
   { title:'12. Dispute Resolution', body:'Any dispute arising from these Terms will be resolved through binding arbitration in accordance with the American Arbitration Association rules.' },
-  { title:'13. Contact', body:'For questions about these Terms, contact us at legal@novamorph.ai.' },
+  { title:'13. Contact', body:'For questions about these Terms, contact us at legal@Yieno-AI.ai.' },
 ]
 
 export default function TermsPage({ navigate }) {

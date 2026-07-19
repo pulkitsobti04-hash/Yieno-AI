@@ -1,6 +1,6 @@
 /**
- * NovaMorph Platform — Proprietary Source Code
- * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ * Yieno AI Platform — Proprietary Source Code
+ * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
 // api/_lib/moderate.js — basic prompt validation before calling paid APIs.
 // Not a substitute for a real moderation model, but catches empty/oversized/

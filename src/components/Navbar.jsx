@@ -83,10 +83,10 @@ export default function Navbar({ currentView, navigate, onLoginClick }) {
         <button
           className="flex items-center gap-2 shrink-0 hover:opacity-90 transition-opacity"
           onClick={() => navigate('discovery')}
-          aria-label="NovaMorph home"
+          aria-label="Yieno-AI home"
         >
           <div className="w-7 h-7 rounded-lg bg-accent flex items-center justify-center text-black text-[14px] font-900 leading-none">N</div>
-          <span className="text-[15px] font-700 text-white hidden sm:block">NovaMorph</span>
+          <span className="text-[15px] font-700 text-white hidden sm:block">Yieno-AI</span>
           <span className="text-[9px] font-700 text-accent bg-accent/10 px-1.5 py-0.5 rounded-full hidden sm:block tracking-wider">BETA</span>
         </button>
 

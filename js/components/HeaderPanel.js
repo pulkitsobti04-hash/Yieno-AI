@@ -1,27 +1,30 @@
 /**
- * NovaMorph Platform — Proprietary Source Code
- * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ * Yieno AI Platform — Proprietary Source Code
+ * Copyright © 2025 Yieno AI. All Rights Reserved.
  *
  * This software is the confidential and proprietary
- * information of NovaMorph Inc. Unauthorized copying,
+ * information of Yieno AI. Unauthorized copying,
  * modification, distribution, or use of this software
  * is strictly prohibited.
  *
  * Built independently. Not affiliated with or derived
  * from any third-party platform.
  *
- * Author: NovaMorph Engineering Team
+ * Author: Yieno AI Engineering Team
  * Version: 2.0.0
  * License: Proprietary
  */
 
-// js/components/HeaderPanel.js — NovaMorph v2.0 Top Navbar
+// js/components/HeaderPanel.js — Yieno AI v2.0 Top Navbar
 import { t, setLang, getLang, getAllLangs } from '../services/i18n.js';
 import { fetchCredits } from '../services/videoApi.js';
 import { icon } from '../services/icons.js';
-import { brandIcon } from '../services/brandIcons.js';
+import { onAuthChange } from '../services/supabaseClient.js';
+import { viewToPath, SITE_NAME } from '../services/routes.js';
 
-// Server (novamorph-api's lib/redis.js CREDIT_COSTS/CREDIT_DEFAULTS) is
+let currentUser = null;
+
+// Server (yieno-ai-api's lib/redis.js CREDIT_COSTS/CREDIT_DEFAULTS) is
 // the single source of truth for both the balance and the rate table —
 // this is only a display-until-first-fetch placeholder, never charged.
 let account = { credits: null, max: 20, plan: 'free', rates: {}, free_videos_used: 0, free_videos_limit: 3 };
@@ -30,7 +33,7 @@ let headerEl = null;
 // Shown only if the very first fetch fails (server unreachable/cold-
 // starting) — the honest default for a fresh free-tier user, so the pill
 // never gets stuck on a loading placeholder forever. Matches the server's
-// real free-tier defaults (novamorph-api/lib/redis.js).
+// real free-tier defaults (yieno-ai-api/lib/redis.js).
 const FALLBACK_ACCOUNT = {
   credits: 20, max: 20, plan: 'free',
   rates: { image: 1, video_5s: 15, video_10s: 30, chat: 0 },
@@ -43,13 +46,6 @@ const RATE_LABELS = {
   video_10s: '10s Video',
 };
 
-const VIEW_DISPATCH = {
-  discover:   'discovery',
-  studio:     'creator',
-  projects:   'projects',
-  automation: 'automation',
-  pricing:    'pricing',
-};
 
 function creditsRemaining() {
   return account.credits ?? account.max;
@@ -79,19 +75,19 @@ function buildLangSelect() {
 
 function buildMobileDrawer(activeView) {
   const NAV_MOBILE = [
-    { view: 'discover',   label: 'Discover',       i: 'house' },
-    { view: 'studio',     label: 'Creator Studio', i: 'video' },
+    { view: 'discovery',  label: 'Discover',       i: 'house' },
+    { view: 'creator',    label: 'Creator Studio', i: 'video' },
+    { view: 'templates',  label: 'Templates',      i: 'grid' },
     { view: 'chat',       label: 'Chat',           i: 'message-square' },
-    { view: 'projects',   label: 'My Projects',    i: 'folder' },
-    { view: 'automation', label: 'Autopilot',      i: 'zap' },
+    { view: 'library',    label: 'My Library',     i: 'folder' },
     { view: 'pricing',    label: 'Pricing',        i: 'credit-card' },
   ];
   const pct = Math.round((creditsRemaining() / account.max) * 100);
   return `
-    <div class="nm-mobile-drawer" id="nm-mobile-drawer" aria-label="Mobile navigation">
+    <div class="nm-mobile-drawer" id="nm-mobile-drawer" aria-label="Mobile navigation" aria-hidden="true">
       ${NAV_MOBILE.map(l => `
-        <button class="nm-mobile-link${activeView === l.view ? ' active' : ''}"
-          data-view="${l.view}" type="button">${icon(l.i, 16)} ${l.label}</button>`).join('')}
+        <a class="nm-mobile-link${activeView === l.view ? ' active' : ''}"
+          href="${viewToPath(l.view)}" data-view="${l.view}">${icon(l.i, 16)} ${l.label}</a>`).join('')}
       <div class="nm-drawer-bottom">
         <div class="nm-drawer-credits-bar">
           <div class="nm-drawer-credits-fill" style="width:${pct}%"></div>
@@ -132,19 +128,13 @@ function buildCreditsPopover() {
 function buildNavbar(activeView) {
   return `
     <nav class="nm-navbar" role="navigation" aria-label="Main navigation">
-      <div class="nm-logo" id="nm-logo" role="button" tabindex="0" aria-label="NovaMorph home">
-        <div class="nm-logo-icon">N</div>
-        <span>NovaMorph</span>
+      <div class="nm-logo" id="nm-logo" role="button" tabindex="0" aria-label="${SITE_NAME} home">
+        <div class="nm-logo-icon">Y</div>
+        <span>${SITE_NAME}</span>
         <span class="nm-beta-badge">BETA</span>
       </div>
 
       <div class="nm-nav-right">
-        <div class="nm-connected-platforms" aria-label="Connected platforms">
-          <span title="Instagram" class="nm-plat-dot nm-plat-dot--connected">${brandIcon('instagram', 14)}</span>
-          <span title="YouTube"   class="nm-plat-dot nm-plat-dot--connected">${brandIcon('youtube', 14)}</span>
-          <span title="WhatsApp"  class="nm-plat-dot nm-plat-dot--warning">${brandIcon('whatsapp', 14)}</span>
-          <span title="Facebook"  class="nm-plat-dot">${brandIcon('facebook', 14)}</span>
-        </div>
         ${buildLangSelect()}
         <div class="nm-credits-pill-wrap">
           <button class="nm-credits-pill" id="nm-credits-pill" type="button" aria-haspopup="true" aria-expanded="false">
@@ -154,7 +144,9 @@ function buildNavbar(activeView) {
           ${buildCreditsPopover()}
         </div>
         <button class="nm-upgrade-btn" id="nm-upgrade-btn" type="button">${icon('zap', 14)} ${t('nav.upgrade')}</button>
-        <div class="nm-avatar" id="nm-avatar" role="button" tabindex="0" aria-label="Account settings">A</div>
+        ${currentUser
+          ? `<div class="nm-avatar" id="nm-avatar" role="button" tabindex="0" aria-label="Account settings" title="${currentUser.email ?? ''}">${(currentUser.email?.[0] ?? 'A').toUpperCase()}</div>`
+          : `<button class="nm-login-btn" id="nm-login-btn" type="button">${t('nav.login')}</button>`}
       </div>
 
       <button class="nm-hamburger" id="nm-hamburger" type="button"
@@ -162,6 +154,7 @@ function buildNavbar(activeView) {
         <span></span><span></span><span></span>
       </button>
     </nav>
+    <div class="nm-drawer-backdrop" id="nm-drawer-backdrop" aria-hidden="true"></div>
     ${buildMobileDrawer(activeView)}`;
 }
 
@@ -185,6 +178,11 @@ function bindEvents(container) {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dispatch('settings'); }
   });
 
+  // Log in → the (optional-to-dismiss, but required before generating) auth modal
+  container.querySelector('#nm-login-btn')?.addEventListener('click', () => {
+    document.dispatchEvent(new CustomEvent('auth:open'));
+  });
+
   // Language select
   const langSel = container.querySelector('#nm-lang-select');
   langSel?.addEventListener('change', () => {
@@ -194,28 +192,38 @@ function bindEvents(container) {
   // Hamburger + mobile drawer
   const hamburger = container.querySelector('#nm-hamburger');
   const drawer    = container.querySelector('#nm-mobile-drawer');
+  const backdrop  = container.querySelector('#nm-drawer-backdrop');
 
   function closeDrawer() {
     hamburger?.classList.remove('open');
     drawer?.classList.remove('open');
+    backdrop?.classList.remove('open');
     hamburger?.setAttribute('aria-expanded', 'false');
+    drawer?.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+  }
+
+  function openDrawer() {
+    drawer?.classList.add('open');
+    hamburger?.classList.add('open');
+    backdrop?.classList.add('open');
+    hamburger?.setAttribute('aria-expanded', 'true');
+    drawer?.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden'; // lock background scroll while open
   }
 
   hamburger?.addEventListener('click', () => {
-    const opening = !drawer?.classList.contains('open');
-    if (opening) {
-      drawer?.classList.add('open');
-      hamburger.classList.add('open');
-      hamburger.setAttribute('aria-expanded', 'true');
-    } else {
-      closeDrawer();
-    }
+    if (drawer?.classList.contains('open')) closeDrawer();
+    else openDrawer();
   });
 
+  backdrop?.addEventListener('click', closeDrawer);
+
   drawer?.querySelectorAll('.nm-mobile-link').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const view = VIEW_DISPATCH[btn.dataset.view] ?? btn.dataset.view;
-      dispatch(view);
+    btn.addEventListener('click', (e) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      dispatch(btn.dataset.view);
       closeDrawer();
     });
   });
@@ -225,12 +233,26 @@ function bindEvents(container) {
     closeDrawer();
   });
 
-  // Close drawer on outside click/tap
+  // Close drawer on outside click/tap (the backdrop covers most of this, but
+  // catches taps on anything that isn't visually part of the backdrop, e.g.
+  // browser chrome edge cases)
   document.addEventListener('click', e => {
     if (!drawer?.classList.contains('open')) return;
     if (drawer.contains(e.target) || hamburger?.contains(e.target)) return;
     closeDrawer();
   }, { capture: true });
+
+  // Close on Escape
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && drawer?.classList.contains('open')) closeDrawer();
+  });
+
+  // Close when resizing back to desktop — the drawer/hamburger are hidden
+  // by CSS above 900px anyway, but the open classes + scroll lock would
+  // otherwise linger until the next manual toggle.
+  window.addEventListener('resize', () => {
+    if (window.innerWidth > 900 && drawer?.classList.contains('open')) closeDrawer();
+  });
 
   // Credits pill → rate-table popover
   const creditsPill = container.querySelector('#nm-credits-pill');
@@ -255,18 +277,50 @@ function bindEvents(container) {
  */
 export function mountHeader(container) {
   headerEl = container;
-  container.innerHTML = buildNavbar('discover');
+  container.innerHTML = buildNavbar('discovery');
   bindEvents(container);
   refreshCredits();
+
+  // Re-render just the sign-in/avatar slot whenever auth state changes,
+  // rather than the whole navbar (keeps scroll-condense state etc. intact,
+  // and avoids re-binding every other navbar listener on each auth change).
+  onAuthChange(user => {
+    currentUser = user;
+    const slot = container.querySelector('#nm-avatar, #nm-login-btn');
+    if (!slot) return;
+    const replacement = document.createElement('div');
+    replacement.innerHTML = currentUser
+      ? `<div class="nm-avatar" id="nm-avatar" role="button" tabindex="0" aria-label="Account settings" title="${currentUser.email ?? ''}">${(currentUser.email?.[0] ?? 'A').toUpperCase()}</div>`
+      : `<button class="nm-login-btn" id="nm-login-btn" type="button">${t('nav.login')}</button>`;
+    const newEl = replacement.firstElementChild;
+    slot.replaceWith(newEl);
+
+    if (currentUser) {
+      newEl.addEventListener('click', () => dispatch('settings'));
+      newEl.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dispatch('settings'); }
+      });
+    } else {
+      newEl.addEventListener('click', () => document.dispatchEvent(new CustomEvent('auth:open')));
+    }
+  });
 
   // ── Glass condense on scroll + close drawer ───────────────────────
   window.addEventListener('scroll', () => {
     const y = window.scrollY;
     const nav = container.querySelector('.nm-navbar');
     if (nav) nav.classList.toggle('nm-nav-scrolled', y > 40);
-    if (y > 60) {
+    if (y > 60 && container.querySelector('#nm-mobile-drawer')?.classList.contains('open')) {
+      // Mirrors closeDrawer() in bindEvents() — that function is out of
+      // scope here, so the backdrop/scroll-lock reset is repeated rather
+      // than left out (leaving body scroll locked after an auto-close on
+      // scroll would be a real, easy-to-miss bug).
       container.querySelector('#nm-hamburger')?.classList.remove('open');
+      container.querySelector('#nm-hamburger')?.setAttribute('aria-expanded', 'false');
       container.querySelector('#nm-mobile-drawer')?.classList.remove('open');
+      container.querySelector('#nm-mobile-drawer')?.setAttribute('aria-hidden', 'true');
+      container.querySelector('#nm-drawer-backdrop')?.classList.remove('open');
+      document.body.style.overflow = '';
     }
   }, { passive: true });
 

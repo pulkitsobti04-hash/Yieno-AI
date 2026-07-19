@@ -1,8 +1,8 @@
 /**
- * NovaMorph Platform — Proprietary Source Code
- * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ * Yieno AI Platform — Proprietary Source Code
+ * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
-// js/components/ChatPanel.js — NovaMorph assistant chat, streamed from
+// js/components/ChatPanel.js — Yieno AI assistant chat, streamed from
 // /api/chat (Groq). Vanilla JS, no framework.
 import { streamChat } from '../services/novaApi.js';
 
@@ -19,13 +19,13 @@ function buildPage() {
   return `
     <section class="nm-chat-page">
       <div class="nm-chat-header">
-        <h1>NovaMorph Assistant</h1>
-        <p>Ask for help using NovaMorph, or get help writing a great generation prompt.</p>
+        <h1>Yieno AI Assistant <span class="nm-chat-free-badge">Free — 0 credits</span></h1>
+        <p>Ask for help using Yieno AI, or get help writing a great generation prompt.</p>
       </div>
       <div class="nm-chat-window" id="nm-chat-window" aria-live="polite"></div>
       <form class="nm-chat-input-row" id="nm-chat-form">
         <input class="nm-chat-input" id="nm-chat-input" type="text"
-          placeholder="Ask NovaMorph anything…" autocomplete="off" />
+          placeholder="Ask Yieno AI anything…" autocomplete="off" />
         <button class="nm-chat-stop" id="nm-chat-stop" type="button" style="display:none">Stop</button>
         <button class="nm-chat-send" id="nm-chat-send" type="submit">Send</button>
       </form>
@@ -90,6 +90,10 @@ function bindEvents(container) {
       if (err?.name === 'AbortError') {
         bubble.textContent = reply || '(stopped)';
         if (reply) history.push({ role: 'assistant', content: reply });
+      } else if (err?.needsAuth) {
+        bubble.closest('.nm-chat-msg')?.remove();
+        history.pop(); // don't keep the unanswered user message in history
+        document.dispatchEvent(new CustomEvent('auth:open'));
       } else {
         bubble.closest('.nm-chat-msg')?.remove();
         appendError(window_, err?.error || 'Chat is unavailable right now. Please try again.');
@@ -109,6 +113,6 @@ export function mountChat(container) {
   const window_ = container.querySelector('#nm-chat-window');
   history.forEach(m => appendMessage(window_, m.role, m.content));
   if (!history.length) {
-    appendMessage(window_, 'assistant', "Hi! I'm the NovaMorph assistant. Ask me anything about the platform, or paste a rough idea and I'll help turn it into a great prompt.");
+    appendMessage(window_, 'assistant', "Hi! I'm the Yieno AI assistant. Ask me anything about the platform, or paste a rough idea and I'll help turn it into a great prompt.");
   }
 }

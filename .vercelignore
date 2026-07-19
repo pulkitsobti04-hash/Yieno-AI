@@ -8,7 +8,7 @@ memory
 # Retired React frontend and unrelated services — the live site is the
 # vanilla js/ + css/ + index.html build, served with no bundler.
 src
-novamorph-api
+yieno-ai-api
 supabase
 utils
 server.js

@@ -1,39 +1,44 @@
 /**
- * NovaMorph Platform — Proprietary Source Code
- * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ * Yieno AI Platform — Proprietary Source Code
+ * Copyright © 2025 Yieno AI. All Rights Reserved.
  *
  * This software is the confidential and proprietary
- * information of NovaMorph Inc. Unauthorized copying,
+ * information of Yieno AI. Unauthorized copying,
  * modification, distribution, or use of this software
  * is strictly prohibited.
  *
  * Built independently. Not affiliated with or derived
  * from any third-party platform.
  *
- * Author: NovaMorph Engineering Team
+ * Author: Yieno AI Engineering Team
  * Version: 2.0.0
  * License: Proprietary
  */
 
-// js/app.js — NovaMorph Application Root v3.0
+// js/app.js — Yieno AI Application Root v3.0
 import { animate } from './motion.js';
 import { mountAuthPortal }              from './components/AuthPortal.js';
 import { mountHeader }                  from './components/HeaderPanel.js';
 import { mountSidebar, setActiveNav }   from './components/NavigationSidebar.js';
-import { mountDiscovery }               from './components/DiscoveryFeed.js';
+import { mountDiscovery, mountExplore } from './components/DiscoveryFeed.js';
 import { mountCreatorCanvas }           from './components/CreatorCanvas.js';
-import { mountAutomationHub }           from './components/AutomationHub.js';
+import { mountTemplates }               from './components/TemplateLibrary.js';
 import { mountChat }                    from './components/ChatPanel.js';
 import { t }                            from './services/i18n.js';
 import { showToast, initToastListener } from './services/toastManager.js';
 import { fetchCredits }                 from './services/videoApi.js';
 import { icon }                         from './services/icons.js';
+import { getCurrentUser, signOut }      from './services/supabaseClient.js';
+import { getBillingHistory, getMyCredits } from './services/payments.js';
+import { showOutOfCreditsModal }        from './services/creditsModal.js';
+import { getMyGenerations, deleteGeneration } from './services/generations.js';
+import { ROUTE_MAP, VIEW_REDIRECTS, viewToPath, pathToView, canonicalUrl } from './services/routes.js';
 
 // ---------------------------------------------------------------- Pricing Page v3.0 (USD Global)
 
 // Real API cost (approx): image ≈ $0.02, 5s video ≈ $0.45-0.90 — so free
 // is generous with images, strict with video. Rate/plan numbers here
-// mirror novamorph-api's CREDIT_COSTS/CREDIT_DEFAULTS (lib/redis.js); the
+// mirror yieno-ai-api's CREDIT_COSTS/CREDIT_DEFAULTS (lib/redis.js); the
 // live `rates` fetched from GET /api/credits is what actually gets
 // charged and is preferred whenever available — these are the display
 // fallback if that fetch fails.
@@ -211,16 +216,18 @@ function bindPricingEvents(container) {
 
 // ---------------------------------------------------------------- Settings Page
 
-function buildSettingsPage() {
+function buildSettingsPage(user) {
   const PREFS = [
     { key: 'email',    on: true  },
     { key: 'motion',   on: false },
     { key: 'autosave', on: true  },
   ];
+  const email = user?.email ?? null;
+  const initial = (email?.[0] ?? '?').toUpperCase();
   return `
     <div class="automation-wrap view-enter" style="max-width:680px;margin:0 auto">
       <div>
-        <h1 style="font-size:22px;font-weight:800;letter-spacing:-0.4px">${t('settings.title')}</h1>
+        <h1 style="font-size:22px;font-weight:700;letter-spacing:-0.4px">${t('settings.title')}</h1>
         <p style="font-size:13px;color:var(--text-muted);margin-top:3px">${t('settings.sub')}</p>
       </div>
 
@@ -230,20 +237,42 @@ function buildSettingsPage() {
           ${t('settings.profile')}
         </div>
         <div class="auto-section-body" style="padding-bottom:16px">
-          <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px">
-            <div style="width:56px;height:56px;border-radius:50%;background:var(--border-solid);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:var(--bg-base);flex-shrink:0">A</div>
-            <div>
-              <div style="font-size:16px;font-weight:700">Creator Account</div>
-              <div style="font-size:13px;color:var(--text-muted)">novamorph@gmail.com</div>
+          ${email ? `
+            <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px">
+              <div style="width:56px;height:56px;border-radius:50%;background:var(--border-solid);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:var(--bg-base);flex-shrink:0">${initial}</div>
+              <div>
+                <div style="font-size:16px;font-weight:700">${email}</div>
+                <div style="font-size:13px;color:var(--text-muted)">Signed in</div>
+              </div>
             </div>
-          </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-            <div class="field"><label class="field-label">${t('settings.displayName')}</label><input class="input" value="Creator Account" /></div>
-            <div class="field"><label class="field-label">${t('settings.username')}</label><input class="input" value="@creator" /></div>
-          </div>
-          <button class="btn btn-primary" data-action="save" style="margin-top:14px">${t('settings.save')}</button>
+            <button class="btn btn-outline" id="btn-sign-out">${t('settings.signOut')}</button>
+          ` : `
+            <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px">${t('settings.notSignedIn')}</p>
+            <button class="btn btn-primary" id="btn-open-signin">${t('nav.login')}</button>
+          `}
         </div>
       </div>
+
+      ${email ? `
+      <div class="auto-section">
+        <div class="auto-section-header">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+          Credits &amp; Billing
+        </div>
+        <div class="auto-section-body" style="padding-bottom:16px">
+          <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:4px">
+            <span id="nm-settings-balance" style="font-size:26px;font-weight:700;color:var(--text-primary)">…</span>
+            <span style="font-size:13px;color:var(--text-muted)">image credits</span>
+          </div>
+          <p style="font-size:12px;color:var(--text-muted);margin:0 0 4px">Plan: <strong id="nm-settings-plan" style="color:var(--text-primary)">…</strong></p>
+          <p style="font-size:12px;color:var(--text-muted);margin:0 0 14px">Free daily credits reset at midnight UTC.</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn btn-primary" id="btn-settings-topup">Top up image credits</button>
+            <a class="btn btn-outline" id="btn-settings-billing" href="${viewToPath('billing')}" data-view="billing">View billing history</a>
+          </div>
+        </div>
+      </div>
+      ` : ''}
 
       <div class="auto-section">
         <div class="auto-section-header">
@@ -278,83 +307,235 @@ function buildSettingsPage() {
     </div>`;
 }
 
-// ---------------------------------------------------------------- Projects Page v3.0
+function bindSettingsEvents(target) {
+  target.querySelectorAll('[data-action="danger"]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      showToast({ type: 'warning', title: t('toast.danger'), message: t('toast.danger.msg') });
+    });
+  });
+  target.querySelector('#btn-sign-out')?.addEventListener('click', async () => {
+    await signOut();
+    showToast({ type: 'success', title: t('settings.signedOut') });
+    navigate('discovery');
+  });
+  target.querySelector('#btn-settings-topup')?.addEventListener('click', () => {
+    showOutOfCreditsModal();
+  });
+  target.querySelector('#btn-settings-billing')?.addEventListener('click', (e) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    navigate('billing');
+  });
+  target.querySelector('#btn-open-signin')?.addEventListener('click', () => {
+    document.dispatchEvent(new CustomEvent('auth:open'));
+  });
+}
 
-function buildProjectsPage() {
-  const SAMPLE_PROJECTS = [
-    {
-      title: 'AI News Roundup — June 27',
-      type: 'Video', duration: '50s', status: 'Complete',
-      date: 'Today', img: 'seed/10/420/260',
-    },
-    {
-      title: 'Product Launch Reel — Q2',
-      type: 'Video', duration: '30s', status: 'Draft',
-      date: 'Yesterday', img: 'seed/20/420/260',
-    },
-    {
-      title: 'Brand Identity Kit — D2C',
-      type: 'Image', duration: '—', status: 'Complete',
-      date: 'Jun 24', img: 'seed/30/420/260',
-    },
-    {
-      title: 'Music Video — Summer 2025',
-      type: 'Video', duration: '40s', status: 'Rendering',
-      date: 'Jun 23', img: 'seed/40/420/260',
-    },
-  ];
+function refreshSettingsBalance(target) {
+  const el = target.querySelector('#nm-settings-balance');
+  const planEl = target.querySelector('#nm-settings-plan');
+  if (!el) return;
+  getMyCredits().then(({ credits, plan }) => {
+    if (!el.isConnected) return; // user navigated away before this resolved
+    el.textContent = credits;
+    if (planEl) planEl.textContent = (plan || 'free').replace(/^\w/, c => c.toUpperCase());
+  }).catch(() => {
+    if (el.isConnected) el.textContent = '—';
+    if (planEl?.isConnected) planEl.textContent = '—';
+  });
+}
 
-  const STATUS_CONFIG = {
-    Complete:  { color: 'var(--accent)',  bg: 'var(--accent-dim)',  pulse: false },
-    Draft:     { color: 'var(--text-muted)', bg: 'rgba(107,114,128,0.1)', pulse: false },
-    Rendering: { color: 'var(--amber)', bg: 'var(--amber-dim)', pulse: true },
-    Failed:    { color: 'var(--red)',   bg: 'var(--red-dim)',   pulse: false },
-  };
+// A purchase can complete while Settings isn't even the active view (the
+// modal is reachable from the hero too) — only touch the DOM if the
+// balance element is still actually on the page.
+document.addEventListener('credits:updated', () => {
+  if (document.getElementById('nm-settings-balance')) refreshSettingsBalance(document);
+});
+
+// ---------------------------------------------------------------- Billing history
+
+const PAYMENT_STATUS_LABEL = {
+  paid: 'Paid', created: 'Pending', failed: 'Failed', refunded: 'Refunded',
+};
+
+function buildBillingHistoryPage(state) {
+  // state: null (not signed in) | 'loading' | array of payments (possibly empty)
+  let body;
+  if (state === null) {
+    body = `
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px">You're not signed in.</p>
+      <button class="btn btn-primary" id="btn-billing-signin">${t('nav.login')}</button>`;
+  } else if (state === 'loading') {
+    body = `<p style="font-size:13px;color:var(--text-muted)">Loading…</p>`;
+  } else if (!state.length) {
+    body = `<p style="font-size:13px;color:var(--text-muted)">No purchases yet — every credit-pack purchase you make will show up here.</p>`;
+  } else {
+    body = `
+      <div class="nm-billing-list">
+        ${state.map(p => `
+          <div class="nm-billing-row">
+            <div>
+              <div class="nm-billing-row-title">${p.credits} credits — ${(p.amount_paise / 100).toFixed(2)} INR</div>
+              <div class="nm-billing-row-date">${new Date(p.created_at).toLocaleString()}</div>
+            </div>
+            <span class="nm-billing-status nm-billing-status--${p.status}">${PAYMENT_STATUS_LABEL[p.status] ?? p.status}</span>
+          </div>`).join('')}
+      </div>`;
+  }
+
+  return `
+    <div class="automation-wrap view-enter" style="max-width:680px;margin:0 auto">
+      <div>
+        <h1 style="font-size:22px;font-weight:700;letter-spacing:-0.4px">Billing history</h1>
+        <p style="font-size:13px;color:var(--text-muted);margin-top:3px">Every credit-pack purchase, refund and its status. Image credits never expire.</p>
+      </div>
+      <div class="auto-section">
+        <div class="auto-section-body" style="padding:16px">${body}</div>
+      </div>
+    </div>`;
+}
+
+// ---------------------------------------------------------------- Library Page (real generations, not sample data)
+
+const LIBRARY_STATUS_CONFIG = {
+  complete: { label: 'Complete',  color: 'var(--accent)',    bg: 'var(--accent-dim)',     pulse: false },
+  pending:  { label: 'Rendering', color: 'var(--amber)',     bg: 'var(--amber-dim)',      pulse: true  },
+  failed:   { label: 'Failed',    color: 'var(--red)',       bg: 'var(--red-dim)',        pulse: false },
+};
+
+function buildLibraryPage(state) {
+  // state: null (not signed in) | 'loading' | 'error' | array of generations (possibly empty)
+  let body;
+  if (state === null) {
+    body = `
+      <div class="nm-stub-page" style="padding:60px 20px">
+        <span class="nm-stub-pill">Sign in required</span>
+        <h1 style="font-size:20px">See your generations here</h1>
+        <p>Sign in to keep every image and video you generate, and come back to them any time.</p>
+        <button class="btn btn-primary" id="btn-library-signin">${t('nav.login')}</button>
+      </div>`;
+  } else if (state === 'loading') {
+    body = `
+      <div class="project-rows">
+        ${Array(4).fill(`
+          <div class="project-row glass">
+            <div class="project-row-thumb nm-shimmer"></div>
+            <div class="project-row-info">
+              <div class="nm-shimmer-line" style="height:14px;width:70%"></div>
+              <div class="nm-shimmer-line nm-shimmer-line--short" style="height:11px;margin-top:8px"></div>
+            </div>
+          </div>`).join('')}
+      </div>`;
+  } else if (state === 'error') {
+    body = `
+      <div class="nm-stub-page" style="padding:60px 20px">
+        <span class="nm-stub-pill nm-stub-pill--warn">Couldn't load your library</span>
+        <h1 style="font-size:20px">Something went wrong</h1>
+        <p>We couldn't reach your generation history just now. Please try again.</p>
+        <button class="btn btn-primary" id="btn-library-retry">Retry</button>
+      </div>`;
+  } else if (!state.length) {
+    body = `
+      <div class="nm-stub-page" style="padding:60px 20px">
+        <span class="nm-stub-pill">Empty</span>
+        <h1 style="font-size:20px">Nothing here yet — try a template</h1>
+        <p>Every image or video you generate while signed in will show up here.</p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+          <a class="btn btn-primary" href="${viewToPath('templates')}" data-view="templates">Browse templates</a>
+          <a class="btn btn-outline" href="${viewToPath('creator')}" data-view="creator">Start creating</a>
+        </div>
+      </div>`;
+  } else {
+    body = `
+      <div class="project-rows">
+        ${state.map(item => {
+          const cfg = LIBRARY_STATUS_CONFIG[item.status] ?? LIBRARY_STATUS_CONFIG.pending;
+          const date = new Date(item.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+          const media = item.status === 'complete' && item.output_url
+            ? (item.type === 'video'
+                ? `<video src="${item.output_url}" muted loop playsinline preload="metadata"></video>`
+                : `<img src="${item.output_url}" alt="${(item.prompt || '').slice(0, 80)}" loading="lazy" />`)
+            : `<div class="nm-library-thumb-empty" aria-hidden="true">${icon(cfg.pulse ? 'zap' : 'alert-triangle', 22)}</div>`;
+          return `
+            <div class="project-row glass" data-id="${item.id}">
+              <div class="project-row-thumb">
+                ${media}
+                <span class="project-row-type">${item.type}</span>
+              </div>
+              <div class="project-row-info">
+                <h3 title="${(item.prompt || '').replace(/"/g, '&quot;')}">${item.prompt || '(no prompt)'}</h3>
+                <p>${item.credits_spent} cr &middot; ${date}</p>
+              </div>
+              <div class="project-row-status" style="color:${cfg.color};background:${cfg.bg}">
+                ${cfg.pulse ? '<span class="status-pulse"></span>' : ''}
+                ${cfg.label}
+              </div>
+              <div class="nm-library-actions">
+                ${item.output_url ? `<a class="btn-icon" href="${item.output_url}" download title="Download">${icon('upload', 14)}</a>` : ''}
+                <button class="btn-icon nm-library-regen" title="Regenerate">${icon('zap', 14)}</button>
+                <button class="btn-icon nm-library-delete" title="Delete" style="color:var(--red)">${icon('x', 14)}</button>
+              </div>
+            </div>`;
+        }).join('')}
+      </div>`;
+  }
 
   return `
     <div class="projects-wrap view-enter">
       <div class="projects-page-header">
         <div>
-          <h1 class="projects-title">My Projects</h1>
-          <span class="projects-count">${SAMPLE_PROJECTS.length} projects</span>
+          <h1 class="projects-title">My Library</h1>
+          ${Array.isArray(state) ? `<span class="projects-count">${state.length} generation${state.length === 1 ? '' : 's'}</span>` : ''}
         </div>
-        <button class="btn btn-primary btn-glow" id="btn-new-project">
+        <a class="btn btn-primary btn-glow" href="${viewToPath('creator')}" data-view="creator">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          + New Project
-        </button>
+          + New generation
+        </a>
       </div>
-
-      <div class="project-stats-grid">
-        <div class="project-stat glass"><span>Complete</span><strong>02</strong></div>
-        <div class="project-stat glass"><span>Rendering</span><strong>01</strong></div>
-        <div class="project-stat glass"><span>Drafts</span><strong>01</strong></div>
-      </div>
-
-      <div class="project-rows">
-        ${SAMPLE_PROJECTS.map((proj, i) => {
-          const cfg = STATUS_CONFIG[proj.status] ?? STATUS_CONFIG.Draft;
-          return `
-            <div class="project-row glass" id="proj-${i}" tabindex="0" role="button" aria-label="Open ${proj.title}">
-              <div class="project-row-thumb">
-                <img src="https://picsum.photos/${proj.img}" alt="${proj.title}"
-                  onerror="this.src='https://images.pexels.com/photos/1169754/pexels-photo-1169754.jpeg?w=420'" />
-                <span class="project-row-type">${proj.type}</span>
-              </div>
-              <div class="project-row-info">
-                <h3>${proj.title}</h3>
-                <p>${proj.duration} &middot; ${proj.date}</p>
-              </div>
-              <div class="project-row-status" style="color:${cfg.color};background:${cfg.bg}">
-                ${cfg.pulse ? '<span class="status-pulse"></span>' : ''}
-                ${proj.status}
-              </div>
-              <button class="btn-icon project-row-arrow" title="Open">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>
-              </button>
-            </div>`;
-        }).join('')}
-      </div>
+      ${body}
     </div>`;
+}
+
+function bindLibraryEvents(target) {
+  target.querySelector('#btn-library-signin')?.addEventListener('click', () => {
+    document.dispatchEvent(new CustomEvent('auth:open'));
+  });
+  target.querySelector('#btn-library-retry')?.addEventListener('click', () => {
+    renderView('library');
+  });
+  target.querySelectorAll('a[data-view]').forEach(a => {
+    a.addEventListener('click', (e) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      navigate(a.dataset.view);
+    });
+  });
+  target.querySelectorAll('.nm-library-regen').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const row = btn.closest('.project-row');
+      const prompt = row?.querySelector('.project-row-info h3')?.title;
+      navigate({ view: 'creator', initialPrompt: prompt || '' });
+    });
+  });
+  target.querySelectorAll('.nm-library-delete').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const row = btn.closest('.project-row');
+      const id = row?.dataset.id;
+      if (!id) return;
+      const prevOpacity = row.style.opacity;
+      row.style.opacity = '0.4';
+      btn.disabled = true;
+      try {
+        await deleteGeneration(id);
+        row.remove();
+        if (!target.querySelector('.project-row')) renderView('library'); // fall back to the empty state
+      } catch (err) {
+        row.style.opacity = prevOpacity;
+        btn.disabled = false;
+        showToast({ type: 'error', title: 'Could not delete', message: 'Please try again.' });
+      }
+    });
+  });
 }
 
 // ---------------------------------------------------------------- Shared page helpers
@@ -385,6 +566,15 @@ function bindStubBack(container) {
       document.dispatchEvent(new CustomEvent('nav:navigate', { detail: btn.dataset.view || 'discovery' }));
     });
   });
+  // In-body cross-links between legal pages (e.g. Terms -> Refund Policy) —
+  // scoped to [data-view] specifically so plain mailto: nm-legal-link
+  // anchors elsewhere on the same pages are left alone.
+  container.querySelectorAll('.nm-legal-link[data-view]').forEach(a => {
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      document.dispatchEvent(new CustomEvent('nav:navigate', { detail: a.dataset.view }));
+    });
+  });
 }
 
 // ---------------------------------------------------------------- Privacy Policy
@@ -398,7 +588,7 @@ function buildPrivacyPage() {
       <div class="nm-legal-body">
         <section class="nm-legal-section">
           <h2>1. Introduction</h2>
-          <p>NovaMorph Inc. ("NovaMorph", "we", "us" or "our") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose and safeguard your information when you use the NovaMorph platform and services. By using NovaMorph, you agree to the practices described in this policy.</p>
+          <p>Yieno AI ("we", "us" or "our") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose and safeguard your information when you use the Yieno AI platform and services. By using Yieno AI, you agree to the practices described in this policy.</p>
         </section>
         <section class="nm-legal-section">
           <h2>2. Information We Collect</h2>
@@ -406,7 +596,7 @@ function buildPrivacyPage() {
         </section>
         <section class="nm-legal-section">
           <h2>3. How We Use Your Information</h2>
-          <p>We use your information to provide, improve and personalise NovaMorph services; to process payments and manage your account; and to send you important service updates and security alerts. Where you have opted in, we may send marketing communications. We analyse anonymised, aggregated usage data to improve our AI models and product experience. We do not sell your personal information to third parties.</p>
+          <p>We use your information to provide, improve and personalise Yieno AI services; to process payments and manage your account; and to send you important service updates and security alerts. Where you have opted in, we may send marketing communications. We analyse anonymised, aggregated usage data to improve our AI models and product experience. We do not sell your personal information to third parties.</p>
         </section>
         <section class="nm-legal-section">
           <h2>4. Data Storage &amp; Security</h2>
@@ -414,11 +604,11 @@ function buildPrivacyPage() {
         </section>
         <section class="nm-legal-section">
           <h2>5. Third-Party Services</h2>
-          <p>NovaMorph integrates with third-party services including payment processors (Stripe, PayPal), cloud infrastructure providers and analytics platforms. These services have their own privacy policies and we encourage you to review them. We share only the minimum data necessary for these integrations to function and we do not allow third-party advertising networks to track users on our platform.</p>
+          <p>Yieno AI integrates with third-party services including our payment processor (Razorpay) for credit-pack purchases, cloud infrastructure providers (Supabase, Cloudflare) for hosting and AI generation, and Groq for chat. These services have their own privacy policies and we encourage you to review them. We share only the minimum data necessary for these integrations to function — Razorpay never shares your card details with us, and we do not allow third-party advertising networks to track users on our platform.</p>
         </section>
         <section class="nm-legal-section">
           <h2>6. Your Rights</h2>
-          <p>Depending on your jurisdiction, you may have the right to access, correct or delete your personal data; to restrict or object to certain processing; and to data portability. To exercise any of these rights, please contact us at <a href="mailto:privacy@novamorph.com" class="nm-legal-link">privacy@novamorph.com</a>. We will respond within 30 days of receiving your request.</p>
+          <p>Depending on your jurisdiction, you may have the right to access, correct or delete your personal data; to restrict or object to certain processing; and to data portability. To exercise any of these rights, please contact us at <a href="mailto:privacy@yieno.ai" class="nm-legal-link">privacy@yieno.ai</a>. We will respond within 30 days of receiving your request.</p>
         </section>
         <section class="nm-legal-section">
           <h2>7. Cookies</h2>
@@ -426,11 +616,11 @@ function buildPrivacyPage() {
         </section>
         <section class="nm-legal-section">
           <h2>8. Changes to This Policy</h2>
-          <p>We may update this Privacy Policy periodically. Material changes will be communicated via email or a prominent notice on the platform at least 14 days before they take effect. Continued use of NovaMorph after changes take effect constitutes acceptance of the revised policy.</p>
+          <p>We may update this Privacy Policy periodically. Material changes will be communicated via email or a prominent notice on the platform at least 14 days before they take effect. Continued use of Yieno AI after changes take effect constitutes acceptance of the revised policy.</p>
         </section>
         <section class="nm-legal-section">
           <h2>9. Contact Us</h2>
-          <p>For questions or concerns about this Privacy Policy, please email <a href="mailto:privacy@novamorph.com" class="nm-legal-link">privacy@novamorph.com</a>. For general enquiries, email <a href="mailto:hello@novamorph.com" class="nm-legal-link">hello@novamorph.com</a>.</p>
+          <p>For questions or concerns about this Privacy Policy, please email <a href="mailto:privacy@yieno.ai" class="nm-legal-link">privacy@yieno.ai</a>. For general enquiries, email <a href="mailto:hello@yieno.ai" class="nm-legal-link">hello@yieno.ai</a>.</p>
         </section>
       </div>
       <button class="nm-stub-back" data-view="discovery" type="button">&#8592; Back to home</button>
@@ -448,11 +638,11 @@ function buildTermsPage() {
       <div class="nm-legal-body">
         <section class="nm-legal-section">
           <h2>1. Acceptance of Terms</h2>
-          <p>By accessing or using the NovaMorph platform, you confirm that you have read, understood and agree to be bound by these Terms &amp; Conditions and our Privacy Policy. If you do not agree with any part of these terms, you must discontinue use of the platform immediately. These terms apply to all visitors, users and others who access the service.</p>
+          <p>By accessing or using the Yieno AI platform, you confirm that you have read, understood and agree to be bound by these Terms &amp; Conditions and our Privacy Policy. If you do not agree with any part of these terms, you must discontinue use of the platform immediately. These terms apply to all visitors, users and others who access the service.</p>
         </section>
         <section class="nm-legal-section">
           <h2>2. Description of Service</h2>
-          <p>NovaMorph provides a cloud-based AI media creation platform that enables users to generate, edit and publish video, image and audio content using artificial intelligence. The service includes Creator Studio, Automation Hub, AI model access and social media publishing tools. We reserve the right to modify, suspend or discontinue any part of the service at any time with reasonable notice.</p>
+          <p>Yieno AI provides a cloud-based AI media creation platform that enables users to generate image and video content using artificial intelligence. The service includes Creator Studio and AI model access. We reserve the right to modify, suspend or discontinue any part of the service at any time with reasonable notice.</p>
         </section>
         <section class="nm-legal-section">
           <h2>3. User Accounts</h2>
@@ -460,27 +650,27 @@ function buildTermsPage() {
         </section>
         <section class="nm-legal-section">
           <h2>4. Acceptable Use</h2>
-          <p>You agree not to use NovaMorph to generate illegal, abusive, defamatory, sexually explicit, or harmful content; to impersonate any person or entity; to violate any applicable law or regulation; to interfere with the service's security or integrity; or to use automated means to access the platform in excess of API rate limits. Violations may result in immediate account termination.</p>
+          <p>You agree not to use Yieno AI to generate illegal, abusive, defamatory, sexually explicit, or harmful content; to impersonate any person or entity; to violate any applicable law or regulation; to interfere with the service's security or integrity; or to use automated means to access the platform in excess of API rate limits. Violations may result in immediate account termination.</p>
         </section>
         <section class="nm-legal-section">
           <h2>5. Content Ownership &amp; Licence</h2>
-          <p>You retain ownership of any original content you upload to the platform. By uploading content, you grant NovaMorph a non-exclusive, royalty-free licence to process, store and transmit that content solely to provide the service. You own all AI-generated outputs created from your prompts, subject to the limitations in Section 6. NovaMorph retains ownership of the platform, its models and all underlying technology.</p>
+          <p>You retain ownership of any original content you upload to the platform. By uploading content, you grant Yieno AI a non-exclusive, royalty-free licence to process, store and transmit that content solely to provide the service. You own all AI-generated outputs created from your prompts, subject to the limitations in Section 6. Yieno AI retains ownership of the platform, its models and all underlying technology.</p>
         </section>
         <section class="nm-legal-section">
           <h2>6. AI-Generated Content</h2>
-          <p>AI-generated outputs are provided "as is." NovaMorph does not guarantee that outputs are accurate, free from bias or suitable for any particular purpose. You are solely responsible for reviewing and using AI-generated content appropriately. You must not use AI-generated content to deceive, defraud or mislead others. Copyright status of AI-generated content varies by jurisdiction and NovaMorph makes no legal warranty regarding intellectual property in outputs.</p>
+          <p>AI-generated outputs are provided "as is." Yieno AI does not guarantee that outputs are accurate, free from bias or suitable for any particular purpose. You are solely responsible for reviewing and using AI-generated content appropriately. You must not use AI-generated content to deceive, defraud or mislead others. Copyright status of AI-generated content varies by jurisdiction and Yieno AI makes no legal warranty regarding intellectual property in outputs.</p>
         </section>
         <section class="nm-legal-section">
-          <h2>7. Payments &amp; Subscriptions</h2>
-          <p>Paid plans are billed on a monthly or annual basis as selected at checkout. All prices are inclusive of applicable taxes unless stated otherwise. Credits not used within a billing period do not carry forward unless specifically stated in your plan. Refunds are issued at our discretion and only for clear billing errors. Subscriptions may be cancelled at any time; paid credits remain accessible until the end of the current billing period.</p>
+          <h2>7. Payments &amp; Credits</h2>
+          <p>Yieno AI is not a subscription — image credit packs are one-time purchases processed via Razorpay. Purchased credits never expire and are added on top of your free daily allowance, not in place of it. Free image credits (20/day) reset automatically at midnight UTC regardless of any paid credits you hold. See our <a href="#" class="nm-legal-link" data-view="refund">Refund Policy</a> for cancellation and refund terms. All prices are shown in INR inclusive of applicable taxes.</p>
         </section>
         <section class="nm-legal-section">
           <h2>8. Intellectual Property</h2>
-          <p>The NovaMorph name, logo, platform design and all underlying AI models, software and technology are the exclusive intellectual property of NovaMorph Inc. and are protected by applicable copyright, trademark and trade secret laws. You may not copy, modify, distribute, sell or create derivative works based on the platform or its technology without our express written permission.</p>
+          <p>The Yieno AI name, logo, platform design and all underlying AI models, software and technology are the exclusive intellectual property of Yieno AI and are protected by applicable copyright, trademark and trade secret laws. You may not copy, modify, distribute, sell or create derivative works based on the platform or its technology without our express written permission.</p>
         </section>
         <section class="nm-legal-section">
           <h2>9. Limitation of Liability</h2>
-          <p>To the maximum extent permitted by law, NovaMorph shall not be liable for any indirect, incidental, special, consequential or punitive damages arising from your use of or inability to use the service. Our total liability for any claim shall not exceed the amount you paid to NovaMorph in the three months preceding the event giving rise to the claim. Some jurisdictions do not allow certain limitations on liability, so these may not apply to you.</p>
+          <p>To the maximum extent permitted by law, Yieno AI shall not be liable for any indirect, incidental, special, consequential or punitive damages arising from your use of or inability to use the service. Our total liability for any claim shall not exceed the amount you paid to Yieno AI in the three months preceding the event giving rise to the claim. Some jurisdictions do not allow certain limitations on liability, so these may not apply to you.</p>
         </section>
         <section class="nm-legal-section">
           <h2>10. Termination</h2>
@@ -496,7 +686,45 @@ function buildTermsPage() {
         </section>
         <section class="nm-legal-section">
           <h2>13. Contact</h2>
-          <p>For questions about these Terms &amp; Conditions, please email <a href="mailto:legal@novamorph.com" class="nm-legal-link">legal@novamorph.com</a> or contact us at <a href="mailto:hello@novamorph.com" class="nm-legal-link">hello@novamorph.com</a>.</p>
+          <p>For questions about these Terms &amp; Conditions, please email <a href="mailto:legal@yieno.ai" class="nm-legal-link">legal@yieno.ai</a> or contact us at <a href="mailto:hello@yieno.ai" class="nm-legal-link">hello@yieno.ai</a>.</p>
+        </section>
+      </div>
+      <button class="nm-stub-back" data-view="discovery" type="button">&#8592; Back to home</button>
+    </div>`;
+}
+
+// ---------------------------------------------------------------- Refund Policy
+
+function buildRefundPolicyPage() {
+  return `
+    <div class="nm-legal-page view-enter">
+      <span class="nm-stub-pill">Legal</span>
+      <h1>Refund Policy</h1>
+      <p class="nm-legal-updated">Last updated: July 19, 2026</p>
+      <div class="nm-legal-body">
+        <section class="nm-legal-section">
+          <h2>1. What You're Buying</h2>
+          <p>Yieno AI sells one-time image-credit packs via Razorpay — Starter (100 credits, ₹49), Plus (250 credits, ₹99) and Pro (600 credits, ₹199). These are not subscriptions: there is no recurring charge, and purchased credits never expire. They stack on top of your free daily allowance (20 image credits/day, which resets at midnight UTC on its own schedule regardless of any paid credits you hold).</p>
+        </section>
+        <section class="nm-legal-section">
+          <h2>2. Unused Credit Packs</h2>
+          <p>If you have not used any credits from a pack, you may request a full refund within 7 days of purchase. Email <a href="mailto:refunds@yieno.ai" class="nm-legal-link">refunds@yieno.ai</a> with your account email and the approximate purchase date. We aim to process approved refunds within 5–7 business days back to your original payment method via Razorpay.</p>
+        </section>
+        <section class="nm-legal-section">
+          <h2>3. Partially or Fully Used Packs</h2>
+          <p>Credits you've already spent on a generation are non-refundable — the underlying image generation has already run and cost us real compute. If a generation itself fails (a technical error on our end), that specific credit is automatically refunded to your balance immediately; this is separate from and does not require a purchase refund request.</p>
+        </section>
+        <section class="nm-legal-section">
+          <h2>4. Failed or Duplicate Payments</h2>
+          <p>If Razorpay charged you but credits were not added to your account, this is almost always a timing issue that resolves automatically within a few minutes (our system verifies every payment server-side before granting credits, and retries automatically). If your balance still hasn't updated after 30 minutes, email <a href="mailto:refunds@yieno.ai" class="nm-legal-link">refunds@yieno.ai</a> with your payment ID and we will investigate and either credit your account or refund you in full — you will never lose a payment that we cannot deliver credits for.</p>
+        </section>
+        <section class="nm-legal-section">
+          <h2>5. How to Request a Refund</h2>
+          <p>Email <a href="mailto:refunds@yieno.ai" class="nm-legal-link">refunds@yieno.ai</a> from the email address on your Yieno AI account. Include the pack purchased and, if you have it, the Razorpay payment ID (visible in your <a href="#" class="nm-legal-link" data-view="billing">billing history</a>). We respond to all refund requests within 2 business days.</p>
+        </section>
+        <section class="nm-legal-section">
+          <h2>6. Video Credits</h2>
+          <p>Video generation is not currently sold or offered — see our homepage for the "Coming soon" waitlist. Nothing on this page applies to video, since no video purchase exists yet.</p>
         </section>
       </div>
       <button class="nm-stub-back" data-view="discovery" type="button">&#8592; Back to home</button>
@@ -511,7 +739,7 @@ function buildContactPage() {
       <span class="nm-stub-pill">Contact</span>
       <h1>Get in Touch</h1>
       <p class="nm-contact-intro">Have a question, feedback or partnership enquiry? Our team responds within 24 hours.</p>
-      <p class="nm-contact-mailto">Or email us directly: <a href="mailto:hello@novamorph.com" class="nm-legal-link">hello@novamorph.com</a></p>
+      <p class="nm-contact-mailto">Or email us directly: <a href="mailto:hello@yieno.ai" class="nm-legal-link">hello@yieno.ai</a></p>
 
       <div id="nm-contact-form-wrap">
         <div class="nm-contact-form">
@@ -601,6 +829,67 @@ function bindContactForm(container) {
   });
 }
 
+// ---------------------------------------------------------------- Help / FAQ Page
+
+const HELP_STEPS = [
+  { i: 'user-round', title: 'Sign in',        desc: 'Google or email — free, 20 image credits a day, no card needed.' },
+  { i: 'wand',       title: 'Type a prompt',  desc: 'Describe what you want, or start from a template.' },
+  { i: 'image',      title: 'Generate',       desc: 'See the credit cost up front, then watch it render in seconds.' },
+  { i: 'upload',      title: 'Download & keep', desc: "Download in full resolution — it's also saved to your Library." },
+];
+
+const HELP_FAQS = [
+  { q: 'What can Yieno AI generate today?', a: 'Images, from a text prompt, via Cloudflare Workers AI. Video generation is built but not yet turned on — see the "Coming soon" notice on the homepage to get notified when it launches.' },
+  { q: 'How do credits work?', a: 'Every signed-in account gets 20 free image credits per day, resetting at midnight UTC. Each image costs 1 credit. Need more the same day? One-time credit packs are available on the Pricing page and never expire.' },
+  { q: 'Do unused daily credits roll over?', a: "No — the 20 free credits are a daily allowance, not a balance. Purchased credit packs are different: those never expire and stack on top of your daily free credits." },
+  { q: 'Where do my generations go?', a: 'Every image you generate while signed in is saved to your Library, where you can download, regenerate, or delete it at any time.' },
+  { q: 'Is there a free trial?', a: "Yes — 20 image credits every day, forever, no credit card required." },
+  { q: 'How do I get a refund?', a: 'See our Refund Policy for the full terms — in short, unused credit packs are refundable within 7 days of purchase.' },
+];
+
+function buildHelpPage() {
+  return `
+    <div class="nm-legal-page view-enter">
+      <span class="nm-stub-pill">Help</span>
+      <h1>How Yieno AI works</h1>
+      <p class="nm-legal-updated">Four steps from a blank page to a finished image.</p>
+
+      <div class="project-stats-grid" style="margin:24px 0 32px">
+        ${HELP_STEPS.map((s, i) => `
+          <div class="project-stat glass" style="text-align:left;padding:16px">
+            <span style="display:flex;align-items:center;gap:8px">${icon(s.i, 16)} Step ${i + 1}</span>
+            <strong style="font-size:15px;display:block;margin-top:8px">${s.title}</strong>
+            <p style="font-size:12.5px;color:var(--text-muted);margin-top:4px;font-weight:400">${s.desc}</p>
+          </div>`).join('')}
+      </div>
+
+      <div class="nm-legal-body">
+        <section class="nm-legal-section">
+          <h2>Frequently Asked Questions</h2>
+        </section>
+        ${HELP_FAQS.map(f => `
+          <section class="nm-legal-section">
+            <h2 style="font-size:15px">${f.q}</h2>
+            <p>${f.a}</p>
+          </section>`).join('')}
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn btn-primary" href="${viewToPath('creator')}" data-view="creator">Start creating</a>
+        <a class="btn btn-outline" href="${viewToPath('contact')}" data-view="contact">Still need help? Contact us</a>
+      </div>
+    </div>`;
+}
+
+function bindHelpEvents(target) {
+  target.querySelectorAll('a[data-view]').forEach(a => {
+    a.addEventListener('click', (e) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      navigate(a.dataset.view);
+    });
+  });
+}
+
 // ---------------------------------------------------------------- Footer event binding
 
 function bindFooterEvents(container) {
@@ -608,8 +897,12 @@ function bindFooterEvents(container) {
   container.querySelector('.footer-logo-btn')?.addEventListener('keydown', e => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('discovery'); }
   });
-  container.querySelectorAll('.footer-link[data-view]').forEach(btn => {
-    btn.addEventListener('click', () => navigate(btn.dataset.view));
+  container.querySelectorAll('.footer-link[data-view]').forEach(a => {
+    a.addEventListener('click', (e) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      navigate(a.dataset.view);
+    });
   });
   container.querySelector('#footer-start-free')?.addEventListener('click', () => navigate('creator'));
 }
@@ -619,9 +912,10 @@ function bindFooterEvents(container) {
 function buildFooter() {
   const COLS = [
     { title: 'Product', links: [
-      { label: 'Discovery Feed',  view: 'discovery' },
-      { label: 'Creator Studio',  view: 'studio' },
-      { label: 'Automation Hub',  view: 'automation' },
+      { label: 'Home',            view: 'discovery' },
+      { label: 'Creator Studio',  view: 'creator' },
+      { label: 'Templates',       view: 'templates' },
+      { label: 'Explore',         view: 'explore' },
       { label: 'API Access',      view: 'api-access' },
       { label: 'Pricing',         view: 'pricing' },
     ]},
@@ -633,6 +927,7 @@ function buildFooter() {
       { label: 'Avatar AI',           view: 'model-avatar-ai' },
     ]},
     { title: 'Resources', links: [
+      { label: 'Help & FAQ',     view: 'help' },
       { label: 'Documentation',  view: 'docs' },
       { label: 'API Reference',  view: 'docs-api' },
       { label: 'Changelog',      view: 'changelog' },
@@ -644,6 +939,7 @@ function buildFooter() {
       { label: 'Careers',              view: 'careers' },
       { label: 'Privacy Policy',       view: 'privacy' },
       { label: 'Terms & Conditions', view: 'terms' },
+      { label: 'Refund Policy',        view: 'refund' },
       { label: 'Contact',              view: 'contact' },
     ]},
   ];
@@ -658,22 +954,23 @@ function buildFooter() {
         <div>
           <div class="logo-mark footer-logo-btn" role="button" tabindex="0" id="footer-logo">
             <div class="logo-icon">N</div>
-            <span>NovaMorph</span>
+            <span>Yieno AI</span>
           </div>
           <p class="footer-brand-desc">${t('footer.desc')}</p>
         </div>
         ${COLS.map(col => `
           <div>
             <div class="footer-col-title">${col.title}</div>
-            ${col.links.map(l => `<button class="footer-link" data-view="${l.view}" type="button">${l.label}</button>`).join('')}
+            ${col.links.map(l => `<a class="footer-link" href="${viewToPath(l.view)}" data-view="${l.view}">${l.label}</a>`).join('')}
           </div>`).join('')}
       </div>
       <div class="footer-bottom">
         <span>${t('footer.rights')}</span>
         <div style="display:flex;gap:16px;flex-wrap:wrap">
-          <button class="footer-link" data-view="privacy" type="button">Privacy Policy</button>
-          <button class="footer-link" data-view="terms"   type="button">Terms &amp; Conditions</button>
-          <button class="footer-link" data-view="contact" type="button">Contact</button>
+          <a class="footer-link" href="${viewToPath('privacy')}" data-view="privacy">Privacy Policy</a>
+          <a class="footer-link" href="${viewToPath('terms')}"   data-view="terms">Terms &amp; Conditions</a>
+          <a class="footer-link" href="${viewToPath('refund')}"  data-view="refund">Refund Policy</a>
+          <a class="footer-link" href="${viewToPath('contact')}" data-view="contact">Contact</a>
         </div>
       </div>
     </div>`;
@@ -682,28 +979,27 @@ function buildFooter() {
 // ---------------------------------------------------------------- Router
 
 const VIEWS = [
-  'discovery', 'creator', 'automation', 'chat', 'projects', 'pricing', 'billing', 'settings',
+  'discovery', 'creator', 'templates', 'explore', 'library', 'chat', 'pricing', 'billing', 'settings', 'help',
   'api-access', 'model-video-engine', 'model-image-generation', 'model-voice-clone',
-  'model-music-sync', 'model-avatar-ai', 'studio',
+  'model-music-sync', 'model-avatar-ai',
   'docs', 'docs-api', 'changelog', 'blog', 'status',
-  'about', 'careers', 'privacy', 'terms', 'contact', 'not-found',
+  'about', 'careers', 'privacy', 'terms', 'refund', 'contact', 'not-found',
 ];
 
 const STUB_PAGES = {
-  'studio':                 { title: 'Creator Studio',        desc: 'Type a prompt, pick a duration, get a video. This is where you do that.' },
-  'api-access':             { title: 'API Access',            desc: "Connect your apps to NovaMorph's AI pipeline via REST and webhook APIs. Full documentation coming soon." },
+  'api-access':             { title: 'API Access',            desc: "Connect your apps to Yieno AI's pipeline via REST and webhook APIs. Full documentation coming soon." },
   'model-video-engine':     { title: 'Video Engine',          desc: 'Our proprietary video generation model — cinematic quality, tuned for short-form and broadcast content.' },
   'model-image-generation': { title: 'Image Generation',      desc: 'Generate studio-quality images from text prompts, with photorealistic and artistic style options.' },
   'model-voice-clone':      { title: 'Voice Clone',           desc: 'Clone any voice with just 30 seconds of audio. Generate AI narration in English, Spanish, French, Japanese and 20+ languages.' },
   'model-music-sync':       { title: 'Music Sync',            desc: 'AI that synchronises your visuals to music beats automatically — mood, tempo and genre detection built in.' },
   'model-avatar-ai':        { title: 'Avatar AI',             desc: 'Create a photorealistic AI presenter avatar from a single photo. Drop it into any video format.' },
-  'docs':                   { title: 'Documentation',         desc: 'Guides, tutorials and API references for building with NovaMorph. Full documentation launching soon.' },
-  'docs-api':               { title: 'API Reference',         desc: 'Explore every endpoint, parameter and response schema for the NovaMorph AI API.' },
-  'changelog':              { title: 'Changelog',             desc: 'Every update, fix and new feature shipped to NovaMorph. Updated with every release.' },
-  'blog':                   { title: 'Blog',                  desc: 'Creator stories, AI tips, product announcements and deep dives from the NovaMorph team.' },
-  'status':                 { title: 'Platform Status',       desc: 'Real-time uptime and incident reports for all NovaMorph services and APIs.' },
-  'about':                  { title: 'About NovaMorph',       desc: "We're a small team building a faster way to go from prompt to published video. New — be one of the first creators." },
-  'careers':                { title: 'Careers at NovaMorph',  desc: "We're hiring across engineering, design and growth. If you'd rather build than watch, reach out." },
+  'docs':                   { title: 'Documentation',         desc: 'Guides, tutorials and API references for building with Yieno AI. Full documentation launching soon.' },
+  'docs-api':               { title: 'API Reference',         desc: 'Explore every endpoint, parameter and response schema for the Yieno AI API.' },
+  'changelog':              { title: 'Changelog',             desc: 'Every update, fix and new feature shipped to Yieno AI. Updated with every release.' },
+  'blog':                   { title: 'Blog',                  desc: 'Creator stories, AI tips, product announcements and deep dives from the Yieno AI team.' },
+  'status':                 { title: 'Platform Status',       desc: 'Real-time uptime and incident reports for all Yieno AI services and APIs.' },
+  'about':                  { title: 'About Yieno AI',       desc: "We're a small team building a faster way to go from prompt to published video. New — be one of the first creators." },
+  'careers':                { title: 'Careers at Yieno AI',  desc: "We're hiring across engineering, design and growth. If you'd rather build than watch, reach out." },
 };
 
 let currentView = null;
@@ -723,37 +1019,57 @@ function renderView(view, options = {}) {
   setActiveNav(view);
 
   // Clear previous content for dynamic views
-  if (!['discovery', 'creator', 'automation'].includes(view)) {
+  if (!['discovery', 'creator', 'explore', 'templates'].includes(view)) {
       target.innerHTML = '';
   }
 
   switch (view) {
     case 'discovery':
-      mountDiscovery(target);
+      mountDiscovery(target, options);
       break;
     case 'creator':
       mountCreatorCanvas(target, options);
       break;
-    case 'automation':
-      mountAutomationHub(target);
+    case 'templates':
+      mountTemplates(target);
+      break;
+    case 'explore':
+      mountExplore(target);
       break;
     case 'chat':
       mountChat(target);
       break;
-    case 'projects': {
-      target.innerHTML = buildProjectsPage();
-      target.querySelector('#btn-new-project')?.addEventListener('click', () => navigate('creator'));
-      target.querySelectorAll('.project-row').forEach(el => {
-        el.addEventListener('click', () => navigate('creator'));
-        el.addEventListener('keydown', e => {
-          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('creator'); }
-        });
-      });
+    case 'library': {
+      target.innerHTML = buildLibraryPage('loading');
       animate(target, { opacity: [0, 1], y: [10, 0] }, { duration: 0.32 });
+      getCurrentUser().then(user => {
+        if (currentView !== 'library') return;
+        if (!user) {
+          target.innerHTML = buildLibraryPage(null);
+          bindLibraryEvents(target);
+          return;
+        }
+        getMyGenerations().then(items => {
+          if (currentView !== 'library') return;
+          target.innerHTML = buildLibraryPage(items);
+          bindLibraryEvents(target);
+        }).catch(() => {
+          if (currentView !== 'library') return;
+          target.innerHTML = buildLibraryPage('error');
+          bindLibraryEvents(target);
+        });
+      }).catch(() => {
+        target.innerHTML = buildLibraryPage(null);
+        bindLibraryEvents(target);
+      });
       break;
     }
-    case 'pricing':
-    case 'billing': {
+    case 'help':
+      target.innerHTML = buildHelpPage();
+      bindHelpEvents(target);
+      animate(target, { opacity: [0, 1], y: [10, 0] }, { duration: 0.32 });
+      break;
+    case 'pricing': {
       target.innerHTML = buildPricingPage();
       bindPricingEvents(target);
       animate(target, { opacity: [0, 1], y: [10, 0] }, { duration: 0.32 });
@@ -767,19 +1083,40 @@ function renderView(view, options = {}) {
       }).catch(() => {}); // keep the fallback rendering — never block the page on this
       break;
     }
-    case 'settings': {
-      target.innerHTML = buildSettingsPage();
+    case 'billing': {
+      target.innerHTML = buildBillingHistoryPage('loading');
       animate(target, { opacity: [0, 1], y: [10, 0] }, { duration: 0.32 });
-      target.querySelectorAll('[data-action="danger"]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          showToast({ type: 'warning', title: t('toast.danger'), message: t('toast.danger.msg') });
+      getCurrentUser().then(user => {
+        if (currentView !== 'billing') return;
+        if (!user) {
+          target.innerHTML = buildBillingHistoryPage(null);
+          target.querySelector('#btn-billing-signin')?.addEventListener('click', () => {
+            document.dispatchEvent(new CustomEvent('auth:open'));
+          });
+          return;
+        }
+        getBillingHistory().then(payments => {
+          if (currentView !== 'billing') return;
+          target.innerHTML = buildBillingHistoryPage(payments);
+        }).catch(() => {
+          if (currentView !== 'billing') return;
+          target.innerHTML = buildBillingHistoryPage([]);
         });
+      }).catch(() => {
+        target.innerHTML = buildBillingHistoryPage(null);
       });
-      target.querySelectorAll('[data-action="save"]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          showToast({ type: 'success', title: t('toast.saved'), message: t('toast.saved.msg') });
-        });
-      });
+      break;
+    }
+    case 'settings': {
+      target.innerHTML = buildSettingsPage(null);
+      animate(target, { opacity: [0, 1], y: [10, 0] }, { duration: 0.32 });
+      getCurrentUser().then(user => {
+        if (currentView !== 'settings') return; // user navigated away before this resolved
+        target.innerHTML = buildSettingsPage(user);
+        bindSettingsEvents(target);
+        if (user) refreshSettingsBalance(target);
+      }).catch(() => {});
+      bindSettingsEvents(target);
       break;
     }
     case 'privacy':
@@ -789,6 +1126,11 @@ function renderView(view, options = {}) {
       break;
     case 'terms':
       target.innerHTML = buildTermsPage();
+      bindStubBack(target);
+      animate(target, { opacity: [0, 1], y: [10, 0] }, { duration: 0.32 });
+      break;
+    case 'refund':
+      target.innerHTML = buildRefundPolicyPage();
       bindStubBack(target);
       animate(target, { opacity: [0, 1], y: [10, 0] }, { duration: 0.32 });
       break;
@@ -819,7 +1161,41 @@ function renderView(view, options = {}) {
   }
 }
 
-function navigate(detail) {
+// Keeps <title>, meta description, canonical link and OG/Twitter tags in
+// sync with the current route — the whole reason these are real URLs
+// instead of just an in-memory view name is so each page is independently
+// describable/shareable, and that only works if these tags actually change.
+function updateMetaTags(view) {
+  const meta = ROUTE_MAP[view];
+  if (!meta) return;
+  document.title = meta.title;
+  const setAttr = (selector, attr, value) => {
+    const el = document.querySelector(selector);
+    if (el) el.setAttribute(attr, value);
+  };
+  setAttr('meta[name="description"]', 'content', meta.description);
+  setAttr('meta[property="og:title"]', 'content', meta.title);
+  setAttr('meta[property="og:description"]', 'content', meta.description);
+  setAttr('meta[property="og:url"]', 'content', canonicalUrl(view));
+  setAttr('meta[name="twitter:title"]', 'content', meta.title);
+  setAttr('meta[name="twitter:description"]', 'content', meta.description);
+  setAttr('link[rel="canonical"]', 'href', canonicalUrl(view));
+
+  // Unknown-URL pages shouldn't be indexed — everything else is.
+  let robots = document.querySelector('meta[name="robots"]');
+  if (view === 'not-found') {
+    if (!robots) {
+      robots = document.createElement('meta');
+      robots.setAttribute('name', 'robots');
+      document.head.appendChild(robots);
+    }
+    robots.setAttribute('content', 'noindex');
+  } else if (robots) {
+    robots.remove();
+  }
+}
+
+function navigate(detail, { skipHistory = false } = {}) {
   let view    = detail;
   let options = {};
 
@@ -828,10 +1204,17 @@ function navigate(detail) {
     options = detail;
   }
 
+  if (VIEW_REDIRECTS[view]) view = VIEW_REDIRECTS[view]; // old/removed views redirect instead of 404ing
   if (!VIEWS.includes(view)) view = 'not-found';
   // Allow re-navigating to the same view, especially for 'creator' with different options
   // if (view === currentView && view !== 'creator') return;
   currentView = view;
+
+  if (!skipHistory) {
+    const path = viewToPath(view);
+    if (location.pathname !== path) history.pushState({ view }, '', path);
+  }
+  updateMetaTags(view);
 
   const contentArea = document.getElementById('content-area');
 
@@ -885,7 +1268,7 @@ function initCursor() {
     requestAnimationFrame(loop);
   })();
   document.addEventListener('mouseover', e => {
-    if (e.target.closest('button, a, [role=button], .nm-card, .nm-tool-card, .nm-bento-plat-card, .workflow-card')) {
+    if (e.target.closest('button, a, [role=button], .nm-card, .nm-tool-card, .workflow-card')) {
       document.body.classList.add('nm-hovering');
     } else {
       document.body.classList.remove('nm-hovering');
@@ -933,7 +1316,19 @@ function initApp() {
   mainApp.style.opacity = '0';
   animate(mainApp, { opacity: [0, 1] }, { duration: 0.4 });
 
-  navigate('discovery');
+  // Resolve whatever URL the browser is actually showing — direct loads,
+  // refreshes and shared links must all render the matching page instead
+  // of always falling back to Home. skipHistory: true because the browser
+  // already has this exact URL; there's nothing new to push.
+  const initialView = pathToView(location.pathname) ?? 'not-found';
+  navigate(initialView, { skipHistory: true });
+
+  // Back/forward: the browser has already changed location.pathname by the
+  // time this fires, so just resolve+render — pushing again would fork history.
+  window.addEventListener('popstate', () => {
+    currentView = null; // force a re-render even if the resolved view name repeats
+    navigate(pathToView(location.pathname) ?? 'not-found', { skipHistory: true });
+  });
 
   document.addEventListener('nav:navigate', (e) => navigate(e.detail));
   document.addEventListener('timeline:export', () => {

@@ -62,7 +62,7 @@ function smartMock(prompt, options) {
 
   return {
     title:    words || 'AI Generated Project',
-    model:    'NovaMorph Scene Engine v2 (mock)',
+    model:    'Yieno-AI Scene Engine v2 (mock)',
     segments: template.map((label, i) => ({
       id:        i + 1,
       label,
@@ -109,7 +109,7 @@ Distribute duration evenly. Make scripts vivid and production-specific.`,
       const json = raw.startsWith('{') ? raw : raw.replace(/^```[a-z]*\n?/, '').replace(/\n?```$/, '');
       return JSON.parse(json);
     } catch (err) {
-      console.warn('[NovaMorph AI] API error — falling back to smart mock:', err.message);
+      console.warn('[Yieno-AI AI] API error — falling back to smart mock:', err.message);
     }
   }
 

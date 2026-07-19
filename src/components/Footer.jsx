@@ -77,7 +77,7 @@ export default function Footer({ navigate }) {
           <div className="col-span-2 md:col-span-1">
             <button onClick={() => navigate('discovery')} className="flex items-center gap-2 mb-4 hover:opacity-90 transition-opacity">
               <div className="w-7 h-7 rounded-lg bg-accent flex items-center justify-center text-black text-[14px] font-900">N</div>
-              <span className="text-[15px] font-700 text-white">NovaMorph</span>
+              <span className="text-[15px] font-700 text-white">Yieno-AI</span>
             </button>
             <p className="text-[13px] text-text-muted leading-relaxed mb-5">
               AI-powered video creation for every creator, every platform, every story.
@@ -112,7 +112,7 @@ export default function Footer({ navigate }) {
       {/* Bottom bar */}
       <div className="border-t border-white/[0.05] py-5 px-5 md:px-8">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-[12px] text-text-faint">
-          <span>© {new Date().getFullYear()} NovaMorph, Inc. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} Yieno-AI, Inc. All rights reserved.</span>
           <div className="flex items-center gap-5">
             <button onClick={() => navigate('privacy')} className="hover:text-text-muted transition-colors">Privacy</button>
             <button onClick={() => navigate('terms')}   className="hover:text-text-muted transition-colors">Terms</button>

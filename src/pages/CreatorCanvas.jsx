@@ -22,7 +22,7 @@ const RATIOS = [
 ]
 
 // The Replicate video model only supports very short clips (see
-// novamorph-api/middleware/validate.js's videoSchema: duration 5-10s) —
+// Yieno-AI-api/middleware/validate.js's videoSchema: duration 5-10s) —
 // offering longer options here would silently get clamped server-side.
 const DURATIONS = [5, 10]
 const STYLES    = ['Cinematic', 'Documentary', 'Commercial', 'Music Video', 'Vlog', 'Educational']
@@ -58,7 +58,7 @@ export default function CreatorCanvas({ navigate, preset: initialPreset, onLogin
   const complete   = status === 'complete'
 
   const remaining  = creditsRemaining ?? (CREDITS_TOTAL - creditsUsed)
-  // Mirrors the backend's flat CREDIT_COSTS table (novamorph-api/lib/redis.js) —
+  // Mirrors the backend's flat CREDIT_COSTS table (Yieno-AI-api/lib/redis.js) —
   // video >5s costs more than a short clip; images are a flat 1 credit.
   const totalCost  = genType === 'image' ? 1 : (duration > 5 ? 25 : 15)
 

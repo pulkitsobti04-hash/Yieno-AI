@@ -1,16 +1,16 @@
 ﻿/**
- * NovaMorph Platform — Proprietary Source Code
- * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ * Yieno AI Platform — Proprietary Source Code
+ * Copyright © 2025 Yieno AI. All Rights Reserved.
  *
  * This software is the confidential and proprietary
- * information of NovaMorph Inc. Unauthorized copying,
+ * information of Yieno AI. Unauthorized copying,
  * modification, distribution, or use of this software
  * is strictly prohibited.
  *
  * Built independently. Not affiliated with or derived
  * from any third-party platform.
  *
- * Author: NovaMorph Engineering Team
+ * Author: Yieno AI Engineering Team
  * Version: 2.0.0
  * License: Proprietary
  */
@@ -475,7 +475,7 @@ async function triggerGenerate() {
     }));
     setGenerateButtonState('again');
   } catch (err) {
-    console.error('[NovaMorph] Video generation error:', err);
+    console.error('[Yieno AI] Video generation error:', err);
     if (err?.error === 'upgrade_required' || err?.error === 'Insufficient credits') {
       showUpsell(err.message || 'You\'re out of credits for this action — upgrade or top up to keep generating.');
       document.dispatchEvent(new CustomEvent('toast:show', {

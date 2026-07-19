@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /account
+Disallow: /library
+Disallow: /api/
+
+Sitemap: https://yieno-ai.vercel.app/sitemap.xml

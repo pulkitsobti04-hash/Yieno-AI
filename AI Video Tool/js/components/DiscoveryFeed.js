@@ -211,7 +211,7 @@ function hero() {
       </div>
       <div class="showreel-console glass">
         <div class="console-topline">
-          <span>NovaMorph Run</span>
+          <span>Yieno-AI Run</span>
           <span class="console-pill">Live Preview</span>
         </div>
         <div class="console-preview">
@@ -469,7 +469,7 @@ export function mountDiscovery(container) {
   });
   container.querySelector('#hero-demo')?.addEventListener('click', () => {
     document.dispatchEvent(new CustomEvent('toast:show', {
-      detail: { type: 'info', title: 'Demo showreel', message: 'Playing the NovaMorph showreel in the hero.' },
+      detail: { type: 'info', title: 'Demo showreel', message: 'Playing the Yieno-AI showreel in the hero.' },
     }));
   });
 

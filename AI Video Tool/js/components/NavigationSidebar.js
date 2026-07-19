@@ -1,16 +1,16 @@
 /**
- * NovaMorph Platform — Proprietary Source Code
- * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ * Yieno-AI Platform — Proprietary Source Code
+ * Copyright © 2025 Yieno-AI Inc. All Rights Reserved.
  *
  * This software is the confidential and proprietary
- * information of NovaMorph Inc. Unauthorized copying,
+ * information of Yieno-AI Inc. Unauthorized copying,
  * modification, distribution, or use of this software
  * is strictly prohibited.
  *
  * Built independently. Not affiliated with or derived
  * from any third-party platform.
  *
- * Author: NovaMorph Engineering Team
+ * Author: Yieno-AI Engineering Team
  * Version: 2.0.0
  * License: Proprietary
  */

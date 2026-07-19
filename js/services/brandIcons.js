@@ -1,6 +1,6 @@
 /**
- * NovaMorph Platform — Proprietary Source Code
- * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ * Yieno AI Platform — Proprietary Source Code
+ * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
 // js/services/brandIcons.js — simplified monochrome platform marks, drawn
 // stroke-based (1.8px) to match Lucide's style. Not emoji, not full

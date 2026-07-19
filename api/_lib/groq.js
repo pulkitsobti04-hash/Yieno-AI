@@ -1,6 +1,6 @@
 /**
- * NovaMorph Platform — Proprietary Source Code
- * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ * Yieno AI Platform — Proprietary Source Code
+ * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
 // api/_lib/groq.js — chat completions via Groq's OpenAI-compatible API.
 // Model list confirmed via console.groq.com/docs/models at build time.
@@ -8,10 +8,10 @@ const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 // Cheapest/fastest current general-purpose chat model per Groq's pricing.
 const CHAT_MODEL = process.env.GROQ_CHAT_MODEL || 'openai/gpt-oss-120b';
 
-const SYSTEM_PROMPT = `You are the NovaMorph assistant. You help users get the
-most out of NovaMorph's AI creation studio (video, image, voice, automation)
+const SYSTEM_PROMPT = `You are the Yieno AI assistant. You help users get the
+most out of Yieno AI's creation studio (video, image, voice, automation)
 and help them write better generation prompts. Keep answers concise and
-practical. If asked about anything unrelated to NovaMorph or AI content
+practical. If asked about anything unrelated to Yieno AI or AI content
 creation, politely redirect to what you can help with.`;
 
 /**
@@ -39,7 +39,9 @@ export async function streamChat(messages, onChunk) {
 
   if (!res.ok || !res.body) {
     const errBody = await res.json().catch(() => ({}));
-    throw new Error(errBody.error?.message || `Groq chat API error ${res.status}`);
+    const err = new Error(errBody.error?.message || `Groq chat API error ${res.status}`);
+    err.status = res.status;
+    throw err;
   }
 
   const reader = res.body.getReader();

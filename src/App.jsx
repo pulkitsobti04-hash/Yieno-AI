@@ -18,20 +18,20 @@ import TermsPage from './pages/TermsPage'
 import ContactPage from './pages/ContactPage'
 
 const STUB_PAGES = {
-  studio:                 { title:'Creator Studio',        desc:'The heart of NovaMorph. Create stunning videos with AI-powered tools.' },
-  'api-access':           { title:'API Access',            desc:"Connect your apps to NovaMorph's AI pipeline via REST and webhook APIs." },
+  studio:                 { title:'Creator Studio',        desc:'The heart of Yieno-AI. Create stunning videos with AI-powered tools.' },
+  'api-access':           { title:'API Access',            desc:"Connect your apps to Yieno-AI's AI pipeline via REST and webhook APIs." },
   'model-video-engine':   { title:'Video Engine',          desc:'Our proprietary video generation model — cinematic quality, tuned for short-form and broadcast content.' },
   'model-image-generation':{ title:'Image Generation',     desc:'Generate studio-quality images from text prompts, with photorealistic and artistic style options.' },
   'model-voice-clone':    { title:'Voice Clone',           desc:'Clone any voice with just 30 seconds of audio. 20+ languages.' },
   'model-music-sync':     { title:'Music Sync',            desc:'AI that synchronises your visuals to music beats automatically.' },
   'model-avatar-ai':      { title:'Avatar AI',             desc:'Create a photorealistic AI presenter avatar from a single photo.' },
-  docs:                   { title:'Documentation',         desc:'Guides, tutorials and API references for building with NovaMorph.' },
-  'docs-api':             { title:'API Reference',         desc:'Explore every endpoint, parameter and response schema for the NovaMorph AI API.' },
-  changelog:              { title:'Changelog',             desc:'Every update, fix and new feature shipped to NovaMorph.' },
-  blog:                   { title:'Blog',                  desc:'Creator stories, AI tips, product announcements from the NovaMorph team.' },
-  status:                 { title:'Platform Status',       desc:'Real-time uptime and incident reports for all NovaMorph services and APIs.' },
-  about:                  { title:'About NovaMorph',       desc:"We're building the world's most powerful AI video platform for creators everywhere." },
-  careers:                { title:'Careers at NovaMorph',  desc:"We're hiring across engineering, design and growth." },
+  docs:                   { title:'Documentation',         desc:'Guides, tutorials and API references for building with Yieno-AI.' },
+  'docs-api':             { title:'API Reference',         desc:'Explore every endpoint, parameter and response schema for the Yieno-AI AI API.' },
+  changelog:              { title:'Changelog',             desc:'Every update, fix and new feature shipped to Yieno-AI.' },
+  blog:                   { title:'Blog',                  desc:'Creator stories, AI tips, product announcements from the Yieno-AI team.' },
+  status:                 { title:'Platform Status',       desc:'Real-time uptime and incident reports for all Yieno-AI services and APIs.' },
+  about:                  { title:'About Yieno-AI',       desc:"We're building the world's most powerful AI video platform for creators everywhere." },
+  careers:                { title:'Careers at Yieno-AI',  desc:"We're hiring across engineering, design and growth." },
   billing:                { title:'Billing',               desc:'Manage your subscription, invoices and payment methods.' },
 }
 

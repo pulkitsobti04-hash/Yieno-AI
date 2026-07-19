@@ -5,7 +5,7 @@ import { useToast } from '../context/ToastContext'
 const PLANS = [
   {
     id:'free', name:'Free', monthlyUSD:0, annualUSD:0,
-    description:'Perfect for trying NovaMorph',
+    description:'Perfect for trying Yieno-AI',
     badge:null,
     credits:200,
     features:[

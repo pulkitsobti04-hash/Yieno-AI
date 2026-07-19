@@ -1,6 +1,6 @@
 /**
- * NovaMorph Platform — Proprietary Source Code
- * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ * Yieno AI Platform — Proprietary Source Code
+ * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
 // api/_lib/cors.js — shared CORS handling for /api/* serverless functions.
 // Allows only ALLOWED_ORIGIN, never "*" — these endpoints hold API keys

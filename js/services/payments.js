@@ -1,0 +1,105 @@
+/**
+ * Yieno AI Platform — Proprietary Source Code
+ * Copyright © 2025 Yieno AI. All Rights Reserved.
+ */
+// js/services/payments.js — Razorpay credit-pack purchases. Talks only to
+// our own /api/* routes; the browser never holds a secret and never
+// decides an amount or credit count (that's server-side only, see
+// api/_lib/pricing.js) — this file just orchestrates Checkout.js and reports
+// the result to our own server for verification.
+import { getAccessToken } from './supabaseClient.js';
+
+// Kept in sync with api/_lib/pricing.js's CREDIT_PACKS for display purposes
+// only (labels, "≈ N images") — the actual charge always comes from the
+// server-side config when /api/create-order is called, never from this.
+export const CREDIT_PACKS = [
+  { id: 'starter', credits: 100, label: '₹49'  },
+  { id: 'plus',    credits: 250, label: '₹99'  },
+  { id: 'pro',     credits: 600, label: '₹199' },
+];
+
+async function authedFetch(path, options = {}) {
+  const token = await getAccessToken();
+  if (!token) throw { error: 'Sign in to buy credits.', needsAuth: true };
+  const res = await fetch(path, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+      ...options.headers,
+    },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw { ...data, status: res.status };
+  return data;
+}
+
+/**
+ * Buys a credit pack end to end: creates the order, opens Razorpay
+ * Checkout, and verifies the result server-side on success.
+ * @param {string} packId
+ * @param {{ email?: string }} [profile] pre-fills the checkout form
+ * @returns {Promise<{ credits: number, balance: number|null }>}
+ */
+export function buyCreditPack(packId, profile = {}) {
+  return new Promise(async (resolve, reject) => {
+    if (typeof window.Razorpay !== 'function') {
+      reject({ error: 'Checkout could not load. Please refresh and try again.' });
+      return;
+    }
+
+    let order;
+    try {
+      order = await authedFetch('/api/create-order', {
+        method: 'POST',
+        body: JSON.stringify({ packId }),
+      });
+    } catch (err) {
+      reject(err);
+      return;
+    }
+
+    const rzp = new window.Razorpay({
+      key: order.razorpayKeyId,
+      amount: order.amountPaise,
+      currency: 'INR',
+      name: 'Yieno AI',
+      description: `${order.packLabel} — ${order.credits} image credits`,
+      order_id: order.orderId,
+      prefill: { email: profile.email || '' },
+      theme: { color: '#D7FF3E' },
+      handler: async (response) => {
+        try {
+          const result = await authedFetch('/api/verify-payment', {
+            method: 'POST',
+            body: JSON.stringify({
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+            }),
+          });
+          resolve({ credits: result.credits, balance: result.balance });
+        } catch (err) {
+          reject(err);
+        }
+      },
+      modal: {
+        ondismiss: () => reject({ dismissed: true }),
+      },
+    });
+
+    rzp.on('payment.failed', () => reject({ error: 'Payment failed. You have not been charged credits.' }));
+    rzp.open();
+  });
+}
+
+/** Fetches the signed-in user's payment history (api/billing-history.js). */
+export async function getBillingHistory() {
+  const data = await authedFetch('/api/billing-history');
+  return data.payments;
+}
+
+/** Fetches the signed-in user's real image-credit balance (api/my-credits.js). */
+export async function getMyCredits() {
+  return authedFetch('/api/my-credits');
+}

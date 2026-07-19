@@ -1,32 +1,44 @@
 /**
- * NovaMorph Platform — Proprietary Source Code
- * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ * Yieno AI Platform — Proprietary Source Code
+ * Copyright © 2025 Yieno AI. All Rights Reserved.
  * Version: 3.0.0
  *
  * This software is the confidential and proprietary
- * information of NovaMorph Inc. Unauthorized copying,
+ * information of Yieno AI. Unauthorized copying,
  * modification, distribution, or use of this software
  * is strictly prohibited.
  */
-// js/components/DiscoveryFeed.js — NovaMorph v3.0 Discovery
+// js/components/DiscoveryFeed.js — Yieno AI v3.0 Discovery
 import { animate, stagger } from '../motion.js';
-import { generateImage as generateImageGemini, generateVideo as generateVideoVeo } from '../services/novaApi.js';
+import { generateImage as generateImageCloudflare, notifyVideoWaitlist } from '../services/novaApi.js';
 import { getAccount, refreshCredits } from './HeaderPanel.js';
-import { brandIcon } from '../services/brandIcons.js';
 import { icon } from '../services/icons.js';
+import { showOutOfCreditsModal } from '../services/creditsModal.js';
+import { TEMPLATES } from '../data/templates.js';
+
+// A small, hand-picked spread across categories — not "first N in the
+// array" — so the hero never shows five product shots in a row.
+const FEATURED_TEMPLATE_IDS = [
+  'product-sneaker-studio', 'portrait-cinematic-closeup', 'social-flatlay',
+  'art-cyberpunk-city', 'food-burger-closeup', 'fashion-editorial-pose',
+];
+const FEATURED_TEMPLATES = FEATURED_TEMPLATE_IDS
+  .map(id => TEMPLATES.find(t => t.id === id))
+  .filter(Boolean);
 
 const FALLBACK_IMG = 'https://images.pexels.com/photos/1169754/pexels-photo-1169754.jpeg?w=600&auto=compress';
 
-const _CDN_BASE = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/';
-
-// Real AI-generated videos — Show-1 model (NUS ShowLab, text-to-video research)
-// Source: https://showlab.github.io/Show-1 — publicly hosted GitHub Pages demo
-const _SHOW1 = 'https://showlab.github.io/Show-1/assets/videos/gallery/';
+// Real AI-generated videos — Show-1 model (NUS ShowLab, text-to-video research).
+// Originally loaded from https://showlab.github.io/Show-1 (a third-party GitHub
+// Pages demo) — that host was slow and unreliable enough to intermittently drop
+// most of the clips on page load, so these ~5MB of files are now self-hosted in
+// /videos/show1/ instead. Same clips, same attribution, just served reliably.
+const _SHOW1 = '/videos/show1/';
 
 // No poster images — the previous versions used unrelated stock photos as
 // thumbnails, which falsely implied they were preview frames of the actual
 // clip. No `tool`/`model` fields either: these are real Show-1 generations,
-// not NovaMorph's own pipeline, so they're credited honestly per-tile
+// not Yieno AI's own pipeline, so they're credited honestly per-tile
 // instead of attributed to an invented in-house model name.
 const WALL_ITEMS = [
   { src: _SHOW1 + '01.mp4', prompt: 'Astronaut in a jungle, Syd Mead style, cinematic' },
@@ -52,7 +64,7 @@ const ALL_TOOLS = [
     category: 'VIDEO',
     badge: 'HOT',
     image: 'https://images.pexels.com/photos/3944454/pexels-photo-3944454.jpeg?w=600&auto=compress',
-    previewVideo: _CDN_BASE + 'ForBiggerBlazes.mp4',
+    previewVideo: null,
     credits: 15,
     preset: 'AI News Broadcast',
   },
@@ -63,7 +75,7 @@ const ALL_TOOLS = [
     category: 'VIDEO',
     badge: null,
     image: 'https://images.pexels.com/photos/3785079/pexels-photo-3785079.jpeg?w=600&auto=compress',
-    previewVideo: _CDN_BASE + 'SubaruOutbackOnStreetAndDirt.mp4',
+    previewVideo: null,
     credits: 5,
     preset: 'Talking Head',
   },
@@ -74,20 +86,9 @@ const ALL_TOOLS = [
     category: 'VIDEO',
     badge: null,
     image: 'https://images.pexels.com/photos/2873486/pexels-photo-2873486.jpeg?w=600&auto=compress',
-    previewVideo: _CDN_BASE + 'ElephantsDream.mp4',
+    previewVideo: null,
     credits: 15,
     preset: 'Cinematic Reel',
-  },
-  {
-    id: 'reels-factory',
-    title: 'Reels Factory',
-    subtitle: '30 ready-to-post Reels per month',
-    category: 'VIDEO',
-    badge: 'NEW',
-    image: 'https://images.pexels.com/photos/3178818/pexels-photo-3178818.jpeg?w=600&auto=compress',
-    previewVideo: _CDN_BASE + 'BigBuckBunny.mp4',
-    credits: 10,
-    preset: 'Social Content',
   },
   {
     id: 'ai-dubbing',
@@ -96,7 +97,7 @@ const ALL_TOOLS = [
     category: 'VIDEO',
     badge: 'NEW',
     image: 'https://images.pexels.com/photos/3784221/pexels-photo-3784221.jpeg?w=600&auto=compress',
-    previewVideo: _CDN_BASE + 'TearsOfSteel.mp4',
+    previewVideo: null,
     credits: 8,
     preset: 'AI Dubbing',
   },
@@ -107,7 +108,7 @@ const ALL_TOOLS = [
     category: 'VIDEO',
     badge: null,
     image: 'https://images.pexels.com/photos/1540406/pexels-photo-1540406.jpeg?w=600&auto=compress',
-    previewVideo: _CDN_BASE + 'Sintel.mp4',
+    previewVideo: null,
     credits: 15,
     preset: 'Music Video',
   },
@@ -118,18 +119,18 @@ const ALL_TOOLS = [
     category: 'VIDEO',
     badge: 'NEW',
     image: 'https://images.pexels.com/photos/1024993/pexels-photo-1024993.jpeg?w=600&auto=compress',
-    previewVideo: _CDN_BASE + 'ForBiggerEscapes.mp4',
+    previewVideo: null,
     credits: 20,
     preset: 'Wedding Cinematic',
   },
   {
     id: 'sports-highlights',
     title: 'Sports Highlights AI',
-    subtitle: 'Auto-generate match highlight reels',
+    subtitle: 'Generate match highlight reels',
     category: 'VIDEO',
     badge: 'HOT',
     image: 'https://images.pexels.com/photos/3718490/pexels-photo-3718490.jpeg?w=600&auto=compress',
-    previewVideo: _CDN_BASE + 'VolkswagenGTIReview.mp4',
+    previewVideo: null,
     credits: 10,
     preset: 'Sports Highlight',
   },
@@ -140,7 +141,7 @@ const ALL_TOOLS = [
     category: 'VIDEO',
     badge: 'NEW',
     image: 'https://images.pexels.com/photos/1005473/pexels-photo-1005473.jpeg?w=600&auto=compress',
-    previewVideo: _CDN_BASE + 'WeAreGoingOnBullrun.mp4',
+    previewVideo: null,
     credits: 25,
     preset: 'Faceless YouTube',
   },
@@ -212,40 +213,6 @@ const ALL_TOOLS = [
     credits: 2,
     preset: 'Multilingual Voice',
   },
-  /* ──── AUTO ──── */
-  {
-    id: 'whatsapp-bot',
-    title: 'WhatsApp Video Bot',
-    subtitle: 'Auto video replies for customers',
-    category: 'AUTO',
-    badge: 'NEW',
-    image: 'https://images.pexels.com/photos/5632399/pexels-photo-5632399.jpeg?w=600&auto=compress',
-    previewVideo: null,
-    credits: 10,
-    preset: 'WhatsApp Bot',
-  },
-  {
-    id: 'reels-autopilot',
-    title: 'Reels Autopilot',
-    subtitle: 'Auto-generate and post daily',
-    category: 'AUTO',
-    badge: 'HOT',
-    image: 'https://images.pexels.com/photos/3178818/pexels-photo-3178818.jpeg?w=600&auto=compress',
-    previewVideo: _CDN_BASE + 'ForBiggerJoyrides.mp4',
-    credits: 15,
-    preset: 'Reels Autopilot',
-  },
-  {
-    id: 'ecommerce-video',
-    title: 'E-Commerce Video Generator',
-    subtitle: 'Auto product videos for your store',
-    category: 'AUTO',
-    badge: 'NEW',
-    image: 'https://images.pexels.com/photos/5632402/pexels-photo-5632402.jpeg?w=600&auto=compress',
-    previewVideo: null,
-    credits: 8,
-    preset: 'Product Ad',
-  },
 ];
 
 const WORKFLOW_CARDS = [
@@ -264,9 +231,9 @@ const WORKFLOW_CARDS = [
     metric: '4 models',
   },
   {
-    label: 'Launch',
-    title: 'Publish-ready output and automations',
-    desc: 'Queue renders, stitch tracks and prepare social distribution without leaving the app.',
+    label: 'Export',
+    title: 'Download-ready output, no watermark on paid plans',
+    desc: 'Queue renders, stitch tracks and export the finished file without leaving the app.',
     icon: 'rocket',
     metric: '1 click',
   },
@@ -298,9 +265,12 @@ function workflowIcon(name) {
 
 // ---------------------------------------------------------------- Hero (prompt-bar centerpiece)
 
+// Video generation needs a real budget behind it (Gemini/Veo's free tier
+// has 0 quota for video) — disabled here rather than shipping a button that
+// silently fails. Image defaults first since it's what actually works today.
 const PROMPT_TOOLS = [
-  { id: 'video',     label: 'Video',     icon: 'video' },
   { id: 'image',     label: 'Image',     icon: 'image' },
+  { id: 'video',     label: 'Video',     icon: 'video', disabled: true },
   { id: 'character', label: 'Character', icon: 'user-round' },
   { id: 'audio',     label: 'Voice',     icon: 'mic' },
 ];
@@ -319,7 +289,7 @@ const PROMPT_SUGGESTIONS = [
 // role="listbox" panel of role="option" items, ArrowUp/Down + Enter +
 // Escape + click-outside all wired up.
 // Returns a getter for the currently selected tool id.
-function initToolDropdown(heroSection) {
+function initToolDropdown(heroSection, { onDisabledSelect } = {}) {
   const dropdown   = heroSection.querySelector('#nm-tool-dropdown');
   const btn        = heroSection.querySelector('#nm-tool-dropdown-btn');
   const listbox    = heroSection.querySelector('#nm-tool-listbox');
@@ -335,17 +305,25 @@ function initToolDropdown(heroSection) {
   // second hardcoded number that could drift from what's actually charged.
   function updateCostHint() {
     if (!costHintEl) return;
-    if (currentTool === 'video' || currentTool === 'image') {
+    if (currentTool === 'image') {
       const rates = getAccount().rates || {};
-      const cost = currentTool === 'video' ? rates.video_5s : rates.image;
+      const cost = rates.image;
       costHintEl.textContent = cost === undefined ? '' : (cost === 0 ? '· Free' : `· ${cost} cr`);
     } else {
       costHintEl.textContent = '';
     }
   }
 
+  // Disabled options (video, for now) never become the active selection —
+  // clicking one instead surfaces the notify-me capture and leaves whatever
+  // was already selected in place.
   function selectTool(id, { focusButton = false } = {}) {
     const tool = PROMPT_TOOLS.find(pt => pt.id === id) || PROMPT_TOOLS[0];
+    if (tool.disabled) {
+      onDisabledSelect?.(tool);
+      if (focusButton) btn.focus();
+      return;
+    }
     currentTool = tool.id;
     if (currentEl) currentEl.innerHTML = `${icon(tool.icon, 15)}<span>${tool.label}</span>`;
     options.forEach(opt => {
@@ -502,8 +480,8 @@ function hero() {
         </div>
 
         <h1 class="nm-hero-h1 nm-hero-h1-left">
-          <span class="nm-hl"><span>Type it. Watch it render.</span></span>
-          <span class="nm-hl"><span><span class="nm-hero-gradient">Post it.</span></span></span>
+          <span class="nm-hl"><span>Type a prompt.</span></span>
+          <span class="nm-hl"><span><span class="nm-hero-gradient">Get a finished image.</span></span></span>
         </h1>
 
         <p class="nm-hero-p">
@@ -521,10 +499,12 @@ function hero() {
             </button>
             <ul class="nm-tool-listbox" id="nm-tool-listbox" role="listbox" aria-label="Creation type" tabindex="-1">
               ${PROMPT_TOOLS.map((pt, i) => `
-                <li class="nm-tool-option${i === 0 ? ' selected' : ''}" role="option"
-                  id="nm-tool-option-${pt.id}" aria-selected="${i === 0}" data-value="${pt.id}" tabindex="-1">
+                <li class="nm-tool-option${i === 0 ? ' selected' : ''}${pt.disabled ? ' nm-tool-option-disabled' : ''}" role="option"
+                  id="nm-tool-option-${pt.id}" aria-selected="${i === 0}"${pt.disabled ? ' aria-disabled="true"' : ''} data-value="${pt.id}" tabindex="-1">
                   <span class="nm-tool-option-label">${icon(pt.icon, 15)}<span>${pt.label}</span></span>
-                  <svg class="nm-tool-option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  ${pt.disabled
+                    ? '<span class="nm-tool-option-soon">Coming soon</span>'
+                    : '<svg class="nm-tool-option-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'}
                 </li>`).join('')}
             </ul>
           </div>
@@ -535,18 +515,40 @@ function hero() {
           </button>
         </form>
 
+        <div class="nm-notify-row" id="nm-notify-row" hidden>
+          <span class="nm-notify-text">Video generation is coming soon — want to know when it's ready?</span>
+          <form class="nm-notify-form" id="nm-notify-form">
+            <input class="nm-notify-input" id="nm-notify-email" type="email" placeholder="you@email.com" required autocomplete="email" />
+            <button class="nm-notify-submit" type="submit">Notify me</button>
+          </form>
+          <button class="nm-notify-close" id="nm-notify-close" type="button" aria-label="Dismiss">${icon('x', 14)}</button>
+        </div>
+
         <div class="nm-prompt-chips" id="nm-prompt-chips">
           ${PROMPT_SUGGESTIONS.map(s => `<button class="nm-prompt-chip" type="button">${s}</button>`).join('')}
         </div>
 
         <div class="nm-hero-result" id="nm-hero-result" aria-live="polite"></div>
 
+        <div class="nm-hero-templates" id="nm-hero-templates">
+          <span class="nm-hero-templates-label">Or start from a template:</span>
+          <div class="nm-hero-templates-row">
+            ${FEATURED_TEMPLATES.map(t => `
+              <button class="nm-hero-tpl-chip" type="button" data-id="${t.id}" title="${t.title}">
+                <img src="${t.preview}" alt="" loading="lazy" />
+                <span>${t.title}</span>
+              </button>`).join('')}
+            <a class="nm-hero-tpl-more" href="/templates" data-view="templates">Browse all ${icon('arrow-right', 12)}</a>
+          </div>
+        </div>
+
         <button class="nm-hero-cta-btn" id="hero-start" type="button">Start Free — 20 credits daily + 3 free videos, no card needed</button>
 
         <div class="nm-trust-pills">
-          <span>${icon('check', 14)} 7 platforms supported</span>
-          <span>${icon('check', 14)} 1-click publish</span>
+          <span>${icon('check', 14)} 20 free credits daily</span>
+          <span>${icon('check', 14)} Download in full resolution</span>
           <button class="nm-hero-demo-link" id="hero-demo" type="button">${icon('play', 13)} Watch 60s Demo</button>
+          <button class="nm-hero-demo-link" id="hero-topup" type="button">${icon('credit-card', 13)} Top up image credits</button>
         </div>
       </div>
     `;
@@ -555,13 +557,57 @@ function hero() {
 
   const promptForm  = heroSection.querySelector('#nm-prompt-bar');
   const promptInput = heroSection.querySelector('#nm-prompt-input');
-  const getCurrentTool = initToolDropdown(heroSection);
+
+  const notifyRow   = heroSection.querySelector('#nm-notify-row');
+  const notifyForm  = heroSection.querySelector('#nm-notify-form');
+  const notifyEmail = heroSection.querySelector('#nm-notify-email');
+  const notifyText  = heroSection.querySelector('.nm-notify-text');
+
+  const getCurrentTool = initToolDropdown(heroSection, {
+    onDisabledSelect: () => { notifyRow.hidden = false; notifyEmail.focus(); },
+  });
+
+  heroSection.querySelector('#nm-notify-close')?.addEventListener('click', () => { notifyRow.hidden = true; });
+
+  notifyForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = notifyEmail.value.trim();
+    if (!email) return;
+    const submitBtn = notifyForm.querySelector('.nm-notify-submit');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Saving…';
+    try {
+      await notifyVideoWaitlist(email);
+      notifyForm.hidden = true;
+      notifyText.textContent = "You're on the list — we'll email you when video launches.";
+    } catch (err) {
+      document.dispatchEvent(new CustomEvent('toast:show', {
+        detail: { type: 'error', title: 'Could not save your email', message: err?.error || 'Please try again.' },
+      }));
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Notify me';
+    }
+  });
 
   heroSection.querySelectorAll('.nm-prompt-chip').forEach(chip => {
     chip.addEventListener('click', () => {
       promptInput.value = chip.textContent;
       promptInput.focus();
     });
+  });
+
+  heroSection.querySelectorAll('.nm-hero-tpl-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      const tmpl = FEATURED_TEMPLATES.find(t => t.id === chip.dataset.id);
+      if (!tmpl) return;
+      promptInput.value = tmpl.prompt;
+      promptInput.focus();
+      promptInput.setSelectionRange(promptInput.value.length, promptInput.value.length);
+    });
+  });
+  heroSection.querySelector('.nm-hero-tpl-more')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'templates' }));
   });
 
   const generateBtn = heroSection.querySelector('#nm-prompt-generate');
@@ -575,9 +621,10 @@ function hero() {
     const tool = getCurrentTool();
 
     // Character/Voice don't have a direct quick-generate pipeline yet —
-    // send those into Creator Studio like before. Video/Image generate
-    // right here on the homepage.
-    if (tool !== 'video' && tool !== 'image') {
+    // send those into Creator Studio like before. Image generates right
+    // here on the homepage. Video is disabled at the dropdown level
+    // (see PROMPT_TOOLS), so `tool` can never actually be 'video' here.
+    if (tool !== 'image') {
       document.dispatchEvent(new CustomEvent('nav:navigate', {
         detail: { view: 'creator', initialPrompt: value, tool }
       }));
@@ -588,26 +635,25 @@ function hero() {
     promptInput.disabled = true;
     resultEl.innerHTML = '';
     resultEl.classList.remove('nm-hero-result--visible');
-    generateBtn.textContent = tool === 'video' ? 'Generating… ~30-60s' : 'Generating…';
+    generateBtn.textContent = 'Generating…';
 
     try {
-      if (tool === 'image') {
-        const { imageUrl } = await generateImageGemini(value);
-        renderHeroResult(resultEl, 'image', imageUrl, value);
-      } else {
-        const { videoUrl } = await generateVideoVeo(value, {
-          onStatus: (s) => { generateBtn.textContent = s; },
-        });
-        renderHeroResult(resultEl, 'video', videoUrl, value);
-      }
+      const { imageUrl } = await generateImageCloudflare(value);
+      renderHeroResult(resultEl, 'image', imageUrl, value);
     } catch (err) {
-      document.dispatchEvent(new CustomEvent('toast:show', {
-        detail: {
-          type: 'error',
-          title: 'Generation failed',
-          message: err?.error || 'Something went wrong. Please try again.',
-        },
-      }));
+      if (err?.needsAuth) {
+        document.dispatchEvent(new CustomEvent('auth:open'));
+      } else if (err?.status === 402) {
+        showOutOfCreditsModal();
+      } else {
+        document.dispatchEvent(new CustomEvent('toast:show', {
+          detail: {
+            type: 'error',
+            title: 'Generation failed',
+            message: err?.error || 'Something went wrong. Please try again.',
+          },
+        }));
+      }
     } finally {
       generateBtn.disabled = false;
       promptInput.disabled = false;
@@ -706,7 +752,6 @@ function suiteTiles() {
     { title: 'Video',    desc: 'Cinematic AI video, tuned for short-form.',   view: 'creator',                img: 'https://images.pexels.com/photos/3944454/pexels-photo-3944454.jpeg?w=500&auto=compress' },
     { title: 'Character',desc: 'Photoreal AI presenters from one photo.',     view: 'model-avatar-ai',        img: 'https://images.pexels.com/photos/3785079/pexels-photo-3785079.jpeg?w=500&auto=compress' },
     { title: 'Voice',    desc: 'Clone any voice in 20+ languages.',          view: 'model-voice-clone',      img: 'https://images.pexels.com/photos/3784221/pexels-photo-3784221.jpeg?w=500&auto=compress' },
-    { title: 'Autopilot',desc: 'Auto-generate & publish on a schedule.',      view: 'automation',             img: 'https://images.pexels.com/photos/3178818/pexels-photo-3178818.jpeg?w=500&auto=compress' },
     { title: 'Edit',     desc: 'Timeline editing with Smart-Seam cuts.',      view: 'creator',                img: 'https://images.pexels.com/photos/2873486/pexels-photo-2873486.jpeg?w=500&auto=compress' },
   ];
   return `
@@ -733,17 +778,13 @@ function suiteTiles() {
 
 function marquee() {
   const ROW1 = [
-    'AI News Studio', 'Talking Head', 'Motion Control', 'Music Video', 'Reels Factory',
-    'AI Dubbing', 'Wedding Video AI', 'Brand Kit AI', 'WhatsApp Bot', 'Sports Highlights',
+    'AI News Studio', 'Talking Head', 'Motion Control', 'Music Video',
+    'AI Dubbing', 'Wedding Video AI', 'Brand Kit AI', 'Sports Highlights',
     'Voice Clone', 'Faceless YouTube',
   ];
   const ROW2 = [
     { text: 'AI Video',         accent: true  },
-    { text: 'Reels Autopilot',  accent: true  },
-    { text: '1-click Publish',  accent: false },
-    { text: 'WhatsApp Export',  accent: true  },
     { text: 'Voice Clone',      accent: false },
-    { text: 'Auto Captions',    accent: true  },
     { text: 'Faceless YouTube', accent: false },
     { text: 'Parallel Render',  accent: true  },
     { text: 'Smart-Seam',       accent: false },
@@ -802,15 +843,13 @@ function bentoGrid() {
       <div class="nm-bento-grid">
 
         <div class="nm-bc nm-bc-big nm-reveal">
-          <div class="nm-bc-tag">${icon('zap', 13)} PROPRIETARY TECH</div>
-          <h3>Parallel Anti-Burst<br/>Render Engine</h3>
-          <p>5 simultaneous render tracks. Zero GPU crashes. 50-second videos without breaking a sweat — nothing else on the market does this.</p>
+          <div class="nm-bc-tag">${icon('zap', 13)} HOW IT'S ACTUALLY BUILT</div>
+          <h3>Free to run,<br/>honest about limits</h3>
+          <p>Image generation runs on Cloudflare Workers AI, chat runs on Groq — both free-tier. That means real daily caps, shown up front, not hidden until you hit them.</p>
           <div class="nm-bc-tracks">
-            <div class="nm-bc-track"><span>Track 1</span><div class="nm-bc-bar" style="--fill:100%;--delay:0s"></div></div>
-            <div class="nm-bc-track"><span>Track 2</span><div class="nm-bc-bar" style="--fill:80%;--delay:0.2s"></div></div>
-            <div class="nm-bc-track"><span>Track 3</span><div class="nm-bc-bar" style="--fill:55%;--delay:0.4s"></div></div>
-            <div class="nm-bc-track"><span>Track 4</span><div class="nm-bc-bar" style="--fill:25%;--delay:0.6s"></div></div>
-            <div class="nm-bc-track"><span>Track 5</span><div class="nm-bc-bar" style="--fill:5%;--delay:0.8s"></div></div>
+            <div class="nm-bc-track"><span>Image generation</span><div class="nm-bc-bar" style="--fill:100%;--delay:0s"></div><b>1 credit</b></div>
+            <div class="nm-bc-track"><span>AI chat</span><div class="nm-bc-bar" style="--fill:100%;--delay:0.2s"></div><b>Free</b></div>
+            <div class="nm-bc-track"><span>Video generation</span><div class="nm-bc-bar" style="--fill:0%;--delay:0.4s"></div><b>Coming soon</b></div>
           </div>
         </div>
 
@@ -834,33 +873,6 @@ function bentoGrid() {
           <div class="nm-bc-stat-num">$19<span>/mo</span></div>
           <div class="nm-bc-stat-label">Starting price</div>
           <div class="nm-bc-stat-sub">500 credits included</div>
-        </div>
-
-        <div class="nm-bc nm-bc-wide nm-reveal">
-          <div class="nm-bc-tag">${icon('upload', 13)} GLOBAL DISTRIBUTION</div>
-          <h3>WhatsApp &amp; Social Export</h3>
-          <p>One click publishes to all connected platforms with auto-optimized formats and AI-written captions.</p>
-          <div class="nm-bc-plat-row">
-            <span title="Instagram">${brandIcon('instagram', 18)}</span>
-            <span title="YouTube">${brandIcon('youtube', 18)}</span>
-            <span title="Facebook">${brandIcon('facebook', 18)}</span>
-            <span title="Snapchat">${brandIcon('snapchat', 18)}</span>
-            <span title="WhatsApp">${brandIcon('whatsapp', 18)}</span>
-            <span title="Twitter/X">${brandIcon('x', 18)}</span>
-            <span title="LinkedIn">${brandIcon('linkedin', 18)}</span>
-          </div>
-        </div>
-
-        <div class="nm-bc nm-bc-stat nm-reveal">
-          <div class="nm-bc-stat-num">7</div>
-          <div class="nm-bc-stat-label">Platforms supported</div>
-          <div class="nm-bc-stat-sub">All in one workflow</div>
-        </div>
-
-        <div class="nm-bc nm-bc-stat nm-reveal">
-          <div class="nm-bc-stat-num">30<span>/mo</span></div>
-          <div class="nm-bc-stat-label">Reels Autopilot</div>
-          <div class="nm-bc-stat-sub">Posted while you sleep</div>
         </div>
 
         <div class="nm-bc nm-bc-full nm-bc-dark nm-reveal">
@@ -891,72 +903,13 @@ function bentoGrid() {
     </section>`;
 }
 
-// ---------------------------------------------------------------- Global Platforms bento section
-
-function globalPlatformsSection() {
-  const PLATS = [
-    { icon: 'instagram', name: 'Instagram',  desc: 'Auto-post Reels with AI captions & hashtags',      format: 'Reels · Stories',       feature: true },
-    { icon: 'youtube',   name: 'YouTube',    desc: 'Convert long-form to Shorts in one click',         format: 'Shorts · Long-form',    feature: true },
-    { icon: 'facebook',  name: 'Facebook',   desc: "One of the largest video audiences on the web",    format: 'Reels · Feed · Stories' },
-    { icon: 'snapchat',  name: 'Snapchat',   desc: 'Auto-publish vertical Stories & Spotlights',       format: 'Stories · Spotlight'   },
-    { icon: 'whatsapp',  name: 'WhatsApp',   desc: 'Share straight to Status and Business broadcasts', format: 'Status · Broadcast'    },
-    { icon: 'x',         name: 'Twitter/X',  desc: 'Clips, threads and long-form video posts',         format: 'Video · Thread'        },
-    { icon: 'linkedin',  name: 'LinkedIn',   desc: 'Professional video content for B2B growth',        format: 'Video · Newsletter'    },
-  ];
-
-  const STATS = [
-    { end: 7,   suffix: '',       label: 'Platforms'         },
-    { end: 30,  suffix: '+',      label: 'Formats supported' },
-    { end: 1,   suffix: '-click', label: 'To publish'        },
-    { end: 20,  suffix: '/day',   label: 'Free credits'      },
-  ];
-
-  return `
-    <section class="nm-global-platforms" id="nm-global-platforms">
-      <div class="nm-gp-header">
-        <p class="nm-features-eyebrow">DISTRIBUTION</p>
-        <h2 class="nm-gp-h2">One studio.<br/><span class="nm-hero-gradient">Every platform.</span></h2>
-        <p class="nm-gp-sub">Generate once. Publish everywhere. NovaMorph handles format, caption and scheduling for each platform automatically.</p>
-      </div>
-
-      <div class="nm-gp-stats" id="nm-gp-stats">
-        ${STATS.map(s => `
-          <div class="nm-gp-stat">
-            <div class="nm-gp-stat-num" data-end="${s.end}" data-suffix="${s.suffix}">0${s.suffix}</div>
-            <div class="nm-gp-stat-label">${s.label}</div>
-          </div>`).join('')}
-      </div>
-
-      <div class="nm-bento-plat">
-        ${PLATS.map(p => `
-          <div class="nm-bento-plat-card${p.feature ? ' nm-bento-plat-feature' : ''} nm-glow" data-platform-name="${p.name}">
-            <div class="nm-bpc-icon">${brandIcon(p.icon, 22)}</div>
-            <h3 class="nm-bpc-name">${p.name}</h3>
-            <p class="nm-bpc-desc">${p.desc}</p>
-            <span class="nm-bpc-format">${p.format}</span>
-            <span class="nm-bpc-connect">Connect ${p.name} ${icon('arrow-right', 14)}</span>
-          </div>`).join('')}
-      </div>
-
-      <div class="nm-platform-row">
-        ${PLATS.map(p => `
-          <span class="nm-platform-pill">
-            <span class="nm-platform-ic">${brandIcon(p.icon, 14)}</span> ${p.name}
-          </span>
-        `).join('')}
-      </div>
-    </section>`;
-}
-
 // ---------------------------------------------------------------- Features highlights strip
 
 function featuresHighlights() {
   const ITEMS = [
     { i: 'mic',          title: 'Voice Clone Studio',      desc: 'Clone any voice and generate AI narration in seconds' },
     { i: 'credit-card',  title: 'Simple Pricing',          desc: 'Pay as you go — credits never expire, no lock-in' },
-    { i: 'upload',       title: 'WhatsApp & Social Export', desc: 'Export your videos to WhatsApp Status, Stories, and all 7 platforms' },
-    { i: 'zap',          title: 'Reels Autopilot',         desc: 'Auto-generate &amp; post daily Reels to Instagram without lifting a finger' },
-    { i: 'newspaper',    title: 'AI News Anchor',          desc: 'Broadcast-quality AI news anchor in 20+ languages automatically' },
+    { i: 'newspaper',    title: 'AI News Anchor',          desc: 'Broadcast-quality AI news anchor in 20+ languages' },
     { i: 'dollar-sign',  title: 'From $19/mo',             desc: 'Pay-as-you-go credits at creator-friendly prices' },
   ];
   return `
@@ -980,7 +933,7 @@ function featuresSection() {
   return `
     <section class="nm-features">
       <div class="nm-features-header">
-        <p class="nm-features-eyebrow">WHY NOVAMORPH</p>
+        <p class="nm-features-eyebrow">WHY Yieno-AI</p>
         <h2 class="nm-features-h2">
           Everything you need to create,<br/>nothing you don't.
         </h2>
@@ -988,43 +941,33 @@ function featuresSection() {
 
       <div class="nm-feature-row">
         <div class="nm-feature-text">
-          <span class="nm-feature-tag">${icon('zap', 13)} PARALLEL ENGINE</span>
-          <h3>50-second videos without crashes</h3>
-          <p>Our Anti-Burst Parallel Render Engine splits long videos into 5 simultaneous segments.
-          No more GPU timeouts. No more VRAM crashes. Just smooth, fast renders every time.</p>
+          <span class="nm-feature-tag">${icon('image', 13)} WORKS TODAY</span>
+          <h3>Real images, real limits, no surprises</h3>
+          <p>Type a prompt, get a stored image back in a few seconds. 20 free credits a day,
+          server-enforced — the cost shown before you generate is the cost you're actually charged.</p>
           <ul class="nm-feature-list">
-            <li>${icon('check', 14)} 5 parallel render tracks</li>
-            <li>${icon('check', 14)} Smart-Seam frame blending</li>
-            <li>${icon('check', 14)} Auto stitch &amp; export</li>
+            <li>${icon('check', 14)} 1 credit per image, 20 free per day</li>
+            <li>${icon('check', 14)} AI chat — always free, 0 credits</li>
+            <li>${icon('check', 14)} Video generation — coming soon, honestly labeled</li>
           </ul>
-          <button class="nm-btn-primary nm-btn-lg" type="button" id="feat-parallel-btn">Try Parallel Engine ${icon('arrow-right', 14)}</button>
+          <button class="nm-btn-primary nm-btn-lg" type="button" id="feat-image-btn">Generate an image ${icon('arrow-right', 14)}</button>
         </div>
         <div class="nm-feature-demo">
           <div class="nm-timeline-preview">
             <div class="nm-tl-track" style="--delay:0s">
-              <span>Track 1: 0s&#x2013;10s</span>
+              <span>Image generation</span>
               <div class="nm-tl-bar"><div class="nm-tl-fill" style="--w:100%"></div></div>
-              <span class="nm-tl-status complete">${icon('check', 14)} Complete</span>
+              <span class="nm-tl-status complete">${icon('check', 14)} 1 credit</span>
             </div>
             <div class="nm-tl-track" style="--delay:0.3s">
-              <span>Track 2: 9s&#x2013;20s</span>
-              <div class="nm-tl-bar"><div class="nm-tl-fill" style="--w:75%"></div></div>
-              <span class="nm-tl-status rendering">Rendering...</span>
+              <span>AI chat</span>
+              <div class="nm-tl-bar"><div class="nm-tl-fill" style="--w:100%"></div></div>
+              <span class="nm-tl-status complete">${icon('check', 14)} Free</span>
             </div>
             <div class="nm-tl-track" style="--delay:0.6s">
-              <span>Track 3: 19s&#x2013;31s</span>
-              <div class="nm-tl-bar"><div class="nm-tl-fill" style="--w:45%"></div></div>
-              <span class="nm-tl-status rendering">Rendering...</span>
-            </div>
-            <div class="nm-tl-track" style="--delay:0.9s">
-              <span>Track 4: 30s&#x2013;41s</span>
-              <div class="nm-tl-bar"><div class="nm-tl-fill" style="--w:10%"></div></div>
-              <span class="nm-tl-status queued">Queued</span>
-            </div>
-            <div class="nm-tl-track" style="--delay:1.2s">
-              <span>Track 5: 40s&#x2013;50s</span>
+              <span>Video generation</span>
               <div class="nm-tl-bar"><div class="nm-tl-fill" style="--w:0%"></div></div>
-              <span class="nm-tl-status queued">Queued</span>
+              <span class="nm-tl-status queued">Coming soon</span>
             </div>
           </div>
         </div>
@@ -1033,7 +976,7 @@ function featuresSection() {
       <div class="nm-feature-row nm-feature-row-reverse">
         <div class="nm-feature-demo">
           <video class="nm-feature-video"
-            src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4"
+            src="${_SHOW1}09.mp4"
             poster="https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg?auto=compress&cs=tinysrgb&w=800&h=450&fit=crop"
             autoplay muted loop playsinline preload="auto"></video>
         </div>
@@ -1048,27 +991,6 @@ function featuresSection() {
             <li>${icon('check', 14)} Multilingual AI news anchor</li>
           </ul>
           <button class="nm-btn-primary nm-btn-lg" type="button" id="feat-hindi-btn">Try Multilingual AI ${icon('arrow-right', 14)}</button>
-        </div>
-      </div>
-
-      <div class="nm-feature-row">
-        <div class="nm-feature-text">
-          <span class="nm-feature-tag">${icon('bot', 13)} AUTOPILOT</span>
-          <h3>Post daily Reels without lifting a finger</h3>
-          <p>Connect Instagram, YouTube, Facebook and more. NovaMorph generates, captions and posts
-          your content automatically every single day.</p>
-          <ul class="nm-feature-list">
-            <li>${icon('check', 14)} 30 Reels/month auto-generated</li>
-            <li>${icon('check', 14)} Auto captions + hashtags</li>
-            <li>${icon('check', 14)} Scheduled posting</li>
-          </ul>
-          <button class="nm-btn-primary nm-btn-lg" type="button" id="feat-autopilot-btn">Enable Autopilot ${icon('arrow-right', 14)}</button>
-        </div>
-        <div class="nm-feature-demo">
-          <video class="nm-feature-video"
-            src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackOnStreetAndDirt.mp4"
-            poster="https://images.pexels.com/photos/267350/pexels-photo-267350.jpeg?auto=compress&cs=tinysrgb&w=800&h=450&fit=crop"
-            autoplay muted loop playsinline preload="auto"></video>
         </div>
       </div>
     </section>`;
@@ -1141,25 +1063,25 @@ function dashboardSection() {
   return `
     <section class="dashboard-strip glass">
       <div class="dashboard-copy">
-        <span class="section-eyebrow">Realtime dashboard</span>
-        <h2>Monitor model load, credits and render lanes as you create.</h2>
+        <span class="section-eyebrow">How credits work</span>
+        <h2>The cost shown before you generate is the cost you're charged.</h2>
       </div>
       <div class="dashboard-metrics">
         <div class="dash-meter">
-          <span>Credits</span>
-          <strong>2</strong>
-          <div class="dash-ring" style="--pct:67%"></div>
+          <span>Image</span>
+          <strong>1cr</strong>
+          <div class="dash-ring" style="--pct:100%"></div>
         </div>
         <div class="dash-meter">
-          <span>Queue</span>
-          <strong>05</strong>
-          <div class="dash-ring indigo" style="--pct:56%"></div>
+          <span>Chat</span>
+          <strong>0cr</strong>
+          <div class="dash-ring indigo" style="--pct:100%"></div>
         </div>
         <div class="dash-activity">
           <div class="activity-spark"></div>
           <div>
-            <strong>Render lanes active</strong>
-            <span>Anti-Burst stitching ready</span>
+            <strong>20 free credits daily</strong>
+            <span>Resets at midnight UTC — no card needed</span>
           </div>
         </div>
       </div>
@@ -1174,7 +1096,6 @@ function filterTabs() {
     { key: 'VIDEO', label: 'Video' },
     { key: 'IMAGE', label: 'Image' },
     { key: 'AUDIO', label: 'Audio' },
-    { key: 'AUTO',  label: 'Auto' },
     { key: 'NEW',   label: 'New' },
   ];
   return `
@@ -1306,7 +1227,7 @@ function videoWall() {
       <div class="nm-wall-header">
         <p class="nm-eyebrow">WHAT AI VIDEO LOOKS LIKE TODAY</p>
         <h2 class="nm-section-title">See what's already <span class="nm-hero-gradient">possible</span></h2>
-        <p class="nm-wall-sub">Real generations from Show-1, an open text-to-video research model — the bar NovaMorph's own pipeline is built toward.</p>
+        <p class="nm-wall-sub">Real generations from Show-1, an open text-to-video research model — the bar Yieno AI's own pipeline is built toward.</p>
       </div>
       <div class="nm-wall" id="nm-wall" aria-label="Video wall gallery"></div>
     </section>`;
@@ -1335,10 +1256,9 @@ function buildVideoWall(container) {
   }).join('');
 
   // Per-tile IO: lazy-load src + play only when tile enters the wall's visible band.
-  // Requests are staggered (not fired all at once) — these clips load from an
-  // external host (showlab.github.io), and with ~24 tiles (12 unique videos,
-  // doubled for the seamless loop) all becoming "intersecting" together on
-  // first paint, firing every request simultaneously hits the browser's
+  // Requests are staggered (not fired all at once) — with ~24 tiles (12 unique
+  // videos, doubled for the seamless loop) all becoming "intersecting" together
+  // on first paint, firing every request simultaneously still hits the browser's
   // per-host connection limit and a chunk of them get aborted, leaving those
   // tiles stuck on the placeholder. A short index-based delay spreads the
   // requests out so they actually complete.
@@ -1404,7 +1324,6 @@ function buildPage(container) {
     ${featuresSection()}
     ${honestSpecs()}
     ${featuresHighlights()}
-    ${globalPlatformsSection()}
     ${workflowSection()}
     ${dashboardSection()}
     ${filterTabs()}
@@ -1426,21 +1345,19 @@ function renderMainContent(container) {
     const videoTools  = ALL_TOOLS.filter(t => t.category === 'VIDEO');
     const imageTools  = ALL_TOOLS.filter(t => t.category === 'IMAGE');
     const audioTools  = ALL_TOOLS.filter(t => t.category === 'AUDIO');
-    const autoTools   = ALL_TOOLS.filter(t => t.category === 'AUTO');
     const trendTools  = ALL_TOOLS.filter(t => t.badge === 'HOT').slice(0, 6);
 
     slot.appendChild(buildCategorySection(icon('flame', 18), 'Trending Now', trendTools));
     slot.appendChild(buildCategorySection(icon('clapperboard', 18), 'Video Tools', videoTools));
     slot.appendChild(buildCategorySection(icon('image', 18), 'Image Tools', imageTools));
     slot.appendChild(buildCategorySection(icon('mic', 18), 'Audio Tools', audioTools));
-    slot.appendChild(buildCategorySection(icon('bot', 18), 'Automation Tools', autoTools));
   } else if (activeFilter === 'NEW') {
     const newTools = ALL_TOOLS.filter(t => t.badge === 'NEW');
     slot.innerHTML = '<div class="nm-filter-heading"><h2>New Releases</h2></div>';
     slot.appendChild(buildFilterGrid(newTools));
   } else {
     const filtered = ALL_TOOLS.filter(t => t.category === activeFilter);
-    const catLabel = { VIDEO: 'Video', IMAGE: 'Image', AUDIO: 'Audio', AUTO: 'Automation' };
+    const catLabel = { VIDEO: 'Video', IMAGE: 'Image', AUDIO: 'Audio' };
     slot.innerHTML = `<div class="nm-filter-heading"><h2>${catLabel[activeFilter] ?? activeFilter}</h2></div>`;
     slot.appendChild(buildFilterGrid(filtered));
   }
@@ -1490,7 +1407,6 @@ function initTypewriter(container) {
     'Faceless YouTube channels',
     'Wedding highlight videos',
     'Sports highlight reels',
-    '30 Reels/month on autopilot',
     'Multilingual AI voiceovers',
     'Product videos at scale',
     'Voice clones in 10 seconds',
@@ -1568,13 +1484,10 @@ function initLiveFeed(container) {
   if (!textEl || !feedEl2) return;
   const msgs = [
     'A creator just generated a cinematic reel',
-    'A creator just posted Reels on autopilot',
     'A sports highlight reel was just generated',
     'A wedding highlight reel was just created',
-    'A batch of product videos was just auto-generated',
     'A voice was just cloned for narration',
     'A faceless YouTube video was just published',
-    'WhatsApp video automation was just set up',
     'A music video was just beat-synced',
     'A 50s video just finished rendering',
   ];
@@ -1614,7 +1527,7 @@ function initLiveFeed(container) {
 
 // ---------------------------------------------------------------- Mount
 
-export function mountDiscovery(container) {
+export function mountDiscovery(container, options = {}) {
   if (_badgeInterval) { clearInterval(_badgeInterval); _badgeInterval = null; }
   if (container._liveFeedTimer) { clearTimeout(container._liveFeedTimer); container._liveFeedTimer = null; }
   if (container._typewriterCancel) { container._typewriterCancel(); container._typewriterCancel = null; }
@@ -1636,6 +1549,21 @@ export function mountDiscovery(container) {
     container.querySelector('#nm-hero')?._updateToolCostHint?.();
   });
 
+  // Coming from "Use template" (or any other caller) with a prompt already
+  // chosen — image is the only tool with a direct quick-generate pipeline
+  // here, so this always lands in the hero's own prompt bar.
+  if (options.initialPrompt) {
+    const promptInput = container.querySelector('#nm-prompt-input');
+    if (promptInput) {
+      promptInput.value = options.initialPrompt;
+      container.querySelector('#nm-hero')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setTimeout(() => {
+        promptInput.focus();
+        promptInput.setSelectionRange(promptInput.value.length, promptInput.value.length);
+      }, 350);
+    }
+  }
+
   container.querySelector('#hero-start')?.addEventListener('click', () => {
     document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'creator' }));
   });
@@ -1644,14 +1572,11 @@ export function mountDiscovery(container) {
   });
 
   // Feature section CTA buttons
-  container.querySelector('#feat-parallel-btn')?.addEventListener('click', () => {
+  container.querySelector('#feat-image-btn')?.addEventListener('click', () => {
     document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'creator' }));
   });
   container.querySelector('#feat-hindi-btn')?.addEventListener('click', () => {
     document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'creator' }));
-  });
-  container.querySelector('#feat-autopilot-btn')?.addEventListener('click', () => {
-    document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'automation' }));
   });
   container.querySelectorAll('.nm-suite-card').forEach(card => {
     const go = () => document.dispatchEvent(new CustomEvent('nav:navigate', { detail: card.dataset.view }));
@@ -1661,21 +1586,12 @@ export function mountDiscovery(container) {
 
   container.querySelector('#hero-demo')?.addEventListener('click', () => {
     document.dispatchEvent(new CustomEvent('toast:show', {
-      detail: { type: 'info', title: 'Demo showreel', message: 'Playing the NovaMorph showcase.' },
+      detail: { type: 'info', title: 'Demo showreel', message: 'Playing the Yieno AI showcase.' },
     }));
   });
 
-  // ── Platform BENTO cards → navigate to Automation Hub ───────────────
-  container.querySelectorAll('.nm-bento-plat-card[data-platform-name]').forEach(card => {
-    card.addEventListener('click', () => {
-      const name = card.dataset.platformName;
-      document.dispatchEvent(new CustomEvent('toast:show', {
-        detail: { type: 'info', title: `Connect ${name}`, message: `Opening Automation Hub to connect ${name}…` },
-      }));
-      setTimeout(() => {
-        document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'automation' }));
-      }, 600);
-    });
+  container.querySelector('#hero-topup')?.addEventListener('click', () => {
+    showOutOfCreditsModal();
   });
 
   container.querySelector('#workflow-open')?.addEventListener('click', () => {
@@ -1763,36 +1679,10 @@ export function mountDiscovery(container) {
       }
     });
   }, { threshold: 0.12 });
-  container.querySelectorAll('.nm-reveal, .nm-featstrip-card, .nm-bento-plat-card, .workflow-card, .nm-testi-card').forEach(el => {
+  container.querySelectorAll('.nm-reveal, .nm-featstrip-card, .workflow-card, .nm-testi-card').forEach(el => {
     el.classList.add('nm-reveal');
     revealObserver.observe(el);
   });
-
-  // ── Count-up numbers ──────────────────────────────────────────────────
-  function countUp(el) {
-    const end    = parseFloat(el.dataset.end) || 0;
-    const suffix = el.dataset.suffix || '';
-    const dur    = 1400;
-    const start  = performance.now();
-    const step = (now) => {
-      const pct = Math.min((now - start) / dur, 1);
-      const eased = 1 - Math.pow(1 - pct, 3);
-      const val = end < 10 ? Math.round(eased * end) : Math.round(eased * end);
-      el.textContent = val + suffix;
-      if (pct < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }
-  const statsObserver = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.querySelectorAll('[data-end]').forEach(countUp);
-        statsObserver.unobserve(entry.target);
-      }
-    });
-  }, { threshold: 0.3 });
-  const statsEl = container.querySelector('#nm-gp-stats');
-  if (statsEl) statsObserver.observe(statsEl);
 
   // ── Hero stat strip count-up ──────────────────────────────────────────
   const heroStats = container.querySelector('#nm-hero-stats');
@@ -1837,4 +1727,32 @@ export function mountDiscovery(container) {
     });
   }
 
+}
+
+// ---------------------------------------------------------------- Explore (public showcase, split out of Home)
+
+// The Home page keeps a taste of the showcase (video wall + a few tool
+// cards) to sell the pitch; /explore is the full, dedicated gallery for
+// anyone who wants to browse everything — same real Show-1 clips and the
+// same tool catalog, just without the hero/pitch/pricing sections around it.
+export function mountExplore(container) {
+  container.innerHTML = '';
+  container.classList.add('view-enter');
+
+  const page = document.createElement('div');
+  page.innerHTML = `
+    <section class="nm-wall-header" style="padding-top:48px">
+      <p class="nm-eyebrow">EXPLORE</p>
+      <h1 class="nm-section-title">Browse the full <span class="nm-hero-gradient">catalog</span></h1>
+      <p class="nm-wall-sub">Every image and video tool Yieno AI offers, plus real demo clips below — no hero, no pitch, just the gallery.</p>
+    </section>
+    ${videoWall()}
+    ${filterTabs()}
+    <div id="nm-main-content"></div>`;
+  while (page.firstChild) container.appendChild(page.firstChild);
+
+  renderMainContent(container);
+  bindFilterTabs(container);
+  initScrollReveal(container);
+  buildVideoWall(container);
 }

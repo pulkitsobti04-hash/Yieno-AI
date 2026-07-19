@@ -1,45 +1,38 @@
-﻿/**
- * NovaMorph Platform — Proprietary Source Code
- * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+/**
+ * Yieno AI Platform — Proprietary Source Code
+ * Copyright © 2025 Yieno AI. All Rights Reserved.
  *
  * This software is the confidential and proprietary
- * information of NovaMorph Inc. Unauthorized copying,
+ * information of Yieno AI. Unauthorized copying,
  * modification, distribution, or use of this software
  * is strictly prohibited.
  *
  * Built independently. Not affiliated with or derived
  * from any third-party platform.
  *
- * Author: NovaMorph Engineering Team
- * Version: 2.0.0
+ * Author: Yieno AI Engineering Team
+ * Version: 3.0.0
  * License: Proprietary
  */
-// js/components/AuthPortal.js
+// js/components/AuthPortal.js — real Supabase Auth (Google OAuth + email).
+// No phone/OTP tab here — Supabase's SMS provider requires a paid third-party
+// (Twilio etc.), which contradicts the zero-budget stack this app runs on.
 import { animate, stagger } from '../motion.js';
 import { t, setLang, getLang } from '../services/i18n.js';
+import { signInWithGoogle, signInWithEmail, signUpWithEmail } from '../services/supabaseClient.js';
 
 const LANGUAGES = [
-  { code: 'en', label: 'English',  flag: '🇺🇸' },
-  { code: 'hi', label: 'हिंदी',     flag: '🇮🇳' },
-  { code: 'es', label: 'Español',  flag: '🇪🇸' },
-  { code: 'fr', label: 'Français', flag: '🇫🇷' },
-  { code: 'de', label: 'Deutsch',  flag: '🇩🇪' },
-  { code: 'ja', label: '日本語',    flag: '🇯🇵' },
-];
-
-const COUNTRY_CODES = [
-  { code: '+1',  flag: '🇺🇸' },
-  { code: '+44', flag: '🇬🇧' },
-  { code: '+91', flag: '🇮🇳' },
-  { code: '+81', flag: '🇯🇵' },
-  { code: '+49', flag: '🇩🇪' },
-  { code: '+33', flag: '🇫🇷' },
-  { code: '+86', flag: '🇨🇳' },
-  { code: '+55', flag: '🇧🇷' },
+  { code: 'en', label: 'English'  },
+  { code: 'hi', label: 'हिंदी'     },
+  { code: 'es', label: 'Español'  },
+  { code: 'fr', label: 'Français' },
+  { code: 'de', label: 'Deutsch'  },
+  { code: 'ja', label: '日本語'    },
 ];
 
 let currentTab = 'google';
-let otpSent = false;
+let emailMode = 'signin'; // 'signin' | 'signup'
+let busy = false;
 
 function buildOrbs() {
   const positions = [
@@ -60,13 +53,13 @@ function buildLangDropdown() {
   const activeLang = getLang();
   const opts = LANGUAGES.map(l => `
     <div class="lang-option${l.code === activeLang ? ' selected' : ''}" data-lang="${l.code}">
-      <span>${l.flag}</span> ${l.label}
+      <span>${l.code.toUpperCase()}</span> ${l.label}
     </div>`).join('');
   return `
     <div class="lang-select-wrap" id="lang-wrap">
       <button class="lang-btn" id="lang-btn" type="button">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-        <span id="lang-label">${LANGUAGES.find(l => l.code === activeLang)?.flag ?? '🌐'}</span>
+        <span id="lang-label">${activeLang.toUpperCase()}</span>
       </button>
       <div class="lang-dropdown" id="lang-dropdown">${opts}</div>
     </div>`;
@@ -75,7 +68,7 @@ function buildLangDropdown() {
 function buildGoogleTab() {
   return `
     <div class="auth-form">
-      <button class="btn-google" id="btn-google" type="button">
+      <button class="btn-google" id="btn-google" type="button" ${busy ? 'disabled' : ''}>
         <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
         ${t('auth.google')}
       </button>
@@ -86,56 +79,33 @@ function buildGoogleTab() {
     </div>`;
 }
 
-function buildMobileTab() {
-  if (otpSent) {
-    return `
-      <div class="auth-form">
-        <p style="font-size:13px;color:var(--text-muted);text-align:center">
-          ${t('auth.otp.hint')}
-        </p>
-        <div class="otp-inputs">
-          ${Array.from({length:6}, (_,i) => `<input class="otp-digit" maxlength="1" inputmode="numeric" pattern="[0-9]" id="otp-${i}" autocomplete="one-time-code" />`).join('')}
-        </div>
-        <button class="btn btn-primary btn-full btn-lg" id="btn-verify-otp" type="button">${t('auth.otp.verify')}</button>
-        <button class="btn btn-ghost btn-full" id="btn-resend-otp" type="button" style="font-size:12px">${t('auth.otp.resend')}</button>
-      </div>`;
-  }
-  const ccOpts = COUNTRY_CODES.map(c => `<option value="${c.code}">${c.flag} ${c.code}</option>`).join('');
-  return `
-    <div class="auth-form">
-      <div class="field">
-        <label class="field-label">${t('auth.phone.label')}</label>
-        <div class="phone-row">
-          <select class="country-select" id="country-code">${ccOpts}</select>
-          <input class="input" type="tel" id="phone-input" placeholder="9876543210" inputmode="numeric" autocomplete="tel" />
-        </div>
-      </div>
-      <button class="btn btn-primary btn-full btn-lg" id="btn-request-otp" type="button">${t('auth.otp.request')}</button>
-    </div>`;
-}
-
 function buildEmailTab() {
+  const isSignup = emailMode === 'signup';
   return `
     <div class="auth-form">
+      <div id="auth-error" class="auth-error" hidden></div>
       <div class="field">
         <label class="field-label">${t('auth.email.label')}</label>
         <input class="input" type="email" id="email-input" placeholder="you@example.com" autocomplete="email" />
       </div>
       <div class="field">
         <label class="field-label">${t('auth.pass.label')}</label>
-        <input class="input" type="password" id="pass-input" placeholder="••••••••" autocomplete="current-password" />
+        <input class="input" type="password" id="pass-input" placeholder="••••••••" autocomplete="${isSignup ? 'new-password' : 'current-password'}" />
       </div>
-      <button class="btn btn-primary btn-full btn-lg" id="btn-signin-email" type="button">${t('auth.signin')}</button>
-      <div class="auth-divider">${t('auth.noAccount')}</div>
-      <button class="btn btn-outline btn-full" id="btn-signup" type="button">${t('auth.signup')}</button>
+      <button class="btn btn-primary btn-full btn-lg" id="btn-email-submit" type="button" ${busy ? 'disabled' : ''}>
+        ${isSignup ? t('auth.signup') : t('auth.signin')}
+      </button>
+      <div class="auth-divider">${isSignup ? t('auth.haveAccount') : t('auth.noAccount')}</div>
+      <button class="btn btn-outline btn-full" id="btn-toggle-mode" type="button">
+        ${isSignup ? t('auth.signin') : t('auth.signup')}
+      </button>
     </div>`;
 }
 
 function tabContent() {
   switch (currentTab) {
-    case 'google': return buildGoogleTab();
-    case 'mobile': return buildMobileTab();
     case 'email':  return buildEmailTab();
+    case 'google':
     default:       return buildGoogleTab();
   }
 }
@@ -149,15 +119,14 @@ function buildCard() {
     ${buildLangDropdown()}
     <div class="auth-header">
       <div class="auth-logo">
-        <div class="logo-icon" style="width:32px;height:32px;font-size:16px;border-radius:8px">N</div>
-        <span style="font-size:18px;font-weight:800;letter-spacing:-0.4px">NovaMorph</span>
+        <div class="logo-icon" style="width:32px;height:32px;font-size:16px;border-radius:8px">Y</div>
+        <span style="font-size:18px;font-weight:700;letter-spacing:-0.4px">Yieno AI</span>
       </div>
       <p class="auth-title">${t('auth.welcome')}</p>
       <p class="auth-sub">${t('auth.subtitle')}</p>
     </div>
     <div class="auth-tabs" style="margin-bottom:24px">
       <button class="auth-tab-btn${currentTab==='google'?' active':''}" data-tab="google">${t('auth.tab.google')}</button>
-      <button class="auth-tab-btn${currentTab==='mobile'?' active':''}" data-tab="mobile">${t('auth.tab.mobile')}</button>
       <button class="auth-tab-btn${currentTab==='email'  ?' active':''}" data-tab="email">${t('auth.tab.email')}</button>
     </div>
     <div id="tab-content">${tabContent()}</div>`;
@@ -179,104 +148,82 @@ function renderTabContent(card) {
   }
 }
 
+function showError(card, message) {
+  const el = card.querySelector('#auth-error');
+  if (!el) return;
+  el.textContent = message;
+  el.hidden = false;
+}
+
+function setBusy(card, value) {
+  busy = value;
+  card.querySelector('#btn-google')?.toggleAttribute('disabled', busy);
+  card.querySelector('#btn-email-submit')?.toggleAttribute('disabled', busy);
+  const submitBtn = card.querySelector('#btn-email-submit');
+  if (submitBtn) submitBtn.textContent = busy ? t('auth.working') : (emailMode === 'signup' ? t('auth.signup') : t('auth.signin'));
+}
+
 function bindTabEvents(card) {
   // Tab switcher
   card.querySelectorAll('.auth-tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       currentTab = btn.dataset.tab;
-      otpSent = false;
       card.querySelectorAll('.auth-tab-btn').forEach(b => b.classList.toggle('active', b === btn));
       renderTabContent(card);
     });
   });
 
-  // Google
-  const btnGoogle = card.querySelector('#btn-google');
-  if (btnGoogle) {
-    btnGoogle.addEventListener('click', () => simulateAuth());
-  }
-
-  // Switch to email
-  const btnSwitchEmail = card.querySelector('#btn-switch-email');
-  if (btnSwitchEmail) {
-    btnSwitchEmail.addEventListener('click', () => {
-      currentTab = 'email';
-      card.querySelectorAll('.auth-tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'email'));
-      renderTabContent(card);
-    });
-  }
-
-  // Request OTP
-  const btnOtp = card.querySelector('#btn-request-otp');
-  if (btnOtp) {
-    btnOtp.addEventListener('click', () => {
-      const phone = card.querySelector('#phone-input')?.value?.trim();
-      if (!phone || phone.length < 6) {
-        shakeCard(card);
-        return;
-      }
-      otpSent = true;
-      renderTabContent(card);
-      setTimeout(() => focusOtp(card), 80);
-    });
-  }
-
-  // OTP digit auto-advance
-  card.querySelectorAll('.otp-digit').forEach((input, idx, all) => {
-    input.addEventListener('input', () => {
-      if (input.value && idx < all.length - 1) all[idx + 1].focus();
-      if (checkOtpFull(all)) simulateAuth();
-    });
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'Backspace' && !input.value && idx > 0) all[idx - 1].focus();
-    });
-    input.addEventListener('paste', (e) => {
-      e.preventDefault();
-      const paste = e.clipboardData.getData('text').replace(/\D/g,'').slice(0,6);
-      [...paste].forEach((ch, i) => { if (all[i]) all[i].value = ch; });
-      if (paste.length === 6) simulateAuth();
-      else if (all[paste.length]) all[paste.length].focus();
-    });
+  // Google OAuth — full-page redirect, Supabase brings the session back
+  // via the URL on return (detectSessionInUrl: true in supabaseClient.js).
+  card.querySelector('#btn-google')?.addEventListener('click', async () => {
+    setBusy(card, true);
+    try {
+      await signInWithGoogle();
+      // Browser is navigating away now — nothing else to do here.
+    } catch (err) {
+      showError(card, err.message || 'Could not start Google sign-in.');
+      setBusy(card, false);
+    }
   });
 
-  // Verify OTP button
-  const btnVerify = card.querySelector('#btn-verify-otp');
-  if (btnVerify) {
-    btnVerify.addEventListener('click', () => {
-      const all = card.querySelectorAll('.otp-digit');
-      if (checkOtpFull(all)) simulateAuth();
-      else shakeCard(card);
-    });
-  }
+  // Switch to email tab from the Google tab's "or" divider
+  card.querySelector('#btn-switch-email')?.addEventListener('click', () => {
+    currentTab = 'email';
+    card.querySelectorAll('.auth-tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'email'));
+    renderTabContent(card);
+  });
 
-  // Resend OTP
-  const btnResend = card.querySelector('#btn-resend-otp');
-  if (btnResend) {
-    btnResend.addEventListener('click', () => {
-      otpSent = false;
-      renderTabContent(card);
-    });
-  }
+  // Email sign-in / sign-up
+  card.querySelector('#btn-email-submit')?.addEventListener('click', async () => {
+    const email = card.querySelector('#email-input')?.value?.trim();
+    const pass  = card.querySelector('#pass-input')?.value;
+    if (!email || !email.includes('@')) return shakeCard(card, () => showError(card, t('auth.err.email')));
+    if (!pass || pass.length < 6) return shakeCard(card, () => showError(card, t('auth.err.pass')));
 
-  // Email sign-in
-  const btnSignin = card.querySelector('#btn-signin-email');
-  if (btnSignin) {
-    btnSignin.addEventListener('click', () => {
-      const email = card.querySelector('#email-input')?.value?.trim();
-      const pass  = card.querySelector('#pass-input')?.value;
-      if (!email || !email.includes('@') || !pass || pass.length < 4) {
-        shakeCard(card);
-        return;
+    setBusy(card, true);
+    try {
+      if (emailMode === 'signup') {
+        await signUpWithEmail(email, pass);
+        // Supabase's default project settings require confirming via email
+        // before a session exists — surface that rather than pretending
+        // sign-in succeeded when it didn't.
+        showError(card, t('auth.confirmEmailSent'));
+        setBusy(card, false);
+      } else {
+        await signInWithEmail(email, pass);
+        closePortal(); // onAuthChange elsewhere picks up the new session
       }
-      simulateAuth();
-    });
-  }
+    } catch (err) {
+      showError(card, err.message || 'Something went wrong.');
+      setBusy(card, false);
+    }
+  });
 
-  // Create account (simulate same as sign-in)
-  const btnSignup = card.querySelector('#btn-signup');
-  if (btnSignup) {
-    btnSignup.addEventListener('click', () => simulateAuth());
-  }
+  // Toggle sign-in <-> sign-up
+  card.querySelector('#btn-toggle-mode')?.addEventListener('click', () => {
+    emailMode = emailMode === 'signup' ? 'signin' : 'signup';
+    renderTabContent(card);
+  });
 
   // Language dropdown
   const langBtn  = card.querySelector('#lang-btn');
@@ -290,11 +237,9 @@ function bindTabEvents(card) {
       opt.addEventListener('click', () => {
         const code = opt.dataset.lang;
         setLang(code);
-        const lang = LANGUAGES.find(l => l.code === code);
-        card.querySelector('#lang-label').textContent = lang?.flag ?? '🌐';
+        card.querySelector('#lang-label').textContent = code.toUpperCase();
         langDrop.querySelectorAll('.lang-option').forEach(o => o.classList.toggle('selected', o === opt));
         langDrop.classList.remove('open');
-        // Re-render the card text with new language
         card.querySelector('.auth-title').textContent = t('auth.welcome');
         card.querySelector('.auth-sub').textContent   = t('auth.subtitle');
         renderTabContent(card);
@@ -304,46 +249,22 @@ function bindTabEvents(card) {
   }
 }
 
-function focusOtp(card) {
-  card.querySelector('.otp-digit')?.focus();
-}
-
-function checkOtpFull(inputs) {
-  return [...inputs].every(i => i.value.length === 1);
-}
-
-function shakeCard(card) {
+function shakeCard(card, then) {
   card.style.animation = 'none';
   card.offsetHeight; // reflow
   card.style.animation = 'shake 0.4s ease';
   card.addEventListener('animationend', () => { card.style.animation = ''; }, { once: true });
-  // Add keyframe if not present
   if (!document.getElementById('shake-kf')) {
     const s = document.createElement('style');
     s.id = 'shake-kf';
     s.textContent = '@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}';
     document.head.appendChild(s);
   }
+  then?.();
 }
 
-function simulateAuth() {
-  const portal = document.getElementById('auth-portal-root');
-  const card   = portal?.querySelector('.auth-card');
-  if (!card) return;
-
-  // Animate card out
-  animate(card, { opacity: [1, 0], scale: [1, 0.96], y: [0, -8] }, { duration: 0.35, easing: 'ease-in' })
-    .then(() => {
-      animate(portal, { opacity: [1, 0] }, { duration: 0.25 }).then(() => {
-        portal.style.display = 'none';
-        portal.innerHTML = '';
-        document.dispatchEvent(new CustomEvent('auth:success'));
-      });
-    });
-}
-
-// Dismiss without signing in — the site is browsable without an account,
-// so closing this is just "not now", not a failure state.
+// Dismiss without signing in — browsing stays available, only generating
+// requires a session (enforced where generation is triggered, not here).
 function closePortal() {
   const portal = document.getElementById('auth-portal-root');
   const card   = portal?.querySelector('.auth-card');
@@ -361,17 +282,20 @@ function closePortal() {
 
 /**
  * Mount the auth portal into the given container.
- * Dispatches 'auth:success' on document when sign-in succeeds.
+ * Real sign-in state changes are observed elsewhere via onAuthChange
+ * (js/services/supabaseClient.js) — this modal just closes itself on
+ * success rather than dispatching a fake success event.
  */
 export function mountAuthPortal(container) {
-  // Wrapper — translucent backdrop, not opaque, since this is now an
-  // optional/dismissible modal rather than a mandatory gate.
+  currentTab = 'google';
+  emailMode = 'signin';
+  busy = false;
+
   const root = document.createElement('div');
   root.style.cssText = 'position:fixed;inset:0;z-index:400;background:rgba(8,9,12,0.72);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center';
   root.addEventListener('click', (e) => { if (e.target === root) closePortal(); });
   container.appendChild(root);
 
-  // Card
   const card = document.createElement('div');
   card.className = 'auth-card';
   card.style.position = 'relative';
@@ -382,7 +306,6 @@ export function mountAuthPortal(container) {
 
   card.querySelector('#auth-close-btn')?.addEventListener('click', () => closePortal());
 
-  // Entrance animation
   requestAnimationFrame(() => {
     card.style.transition = 'opacity 0.45s cubic-bezier(0.4,0,0.2,1), transform 0.45s cubic-bezier(0.34,1.56,0.64,1)';
     card.style.opacity = '1';
@@ -392,10 +315,8 @@ export function mountAuthPortal(container) {
   bindTabEvents(card);
   if (typeof window.lucide !== 'undefined') window.lucide.createIcons({ nodes: [card] });
 
-  // Animate orbs
   const orbs = card.querySelectorAll('.orb');
   orbs.forEach((orb, i) => {
     orb.style.animationDelay = `${i * 4}s`;
   });
 }
-

@@ -1,27 +1,26 @@
 /**
- * NovaMorph Platform — Proprietary Source Code
- * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ * Yieno AI Platform — Proprietary Source Code
+ * Copyright © 2025 Yieno AI. All Rights Reserved.
  *
  * This software is the confidential and proprietary
- * information of NovaMorph Inc. Unauthorized copying,
+ * information of Yieno AI. Unauthorized copying,
  * modification, distribution, or use of this software
  * is strictly prohibited.
  *
  * Built independently. Not affiliated with or derived
  * from any third-party platform.
  *
- * Author: NovaMorph Engineering Team
+ * Author: Yieno AI Engineering Team
  * Version: 2.0.0
  * License: Proprietary
  */
-// js/services/i18n.js — NovaMorph multilingual engine
+// js/services/i18n.js — Yieno AI multilingual engine
 
 const TRANSLATIONS = {
   en: {
     'nav.discover':   'Discover',
     'nav.creator':    'Creator Studio',
     'nav.projects':   'My Projects',
-    'nav.automation': 'Automation Hub',
     'nav.billing':    'Billing',
     'nav.settings':   'Settings',
     'nav.section':    'Navigation',
@@ -91,6 +90,11 @@ const TRANSLATIONS = {
     'auth.signin':        'Sign In',
     'auth.signup':        'Create Account',
     'auth.noAccount':     "don't have an account?",
+    'auth.haveAccount':   'already have an account?',
+    'auth.working':       'Please wait…',
+    'auth.err.email':     'Enter a valid email address.',
+    'auth.err.pass':      'Password must be at least 6 characters.',
+    'auth.confirmEmailSent': "Check your email to confirm your account, then sign in.",
     'auth.phone.label':   'Mobile Number',
     'auth.otp.request':   'Request OTP',
     'auth.otp.verify':    'Verify & Sign In',
@@ -107,6 +111,9 @@ const TRANSLATIONS = {
     'settings.save':            'Save Changes',
     'settings.deleteProjects':  'Delete All Projects',
     'settings.deleteAccount':   'Delete Account',
+    'settings.signOut':         'Sign out',
+    'settings.signedOut':       "You've been signed out",
+    'settings.notSignedIn':     "You're not signed in.",
     'settings.pref.email':      'Email Notifications',
     'settings.pref.email.sub':  'Receive export complete and render alerts via email',
     'settings.pref.motion':     'Reduced Motion',
@@ -124,8 +131,8 @@ const TRANSLATIONS = {
     'pricing.title':   'Scale from prototype to production launch.',
     'pricing.sub':     'Pick a credit pool that matches your render volume, export quality and automation needs.',
 
-    'footer.rights':  '© 2026 NovaMorph, Inc. All rights reserved.',
-    'footer.desc':    'Type a prompt, get a video. Then publish it everywhere.',
+    'footer.rights':  '© 2026 Yieno AI. All rights reserved.',
+    'footer.desc':    'Type a prompt. Get a finished image in seconds. Video coming soon.',
     'footer.privacy': 'Privacy',
     'footer.terms':   'Terms',
     'footer.cookies': 'Cookies',
@@ -135,7 +142,7 @@ const TRANSLATIONS = {
     'toast.export':         'Export Queued',
     'toast.export.msg':     'Your master video will download shortly.',
     'toast.download':       'Download Ready',
-    'toast.download.msg':   'master_video_novamorph.mp4 · 50s · 4K',
+    'toast.download.msg':   'master_video_Yieno-AI.mp4 · 50s · 4K',
     'toast.saved':          'Saved',
     'toast.saved.msg':      'Profile updated successfully',
     'toast.danger':         'Dangerous Action',
@@ -150,13 +157,13 @@ const TRANSLATIONS = {
     'lang.label':    'Language',
     'nav.pricing':   'Pricing',
     'nav.upgrade':   'Upgrade',
+    'nav.login':     'Log in',
   },
 
   hi: {
     'nav.discover':   'खोज',
     'nav.creator':    'क्रिएटर स्टूडियो',
     'nav.projects':   'मेरे प्रोजेक्ट',
-    'nav.automation': 'ऑटोमेशन हब',
     'nav.billing':    'बिलिंग',
     'nav.settings':   'सेटिंग्स',
     'nav.section':    'नेविगेशन',
@@ -259,7 +266,7 @@ const TRANSLATIONS = {
     'pricing.title':   'प्रोटोटाइप से प्रोडक्शन तक स्केल करें।',
     'pricing.sub':     'अपनी रेंडर वॉल्यूम के अनुसार क्रेडिट चुनें।',
 
-    'footer.rights':  '© 2026 NovaMorph, Inc. सर्वाधिकार सुरक्षित।',
+    'footer.rights':  '© 2026 Yieno AI. सर्वाधिकार सुरक्षित।',
     'footer.desc':    'अगली पीढ़ी का AI मीडिया प्लेटफॉर्म।',
     'footer.privacy': 'गोपनीयता',
     'footer.terms':   'नियम',
@@ -270,7 +277,7 @@ const TRANSLATIONS = {
     'toast.export':         'एक्सपोर्ट कतार में',
     'toast.export.msg':     'आपका मास्टर वीडियो जल्द ही डाउनलोड होगा',
     'toast.download':       'डाउनलोड तैयार',
-    'toast.download.msg':   'master_video_novamorph.mp4 · 50s · 4K',
+    'toast.download.msg':   'master_video_Yieno-AI.mp4 · 50s · 4K',
     'toast.saved':          'सहेजा गया',
     'toast.saved.msg':      'प्रोफ़ाइल सफलतापूर्वक अपडेट की गई',
     'toast.danger':         'खतरनाक कार्रवाई',
@@ -291,7 +298,6 @@ const TRANSLATIONS = {
     'nav.discover':   'Explorar',
     'nav.creator':    'Estudio Creativo',
     'nav.projects':   'Mis Proyectos',
-    'nav.automation': 'Automatización',
     'nav.billing':    'Facturación',
     'nav.settings':   'Configuración',
     'nav.section':    'Navegación',
@@ -394,7 +400,7 @@ const TRANSLATIONS = {
     'pricing.title':   'Escala del prototipo al lanzamiento.',
     'pricing.sub':     'Elige un pool de créditos que se adapte a tu volumen.',
 
-    'footer.rights':  '© 2026 NovaMorph, Inc. Todos los derechos reservados.',
+    'footer.rights':  '© 2026 Yieno AI. Todos los derechos reservados.',
     'footer.desc':    'La plataforma de medios IA de próxima generación.',
     'footer.privacy': 'Privacidad',
     'footer.terms':   'Términos',
@@ -405,7 +411,7 @@ const TRANSLATIONS = {
     'toast.export':         'Exportación en cola',
     'toast.export.msg':     'Tu vídeo maestro se descargará en breve',
     'toast.download':       'Descarga lista',
-    'toast.download.msg':   'master_video_novamorph.mp4 · 50s · 4K',
+    'toast.download.msg':   'master_video_Yieno-AI.mp4 · 50s · 4K',
     'toast.saved':          'Guardado',
     'toast.saved.msg':      'Perfil actualizado correctamente',
     'toast.danger':         'Acción peligrosa',
@@ -426,7 +432,6 @@ const TRANSLATIONS = {
     'nav.discover':   'Découvrir',
     'nav.creator':    'Studio Créatif',
     'nav.projects':   'Mes Projets',
-    'nav.automation': 'Automatisation',
     'nav.billing':    'Facturation',
     'nav.settings':   'Paramètres',
     'nav.section':    'Navigation',
@@ -529,7 +534,7 @@ const TRANSLATIONS = {
     'pricing.title':   'Passez du prototype au lancement.',
     'pricing.sub':     'Choisissez un pool de crédits adapté à votre volume.',
 
-    'footer.rights':  '© 2026 NovaMorph, Inc. Tous droits réservés.',
+    'footer.rights':  '© 2026 Yieno AI. Tous droits réservés.',
     'footer.desc':    'La plateforme média IA nouvelle génération.',
     'footer.privacy': 'Confidentialité',
     'footer.terms':   'Conditions',
@@ -540,7 +545,7 @@ const TRANSLATIONS = {
     'toast.export':         'Export en file d\'attente',
     'toast.export.msg':     'Votre vidéo maître sera téléchargée sous peu',
     'toast.download':       'Téléchargement prêt',
-    'toast.download.msg':   'master_video_novamorph.mp4 · 50s · 4K',
+    'toast.download.msg':   'master_video_Yieno-AI.mp4 · 50s · 4K',
     'toast.saved':          'Enregistré',
     'toast.saved.msg':      'Profil mis à jour avec succès',
     'toast.danger':         'Action dangereuse',
@@ -561,7 +566,6 @@ const TRANSLATIONS = {
     'nav.discover':   'Entdecken',
     'nav.creator':    'Creator-Studio',
     'nav.projects':   'Meine Projekte',
-    'nav.automation': 'Automatisierung',
     'nav.billing':    'Abrechnung',
     'nav.settings':   'Einstellungen',
     'nav.section':    'Navigation',
@@ -664,7 +668,7 @@ const TRANSLATIONS = {
     'pricing.title':   'Skaliere vom Prototyp zum Produktlaunch.',
     'pricing.sub':     'Wähle ein Credit-Pool, das deinem Render-Volumen entspricht.',
 
-    'footer.rights':  '© 2026 NovaMorph, Inc. Alle Rechte vorbehalten.',
+    'footer.rights':  '© 2026 Yieno AI. Alle Rechte vorbehalten.',
     'footer.desc':    'Die nächste Generation der KI-Medienplattform.',
     'footer.privacy': 'Datenschutz',
     'footer.terms':   'AGB',
@@ -675,7 +679,7 @@ const TRANSLATIONS = {
     'toast.export':         'Export in der Warteschlange',
     'toast.export.msg':     'Dein Master-Video wird bald heruntergeladen',
     'toast.download':       'Download bereit',
-    'toast.download.msg':   'master_video_novamorph.mp4 · 50s · 4K',
+    'toast.download.msg':   'master_video_Yieno-AI.mp4 · 50s · 4K',
     'toast.saved':          'Gespeichert',
     'toast.saved.msg':      'Profil erfolgreich aktualisiert',
     'toast.danger':         'Gefährliche Aktion',
@@ -696,7 +700,6 @@ const TRANSLATIONS = {
     'nav.discover':   '発見',
     'nav.creator':    'クリエイタースタジオ',
     'nav.projects':   'マイプロジェクト',
-    'nav.automation': 'オートメーション',
     'nav.billing':    '請求',
     'nav.settings':   '設定',
     'nav.section':    'ナビゲーション',
@@ -799,7 +802,7 @@ const TRANSLATIONS = {
     'pricing.title':   'プロトタイプから本番ローンチへ。',
     'pricing.sub':     'レンダリング量に合ったクレジットプールを選択。',
 
-    'footer.rights':  '© 2026 NovaMorph, Inc. All rights reserved.',
+    'footer.rights':  '© 2026 Yieno AI. All rights reserved.',
     'footer.desc':    '次世代AIメディアプラットフォーム。',
     'footer.privacy': 'プライバシー',
     'footer.terms':   '利用規約',
@@ -810,7 +813,7 @@ const TRANSLATIONS = {
     'toast.export':         'エクスポートキュー',
     'toast.export.msg':     'マスタービデオがまもなくダウンロードされます',
     'toast.download':       'ダウンロード完了',
-    'toast.download.msg':   'master_video_novamorph.mp4 · 50s · 4K',
+    'toast.download.msg':   'master_video_Yieno-AI.mp4 · 50s · 4K',
     'toast.saved':          '保存済み',
     'toast.saved.msg':      'プロフィールが正常に更新されました',
     'toast.danger':         '危険な操作',
@@ -829,12 +832,12 @@ const TRANSLATIONS = {
 };
 
 const LANG_META = {
-  en: { label: 'English',  flag: '🇺🇸' },
-  hi: { label: 'हिंदी',    flag: '🇮🇳' },
-  es: { label: 'Español',  flag: '🇪🇸' },
-  fr: { label: 'Français', flag: '🇫🇷' },
-  de: { label: 'Deutsch',  flag: '🇩🇪' },
-  ja: { label: '日本語',   flag: '🇯🇵' },
+  en: { label: 'English'  },
+  hi: { label: 'हिंदी'    },
+  es: { label: 'Español'  },
+  fr: { label: 'Français' },
+  de: { label: 'Deutsch'  },
+  ja: { label: '日本語'   },
 };
 
 let _lang = localStorage.getItem('nm_lang') || 'en';

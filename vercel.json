@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "name": "novamorph",
+  "name": "Yieno-AI",
   "builds": [
     {
       "src": "api/*.js",
@@ -11,8 +11,9 @@
   ],
   "routes": [
     { "src": "/api/(.*)", "dest": "/api/$1" },
-    { "src": "/", "dest": "/api/render-home" },
-    { "src": "/(.*)", "dest": "/$1" }
+    { "src": "/", "dest": "/api/render-page?path=/" },
+    { "handle": "filesystem" },
+    { "src": "/(.*)", "dest": "/api/render-page?path=$1" }
   ],
   "headers": [
     {

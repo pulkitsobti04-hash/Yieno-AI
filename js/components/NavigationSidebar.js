@@ -1,16 +1,16 @@
 /**
- * NovaMorph Platform — Proprietary Source Code
- * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ * Yieno AI Platform — Proprietary Source Code
+ * Copyright © 2025 Yieno AI. All Rights Reserved.
  *
  * This software is the confidential and proprietary
- * information of NovaMorph Inc. Unauthorized copying,
+ * information of Yieno AI. Unauthorized copying,
  * modification, distribution, or use of this software
  * is strictly prohibited.
  *
  * Built independently. Not affiliated with or derived
  * from any third-party platform.
  *
- * Author: NovaMorph Engineering Team
+ * Author: Yieno AI Engineering Team
  * Version: 3.0.0
  * License: Proprietary
  */
@@ -18,25 +18,24 @@
 // js/components/NavigationSidebar.js — Left app-rail (OpenArt-style studio nav).
 // Collapsed icon rail on desktop, expands to ~220px on hover. Hidden ≤900px,
 // where HeaderPanel's hamburger drawer takes over as the nav surface instead.
+import { viewToPath } from '../services/routes.js';
 
 const NAV_ITEMS = [
   { view: 'discovery',  label: 'Home',       icon: 'home' },
   { view: 'creator',    label: 'Create',     icon: 'sparkles' },
+  { view: 'templates',  label: 'Templates',  icon: 'grid' },
   { view: 'chat',       label: 'Chat',       icon: 'chat' },
-  { view: 'projects',   label: 'Library',    icon: 'folder' },
-  { view: 'automation', label: 'Automation', icon: 'zap' },
+  { view: 'library',    label: 'Library',    icon: 'folder' },
   { view: 'pricing',    label: 'Pricing',    icon: 'credit-card' },
 ];
 
 const VIEW_TO_NAV = {
   discovery: 'discovery',
   creator:   'creator',
+  templates: 'templates',
   chat:      'chat',
-  projects:  'projects',
-  automation:'automation',
+  library:   'library',
   pricing:   'pricing',
-  billing:   'pricing',
-  settings:  'pricing',
 };
 
 function iconSvg(name) {
@@ -45,6 +44,7 @@ function iconSvg(name) {
     sparkles: '<path d="M12 3l1.6 4.8L18 9.5l-4.4 1.7L12 16l-1.6-4.8L6 9.5l4.4-1.7z"/><path d="M19 15l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
     chat: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
     folder: '<path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/>',
+    grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
     zap: '<path d="M13 2 4 14h6l-1 8 9-12h-6z"/>',
     'credit-card': '<rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>',
   };
@@ -58,17 +58,17 @@ function dispatch(view) {
 function buildRail() {
   return `
     <nav class="nm-rail" id="nm-rail" aria-label="Primary navigation">
-      <div class="nm-rail-logo" id="nm-rail-logo" role="button" tabindex="0" aria-label="NovaMorph home">
-        <div class="nm-rail-logo-icon">N</div>
-        <span class="nm-rail-label nm-rail-brand">NovaMorph</span>
+      <div class="nm-rail-logo" id="nm-rail-logo" role="button" tabindex="0" aria-label="Yieno AI home">
+        <div class="nm-rail-logo-icon">Y</div>
+        <span class="nm-rail-label nm-rail-brand">Yieno AI</span>
       </div>
       <div class="nm-rail-items">
         ${NAV_ITEMS.map(item => `
-          <button class="nm-rail-item" data-view="${item.view}" data-label="${item.label}" type="button" aria-label="${item.label}">
+          <a class="nm-rail-item" href="${viewToPath(item.view)}" data-view="${item.view}" data-label="${item.label}" aria-label="${item.label}">
             <span class="nm-rail-active-bar" aria-hidden="true"></span>
             <span class="nm-rail-icon">${iconSvg(item.icon)}</span>
             <span class="nm-rail-label">${item.label}</span>
-          </button>`).join('')}
+          </a>`).join('')}
       </div>
     </nav>`;
 }
@@ -109,7 +109,13 @@ function bindEvents(container) {
   });
 
   container.querySelectorAll('.nm-rail-item').forEach(btn => {
-    btn.addEventListener('click', () => dispatch(btn.dataset.view));
+    btn.addEventListener('click', (e) => {
+      // Let ctrl/cmd/middle-click open in a new tab natively — only
+      // intercept a plain left-click for the SPA transition.
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      dispatch(btn.dataset.view);
+    });
     // Keyboard-focus only — mouse hover already reveals the inline label
     // via .nm-rail:hover expanding the whole rail (see CSS).
     btn.addEventListener('focus', () => showTooltipFor(btn));

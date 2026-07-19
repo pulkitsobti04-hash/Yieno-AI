@@ -1,11 +1,11 @@
--- NovaMorph — Gemini/Veo backend: identity-keyed credits, daily cost-safety
+-- Yieno AI — Gemini/Veo backend: identity-keyed credits, daily cost-safety
 -- caps, and generation records. Run in Supabase SQL Editor.
 --
 -- public.users (schema.sql) is FK'd to auth.users and can't hold anonymous
 -- ids — the vanilla frontend has no real auth wired up yet, so credits and
 -- generation records here are keyed by a free-text "identity" (either a
 -- real Supabase auth uid or a client-generated anonymous uuid), matching
--- the pattern already used for novamorph-api's generation_jobs table.
+-- the pattern already used for yieno-ai-api's generation_jobs table.
 
 -- ── Per-identity credit wallet ───────────────────────────────────
 create table if not exists public.identity_credits (
@@ -53,7 +53,7 @@ end;
 $$ language plpgsql security definer;
 
 -- ── Daily per-identity cap + global $ spend kill-switch ──────────
--- Mirrors novamorph-api's Redis-based reserveDailyBudget/releaseDailyBudget,
+-- Mirrors yieno-ai-api's Redis-based reserveDailyBudget/releaseDailyBudget,
 -- implemented here as a single atomic Postgres function instead of Lua.
 create table if not exists public.daily_identity_usage (
   identity  text not null,

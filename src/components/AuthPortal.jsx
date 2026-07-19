@@ -106,7 +106,7 @@ export default function AuthPortal({ onSuccess, onClose }) {
     if (error) {
       showToast({ type:'error', title:'Invalid code', message: error.message })
     } else {
-      showToast({ type:'success', title:'Phone verified!', message:'Welcome to NovaMorph!' })
+      showToast({ type:'success', title:'Phone verified!', message:'Welcome to Yieno-AI!' })
       onSuccess?.()
     }
   }
@@ -130,7 +130,7 @@ export default function AuthPortal({ onSuccess, onClose }) {
       showToast({ type:'error', title:'Sign in failed', message: error.message })
     } else {
       setLoading(false)
-      showToast({ type:'success', title:'Welcome back!', message:'Logged in to NovaMorph.' })
+      showToast({ type:'success', title:'Welcome back!', message:'Logged in to Yieno-AI.' })
       onSuccess?.()
     }
   }
@@ -173,7 +173,7 @@ export default function AuthPortal({ onSuccess, onClose }) {
           {/* Logo */}
           <div className="flex items-center justify-center gap-2.5 mb-8">
             <div className="w-9 h-9 rounded-xl bg-accent flex items-center justify-center text-black text-[17px] font-900">N</div>
-            <span className="text-[18px] font-800 text-white">NovaMorph</span>
+            <span className="text-[18px] font-800 text-white">Yieno-AI</span>
           </div>
 
           <h2 className="text-[22px] font-800 text-white text-center mb-1">Welcome back</h2>

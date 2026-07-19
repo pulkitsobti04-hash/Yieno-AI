@@ -337,7 +337,7 @@ async function triggerGenerate() {
     });
     renderAiScript(result);
   } catch (err) {
-    console.error('[NovaMorph] AI generation error:', err);
+    console.error('[Yieno-AI] AI generation error:', err);
   }
 
   // Start timeline after AI panel appears

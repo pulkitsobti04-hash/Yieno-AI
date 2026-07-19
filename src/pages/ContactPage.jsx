@@ -101,7 +101,7 @@ export default function ContactPage({ navigate }) {
           {/* Info panel */}
           <div className="flex flex-col gap-4">
             {[
-              { emoji:'📧', label:'Email', value:'support@novamorph.ai' },
+              { emoji:'📧', label:'Email', value:'support@Yieno-AI.ai' },
               { emoji:'💬', label:'Live Chat', value:'Available 9am–6pm UTC, Mon–Fri' },
               { emoji:'📞', label:'Enterprise', value:'+1 (888) 668-2674' },
             ].map(i => (

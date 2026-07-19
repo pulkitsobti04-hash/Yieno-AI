@@ -6,7 +6,7 @@
 
 ---
 
-**Project:** NovaMorph
+**Project:** Yieno-AI
 **Generated:** 2026-06-27 12:44:49
 **Category:** SaaS (General)
 

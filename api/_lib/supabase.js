@@ -1,6 +1,6 @@
 /**
- * NovaMorph Platform — Proprietary Source Code
- * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ * Yieno AI Platform — Proprietary Source Code
+ * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
 // api/_lib/supabase.js — service-role Supabase client for /api/* functions.
 // Service role bypasses RLS — never expose this key to the browser.

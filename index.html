@@ -1,16 +1,16 @@
 <!--
- * NovaMorph Platform — Proprietary Source Code
- * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ * Yieno AI Platform — Proprietary Source Code
+ * Copyright © 2025 Yieno AI. All Rights Reserved.
  *
  * This software is the confidential and proprietary
- * information of NovaMorph Inc. Unauthorized copying,
+ * information of Yieno AI. Unauthorized copying,
  * modification, distribution, or use of this software
  * is strictly prohibited.
  *
  * Built independently. Not affiliated with or derived
  * from any third-party platform.
  *
- * Author: NovaMorph Engineering Team
+ * Author: Yieno AI Engineering Team
  * Version: 4.0.0
  * License: Proprietary
 -->
@@ -19,29 +19,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-  <meta name="description" content="NovaMorph — Type a prompt, get a video in about 90 seconds, publish to 7 platforms in one click. No timeline editor required." />
-  <title>NovaMorph — AI Creator Studio</title>
-  <link rel="canonical" href="https://nova-morph.vercel.app/" />
+  <meta name="description" content="Yieno AI — Type a prompt, get a finished image in seconds. AI image generation built for creators — video coming soon." />
+  <title>Yieno AI — Creator Studio</title>
+  <link rel="canonical" href="https://yieno-ai.vercel.app/" />
 
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="NovaMorph" />
-  <meta property="og:title" content="NovaMorph — AI Creator Studio" />
-  <meta property="og:description" content="Type a prompt, get a video in about 90 seconds, publish to 7 platforms in one click. No timeline editor required." />
-  <meta property="og:url" content="https://nova-morph.vercel.app/" />
-  <meta property="og:image" content="https://nova-morph.vercel.app/og-image.png" />
+  <meta property="og:site_name" content="Yieno AI" />
+  <meta property="og:title" content="Yieno AI — Creator Studio" />
+  <meta property="og:description" content="Type a prompt, get a finished image in seconds. AI image generation built for creators — video coming soon." />
+  <meta property="og:url" content="https://yieno-ai.vercel.app/" />
+  <meta property="og:image" content="https://yieno-ai.vercel.app/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
 
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="NovaMorph — AI Creator Studio" />
-  <meta name="twitter:description" content="Type a prompt, get a video in about 90 seconds, publish to 7 platforms in one click. No timeline editor required." />
-  <meta name="twitter:image" content="https://nova-morph.vercel.app/og-image.png" />
+  <meta name="twitter:title" content="Yieno AI — Creator Studio" />
+  <meta name="twitter:description" content="Type a prompt, get a finished image in seconds. AI image generation built for creators — video coming soon." />
+  <meta name="twitter:image" content="https://yieno-ai.vercel.app/og-image.png" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
@@ -62,14 +64,15 @@
         <main id="content-area">
         <div id="view-discovery"></div>
         <div id="view-creator"    style="display:none"></div>
-        <div id="view-automation" style="display:none"></div>
+        <div id="view-templates"              style="display:none"></div>
+        <div id="view-explore"                style="display:none"></div>
+        <div id="view-library"                style="display:none"></div>
         <div id="view-chat"       style="display:none"></div>
-        <div id="view-projects"   style="display:none"></div>
         <div id="view-pricing"    style="display:none"></div>
         <div id="view-billing"    style="display:none"></div>
         <div id="view-settings"               style="display:none"></div>
+        <div id="view-help"                   style="display:none"></div>
         <!-- Footer nav — stub / legal / contact views -->
-        <div id="view-studio"                 style="display:none"></div>
         <div id="view-api-access"             style="display:none"></div>
         <div id="view-model-video-engine"     style="display:none"></div>
         <div id="view-model-image-generation" style="display:none"></div>
@@ -85,6 +88,7 @@
         <div id="view-careers"                style="display:none"></div>
         <div id="view-privacy"                style="display:none"></div>
         <div id="view-terms"                  style="display:none"></div>
+        <div id="view-refund"                 style="display:none"></div>
         <div id="view-contact"                style="display:none"></div>
         <div id="view-not-found"              style="display:none"></div>
         <footer id="footer-root"></footer>

@@ -1,4 +1,4 @@
-// js/services/i18n.js — NovaMorph multilingual engine
+// js/services/i18n.js — Yieno-AI multilingual engine
 
 const TRANSLATIONS = {
   en: {
@@ -108,7 +108,7 @@ const TRANSLATIONS = {
     'pricing.title':   'Scale from prototype to production launch.',
     'pricing.sub':     'Pick a credit pool that matches your render volume, export quality and automation needs.',
 
-    'footer.rights':  '© 2026 NovaMorph, Inc. All rights reserved.',
+    'footer.rights':  '© 2026 Yieno-AI, Inc. All rights reserved.',
     'footer.desc':    'The next-generation AI media platform. Create stunning videos, images, and audio content in seconds.',
     'footer.privacy': 'Privacy',
     'footer.terms':   'Terms',
@@ -119,7 +119,7 @@ const TRANSLATIONS = {
     'toast.export':         'Export Queued',
     'toast.export.msg':     'Your master video will download shortly.',
     'toast.download':       'Download Ready',
-    'toast.download.msg':   'master_video_novamorph.mp4 · 50s · 4K',
+    'toast.download.msg':   'master_video_Yieno-AI.mp4 · 50s · 4K',
     'toast.saved':          'Saved',
     'toast.saved.msg':      'Profile updated successfully',
     'toast.danger':         'Dangerous Action',
@@ -241,7 +241,7 @@ const TRANSLATIONS = {
     'pricing.title':   'प्रोटोटाइप से प्रोडक्शन तक स्केल करें।',
     'pricing.sub':     'अपनी रेंडर वॉल्यूम के अनुसार क्रेडिट चुनें।',
 
-    'footer.rights':  '© 2026 NovaMorph, Inc. सर्वाधिकार सुरक्षित।',
+    'footer.rights':  '© 2026 Yieno-AI, Inc. सर्वाधिकार सुरक्षित।',
     'footer.desc':    'अगली पीढ़ी का AI मीडिया प्लेटफॉर्म।',
     'footer.privacy': 'गोपनीयता',
     'footer.terms':   'नियम',
@@ -252,7 +252,7 @@ const TRANSLATIONS = {
     'toast.export':         'एक्सपोर्ट कतार में',
     'toast.export.msg':     'आपका मास्टर वीडियो जल्द ही डाउनलोड होगा',
     'toast.download':       'डाउनलोड तैयार',
-    'toast.download.msg':   'master_video_novamorph.mp4 · 50s · 4K',
+    'toast.download.msg':   'master_video_Yieno-AI.mp4 · 50s · 4K',
     'toast.saved':          'सहेजा गया',
     'toast.saved.msg':      'प्रोफ़ाइल सफलतापूर्वक अपडेट की गई',
     'toast.danger':         'खतरनाक कार्रवाई',
@@ -374,7 +374,7 @@ const TRANSLATIONS = {
     'pricing.title':   'Escala del prototipo al lanzamiento.',
     'pricing.sub':     'Elige un pool de créditos que se adapte a tu volumen.',
 
-    'footer.rights':  '© 2026 NovaMorph, Inc. Todos los derechos reservados.',
+    'footer.rights':  '© 2026 Yieno-AI, Inc. Todos los derechos reservados.',
     'footer.desc':    'La plataforma de medios IA de próxima generación.',
     'footer.privacy': 'Privacidad',
     'footer.terms':   'Términos',
@@ -385,7 +385,7 @@ const TRANSLATIONS = {
     'toast.export':         'Exportación en cola',
     'toast.export.msg':     'Tu vídeo maestro se descargará en breve',
     'toast.download':       'Descarga lista',
-    'toast.download.msg':   'master_video_novamorph.mp4 · 50s · 4K',
+    'toast.download.msg':   'master_video_Yieno-AI.mp4 · 50s · 4K',
     'toast.saved':          'Guardado',
     'toast.saved.msg':      'Perfil actualizado correctamente',
     'toast.danger':         'Acción peligrosa',
@@ -507,7 +507,7 @@ const TRANSLATIONS = {
     'pricing.title':   'Passez du prototype au lancement.',
     'pricing.sub':     'Choisissez un pool de crédits adapté à votre volume.',
 
-    'footer.rights':  '© 2026 NovaMorph, Inc. Tous droits réservés.',
+    'footer.rights':  '© 2026 Yieno-AI, Inc. Tous droits réservés.',
     'footer.desc':    'La plateforme média IA nouvelle génération.',
     'footer.privacy': 'Confidentialité',
     'footer.terms':   'Conditions',
@@ -518,7 +518,7 @@ const TRANSLATIONS = {
     'toast.export':         'Export en file d\'attente',
     'toast.export.msg':     'Votre vidéo maître sera téléchargée sous peu',
     'toast.download':       'Téléchargement prêt',
-    'toast.download.msg':   'master_video_novamorph.mp4 · 50s · 4K',
+    'toast.download.msg':   'master_video_Yieno-AI.mp4 · 50s · 4K',
     'toast.saved':          'Enregistré',
     'toast.saved.msg':      'Profil mis à jour avec succès',
     'toast.danger':         'Action dangereuse',
@@ -640,7 +640,7 @@ const TRANSLATIONS = {
     'pricing.title':   'Skaliere vom Prototyp zum Produktlaunch.',
     'pricing.sub':     'Wähle ein Credit-Pool, das deinem Render-Volumen entspricht.',
 
-    'footer.rights':  '© 2026 NovaMorph, Inc. Alle Rechte vorbehalten.',
+    'footer.rights':  '© 2026 Yieno-AI, Inc. Alle Rechte vorbehalten.',
     'footer.desc':    'Die nächste Generation der KI-Medienplattform.',
     'footer.privacy': 'Datenschutz',
     'footer.terms':   'AGB',
@@ -651,7 +651,7 @@ const TRANSLATIONS = {
     'toast.export':         'Export in der Warteschlange',
     'toast.export.msg':     'Dein Master-Video wird bald heruntergeladen',
     'toast.download':       'Download bereit',
-    'toast.download.msg':   'master_video_novamorph.mp4 · 50s · 4K',
+    'toast.download.msg':   'master_video_Yieno-AI.mp4 · 50s · 4K',
     'toast.saved':          'Gespeichert',
     'toast.saved.msg':      'Profil erfolgreich aktualisiert',
     'toast.danger':         'Gefährliche Aktion',
@@ -773,7 +773,7 @@ const TRANSLATIONS = {
     'pricing.title':   'プロトタイプから本番ローンチへ。',
     'pricing.sub':     'レンダリング量に合ったクレジットプールを選択。',
 
-    'footer.rights':  '© 2026 NovaMorph, Inc. All rights reserved.',
+    'footer.rights':  '© 2026 Yieno-AI, Inc. All rights reserved.',
     'footer.desc':    '次世代AIメディアプラットフォーム。',
     'footer.privacy': 'プライバシー',
     'footer.terms':   '利用規約',
@@ -784,7 +784,7 @@ const TRANSLATIONS = {
     'toast.export':         'エクスポートキュー',
     'toast.export.msg':     'マスタービデオがまもなくダウンロードされます',
     'toast.download':       'ダウンロード完了',
-    'toast.download.msg':   'master_video_novamorph.mp4 · 50s · 4K',
+    'toast.download.msg':   'master_video_Yieno-AI.mp4 · 50s · 4K',
     'toast.saved':          '保存済み',
     'toast.saved.msg':      'プロフィールが正常に更新されました',
     'toast.danger':         '危険な操作',

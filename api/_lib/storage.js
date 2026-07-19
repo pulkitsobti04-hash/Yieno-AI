@@ -1,6 +1,6 @@
 /**
- * NovaMorph Platform — Proprietary Source Code
- * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ * Yieno AI Platform — Proprietary Source Code
+ * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
 // api/_lib/storage.js — persists generated media to Supabase Storage.
 // Veo's returned video URI can expire, so video generations get downloaded
@@ -9,9 +9,9 @@ import { getSupabase } from './supabase.js';
 
 const BUCKET = 'generations';
 
-export function generationKey(identity, type, ext) {
-  const safeIdentity = identity.replace(/[^a-zA-Z0-9:_-]/g, '_');
-  return `${safeIdentity}/${type}-${Date.now()}.${ext}`;
+export function generationKey(userId, type, ext) {
+  const safeId = userId.replace(/[^a-zA-Z0-9:_-]/g, '_');
+  return `${safeId}/${type}-${Date.now()}.${ext}`;
 }
 
 export async function uploadBuffer(buffer, key, contentType) {

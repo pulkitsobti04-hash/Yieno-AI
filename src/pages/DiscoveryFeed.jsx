@@ -164,12 +164,12 @@ function BentoFeatures() {
 
 // ─────────────────────────────────────────────────────── TESTIMONIALS ───────
 const TESTIMONIALS = [
-  { name:'Sarah Mitchell',  role:'Lifestyle Creator · 2.1M followers',  text:'I went from spending 8 hours per video to 15 minutes. NovaMorph literally changed my content game.',               avatar:'S', color:'#10B981' },
+  { name:'Sarah Mitchell',  role:'Lifestyle Creator · 2.1M followers',  text:'I went from spending 8 hours per video to 15 minutes. Yieno-AI literally changed my content game.',               avatar:'S', color:'#10B981' },
   { name:'Marcus Chen',     role:'YouTube Creator · 890K subscribers',  text:"The faceless YouTube tool is incredible. I've doubled my posting frequency without any extra effort.",               avatar:'M', color:'#6366F1' },
   { name:'Priya Sharma',    role:'E-commerce Brand Owner',              text:'Auto-generated product videos boosted our conversion rate by 34%. Absolutely game-changing for the business.',       avatar:'P', color:'#F59E0B' },
   { name:'James Okafor',    role:'Sports Journalist',                   text:'Sports highlight reels used to take my team 4 hours. Now our AI does it in 3 minutes. Broadcast-ready quality.',    avatar:'J', color:'#EF4444' },
   { name:'Emma Rodriguez',  role:'Wedding Videographer',                text:'Wedding couples love the highlight reel. I deliver same-day previews now — something I could never do before.',     avatar:'E', color:'#8B5CF6' },
-  { name:'Tom Nakamura',    role:'Digital Marketing Agency',            text:"We run 40+ client campaigns using NovaMorph's API. It's the backbone of our entire video production pipeline.",     avatar:'T', color:'#EC4899' },
+  { name:'Tom Nakamura',    role:'Digital Marketing Agency',            text:"We run 40+ client campaigns using Yieno-AI's API. It's the backbone of our entire video production pipeline.",     avatar:'T', color:'#EC4899' },
 ]
 
 function Testimonials() {

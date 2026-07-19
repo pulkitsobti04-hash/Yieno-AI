@@ -1,6 +1,6 @@
 /**
- * NovaMorph Platform — Proprietary Source Code
- * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ * Yieno AI Platform — Proprietary Source Code
+ * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
 // js/services/icons.js — a small local icon set, Lucide-style (24x24,
 // stroke-based, round caps/joins), rendered as inline SVG strings. Written
@@ -43,6 +43,9 @@ const PATHS = {
   'shopping-cart': '<circle cx="9" cy="20" r="1.2"/><circle cx="18" cy="20" r="1.2"/><path d="M2.5 3h2l2.6 12.6a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 2-1.6L21 8H6"/>',
   heart: '<path d="M12 20.5s-7.5-4.6-9.8-9.4C.8 7.8 2.3 4.5 5.4 3.6c2-.6 4 .2 5.2 1.9l1.4 2 1.4-2c1.2-1.7 3.2-2.5 5.2-1.9 3.1.9 4.6 4.2 3.2 7.5-2.3 4.8-9.8 9.4-9.8 9.4z"/>',
   pause: '<rect x="6" y="4.5" width="4.5" height="15" rx="1"/><rect x="13.5" y="4.5" width="4.5" height="15" rx="1"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  search: '<circle cx="11" cy="11" r="7.5"/><line x1="21" y1="21" x2="16.2" y2="16.2"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5.5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5v1"/>',
 };
 
 /**

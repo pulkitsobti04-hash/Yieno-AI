@@ -1,6 +1,6 @@
-# NovaMorph — Legal Disclaimer
+# Yieno AI — Legal Disclaimer
 
-NovaMorph is an independent Generative AI Media
+Yieno AI is an independent Generative AI Media
 & Automation Platform.
 
 - Built with original, proprietary source code
@@ -11,4 +11,4 @@ NovaMorph is an independent Generative AI Media
   and not subject to copyright
 - Brand identity, logo, and design are original
 
-© 2025 NovaMorph Inc.
+© 2025 Yieno AI.

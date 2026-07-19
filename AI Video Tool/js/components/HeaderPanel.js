@@ -1,21 +1,21 @@
 /**
- * NovaMorph Platform — Proprietary Source Code
- * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ * Yieno-AI Platform — Proprietary Source Code
+ * Copyright © 2025 Yieno-AI Inc. All Rights Reserved.
  *
  * This software is the confidential and proprietary
- * information of NovaMorph Inc. Unauthorized copying,
+ * information of Yieno-AI Inc. Unauthorized copying,
  * modification, distribution, or use of this software
  * is strictly prohibited.
  *
  * Built independently. Not affiliated with or derived
  * from any third-party platform.
  *
- * Author: NovaMorph Engineering Team
+ * Author: Yieno-AI Engineering Team
  * Version: 2.0.0
  * License: Proprietary
  */
 
-// js/components/HeaderPanel.js — NovaMorph v2.0 Top Navbar
+// js/components/HeaderPanel.js — Yieno-AI v2.0 Top Navbar
 import { setLang, getLang, getAllLangs } from '../services/i18n.js';
 
 const CREDITS_TOTAL = 200;
@@ -64,9 +64,9 @@ function buildNavbar(activeView) {
 
   return `
     <nav class="nm-navbar" role="navigation" aria-label="Main navigation">
-      <div class="nm-logo" id="nm-logo" role="button" tabindex="0" aria-label="NovaMorph home">
+      <div class="nm-logo" id="nm-logo" role="button" tabindex="0" aria-label="Yieno-AI home">
         <div class="nm-logo-icon">N</div>
-        <span>NovaMorph</span>
+        <span>Yieno-AI</span>
         <span class="nm-beta-badge">BETA</span>
       </div>
 

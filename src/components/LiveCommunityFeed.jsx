@@ -50,7 +50,7 @@ function LiveCard({ video, index, navigate }) {
       <div className={`absolute inset-x-0 bottom-0 p-3 transition-all duration-300 ${hovered ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-90'}`}>
         <p className="text-[11px] text-white/90 leading-snug line-clamp-2 mb-2 font-500">{video.prompt}</p>
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[10px] text-white/50">⚡ Made with NovaMorph</span>
+          <span className="text-[10px] text-white/50">⚡ Made with Yieno-AI</span>
           <button onClick={handleLike} className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 text-[9px] font-700">
             <span className={liked ? 'text-red-400' : 'text-white/60'}>♥</span>
             <span className={liked ? 'text-white' : 'text-white/60'}>{likes}</span>
@@ -73,7 +73,7 @@ export default function LiveCommunityFeed({ navigate }) {
           <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse2" />
           Live from the community
         </div>
-        <h2 className="text-[clamp(22px,3vw,32px)] font-800 text-white">Made by real NovaMorph creators</h2>
+        <h2 className="text-[clamp(22px,3vw,32px)] font-800 text-white">Made by real Yieno-AI creators</h2>
       </div>
 
       <div className="px-5 md:px-8 lg:px-12">

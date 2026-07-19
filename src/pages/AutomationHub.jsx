@@ -14,13 +14,13 @@ const AUTOMATIONS = [
 ]
 
 const PLATFORMS = [
-  { emoji:'📸', name:'Instagram',  status:'connected', handle:'@novamorph_ai'  },
-  { emoji:'📺', name:'YouTube',    status:'connected', handle:'NovaMorph AI'   },
+  { emoji:'📸', name:'Instagram',  status:'connected', handle:'@Yieno-AI_ai'  },
+  { emoji:'📺', name:'YouTube',    status:'connected', handle:'Yieno-AI AI'   },
   { emoji:'💬', name:'WhatsApp',   status:'warning',   handle:'+1 (888) 668-2674' },
   { emoji:'📘', name:'Facebook',   status:'disconnected', handle:'—'           },
-  { emoji:'🎵', name:'TikTok',     status:'connected', handle:'@novamorph'    },
+  { emoji:'🎵', name:'TikTok',     status:'connected', handle:'@Yieno-AI'    },
   { emoji:'👻', name:'Snapchat',   status:'disconnected', handle:'—'           },
-  { emoji:'🐦', name:'X',          status:'connected', handle:'@novamorph_ai' },
+  { emoji:'🐦', name:'X',          status:'connected', handle:'@Yieno-AI_ai' },
   { emoji:'💼', name:'LinkedIn',   status:'disconnected', handle:'—'          },
 ]
 

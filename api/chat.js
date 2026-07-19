@@ -1,12 +1,13 @@
 /**
- * NovaMorph Platform — Proprietary Source Code
- * Copyright © 2025 NovaMorph Inc. All Rights Reserved.
+ * Yieno AI Platform — Proprietary Source Code
+ * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
 // api/chat.js — POST { messages: [{role, content}, ...] } → streams a Groq
 // chat completion back to the client as SSE. Vercel serverless (Node).
 import { applyCors } from './_lib/cors.js';
 import { resolveIdentity } from './_lib/identify.js';
 import { streamChat } from './_lib/groq.js';
+import { reserveChatQuota, releaseChatQuota } from './_lib/credits.js';
 
 const MAX_MESSAGES = 20;
 const MAX_MESSAGE_LEN = 4000;
@@ -18,11 +19,12 @@ export default async function handler(req, res) {
     return;
   }
 
-  const identityInfo = await resolveIdentity(req);
-  if (!identityInfo) {
-    res.status(401).json({ error: 'Missing identity (sign in or anonymous id required)' });
+  const identity = await resolveIdentity(req);
+  if (!identity) {
+    res.status(401).json({ error: 'Sign in to chat with the assistant.' });
     return;
   }
+  const { userId } = identity;
 
   const messages = req.body?.messages;
   if (!Array.isArray(messages) || !messages.length) {
@@ -46,6 +48,21 @@ export default async function handler(req, res) {
     clean.push({ role: m.role, content: m.content.trim() });
   }
 
+  // Chat costs 0 credits, but still needs a per-user daily cap — free for
+  // the user doesn't mean free to abuse (this protects Groq's own rate
+  // limits on our account, shared across every visitor).
+  let quota;
+  try {
+    quota = await reserveChatQuota(userId);
+  } catch (err) {
+    res.status(503).json({ error: 'Chat is temporarily unavailable. Please try again shortly.' });
+    return;
+  }
+  if (quota === 'USER_CAP') {
+    res.status(429).json({ error: 'You’ve reached today’s chat limit. It resets at midnight UTC.' });
+    return;
+  }
+
   res.writeHead(200, {
     'Content-Type': 'text/event-stream',
     'Cache-Control': 'no-cache, no-transform',
@@ -58,7 +75,11 @@ export default async function handler(req, res) {
     });
     res.write('data: [DONE]\n\n');
   } catch (err) {
-    res.write(`data: ${JSON.stringify({ error: err.message || 'Chat failed' })}\n\n`);
+    await releaseChatQuota(userId).catch(() => {});
+    const message = err.status === 429
+      ? 'Chat is getting a lot of traffic right now. Please try again in a moment.'
+      : (err.message || 'Chat failed');
+    res.write(`data: ${JSON.stringify({ error: message })}\n\n`);
   } finally {
     res.end();
   }

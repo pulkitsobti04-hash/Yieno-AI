@@ -48,7 +48,7 @@ export default function SettingsPage({ navigate }) {
     { key:'autoPublish',   label:'Auto-publish',          desc:'Automatically post videos to connected platforms'},
     { key:'smartCaptions', label:'Smart captions',        desc:'AI-generated captions added by default'          },
     { key:'hdExport',      label:'HD export by default',  desc:'Always export in 1080p+ (uses more credits)'     },
-    { key:'cursor',        label:'Custom cursor',         desc:'Show the NovaMorph cursor effects'               },
+    { key:'cursor',        label:'Custom cursor',         desc:'Show the Yieno-AI cursor effects'               },
     { key:'reducedMotion', label:'Reduce motion',         desc:'Minimize animations across the interface'        },
   ]
 

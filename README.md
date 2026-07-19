@@ -1,4 +1,4 @@
-# 🌟 NovaMorph — Generative AI Media Platform
+# 🌟 Yieno AI — Generative AI Media Platform
 
 > Create. Generate. Dominate.
 
@@ -7,9 +7,9 @@ platform built for creators, brands & studios.
 
 ---
 
-## ⚡ What is NovaMorph?
+## ⚡ What is Yieno AI?
 
-NovaMorph is a next-generation generative AI media platform 
+Yieno AI is a next-generation generative AI media platform 
 that lets anyone create professional-quality videos, images, 
 and audio content in minutes — without any editing skills.
 

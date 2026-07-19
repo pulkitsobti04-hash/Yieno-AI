@@ -1,0 +1,66 @@
+/**
+ * Yieno AI Platform — Proprietary Source Code
+ * Copyright © 2025 Yieno AI. All Rights Reserved.
+ */
+// api/_lib/cloudflare.js — text-to-image via Cloudflare Workers AI (free
+// tier: 10,000 neurons/day, resets midnight UTC).
+//
+// Model id + input/output schema confirmed live against
+// developers.cloudflare.com/workers-ai/models/flux-1-schnell/ at build time:
+//   input:  { prompt: string (1-2048 chars), steps?: integer (default 4, max 8) }
+//   output (REST /ai/run/ endpoint): { success, result: { image: <base64> }, errors, messages }
+// FLUX-class models return base64 JSON (not raw bytes) via this endpoint,
+// but the response is still parsed defensively below in case that changes.
+const MODEL_ID = '@cf/black-forest-labs/flux-1-schnell';
+
+function apiUrl(accountId) {
+  return `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${MODEL_ID}`;
+}
+
+/**
+ * Generate an image. Returns { base64, mimeType }.
+ */
+export async function generateImage(prompt) {
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+  const token = process.env.CLOUDFLARE_API_TOKEN;
+  if (!accountId || !token) {
+    throw new Error('Cloudflare is not configured (CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN missing)');
+  }
+
+  const res = await fetch(apiUrl(accountId), {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ prompt, steps: 4 }),
+    signal: AbortSignal.timeout(30000),
+  });
+
+  const contentType = res.headers.get('content-type') || '';
+
+  if (!res.ok) {
+    if (contentType.includes('application/json')) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody?.errors?.[0]?.message || `Cloudflare image API error ${res.status}`);
+    }
+    throw new Error(`Cloudflare image API error ${res.status}`);
+  }
+
+  // Expected shape for flux-1-schnell: JSON with result.image (base64). Some
+  // Workers AI models instead return raw image bytes with an image/*
+  // content-type — handled here too since the shape isn't guaranteed to stay
+  // the same if the model is swapped later.
+  if (contentType.includes('application/json')) {
+    const data = await res.json();
+    if (!data.success || !data.result?.image) {
+      throw new Error(data.errors?.[0]?.message || 'Cloudflare returned no image data');
+    }
+    return { base64: data.result.image, mimeType: 'image/png' };
+  }
+
+  const arrayBuffer = await res.arrayBuffer();
+  const base64 = Buffer.from(arrayBuffer).toString('base64');
+  const mimeType = contentType.startsWith('image/') ? contentType : 'image/png';
+  return { base64, mimeType };
+}

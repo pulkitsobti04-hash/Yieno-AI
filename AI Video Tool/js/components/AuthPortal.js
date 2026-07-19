@@ -131,7 +131,7 @@ function buildCard() {
     <div class="auth-header">
       <div class="auth-logo">
         <div class="logo-icon" style="width:32px;height:32px;font-size:16px;border-radius:8px">N</div>
-        <span style="font-size:18px;font-weight:800;letter-spacing:-0.4px">NovaMorph</span>
+        <span style="font-size:18px;font-weight:800;letter-spacing:-0.4px">Yieno-AI</span>
       </div>
       <p class="auth-title">${t('auth.welcome')}</p>
       <p class="auth-sub">${t('auth.subtitle')}</p>
