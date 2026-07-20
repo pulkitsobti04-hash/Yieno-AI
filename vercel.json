@@ -1,19 +1,15 @@
 {
   "version": 2,
-  "name": "Yieno-AI",
-  "builds": [
-    {
-      "src": "api/*.js",
-      "use": "@vercel/node",
-      "config": { "includeFiles": ["prerendered/**", "index.html"] }
-    },
-    { "src": "**", "use": "@vercel/static" }
-  ],
-  "routes": [
-    { "src": "/api/(.*)", "dest": "/api/$1" },
-    { "src": "/", "dest": "/api/render-page?path=/" },
-    { "handle": "filesystem" },
-    { "src": "/(.*)", "dest": "/api/render-page?path=$1" }
+  "buildCommand": "echo 'static site — nothing to build'",
+  "outputDirectory": ".",
+  "functions": {
+    "api/render-page.js": {
+      "includeFiles": "{prerendered/**,index.html}"
+    }
+  },
+  "rewrites": [
+    { "source": "/", "destination": "/api/render-page?path=/" },
+    { "source": "/(.*)", "destination": "/api/render-page?path=/$1" }
   ],
   "headers": [
     {
