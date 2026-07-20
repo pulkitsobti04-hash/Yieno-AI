@@ -11,7 +11,7 @@ import { getAccessToken } from './supabaseClient.js';
 
 // Kept in sync with api/_lib/pricing.js's CREDIT_PACKS for display purposes
 // only (labels, "≈ N images") — the actual charge always comes from the
-// server-side config when /api/create-order is called, never from this.
+// server-side config when /api/billing?action=create-order is called, never from this.
 export const CREDIT_PACKS = [
   { id: 'starter', credits: 100, label: '₹49'  },
   { id: 'plus',    credits: 250, label: '₹99'  },
@@ -50,7 +50,7 @@ export function buyCreditPack(packId, profile = {}) {
 
     let order;
     try {
-      order = await authedFetch('/api/create-order', {
+      order = await authedFetch('/api/billing?action=create-order', {
         method: 'POST',
         body: JSON.stringify({ packId }),
       });
@@ -70,7 +70,7 @@ export function buyCreditPack(packId, profile = {}) {
       theme: { color: '#D7FF3E' },
       handler: async (response) => {
         try {
-          const result = await authedFetch('/api/verify-payment', {
+          const result = await authedFetch('/api/billing?action=verify-payment', {
             method: 'POST',
             body: JSON.stringify({
               razorpay_order_id: response.razorpay_order_id,
@@ -93,13 +93,13 @@ export function buyCreditPack(packId, profile = {}) {
   });
 }
 
-/** Fetches the signed-in user's payment history (api/billing-history.js). */
+/** Fetches the signed-in user's payment history (api/billing.js?action=history). */
 export async function getBillingHistory() {
-  const data = await authedFetch('/api/billing-history');
+  const data = await authedFetch('/api/billing?action=history');
   return data.payments;
 }
 
-/** Fetches the signed-in user's real image-credit balance (api/my-credits.js). */
+/** Fetches the signed-in user's real image-credit balance (api/billing.js, default GET action). */
 export async function getMyCredits() {
-  return authedFetch('/api/my-credits');
+  return authedFetch('/api/billing');
 }

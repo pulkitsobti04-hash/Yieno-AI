@@ -6,7 +6,7 @@
 // payment.failed events. A user can close the tab before the Checkout.js
 // success callback fires (network blip, phone locks, etc.) — this endpoint
 // still credits them because Razorpay retries webhooks independently of
-// the browser. Both this and api/verify-payment.js converge on the same
+// the browser. Both this and api/billing.js (?action=verify-payment) converge on the same
 // idempotency guard (payments.razorpay_payment_id is UNIQUE + a status
 // check), so whichever path runs first "wins" and the other is a no-op.
 //
@@ -80,8 +80,8 @@ export default async function handler(req, res) {
 
   if (!payment) {
     // Order not in our table — not one of ours, or arrived before
-    // api/create-order.js's insert committed. Ack so Razorpay doesn't
-    // retry forever; api/verify-payment.js's browser-side path (or a
+    // api/billing.js (?action=create-order)'s insert committed. Ack so Razorpay doesn't
+    // retry forever; api/billing.js (?action=verify-payment)'s browser-side path (or a
     // Razorpay dashboard reconciliation) is the fallback for that race.
     res.status(200).json({ ok: true });
     return;
@@ -102,7 +102,7 @@ export default async function handler(req, res) {
     }
 
     // .select() is required here — without it, a zero-row update (lost the
-    // race to api/verify-payment.js) looks identical to a successful one
+    // race to api/billing.js (?action=verify-payment)) looks identical to a successful one
     // (no error either way), and both paths would call add_credits.
     const { data: updatedRows, error: updateError } = await supabase
       .from('payments')

@@ -4,7 +4,7 @@
  */
 // js/services/creditsModal.js — the out-of-credits state. Real, dismissible,
 // not a dead end: explains when free credits come back AND offers real
-// credit packs via Razorpay (api/create-order.js, api/verify-payment.js) —
+// credit packs via Razorpay (api/billing.js (?action=create-order), api/billing.js (?action=verify-payment)) —
 // or chat, which costs 0 credits, as a free alternative in the meantime.
 import { CREDIT_PACKS, buyCreditPack } from './payments.js';
 import { getCurrentUser } from './supabaseClient.js';

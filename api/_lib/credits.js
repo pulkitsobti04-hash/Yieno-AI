@@ -71,7 +71,7 @@ export async function reserveImageQuota(userId) {
 }
 
 /** Today's global image-generation count + configured cap — used by the
- *  capacity check above and by the admin usage endpoint (api/admin-usage.js). */
+ *  capacity check above and by the admin usage endpoint (api/billing.js (?action=admin-usage)). */
 export async function getGlobalImageUsageToday() {
   const globalCap = parseInt(process.env.MAX_DAILY_CLOUDFLARE_IMAGES || '100');
   const { data } = await getSupabase()

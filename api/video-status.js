@@ -13,5 +13,5 @@ export default async function handler(req, res) {
     res.status(405).json({ error: 'Method not allowed' });
     return;
   }
-  res.status(503).json({ error: 'Video generation is not available yet. Join the waitlist via /api/notify-video.' });
+  res.status(503).json({ error: 'Video generation is not available yet. Join the waitlist via /api/site.' });
 }

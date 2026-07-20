@@ -5,7 +5,7 @@
 // api/_lib/pricing.js — single source of truth for plan pricing AND credit
 // pack pricing, so a real payment gateway integration never has to hunt
 // numbers across the codebase — and so the browser can never set its own
-// price (see api/create-order.js, which reads amounts from here only).
+// price (see api/billing.js (?action=create-order), which reads amounts from here only).
 //
 // RULE FOR WHOEVER ADDS A NEW PLAN/PACK: price must stay comfortably above
 // est_cost × realistic usage, or every sale loses money. The previously-
@@ -41,8 +41,8 @@ export function getPlan(id) {
   return PLANS[id] ?? PLANS.free;
 }
 
-// One-time image-credit top-ups — sold via Razorpay (api/create-order.js,
-// api/verify-payment.js). Credits never expire. Video credits are
+// One-time image-credit top-ups — sold via Razorpay (api/billing.js (?action=create-order),
+// api/billing.js (?action=verify-payment)). Credits never expire. Video credits are
 // deliberately NOT sold — see the cost-math note above.
 export const CREDIT_PACKS = {
   starter: { id: 'starter', credits: 100, amountPaise: 4900,  label: '₹49'  },

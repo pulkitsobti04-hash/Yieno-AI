@@ -12,7 +12,7 @@
 // ES-module shape the rest of the app already uses.
 //
 // The URL/anon key aren't hardcoded here — they're fetched once from
-// /api/config (safe to expose; gated by RLS, not secrecy) so per-environment
+// /api/site (GET; safe to expose, gated by RLS, not secrecy) so per-environment
 // values stay in Vercel env vars like everything else, instead of being
 // committed to a JS file.
 
@@ -24,7 +24,7 @@ async function initClient() {
   if (_initPromise) return _initPromise;
 
   _initPromise = (async () => {
-    const res = await fetch('/api/config');
+    const res = await fetch('/api/site');
     if (!res.ok) throw new Error('Could not load auth config');
     const { supabaseUrl, supabaseAnonKey } = await res.json();
 
@@ -71,7 +71,7 @@ export async function getCurrentUser() {
 /**
  * Subscribes to sign-in/sign-out. Calls back immediately with the current
  * state, then again on every change. Returns an unsubscribe function.
- * If auth isn't configured/reachable (e.g. /api/config unavailable), calls
+ * If auth isn't configured/reachable (e.g. /api/site unavailable), calls
  * back once with null (signed out) instead of leaving the caller hanging.
  */
 export async function onAuthChange(callback) {

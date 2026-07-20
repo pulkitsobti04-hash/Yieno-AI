@@ -46,11 +46,11 @@ export async function generateImage(prompt) {
 }
 
 /**
- * Joins the video-launch email waitlist via /api/notify-video. No account
+ * Joins the video-launch email waitlist via /api/site (POST). No account
  * required for this one — it's a zero-friction capture, not a gated action.
  */
 export async function notifyVideoWaitlist(email) {
-  const res = await fetch('/api/notify-video', {
+  const res = await fetch('/api/site', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email }),
