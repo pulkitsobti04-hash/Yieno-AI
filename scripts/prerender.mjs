@@ -1,6 +1,6 @@
 /**
  * Yieno AI Platform — Proprietary Source Code
- * Copyright © 2025 Yieno AI Inc. All Rights Reserved.
+ * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
 // scripts/prerender.mjs — regenerates prerendered/<route>.html for every
 // route in ROUTE_MAP, the static snapshots served to bots/crawlers/plain

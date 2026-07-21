@@ -11,6 +11,7 @@
 import { animate, stagger } from '../motion.js';
 import { icon } from '../services/icons.js';
 import { TEMPLATES, TEMPLATE_CATEGORIES } from '../data/templates.js';
+import { initCardTilt } from '../services/tilt3d.js';
 
 let activeCategory = 'All';
 let searchQuery = '';
@@ -56,6 +57,7 @@ function renderGrid(container) {
   grid.hidden = false;
   grid.innerHTML = visible.map(card).join('');
   animate(grid.querySelectorAll('.nm-tpl-card'), { opacity: [0, 1], y: [10, 0] }, { duration: 0.3, delay: stagger(0.02) });
+  initCardTilt(grid, '.nm-tpl-card', { lift: 5 });
 
   grid.querySelectorAll('.nm-tpl-card').forEach(el => {
     const open = () => openModal(el.dataset.id);

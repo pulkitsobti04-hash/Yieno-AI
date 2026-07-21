@@ -109,13 +109,8 @@ function buildCreditsPopoverInner() {
     ? '<div class="nm-credits-pop-reset">Image credits reset daily at midnight UTC</div>'
     : '<div class="nm-credits-pop-reset">Rolls over month to month</div>';
 
-  const freeVideoLine = account.plan === 'free'
-    ? `<div class="nm-credits-pop-row"><span>Free videos left</span><strong>${Math.max((account.free_videos_limit ?? 3) - (account.free_videos_used ?? 0), 0)} of ${account.free_videos_limit ?? 3}</strong></div>`
-    : '';
-
   return `
     <div class="nm-credits-pop-plan">${account.plan.toUpperCase()} plan</div>
-    ${freeVideoLine}
     <div class="nm-credits-pop-divider"></div>
     ${rateRows}
     ${resetLine}`;

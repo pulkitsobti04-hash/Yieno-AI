@@ -1,6 +1,6 @@
 ﻿/**
  * Yieno AI Platform — Proprietary Source Code
- * Copyright © 2025 Yieno AI Inc. All Rights Reserved.
+ * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
 
 /* ============================================================
@@ -117,7 +117,25 @@ ul, ol { list-style: none; }
 /* ============================================================
    LAYOUT
    ============================================================ */
-#app { min-height: 100vh; display: flex; flex-direction: column; }
+#app { min-height: 100vh; display: flex; flex-direction: column; position: relative; z-index: 1; }
+
+/* ============================================================
+   LANDING PAGE PARTICLE FIELD — see js/services/particleField.js
+   Fixed full-viewport, z-index 0 (below #app's z-index 1 above), so it
+   reads as a persistent backdrop behind every section of the landing page
+   without ever intercepting clicks or sitting above real content.
+   ============================================================ */
+.nm-field { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.nm-field canvas { width: 100% !important; height: 100% !important; display: block; }
+.nm-field-fallback {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(60% 50% at 70% 40%, rgba(215,255,62,0.10), transparent 70%),
+    radial-gradient(50% 50% at 20% 70%, rgba(215,255,62,0.05), transparent 70%);
+  filter: blur(40px);
+}
+.nm-field.is-live .nm-field-fallback { display: none; }
 #main-app { display: flex; flex-direction: column; min-height: 100vh; }
 
 .app-layout {
@@ -1686,10 +1704,13 @@ ul, ol { list-style: none; }
 
 .lang-select-wrap { position: absolute; top: 16px; right: 16px; }
 .lang-btn {
-  display: flex; align-items: center; gap: 5px;
+  display: flex; align-items: center; gap: 6px;
   padding: 5px 10px; border-radius: 6px;
   background: rgba(255,255,255,0.05); border: 1px solid var(--border);
-  color: var(--text-muted); font-size: 12px; font-weight: 500; cursor: pointer;
+  /* text-secondary (72% opacity), not text-muted (52%) — at 12-13px the
+     lower-contrast muted color anti-aliases poorly against the modal's
+     dark background and can look broken/garbled rather than just dim. */
+  color: var(--text-secondary); font-size: 13px; font-weight: 600; cursor: pointer;
   touch-action: manipulation;
   transition: all var(--transition-sm);
 }
@@ -2452,10 +2473,10 @@ body {
 }
 
 .dash-meter {
-  display: grid;
-  grid-template-columns: 1fr 44px;
-  align-items: center;
-  gap: 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
 }
 
 .dash-meter span,
@@ -2472,24 +2493,6 @@ body {
   font-size: 24px;
   font-weight: 700;
 }
-
-.dash-ring {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: conic-gradient(var(--accent) var(--pct), rgba(255,255,255,0.08) 0);
-  position: relative;
-}
-
-.dash-ring::after {
-  content: '';
-  position: absolute;
-  inset: 7px;
-  border-radius: inherit;
-  background: #0B0D12;
-}
-
-.dash-ring.indigo { background: conic-gradient(var(--indigo) var(--pct), rgba(255,255,255,0.08) 0); }
 
 .dash-activity {
   display: flex;
@@ -4148,10 +4151,13 @@ body {
   height: 100%;
   object-fit: cover;
   opacity: 0;
+  filter: blur(1px);
   transition: opacity 0.6s ease;
   animation: nm-kenburns 26s ease-in-out infinite alternate;
 }
-.nm-hero-media-video.playing { opacity: 1; }
+/* Calmed to ~0.55 so the wall reads as atmosphere behind the scrim, not as
+   content competing with the hero copy for attention. */
+.nm-hero-media-video.playing { opacity: 0.55; }
 .nm-hero-media-tile-1 .nm-hero-media-video,
 .nm-hero-media-tile-3 .nm-hero-media-video { animation-duration: 32s; animation-direction: alternate-reverse; }
 @keyframes nm-kenburns {
@@ -4165,9 +4171,10 @@ body {
   position: absolute;
   inset: 0;
   z-index: 1;
+  pointer-events: none;
   background:
-    linear-gradient(180deg, rgba(11,11,12,0.25) 0%, rgba(11,11,12,0.6) 48%, rgba(11,11,12,0.94) 100%),
-    linear-gradient(90deg, rgba(11,11,12,0.8) 0%, rgba(11,11,12,0.25) 55%, transparent 82%);
+    linear-gradient(90deg, rgba(11,11,12,0.96) 0%, rgba(11,11,12,0.85) 45%, rgba(11,11,12,0.35) 75%, rgba(11,11,12,0.15) 100%),
+    linear-gradient(180deg, rgba(11,11,12,0.6) 0%, rgba(11,11,12,0.35) 30%, rgba(11,11,12,0.5) 70%, rgba(11,11,12,0.85) 100%);
 }
 
 .nm-hero-content {
@@ -4176,7 +4183,8 @@ body {
   max-width: 640px;
 }
 .nm-hero-badge {
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
   align-items: center;
   gap: 10px;
   color: var(--text-muted);
@@ -4248,6 +4256,18 @@ body {
    (chips/CTA/trust pills) sits underneath it on first paint. */
 @media (max-width: 768px) {
   .nm-hero { padding-bottom: 96px; }
+}
+
+/* .nm-hero switches to flex-direction:column below 1024px (see the older
+   "V2 — RESPONSIVE ADDITIONS" block earlier in this file), which makes
+   align-items the HORIZONTAL cross-axis. The unconditional .nm-hero-content
+   rule above sets max-width:640px with no width, so as a lone flex item
+   with align-items:flex-end it was clamping to 640px and hanging off the
+   left edge of any viewport narrower than that — invisible hero content on
+   real phones. max-width:100% here (same specificity, later in the
+   cascade, so it actually wins) keeps it within the viewport at any width. */
+@media (max-width: 1024px) {
+  .nm-hero-content { max-width: 100%; }
 }
 
 @media (max-width: 640px) {
@@ -4506,15 +4526,15 @@ body {
 .nm-hero-result:has(.nm-hero-result-card) { display: block; }
 .nm-hero-result-card {
   opacity: 0;
-  transform: translateY(12px);
-  transition: opacity 0.4s ease, transform 0.4s ease;
+  transform: translateY(12px) scale(0.96);
+  transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.16,1,0.3,1);
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   overflow: hidden;
   margin-bottom: 20px;
 }
-.nm-hero-result--visible .nm-hero-result-card { opacity: 1; transform: translateY(0); }
+.nm-hero-result--visible .nm-hero-result-card { opacity: 1; transform: translateY(0) scale(1); }
 .nm-hero-result-card img,
 .nm-hero-result-card video {
   width: 100%;
@@ -4599,11 +4619,15 @@ body {
   border-radius: var(--radius-card);
   overflow: hidden;
   cursor: pointer;
-  transition: transform var(--transition-md), border-color var(--transition-md), box-shadow var(--transition-md);
+  /* Landing-page-only override — deliberately slower/softer than the
+     shared --transition-md used by the rest of the app's functional UI
+     (buttons, inputs on /create etc.), which must stay snappy. */
+  transition: transform 0.45s cubic-bezier(0.16,1,0.3,1), border-color 0.45s ease, box-shadow 0.45s ease;
 }
 .nm-suite-card:hover {
   border-color: rgba(215,255,62,0.3);
   box-shadow: var(--shadow-glow);
+  transform: translateY(-4px);
 }
 .nm-suite-media { aspect-ratio: 16/9; overflow: hidden; }
 .nm-suite-media img { width: 100%; height: 100%; object-fit: cover; }
@@ -4900,8 +4924,8 @@ body {
 .nm-reveal {
   opacity: 0;
   transform: translateY(24px);
-  transition: opacity 0.55s cubic-bezier(0.16,1,0.3,1),
-              transform 0.55s cubic-bezier(0.16,1,0.3,1);
+  transition: opacity 1.1s cubic-bezier(0.16,1,0.3,1),
+              transform 1.1s cubic-bezier(0.16,1,0.3,1);
 }
 .nm-reveal.nm-revealed {
   opacity: 1; transform: translateY(0);
@@ -5040,7 +5064,7 @@ body {
 .nm-tool-card {
   position:relative; overflow:hidden; border-radius:14px;
   cursor:pointer; aspect-ratio:3/4; background: var(--bg-surface);
-  transition:transform 0.25s ease, box-shadow 0.25s ease;
+  transition:transform 0.45s cubic-bezier(0.16,1,0.3,1), box-shadow 0.45s ease;
   /* Prevent collapse in both grid and flex contexts */
   min-width:0;
 }
@@ -5074,6 +5098,28 @@ body {
   position:absolute; inset:0; z-index:2;
   display:flex; flex-direction:column; justify-content:flex-end;
   padding:16px;
+}
+
+/* Cursor-tinted glow + neighbor-dimming — see tilt3d.js's initCardTilt,
+   which sets --mx/--my per mousemove and toggles .nm-tile-dim on siblings.
+   Applied via JS to whatever selector is passed in (tool/suite/template
+   cards), so this stays selector-agnostic. */
+.nm-tile-glow { position: relative; transition: opacity 0.35s ease; }
+.nm-tile-glow::before {
+  content: '';
+  position: absolute; inset: 0; z-index: 3;
+  border-radius: inherit;
+  background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(215,255,62,0.16), transparent 60%);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+}
+.nm-tile-glow:hover::before { opacity: 1; }
+.nm-tile-glow.nm-tile-dim { opacity: 0.55; }
+@media (prefers-reduced-motion: reduce), (hover: none) {
+  .nm-tile-glow::before { display: none; }
+  .nm-tile-glow.nm-tile-dim { opacity: 1; }
 }
 .nm-tool-shimmer {
   position:absolute; inset:0; z-index:1;
@@ -5762,6 +5808,10 @@ body {
 /* ============================================================
    V6 — TYPEWRITER ANIMATION
    ============================================================ */
+/* Reserves one line of height up front so the paragraph never collapses
+   before the first tick() paints text, and never shifts sibling content
+   (prompt bar, chips, CTA) as phrases of slightly different lengths type in. */
+.nm-tw-line { display: block; min-height: 1.65em; }
 .nm-typewriter-text { color: var(--accent); font-weight: 700; }
 .nm-tw-cursor {
   color: var(--accent);
@@ -5785,7 +5835,8 @@ body {
    V6 — LIVE ACTIVITY FEED
    ============================================================ */
 .nm-live-feed {
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
   align-items: center;
   gap: 8px;
   background: var(--accent-dim);
@@ -5821,7 +5872,7 @@ body {
 .nm-reveal {
   opacity: 0;
   transform: translateY(22px);
-  transition: opacity 0.55s ease, transform 0.55s ease;
+  transition: opacity 1.1s cubic-bezier(0.16,1,0.3,1), transform 1.1s cubic-bezier(0.16,1,0.3,1);
 }
 .nm-revealed {
   opacity: 1 !important;

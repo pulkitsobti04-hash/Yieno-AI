@@ -21,6 +21,7 @@ import { mountAuthPortal }              from './components/AuthPortal.js';
 import { mountHeader }                  from './components/HeaderPanel.js';
 import { mountSidebar, setActiveNav }   from './components/NavigationSidebar.js';
 import { mountDiscovery, mountExplore } from './components/DiscoveryFeed.js';
+import { stopParticleField } from './services/particleField.js';
 import { mountCreatorCanvas }           from './components/CreatorCanvas.js';
 import { mountTemplates }               from './components/TemplateLibrary.js';
 import { mountChat }                    from './components/ChatPanel.js';
@@ -33,6 +34,7 @@ import { getBillingHistory, getMyCredits } from './services/payments.js';
 import { showOutOfCreditsModal }        from './services/creditsModal.js';
 import { getMyGenerations, deleteGeneration } from './services/generations.js';
 import { ROUTE_MAP, VIEW_REDIRECTS, viewToPath, pathToView, canonicalUrl } from './services/routes.js';
+import { FREE_TIER_CTA } from './services/copy.js';
 
 // ---------------------------------------------------------------- Pricing Page v3.0 (USD Global)
 
@@ -59,7 +61,7 @@ function buildPricingPage(account = {}) {
       key: 'free', name: 'FREE', priceMonthly: 0, credits: '20 credits / day',
       features: [
         '20 image credits / day — resets midnight UTC',
-        '3 lifetime free videos — a taste, then upgrade',
+        'Video generation — coming soon',
         'Watermarked exports',
       ],
     },
@@ -84,7 +86,7 @@ function buildPricingPage(account = {}) {
   const FAQS = [
     {
       q: 'What happens when my credits run out?',
-      a: 'Free plan: 20 image credits reset every midnight UTC, plus 3 lifetime free videos (not daily — once used, upgrade for more video). Paid plans get a monthly credit pool that rolls over — unused credits carry to next month.',
+      a: 'Free plan: 20 image credits reset every midnight UTC. Paid plans get a monthly credit pool that rolls over — unused credits carry to next month.',
     },
     {
       q: 'Why is video more expensive than images?',
@@ -96,7 +98,7 @@ function buildPricingPage(account = {}) {
     },
     {
       q: 'Is there a free trial?',
-      a: 'The Free plan includes 20 image credits every day and 3 free videos to try, forever — no credit card required.',
+      a: 'The Free plan includes 20 image credits every day, forever — no credit card required.',
     },
   ];
 
@@ -152,7 +154,6 @@ function buildPricingPage(account = {}) {
       <span>You're on <strong>${plan.toUpperCase()}</strong></span>
       <span>·</span>
       <span>${account.credits} / ${account.max} credits ${plan === 'free' ? 'today' : 'this cycle'}</span>
-      ${plan === 'free' ? `<span>·</span><span>${account.free_videos_remaining ?? 3} of ${account.free_videos_limit ?? 3} free videos left</span>` : ''}
     </div>` : '';
 
   return `
@@ -947,13 +948,13 @@ function buildFooter() {
   return `
     <div class="footer-inner">
       <div class="footer-cta">
-        <h3>Start Free — 20 credits daily + 3 free videos, no card needed</h3>
+        <h3>${FREE_TIER_CTA}</h3>
         <button class="footer-cta-btn" id="footer-start-free" type="button">Start Free</button>
       </div>
       <div class="footer-top">
         <div>
           <div class="logo-mark footer-logo-btn" role="button" tabindex="0" id="footer-logo">
-            <div class="logo-icon">N</div>
+            <div class="logo-icon">Y</div>
             <span>Yieno AI</span>
           </div>
           <p class="footer-brand-desc">${t('footer.desc')}</p>
@@ -1006,6 +1007,12 @@ let currentView = null;
 
 function renderView(view, options = {}) {
   if (!VIEWS.includes(view)) view = 'not-found';
+
+  // The particle field is a landing-page-only effect (see particleField.js)
+  // — tear it down on every navigation away from 'discovery' so /create,
+  // /library etc. never carry its WebGL/render-loop cost. mountDiscovery
+  // starts it back up itself on the way in.
+  if (view !== 'discovery') stopParticleField();
 
   VIEWS.forEach(v => {
     const el = document.getElementById(`view-${v}`);
@@ -1279,7 +1286,7 @@ function initCursor() {
 function initLenis() {
   const Lenis = window.Lenis;
   if (!Lenis) return;
-  const lenis = new Lenis({ lerp: 0.14, smoothWheel: true });
+  const lenis = new Lenis({ lerp: 0.1, smoothWheel: true });
   window._nmLenis = lenis;
   let rafId;
   function raf(time) { lenis.raf(time); rafId = requestAnimationFrame(raf); }

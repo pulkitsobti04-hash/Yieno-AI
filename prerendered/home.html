@@ -1,17 +1,17 @@
 <!DOCTYPE html>
 <html lang="en" class="lenis lenis-smooth"><head>
-  <script type="module">import { injectIntoGlobalHook } from "/@react-refresh";
-injectIntoGlobalHook(window);
-window.$RefreshReg$ = () => {};
-window.$RefreshSig$ = () => (type) => type;</script>
-
-  <script type="module" src="/@vite/client"></script>
-
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
   <meta name="description" content="AI image generation built for creators — free daily credits, no card needed. Video coming soon.">
   <title>Yieno AI — Type a prompt, get a finished image</title>
   <link rel="canonical" href="https://yieno-ai.vercel.app/">
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0B0B0C">
 
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Yieno AI">
@@ -71,7 +71,6 @@ window.$RefreshSig$ = () => (type) => type;</script>
           </button>
           <div class="nm-credits-popover" id="nm-credits-popover" role="dialog" aria-label="Credit balance and rates">
     <div class="nm-credits-pop-plan">FREE plan</div>
-    <div class="nm-credits-pop-row"><span>Free videos left</span><strong>3 of 3</strong></div>
     <div class="nm-credits-pop-divider"></div>
     <div class="nm-credits-pop-row"><span>1 Image generation</span><strong>1 cr</strong></div><div class="nm-credits-pop-row"><span>5s Video</span><strong>15 cr</strong></div><div class="nm-credits-pop-row"><span>10s Video</span><strong>30 cr</strong></div>
     <div class="nm-credits-pop-reset">Image credits reset daily at midnight UTC</div></div>
@@ -145,7 +144,7 @@ window.$RefreshSig$ = () => (type) => type;</script>
     </nav></div>
         <main id="content-area" style="opacity: 1; transform: translateY(0px); transition: opacity 0.18s, transform 0.18s;">
         <div id="view-discovery" class="view-enter" style="display: block; position: relative;"><section class="nm-hero nm-hero-cinematic" id="nm-hero">
-      <div class="nm-hero-media-grid" aria-hidden="true">
+      <div class="nm-hero-media-grid" aria-hidden="true" style="transform: translateY(0px);">
         
           <div class="nm-hero-media-tile nm-hero-media-tile-0">
             <div class="nm-hero-media-placeholder nm-hidden"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 4.5v15l12-7.5z"></path></svg></div>
@@ -167,10 +166,10 @@ window.$RefreshSig$ = () => (type) => type;</script>
             <div class="nm-hero-media-placeholder nm-hidden"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 4.5v15l12-7.5z"></path></svg></div>
             <video class="nm-hero-media-video playing" data-src="/videos/show1/17.mp4" muted="" loop="" playsinline="" preload="none" src="/videos/show1/17.mp4"></video>
           </div>
-      </div>
+      </div><canvas class="nm-hero-3d-canvas" aria-hidden="true" data-engine="three.js r160" width="1376" height="1100"></canvas>
       <div class="nm-hero-scrim" aria-hidden="true"></div>
 
-      <div class="nm-hero-content">
+      <div class="nm-hero-content" style="transform: translateY(0px);">
         <div class="nm-hero-badge" style="translate: none; rotate: none; scale: none; transform: translate(0px, 0px); opacity: 1;">
           <span class="nm-hero-rule" aria-hidden="true"></span>
           AI Creator Studio — new, in beta
@@ -178,7 +177,7 @@ window.$RefreshSig$ = () => (type) => type;</script>
 
         <div class="nm-live-feed" id="nm-live-feed" style="opacity: 1; translate: none; rotate: none; scale: none; transform: translate(0px, 0px);">
           <span class="nm-live-dot"></span>
-          <span id="nm-live-text">A creator just generated a cinematic reel</span>
+          <span id="nm-live-text">A product shot was just generated</span>
         </div>
 
         <h1 class="nm-hero-h1 nm-hero-h1-left">
@@ -187,7 +186,7 @@ window.$RefreshSig$ = () => (type) => type;</script>
         </h1>
 
         <p class="nm-hero-p">
-          <span id="nm-typewriter-el" class="nm-typewriter-text">Cinematic Reels in 60 se</span><span class="nm-tw-cursor">|</span>
+          <span class="nm-tw-line"><span id="nm-typewriter-el" class="nm-typewriter-text">Product shots in secon</span><span class="nm-tw-cursor">|</span></span>
           <span class="nm-hero-static-line">No editing skills needed.</span>
         </p>
 
@@ -239,7 +238,39 @@ window.$RefreshSig$ = () => (type) => type;</script>
 
         <div class="nm-hero-result" id="nm-hero-result" aria-live="polite"></div>
 
-        <button class="nm-hero-cta-btn" id="hero-start" type="button">Start Free — 20 credits daily + 3 free videos, no card needed</button>
+        <div class="nm-hero-templates" id="nm-hero-templates">
+          <span class="nm-hero-templates-label">Or start from a template:</span>
+          <div class="nm-hero-templates-row">
+            
+              <button class="nm-hero-tpl-chip" type="button" data-id="product-sneaker-studio" title="Studio Sneaker Shot">
+                <img src="/template-previews/product-sneaker-studio.jpg" alt="" loading="lazy">
+                <span>Studio Sneaker Shot</span>
+              </button>
+              <button class="nm-hero-tpl-chip" type="button" data-id="portrait-cinematic-closeup" title="Cinematic Close-Up">
+                <img src="/template-previews/portrait-cinematic-closeup.jpg" alt="" loading="lazy">
+                <span>Cinematic Close-Up</span>
+              </button>
+              <button class="nm-hero-tpl-chip" type="button" data-id="social-flatlay" title="Lifestyle Flat Lay">
+                <img src="/template-previews/social-flatlay.jpg" alt="" loading="lazy">
+                <span>Lifestyle Flat Lay</span>
+              </button>
+              <button class="nm-hero-tpl-chip" type="button" data-id="art-cyberpunk-city" title="Cyberpunk Cityscape">
+                <img src="/template-previews/art-cyberpunk-city.jpg" alt="" loading="lazy">
+                <span>Cyberpunk Cityscape</span>
+              </button>
+              <button class="nm-hero-tpl-chip" type="button" data-id="food-burger-closeup" title="Gourmet Burger Close-Up">
+                <img src="/template-previews/food-burger-closeup.jpg" alt="" loading="lazy">
+                <span>Gourmet Burger Close-Up</span>
+              </button>
+              <button class="nm-hero-tpl-chip" type="button" data-id="fashion-editorial-pose" title="Editorial Fashion Pose">
+                <img src="/template-previews/fashion-editorial-pose.jpg" alt="" loading="lazy">
+                <span>Editorial Fashion Pose</span>
+              </button>
+            <a class="nm-hero-tpl-more" href="/templates" data-view="templates">Browse all <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="12" x2="19" y2="12"></line><path d="m13 6 7 6-7 6"></path></svg></a>
+          </div>
+        </div>
+
+        <button class="nm-hero-cta-btn" id="hero-start" type="button">Start Free — 20 free credits daily, no card needed</button>
 
         <div class="nm-trust-pills" style="translate: none; rotate: none; scale: none; transform: translate(0px, 0px); opacity: 1;">
           <span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg> 20 free credits daily</span>
@@ -575,9 +606,9 @@ window.$RefreshSig$ = () => (type) => type;</script>
         </div>
 
         <div class="nm-bc nm-bc-stat nm-reveal">
-          <div class="nm-bc-stat-num">45–90<span>s</span></div>
-          <div class="nm-bc-stat-label">Typical generation time</div>
-          <div class="nm-bc-stat-sub">Real-time queue status while you wait</div>
+          <div class="nm-bc-stat-num">2–5<span>s</span></div>
+          <div class="nm-bc-stat-label">Typical image generation time</div>
+          <div class="nm-bc-stat-sub">Flux Schnell on Cloudflare Workers AI</div>
         </div>
 
         <div class="nm-bc nm-bc-stat nm-bc-stat-accent nm-reveal">
@@ -589,9 +620,9 @@ window.$RefreshSig$ = () => (type) => type;</script>
         <div class="nm-bc nm-bc-full nm-bc-dark nm-reveal">
           <div class="nm-bc-free-left">
             <div class="nm-bc-tag"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="9" width="17" height="4.5" rx="0.8"></rect><rect x="4.5" y="13.5" width="15" height="7.5" rx="0.8"></rect><line x1="12" y1="9" x2="12" y2="21"></line><path d="M12 9C10 9 8 7.8 8 6a2 2 0 0 1 4 0 2 2 0 0 1 4 0c0 1.8-2 3-4 3z"></path></svg> FREE FOREVER</div>
-            <h3>20 Credits Daily + 3 Free Videos</h3>
-            <p>No credit card. Image credits reset every midnight UTC; 3 free videos are yours for life.</p>
-            <button class="nm-bc-cta" type="button" id="bento-start-btn">Start Free — 20 credits daily + 3 free videos, no card needed</button>
+            <h3>20 Free Credits Daily</h3>
+            <p>No credit card. Image credits reset every midnight UTC — yours for life.</p>
+            <button class="nm-bc-cta" type="button" id="bento-start-btn">Start Free — 20 free credits daily, no card needed</button>
           </div>
           <div class="nm-bc-free-right">
             <div class="nm-bc-credit-ring">
@@ -681,16 +712,16 @@ window.$RefreshSig$ = () => (type) => type;</script>
 
       <div class="nm-testi-grid">
         <div class="nm-testi-card nm-reveal" style="opacity: 1; transform: translateY(0px);">
-          <div class="nm-spec-label">Video model</div>
-          <div class="nm-spec-value">Wan 2.5 <span>via fal.ai</span></div>
+          <div class="nm-spec-label">Image model</div>
+          <div class="nm-spec-value">Flux Schnell <span>via Cloudflare Workers AI</span></div>
         </div>
         <div class="nm-testi-card nm-testi-featured nm-reveal" style="opacity: 1; transform: translateY(0px);">
-          <div class="nm-spec-label">Typical render time</div>
-          <div class="nm-spec-value">45–90 <span>seconds</span></div>
+          <div class="nm-spec-label">Typical generation time</div>
+          <div class="nm-spec-value">A few <span>seconds</span></div>
         </div>
         <div class="nm-testi-card nm-reveal" style="opacity: 1; transform: translateY(0px);">
           <div class="nm-spec-label">Free tier</div>
-          <div class="nm-spec-value">20 credits/day <span>+ 3 free videos</span></div>
+          <div class="nm-spec-value">20 <span>credits/day</span></div>
         </div>
       </div>
     </section>
@@ -793,7 +824,7 @@ window.$RefreshSig$ = () => (type) => type;</script>
     </section>
     
     <div class="nm-filter-tabs" id="nm-filter-tabs">
-      <div class="nm-filter-pill-bg" id="nm-filter-pill" aria-hidden="true" style="width: 52.875px; transform: translateX(32px);"></div>
+      <div class="nm-filter-pill-bg" id="nm-filter-pill" aria-hidden="true" style="width: 53.5312px; transform: translateX(32px);"></div>
       
         <button class="nm-filter-tab active" data-filter="ALL">
           All
@@ -1067,7 +1098,7 @@ window.$RefreshSig$ = () => (type) => type;</script>
         <footer id="footer-root">
     <div class="footer-inner">
       <div class="footer-cta">
-        <h3>Start Free — 20 credits daily + 3 free videos, no card needed</h3>
+        <h3>Start Free — 20 free credits daily, no card needed</h3>
         <button class="footer-cta-btn" id="footer-start-free" type="button">Start Free</button>
       </div>
       <div class="footer-top">
@@ -1117,13 +1148,21 @@ window.$RefreshSig$ = () => (type) => type;</script>
   <div class="nm-mob-cta" id="nm-mob-cta" aria-hidden="true">
     <div class="nm-mob-cta-copy">
       <div class="nm-mob-cta-title">Start Free</div>
-      <div class="nm-mob-cta-sub">20 credits daily + 3 free videos, no card needed</div>
+      <div class="nm-mob-cta-sub">20 free credits daily, no card needed</div>
     </div>
     <button class="nm-mob-cta-btn" id="nm-mob-cta-btn" type="button">Start Free</button>
   </div>
 
-  <script type="module" src="js/app.js?t=1784458763058"></script>
-  <script type="module" src="/index.html?html-proxy&amp;index=0.js"></script>
+  <script type="module" src="js/app.js"></script>
+  <script type="module">
+    // Wire mobile CTA → auth view after app is ready
+    document.addEventListener('auth:success', () => {
+      const btn = document.getElementById('nm-mob-cta-btn');
+      btn?.addEventListener('click', () => {
+        document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'creator' }));
+      });
+    });
+  </script>
 
 
-<div class="razorpay-container" style="z-index: 2147483647; position: fixed; top: 0px; display: none; left: 0px; height: 100%; width: 100%; max-height: 100dvh; backface-visibility: hidden; overflow-y: visible;"><style>@keyframes rzp-rot{to{transform: rotate(360deg);}}@-webkit-keyframes rzp-rot{to{-webkit-transform: rotate(360deg);}} .razorpay-container > iframe {min-height: 100%!important;}</style><div class="razorpay-backdrop" style="min-height: 100%; transition: 0.3s ease-out; position: fixed; top: 0px; left: 0px; width: 100%; height: 100%;"><span style="text-decoration: none; background: rgb(214, 68, 68); border: 1px dashed white; padding: 3px; opacity: 0; transform: rotate(45deg); transition: opacity 0.3s ease-in; font-family: lato, ubuntu, helvetica, sans-serif; color: white; position: absolute; width: 200px; text-align: center; right: -50px; top: 50px;">Test Mode</span></div><iframe allowtransparency="true" frameborder="0" width="100%" height="100%" src="https://api.razorpay.com/v1/checkout/public?traffic_env=production&amp;build=081a86b7a6fc85f33b12806c1af098acee44218b&amp;build_v1=da4ee3f43a28ad81dba8ed06daf899a4520c691f&amp;checkout_v2=1&amp;new_session=1&amp;rzp_device_id=1.0f1d74770b4a201468e0fc0e609f03f7bf6e0f88.1784458790581.83287454&amp;unified_session_id=TFKwvFIhWK7an6" class="razorpay-checkout-frame" allow="otp-credentials; payment; clipboard-write; publickey-credentials-get https://api.razorpay.com; publickey-credentials-create 'self' https://api.razorpay.com; web-share; camera *; local-network-access 'none'; loopback-network 'none';" style="opacity: 1; height: 100%; position: relative; background: none; display: block; border: 0px transparent; margin: 0px; padding: 0px; z-index: 2;"></iframe></div></body></html>
+<div class="razorpay-container" style="z-index: 2147483647; position: fixed; top: 0px; display: none; left: 0px; height: 100%; width: 100%; max-height: 100dvh; backface-visibility: hidden; overflow-y: visible;"><style>@keyframes rzp-rot{to{transform: rotate(360deg);}}@-webkit-keyframes rzp-rot{to{-webkit-transform: rotate(360deg);}} .razorpay-container > iframe {min-height: 100%!important;}</style><div class="razorpay-backdrop" style="min-height: 100%; transition: 0.3s ease-out; position: fixed; top: 0px; left: 0px; width: 100%; height: 100%;"><span style="text-decoration: none; background: rgb(214, 68, 68); border: 1px dashed white; padding: 3px; opacity: 0; transform: rotate(45deg); transition: opacity 0.3s ease-in; font-family: lato, ubuntu, helvetica, sans-serif; color: white; position: absolute; width: 200px; text-align: center; right: -50px; top: 50px;">Test Mode</span></div><iframe allowtransparency="true" frameborder="0" width="100%" height="100%" src="https://api.razorpay.com/v1/checkout/public?traffic_env=production&amp;build=081a86b7a6fc85f33b12806c1af098acee44218b&amp;build_v1=da4ee3f43a28ad81dba8ed06daf899a4520c691f&amp;checkout_v2=1&amp;new_session=1&amp;rzp_device_id=1.0f1d74770b4a201468e0fc0e609f03f7bf6e0f88.1784648526406.57278521&amp;unified_session_id=TGCpKOMkucARO9" class="razorpay-checkout-frame" allow="otp-credentials; payment; clipboard-write; publickey-credentials-get https://api.razorpay.com; publickey-credentials-create 'self' https://api.razorpay.com; web-share; camera *; local-network-access 'none'; loopback-network 'none';" style="opacity: 1; height: 100%; position: relative; background: none; display: block; border: 0px transparent; margin: 0px; padding: 0px; z-index: 2;"></iframe></div></body></html>

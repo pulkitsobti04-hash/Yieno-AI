@@ -1,6 +1,6 @@
 /**
  * Yieno AI Platform — Proprietary Source Code
- * Copyright © 2025 Yieno AI Inc. All Rights Reserved.
+ * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
 // scripts/generate-sitemap.mjs — regenerates sitemap.xml from ROUTE_MAP so
 // it can never drift out of sync with the real routes. Re-run whenever a
@@ -13,7 +13,7 @@ import { ROUTE_MAP } from '../js/services/routes.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
-const SITE = 'https://nova-morph.vercel.app';
+const SITE = 'https://yieno-ai.vercel.app';
 
 const EXCLUDE = new Set(['settings', 'billing', 'library', 'not-found']);
 

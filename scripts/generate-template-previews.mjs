@@ -1,6 +1,6 @@
 /**
  * Yieno AI Platform — Proprietary Source Code
- * Copyright © 2025 Yieno AI Inc. All Rights Reserved.
+ * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
 // scripts/generate-template-previews.mjs — renders one real Cloudflare
 // Workers AI (flux-1-schnell) image per entry in js/data/templates.js and

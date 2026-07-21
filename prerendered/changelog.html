@@ -1,17 +1,17 @@
 <!DOCTYPE html>
 <html lang="en" class="lenis lenis-smooth"><head>
-  <script type="module">import { injectIntoGlobalHook } from "/@react-refresh";
-injectIntoGlobalHook(window);
-window.$RefreshReg$ = () => {};
-window.$RefreshSig$ = () => (type) => type;</script>
-
-  <script type="module" src="/@vite/client"></script>
-
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
   <meta name="description" content="Every update, fix and new feature shipped to Yieno AI.">
   <title>Changelog — Yieno AI</title>
   <link rel="canonical" href="https://yieno-ai.vercel.app/changelog">
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0B0B0C">
 
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Yieno AI">
@@ -37,7 +37,7 @@ window.$RefreshSig$ = () => (type) => type;</script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
-  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
   <div id="nm-cursor-dot" aria-hidden="true" style="opacity: 0;"></div>
@@ -71,7 +71,6 @@ window.$RefreshSig$ = () => (type) => type;</script>
           </button>
           <div class="nm-credits-popover" id="nm-credits-popover" role="dialog" aria-label="Credit balance and rates">
     <div class="nm-credits-pop-plan">FREE plan</div>
-    <div class="nm-credits-pop-row"><span>Free videos left</span><strong>3 of 3</strong></div>
     <div class="nm-credits-pop-divider"></div>
     <div class="nm-credits-pop-row"><span>1 Image generation</span><strong>1 cr</strong></div><div class="nm-credits-pop-row"><span>5s Video</span><strong>15 cr</strong></div><div class="nm-credits-pop-row"><span>10s Video</span><strong>30 cr</strong></div>
     <div class="nm-credits-pop-reset">Image credits reset daily at midnight UTC</div></div>
@@ -182,7 +181,7 @@ window.$RefreshSig$ = () => (type) => type;</script>
         <footer id="footer-root">
     <div class="footer-inner">
       <div class="footer-cta">
-        <h3>Start Free — 20 credits daily + 3 free videos, no card needed</h3>
+        <h3>Start Free — 20 free credits daily, no card needed</h3>
         <button class="footer-cta-btn" id="footer-start-free" type="button">Start Free</button>
       </div>
       <div class="footer-top">
@@ -232,13 +231,21 @@ window.$RefreshSig$ = () => (type) => type;</script>
   <div class="nm-mob-cta" id="nm-mob-cta" aria-hidden="true">
     <div class="nm-mob-cta-copy">
       <div class="nm-mob-cta-title">Start Free</div>
-      <div class="nm-mob-cta-sub">20 credits daily + 3 free videos, no card needed</div>
+      <div class="nm-mob-cta-sub">20 free credits daily, no card needed</div>
     </div>
     <button class="nm-mob-cta-btn" id="nm-mob-cta-btn" type="button">Start Free</button>
   </div>
 
-  <script type="module" src="/js/app.js?t=1784458763058"></script>
-  <script type="module" src="/index.html?html-proxy&amp;index=0.js"></script>
+  <script type="module" src="js/app.js"></script>
+  <script type="module">
+    // Wire mobile CTA → auth view after app is ready
+    document.addEventListener('auth:success', () => {
+      const btn = document.getElementById('nm-mob-cta-btn');
+      btn?.addEventListener('click', () => {
+        document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'creator' }));
+      });
+    });
+  </script>
 
 
-<div class="razorpay-container" style="z-index: 2147483647; position: fixed; top: 0px; display: none; left: 0px; height: 100%; width: 100%; max-height: 100dvh; backface-visibility: hidden; overflow-y: visible;"><style>@keyframes rzp-rot{to{transform: rotate(360deg);}}@-webkit-keyframes rzp-rot{to{-webkit-transform: rotate(360deg);}} .razorpay-container > iframe {min-height: 100%!important;}</style><div class="razorpay-backdrop" style="min-height: 100%; transition: 0.3s ease-out; position: fixed; top: 0px; left: 0px; width: 100%; height: 100%;"><span style="text-decoration: none; background: rgb(214, 68, 68); border: 1px dashed white; padding: 3px; opacity: 0; transform: rotate(45deg); transition: opacity 0.3s ease-in; font-family: lato, ubuntu, helvetica, sans-serif; color: white; position: absolute; width: 200px; text-align: center; right: -50px; top: 50px;">Test Mode</span></div><iframe allowtransparency="true" frameborder="0" width="100%" height="100%" src="https://api.razorpay.com/v1/checkout/public?traffic_env=production&amp;build=081a86b7a6fc85f33b12806c1af098acee44218b&amp;build_v1=da4ee3f43a28ad81dba8ed06daf899a4520c691f&amp;checkout_v2=1&amp;new_session=1&amp;rzp_device_id=1.0f1d74770b4a201468e0fc0e609f03f7bf6e0f88.1784458872554.92556666&amp;unified_session_id=TFKyMixw5ugFGk" class="razorpay-checkout-frame" allow="otp-credentials; payment; clipboard-write; publickey-credentials-get https://api.razorpay.com; publickey-credentials-create 'self' https://api.razorpay.com; web-share; camera *; local-network-access 'none'; loopback-network 'none';" style="opacity: 1; height: 100%; position: relative; background: none; display: block; border: 0px transparent; margin: 0px; padding: 0px; z-index: 2;"></iframe></div></body></html>
+<div class="razorpay-container" style="z-index: 2147483647; position: fixed; top: 0px; display: none; left: 0px; height: 100%; width: 100%; max-height: 100dvh; backface-visibility: hidden; overflow-y: visible;"><style>@keyframes rzp-rot{to{transform: rotate(360deg);}}@-webkit-keyframes rzp-rot{to{-webkit-transform: rotate(360deg);}} .razorpay-container > iframe {min-height: 100%!important;}</style><div class="razorpay-backdrop" style="min-height: 100%; transition: 0.3s ease-out; position: fixed; top: 0px; left: 0px; width: 100%; height: 100%;"><span style="text-decoration: none; background: rgb(214, 68, 68); border: 1px dashed white; padding: 3px; opacity: 0; transform: rotate(45deg); transition: opacity 0.3s ease-in; font-family: lato, ubuntu, helvetica, sans-serif; color: white; position: absolute; width: 200px; text-align: center; right: -50px; top: 50px;">Test Mode</span></div><iframe allowtransparency="true" frameborder="0" width="100%" height="100%" src="https://api.razorpay.com/v1/checkout/public?traffic_env=production&amp;build=081a86b7a6fc85f33b12806c1af098acee44218b&amp;build_v1=da4ee3f43a28ad81dba8ed06daf899a4520c691f&amp;checkout_v2=1&amp;new_session=1&amp;rzp_device_id=1.0f1d74770b4a201468e0fc0e609f03f7bf6e0f88.1784648688683.19694564&amp;unified_session_id=TGCsBWaNqCpalT" class="razorpay-checkout-frame" allow="otp-credentials; payment; clipboard-write; publickey-credentials-get https://api.razorpay.com; publickey-credentials-create 'self' https://api.razorpay.com; web-share; camera *; local-network-access 'none'; loopback-network 'none';" style="opacity: 1; height: 100%; position: relative; background: none; display: block; border: 0px transparent; margin: 0px; padding: 0px; z-index: 2;"></iframe></div></body></html>

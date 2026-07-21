@@ -287,6 +287,13 @@ function closePortal() {
  * success rather than dispatching a fake success event.
  */
 export function mountAuthPortal(container) {
+  // Defensive: if 'auth:open' ever fires while a portal is already mounted
+  // (double-dispatch, a stale listener, anything), append-without-clearing
+  // would stack a second full-screen overlay + card on top of the first —
+  // same fixed position, so every piece of text in the modal doubles up
+  // and visually corrupts. Always start from empty.
+  container.innerHTML = '';
+
   currentTab = 'google';
   emailMode = 'signin';
   busy = false;

@@ -15,6 +15,9 @@ import { getAccount, refreshCredits } from './HeaderPanel.js';
 import { icon } from '../services/icons.js';
 import { showOutOfCreditsModal } from '../services/creditsModal.js';
 import { TEMPLATES } from '../data/templates.js';
+import { FREE_TIER_LINE, FREE_TIER_CTA } from '../services/copy.js';
+import { initCardTilt } from '../services/tilt3d.js';
+import { initParticleField } from '../services/particleField.js';
 
 // A small, hand-picked spread across categories — not "first N in the
 // array" — so the hero never shows five product shots in a row.
@@ -476,7 +479,7 @@ function hero() {
 
         <div class="nm-live-feed" id="nm-live-feed">
           <span class="nm-live-dot"></span>
-          <span id="nm-live-text">A creator just generated a cinematic reel</span>
+          <span id="nm-live-text">A product shot was just generated</span>
         </div>
 
         <h1 class="nm-hero-h1 nm-hero-h1-left">
@@ -485,7 +488,7 @@ function hero() {
         </h1>
 
         <p class="nm-hero-p">
-          <span id="nm-typewriter-el" class="nm-typewriter-text"></span><span class="nm-tw-cursor">|</span>
+          <span class="nm-tw-line"><span id="nm-typewriter-el" class="nm-typewriter-text"></span><span class="nm-tw-cursor">|</span></span>
           <span class="nm-hero-static-line">No editing skills needed.</span>
         </p>
 
@@ -542,7 +545,7 @@ function hero() {
           </div>
         </div>
 
-        <button class="nm-hero-cta-btn" id="hero-start" type="button">Start Free — 20 credits daily + 3 free videos, no card needed</button>
+        <button class="nm-hero-cta-btn" id="hero-start" type="button">${FREE_TIER_CTA}</button>
 
         <div class="nm-trust-pills">
           <span>${icon('check', 14)} 20 free credits daily</span>
@@ -698,7 +701,7 @@ function initHeroTimeline(container) {
   // it — the span never actually reaches 0. WAAPI's animate() sets an
   // explicit keyframe list with no such cache, so it's reliable here.
   if (hlSpans.length) {
-    animate(hlSpans, { y: ['100%', '0%'] }, { delay: stagger(0.12, { startDelay: 0.05 }), duration: 0.58, easing: [0.16, 1, 0.3, 1] });
+    animate(hlSpans, { y: ['100%', '0%'] }, { delay: stagger(0.12, { startDelay: 0.05 }), duration: 0.75, easing: [0.16, 1, 0.3, 1] });
   }
 
   if (reduce || !window.gsap) {
@@ -706,7 +709,7 @@ function initHeroTimeline(container) {
     animate(
       [targets.badge, targets.live, targets.bar, targets.chips, targets.trust].filter(Boolean),
       { opacity: [0, 1], y: [18, 0] },
-      { delay: stagger(0.08, { startDelay: 0.3 }), duration: 0.42, easing: [0.16, 1, 0.3, 1] }
+      { delay: stagger(0.1, { startDelay: 0.3 }), duration: 0.65, easing: [0.16, 1, 0.3, 1] }
     );
     return;
   }
@@ -719,6 +722,36 @@ function initHeroTimeline(container) {
     .from(targets.trust, { opacity: 0, y: 12, duration: 0.35 }, '-=0.2');
 }
 
+
+// Two depth layers moving at different scroll speeds — the media backdrop
+// drifts down slightly slower than the page scrolls, the text content drifts
+// up slightly faster, so the hero reads as having real depth rather than
+// being one flat plane. Clamped to a small px range (not a % of scroll) so
+// it stays "subtle" and never outruns the media grid's own bounds.
+function initHeroParallax(container) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const hero = container.querySelector('#nm-hero');
+  const mediaGrid = hero?.querySelector('.nm-hero-media-grid');
+  const content = hero?.querySelector('.nm-hero-content');
+  if (!hero || !mediaGrid) return;
+
+  let ticking = false;
+  function update() {
+    ticking = false;
+    const rect = hero.getBoundingClientRect();
+    if (rect.bottom < 0 || rect.top > window.innerHeight) return;
+    const scrolled = Math.max(0, -rect.top);
+    mediaGrid.style.transform = `translateY(${Math.min(scrolled * 0.08, 60)}px)`;
+    if (content) content.style.transform = `translateY(${-Math.min(scrolled * 0.04, 30)}px)`;
+  }
+  const onScroll = () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(update);
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  update();
+}
 
 // ---------------------------------------------------------------- Model chip row
 
@@ -758,7 +791,7 @@ function suiteTiles() {
     <section class="nm-suite-section">
       <div class="nm-suite-header">
         <p class="nm-features-eyebrow">ONE STUDIO</p>
-        <h2 class="nm-features-h2">Every tool.<br/><span class="nm-hero-gradient">One workspace.</span></h2>
+        <h2 class="nm-features-h2 nm-mask-reveal"><span class="nm-hl"><span>Every tool.</span></span><span class="nm-hl"><span><span class="nm-hero-gradient">One workspace.</span></span></span></h2>
       </div>
       <div class="nm-suite-grid">
         ${TILES.map((tl, i) => `
@@ -821,7 +854,7 @@ function applyCreditTileData(container) {
   const ringLabel = container.querySelector('#nm-bc-ring-label');
   const ringCircle = container.querySelector('#nm-bc-ring-circle');
 
-  if (heading) heading.textContent = `${max} Credits Daily + 3 Free Videos`;
+  if (heading) heading.textContent = `${max} Free Credits Daily`;
   if (ringNum) ringNum.textContent = String(remaining);
   if (ringLabel) ringLabel.textContent = `/ ${max}`;
   if (ringCircle) {
@@ -838,7 +871,7 @@ function bentoGrid() {
     <section class="nm-bento-section">
       <div class="nm-bento-header">
         <p class="nm-features-eyebrow">WHAT MAKES US DIFFERENT</p>
-        <h2 class="nm-features-h2">Built different.<br/><span class="nm-hero-gradient">At every level.</span></h2>
+        <h2 class="nm-features-h2 nm-mask-reveal"><span class="nm-hl"><span>Built different.</span></span><span class="nm-hl"><span><span class="nm-hero-gradient">At every level.</span></span></span></h2>
       </div>
       <div class="nm-bento-grid">
 
@@ -864,9 +897,9 @@ function bentoGrid() {
         </div>
 
         <div class="nm-bc nm-bc-stat nm-reveal">
-          <div class="nm-bc-stat-num">45&ndash;90<span>s</span></div>
-          <div class="nm-bc-stat-label">Typical generation time</div>
-          <div class="nm-bc-stat-sub">Real-time queue status while you wait</div>
+          <div class="nm-bc-stat-num">2&ndash;5<span>s</span></div>
+          <div class="nm-bc-stat-label">Typical image generation time</div>
+          <div class="nm-bc-stat-sub">Flux Schnell on Cloudflare Workers AI</div>
         </div>
 
         <div class="nm-bc nm-bc-stat nm-bc-stat-accent nm-reveal">
@@ -878,9 +911,9 @@ function bentoGrid() {
         <div class="nm-bc nm-bc-full nm-bc-dark nm-reveal">
           <div class="nm-bc-free-left">
             <div class="nm-bc-tag">${icon('gift', 13)} FREE FOREVER</div>
-            <h3>20 Credits Daily + 3 Free Videos</h3>
-            <p>No credit card. Image credits reset every midnight UTC; 3 free videos are yours for life.</p>
-            <button class="nm-bc-cta" type="button" id="bento-start-btn">Start Free — 20 credits daily + 3 free videos, no card needed</button>
+            <h3>20 Free Credits Daily</h3>
+            <p>No credit card. Image credits reset every midnight UTC — yours for life.</p>
+            <button class="nm-bc-cta" type="button" id="bento-start-btn">${FREE_TIER_CTA}</button>
           </div>
           <div class="nm-bc-free-right">
             <div class="nm-bc-credit-ring">
@@ -934,9 +967,7 @@ function featuresSection() {
     <section class="nm-features">
       <div class="nm-features-header">
         <p class="nm-features-eyebrow">WHY Yieno-AI</p>
-        <h2 class="nm-features-h2">
-          Everything you need to create,<br/>nothing you don't.
-        </h2>
+        <h2 class="nm-features-h2 nm-mask-reveal"><span class="nm-hl"><span>Everything you need to create,</span></span><span class="nm-hl"><span>nothing you don't.</span></span></h2>
       </div>
 
       <div class="nm-feature-row">
@@ -1005,23 +1036,21 @@ function honestSpecs() {
   return `
     <section class="nm-testimonials">
       <p class="nm-features-eyebrow" style="text-align:center">NEW</p>
-      <h2 class="nm-features-h2" style="text-align:center;margin-bottom:12px">
-        Be one of the first creators
-      </h2>
+      <h2 class="nm-features-h2 nm-mask-reveal" style="text-align:center;margin-bottom:12px"><span class="nm-hl" style="justify-content:center"><span>Be one of the first creators</span></span></h2>
       <p class="nm-specs-sub">No case studies yet — we just launched. Here's exactly what you get.</p>
 
       <div class="nm-testi-grid">
         <div class="nm-testi-card">
-          <div class="nm-spec-label">Video model</div>
-          <div class="nm-spec-value">Wan 2.5 <span>via fal.ai</span></div>
+          <div class="nm-spec-label">Image model</div>
+          <div class="nm-spec-value">Flux Schnell <span>via Cloudflare Workers AI</span></div>
         </div>
         <div class="nm-testi-card nm-testi-featured">
-          <div class="nm-spec-label">Typical render time</div>
-          <div class="nm-spec-value">45&ndash;90 <span>seconds</span></div>
+          <div class="nm-spec-label">Typical generation time</div>
+          <div class="nm-spec-value">A few <span>seconds</span></div>
         </div>
         <div class="nm-testi-card">
           <div class="nm-spec-label">Free tier</div>
-          <div class="nm-spec-value">20 credits/day <span>+ 3 free videos</span></div>
+          <div class="nm-spec-value">20 <span>credits/day</span></div>
         </div>
       </div>
     </section>`;
@@ -1070,12 +1099,10 @@ function dashboardSection() {
         <div class="dash-meter">
           <span>Image</span>
           <strong>1cr</strong>
-          <div class="dash-ring" style="--pct:100%"></div>
         </div>
         <div class="dash-meter">
           <span>Chat</span>
           <strong>0cr</strong>
-          <div class="dash-ring indigo" style="--pct:100%"></div>
         </div>
         <div class="dash-activity">
           <div class="activity-spark"></div>
@@ -1226,7 +1253,7 @@ function videoWall() {
     <section class="nm-wall-section" aria-label="AI video examples">
       <div class="nm-wall-header">
         <p class="nm-eyebrow">WHAT AI VIDEO LOOKS LIKE TODAY</p>
-        <h2 class="nm-section-title">See what's already <span class="nm-hero-gradient">possible</span></h2>
+        <h2 class="nm-section-title nm-mask-reveal"><span class="nm-hl"><span>See what's already <span class="nm-hero-gradient">possible</span></span></span></h2>
         <p class="nm-wall-sub">Real generations from Show-1, an open text-to-video research model — the bar Yieno AI's own pipeline is built toward.</p>
       </div>
       <div class="nm-wall" id="nm-wall" aria-label="Video wall gallery"></div>
@@ -1365,8 +1392,10 @@ function renderMainContent(container) {
   animate(
     slot.querySelectorAll('.nm-category-section, .nm-tool-grid'),
     { opacity: [0, 1], y: [14, 0] },
-    { delay: stagger(0.06), duration: 0.38, easing: [0.16, 1, 0.3, 1] }
+    { delay: stagger(0.1), duration: 0.65, easing: [0.16, 1, 0.3, 1] }
   );
+
+  initCardTilt(slot, '.nm-tool-card', { lift: 4 });
 }
 
 // ---------------------------------------------------------------- Filter event binding
@@ -1402,14 +1431,16 @@ function initTypewriter(container) {
   if (container._typewriterCancel) { container._typewriterCancel(); container._typewriterCancel = null; }
   const el = container.querySelector('#nm-typewriter-el');
   if (!el) return;
+  // Every phrase describes what ships today — image generation — not the
+  // video/voice/reel pipeline that's still "coming soon" (see FREE_TIER_LINE).
   const phrases = [
-    'Cinematic Reels in 60 seconds',
-    'Faceless YouTube channels',
-    'Wedding highlight videos',
-    'Sports highlight reels',
-    'Multilingual AI voiceovers',
-    'Product videos at scale',
-    'Voice clones in 10 seconds',
+    'Product shots in seconds',
+    'Cinematic portraits',
+    'Social media flatlays',
+    'Cyberpunk city art',
+    'Food photography',
+    'Fashion editorial shots',
+    'Studio-quality images',
   ];
   let pi = 0, ci = 0, deleting = false;
   let _timer = null;
@@ -1476,20 +1507,51 @@ function initScrollReveal(container) {
   els.forEach(el => obs.observe(el));
 }
 
+// ---------------------------------------------------------------- Masked heading reveals
+// Section titles marked .nm-mask-reveal are pre-wrapped in the same
+// .nm-hl > span clip-reveal structure the hero headline uses (CSS default:
+// translateY(100%), hidden if JS never runs). Each one animates in once,
+// the moment it actually scrolls into view — not on page load, since most
+// of these sit far below the fold.
+function initMaskedHeadings(container) {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const headings = container.querySelectorAll('.nm-mask-reveal');
+  if (!headings.length) return;
+
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      const lines = entry.target.querySelectorAll('.nm-hl > span');
+      if (reduce) {
+        lines.forEach(l => { l.style.transform = 'translateY(0%)'; });
+      } else {
+        animate(lines, { y: ['100%', '0%'] }, {
+          delay: stagger(0.11), duration: 1.1, easing: [0.16, 1, 0.3, 1],
+        });
+      }
+      obs.unobserve(entry.target);
+    });
+  }, { threshold: 0.4 });
+
+  headings.forEach(h => obs.observe(h));
+}
+
 // ---------------------------------------------------------------- Live activity feed
 
 function initLiveFeed(container) {
   const textEl  = container.querySelector('#nm-live-text');
   const feedEl2 = container.querySelector('#nm-live-feed');
   if (!textEl || !feedEl2) return;
+  // Image-generation only — the real, live feature — no invented video/
+  // voice/reel activity for a pipeline that isn't shipped yet.
   const msgs = [
-    'A creator just generated a cinematic reel',
-    'A sports highlight reel was just generated',
-    'A wedding highlight reel was just created',
-    'A voice was just cloned for narration',
-    'A faceless YouTube video was just published',
-    'A music video was just beat-synced',
-    'A 50s video just finished rendering',
+    'A product shot was just generated',
+    'A cinematic portrait was just created',
+    'A social flatlay was just generated',
+    'A piece of concept art was just created',
+    'A food photo was just generated',
+    'A fashion editorial shot was just created',
+    'An image just finished generating',
   ];
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // CSS transition is 0.3s (see .nm-live-feed); wait slightly longer so the
@@ -1539,8 +1601,12 @@ export function mountDiscovery(container, options = {}) {
   initTypewriter(container);
   animateHeroCounters(container);
   initScrollReveal(container);
+  initMaskedHeadings(container);
   initLiveFeed(container);
   buildVideoWall(container);
+  initCardTilt(container, '.nm-suite-card', { lift: 4 });
+  initHeroParallax(container);
+  initParticleField();
 
   applyCreditTileData(container); // paint with whatever's cached immediately
   container.querySelector('#nm-hero')?._updateToolCostHint?.();
@@ -1634,25 +1700,25 @@ export function mountDiscovery(container, options = {}) {
   animate(
     container.querySelectorAll('.nm-feature-row'),
     { opacity: [0, 1], y: [16, 0] },
-    { delay: stagger(0.1, { startDelay: 0.05 }), duration: 0.45, easing: [0.16, 1, 0.3, 1] }
+    { delay: stagger(0.12, { startDelay: 0.05 }), duration: 0.7, easing: [0.16, 1, 0.3, 1] }
   );
 
   animate(
     container.querySelectorAll('.nm-testi-card'),
     { opacity: [0, 1], y: [16, 0] },
-    { delay: stagger(0.08, { startDelay: 0.05 }), duration: 0.38, easing: [0.16, 1, 0.3, 1] }
+    { delay: stagger(0.1, { startDelay: 0.05 }), duration: 0.6, easing: [0.16, 1, 0.3, 1] }
   );
 
   animate(
     container.querySelectorAll('.nm-featstrip-card'),
     { opacity: [0, 1], y: [16, 0] },
-    { delay: stagger(0.06, { startDelay: 0.1 }), duration: 0.38, easing: [0.16, 1, 0.3, 1] }
+    { delay: stagger(0.1, { startDelay: 0.1 }), duration: 0.6, easing: [0.16, 1, 0.3, 1] }
   );
 
   animate(
     container.querySelectorAll('.workflow-card, .dashboard-strip'),
     { opacity: [0, 1], y: [18, 0] },
-    { delay: stagger(0.08, { startDelay: 0.1 }), duration: 0.42, easing: [0.16, 1, 0.3, 1] }
+    { delay: stagger(0.1, { startDelay: 0.1 }), duration: 0.65, easing: [0.16, 1, 0.3, 1] }
   );
 
   // ── Cursor spotlight in hero (desktop only) ──────────────────────────
@@ -1743,7 +1809,7 @@ export function mountExplore(container) {
   page.innerHTML = `
     <section class="nm-wall-header" style="padding-top:48px">
       <p class="nm-eyebrow">EXPLORE</p>
-      <h1 class="nm-section-title">Browse the full <span class="nm-hero-gradient">catalog</span></h1>
+      <h1 class="nm-section-title nm-mask-reveal"><span class="nm-hl"><span>Browse the full <span class="nm-hero-gradient">catalog</span></span></span></h1>
       <p class="nm-wall-sub">Every image and video tool Yieno AI offers, plus real demo clips below — no hero, no pitch, just the gallery.</p>
     </section>
     ${videoWall()}
@@ -1754,5 +1820,6 @@ export function mountExplore(container) {
   renderMainContent(container);
   bindFilterTabs(container);
   initScrollReveal(container);
+  initMaskedHeadings(container);
   buildVideoWall(container);
 }
