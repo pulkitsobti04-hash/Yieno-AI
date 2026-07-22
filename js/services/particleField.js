@@ -15,6 +15,7 @@
 //     down to the static CSS gradient fallback if it can't hold 50fps
 const THREE_CDN = 'https://unpkg.com/three@0.160.0/build/three.module.min.js';
 const ACCENT = 0xD7FF3E;
+const DARK = 0x141416;
 const COUNT = 2600;
 
 function isEligible() {
@@ -30,6 +31,7 @@ let started = false;
 let cleaned = true; // starts "cleaned" — nothing to tear down until start() runs
 let raf = null;
 let renderer, scene, camera, points;
+let accentColor, darkColor;
 let fpsSampleStart = 0, fpsFrames = 0, fpsChecked = false;
 let running = true;
 
@@ -37,6 +39,18 @@ const mouse = { x: 0, y: 0 };
 const smooth = { x: 0, y: 0 };
 let home, vel;
 const clock = { t0: 0, get elapsed() { return (performance.now() - this.t0) / 1000; } };
+
+// 0 (top of page) → 1 (bottom) — drives the camera push-in/rotation/colour
+// shift below. Lenis (already running for the whole app, see app.js) emits
+// a `scroll` event with a ready-made progress value; fall back to a plain
+// native listener if Lenis isn't around for some reason.
+let scrollProgress = 0;
+let lenisScrollHandler = null;
+function computeNativeScrollProgress() {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  scrollProgress = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
+}
+function onNativeScroll() { computeNativeScrollProgress(); }
 
 function applyFallback() {
   mount?.classList.remove('is-live');
@@ -110,8 +124,17 @@ function tick(now) {
   }
   points.geometry.attributes.position.needsUpdate = true;
 
-  points.rotation.y = t * 0.035;
-  points.rotation.x = smooth.y * 0.06;
+  // Scroll drives the scene: the camera pushes in, the cloud rotates
+  // further and drifts up, and its colour eases from accent toward the
+  // page's dark base — reads as the background actively transforming as
+  // you scroll, not just sitting there.
+  const s = scrollProgress;
+  camera.position.z = 14 - s * 6;
+  points.rotation.y = t * 0.035 + s * Math.PI * 0.9;
+  points.rotation.x = smooth.y * 0.06 + s * 0.4;
+  points.position.y = s * 3;
+  points.material.color.copy(accentColor).lerp(darkColor, s * 0.5);
+  points.material.opacity = 0.55 - s * 0.22;
 
   renderer.render(scene, camera);
   raf = requestAnimationFrame(tick);
@@ -176,10 +199,24 @@ async function start() {
   points = new THREE.Points(geo, mat);
   scene.add(points);
 
+  accentColor = new THREE.Color(ACCENT);
+  darkColor = new THREE.Color(DARK);
+
   clock.t0 = performance.now();
   window.addEventListener('mousemove', onMouseMove, { passive: true });
   window.addEventListener('resize', onResize);
   document.addEventListener('visibilitychange', onVisibility);
+
+  if (window._nmLenis?.on) {
+    // Not every "scroll" emit from Lenis carries a `progress` field (some
+    // are raw wheel/touch delta events) — only update on the ones that do,
+    // so a delta-only event never nulls out the last known progress.
+    lenisScrollHandler = (e) => { if (typeof e?.progress === 'number') scrollProgress = e.progress; };
+    window._nmLenis.on('scroll', lenisScrollHandler);
+  } else {
+    computeNativeScrollProgress();
+    window.addEventListener('scroll', onNativeScroll, { passive: true });
+  }
 
   raf = requestAnimationFrame(tick);
 }
@@ -197,6 +234,10 @@ function cleanup() {
   window.removeEventListener('mousemove', onMouseMove);
   window.removeEventListener('resize', onResize);
   document.removeEventListener('visibilitychange', onVisibility);
+  if (lenisScrollHandler && window._nmLenis?.off) window._nmLenis.off('scroll', lenisScrollHandler);
+  lenisScrollHandler = null;
+  window.removeEventListener('scroll', onNativeScroll);
+  scrollProgress = 0;
   if (points) { points.geometry.dispose(); points.material.dispose(); }
   if (renderer) { renderer.dispose(); renderer.forceContextLoss?.(); renderer.domElement.remove(); }
   renderer = scene = camera = points = null;

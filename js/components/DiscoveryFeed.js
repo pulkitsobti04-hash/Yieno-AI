@@ -789,6 +789,53 @@ function initHeroParallax(container) {
   _heroParallaxCleanup = () => window.removeEventListener('scroll', onScroll);
 }
 
+let _depthLayersCleanup = null;
+
+// Exported for the router (app.js), same reasoning as stopHeroParallax —
+// tear the scroll listener down on every navigation away from discovery.
+export function stopDepthLayers() {
+  if (_depthLayersCleanup) { _depthLayersCleanup(); _depthLayersCleanup = null; }
+}
+
+// Generic depth-parallax for any [data-speed] element on the landing page —
+// each layer drifts at its own rate as it crosses the viewport, independent
+// of the hero's own bespoke parallax. speed < 1 drifts slower than the
+// page (reads as "further back"); speed > 1 drifts faster ("closer").
+// Applied to suite-tile images below; the img itself (not the card) is the
+// target, since the card element is already owned by tilt3d.js's hover
+// transform — writing to the same element from both would fight.
+function initDepthLayers(container) {
+  stopDepthLayers();
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const layers = Array.from(container.querySelectorAll('[data-speed]'));
+  if (!layers.length) return;
+
+  let ticking = false;
+  function update() {
+    ticking = false;
+    const vh = innerHeight;
+    layers.forEach(el => {
+      const speed = parseFloat(el.dataset.speed) || 1;
+      const rect = el.getBoundingClientRect();
+      if (rect.bottom < 0 || rect.top > vh) return;
+      const centerOffset = (rect.top + rect.height / 2) - vh / 2;
+      const drift = -centerOffset * (1 - speed) * 0.5;
+      el.style.transform = `translateY(${drift.toFixed(1)}px) scale(1.12)`;
+    });
+  }
+  const onScroll = () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(update);
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  update();
+  _depthLayersCleanup = () => {
+    window.removeEventListener('scroll', onScroll);
+    layers.forEach(el => { el.style.transform = ''; });
+  };
+}
+
 // ---------------------------------------------------------------- Model chip row
 
 function modelChipRow() {
@@ -832,7 +879,7 @@ function suiteTiles() {
       <div class="nm-suite-grid">
         ${TILES.map((tl, i) => `
           <div class="nm-suite-card${i === 0 ? ' nm-suite-card--wide' : ''} nm-reveal" data-view="${tl.view}" role="button" tabindex="0">
-            <div class="nm-suite-media"><img src="${tl.img}" alt="" loading="lazy" /></div>
+            <div class="nm-suite-media"><img src="${tl.img}" alt="" loading="lazy" data-speed="${i % 2 === 0 ? '0.8' : '0.9'}" /></div>
             <div class="nm-suite-body">
               <h3>${tl.title}</h3>
               <p>${tl.desc}</p>
@@ -1642,6 +1689,7 @@ export function mountDiscovery(container, options = {}) {
   buildVideoWall(container);
   initCardTilt(container, '.nm-suite-card', { lift: 4 });
   initHeroParallax(container);
+  initDepthLayers(container);
   initParticleField();
 
   applyCreditTileData(container); // paint with whatever's cached immediately

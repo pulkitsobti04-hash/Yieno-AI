@@ -95,6 +95,7 @@ const TRANSLATIONS = {
     'auth.err.email':     'Enter a valid email address.',
     'auth.err.pass':      'Password must be at least 6 characters.',
     'auth.confirmEmailSent': "Check your email to confirm your account, then sign in.",
+    'auth.alreadyRegistered': "That email already has an account — sign in instead.",
     'auth.phone.label':   'Mobile Number',
     'auth.otp.request':   'Request OTP',
     'auth.otp.verify':    'Verify & Sign In',

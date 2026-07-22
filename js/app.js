@@ -20,7 +20,7 @@ import { animate } from './motion.js';
 import { mountAuthPortal }              from './components/AuthPortal.js';
 import { mountHeader }                  from './components/HeaderPanel.js';
 import { mountSidebar, setActiveNav }   from './components/NavigationSidebar.js';
-import { mountDiscovery, mountExplore, stopHeroParallax } from './components/DiscoveryFeed.js';
+import { mountDiscovery, mountExplore, stopHeroParallax, stopDepthLayers } from './components/DiscoveryFeed.js';
 import { stopParticleField } from './services/particleField.js';
 import { mountCreatorCanvas }           from './components/CreatorCanvas.js';
 import { mountTemplates }               from './components/TemplateLibrary.js';
@@ -1028,7 +1028,7 @@ function renderView(view, options = {}) {
   // — tear it down on every navigation away from 'discovery' so /create,
   // /library etc. never carry its WebGL/render-loop cost. mountDiscovery
   // starts it back up itself on the way in.
-  if (view !== 'discovery') { stopParticleField(); stopHeroParallax(); }
+  if (view !== 'discovery') { stopParticleField(); stopHeroParallax(); stopDepthLayers(); }
 
   VIEWS.forEach(v => {
     const el = document.getElementById(`view-${v}`);
@@ -1302,7 +1302,15 @@ function initCursor() {
 function initLenis() {
   const Lenis = window.Lenis;
   if (!Lenis) return;
-  const lenis = new Lenis({ lerp: 0.1, smoothWheel: true });
+  // duration+easing (not lerp) is what gives the slow, weighty "settling"
+  // catch-up feel — lerp's continuous exponential decay reads twitchier at
+  // any value low enough to still feel responsive. Skipped under reduced-
+  // motion so the page just scrolls natively instead of being artificially
+  // slowed down for someone who's asked for less motion, not more of it.
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lenis = reduceMotion
+    ? new Lenis({ lerp: 0.1, smoothWheel: true })
+    : new Lenis({ duration: 1.6, smoothWheel: true, easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
   window._nmLenis = lenis;
   let rafId;
   function raf(time) { lenis.raf(time); rafId = requestAnimationFrame(raf); }

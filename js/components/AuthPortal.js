@@ -203,12 +203,23 @@ function bindTabEvents(card) {
     setBusy(card, true);
     try {
       if (emailMode === 'signup') {
-        await signUpWithEmail(email, pass);
-        // Supabase's default project settings require confirming via email
-        // before a session exists — surface that rather than pretending
-        // sign-in succeeded when it didn't.
-        showError(card, t('auth.confirmEmailSent'));
-        setBusy(card, false);
+        const { alreadyRegistered } = await signUpWithEmail(email, pass);
+        if (alreadyRegistered) {
+          // Switch them to sign-in mode with their email carried over —
+          // otherwise this reads as "Create Account did nothing."
+          emailMode = 'signin';
+          setBusy(card, false);
+          renderTabContent(card);
+          const emailInput = card.querySelector('#email-input');
+          if (emailInput) emailInput.value = email;
+          showError(card, t('auth.alreadyRegistered'));
+        } else {
+          // Supabase's default project settings require confirming via
+          // email before a session exists — surface that rather than
+          // pretending sign-in succeeded when it didn't.
+          showError(card, t('auth.confirmEmailSent'));
+          setBusy(card, false);
+        }
       } else {
         await signInWithEmail(email, pass);
         closePortal(); // onAuthChange elsewhere picks up the new session

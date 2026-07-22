@@ -99,10 +99,22 @@ export async function signInWithGoogle() {
   if (error) throw error;
 }
 
+/**
+ * @returns {Promise<{ alreadyRegistered: boolean }>}
+ */
 export async function signUpWithEmail(email, password) {
   const client = await getSupabaseClient();
-  const { error } = await client.auth.signUp({ email, password });
+  const { data, error } = await client.auth.signUp({ email, password });
   if (error) throw error;
+  // Supabase's anti-enumeration behavior: signing up with an email that
+  // already has an account returns 200 with no error — the only tell is
+  // an empty `identities` array (a genuinely new signup always has one
+  // populated identity). Without this check, an already-registered user
+  // clicking "Create Account" was told to "check your email" for a
+  // confirmation email that never gets (re-)sent, which read as the
+  // button silently not working.
+  const alreadyRegistered = Array.isArray(data?.user?.identities) && data.user.identities.length === 0;
+  return { alreadyRegistered };
 }
 
 export async function signInWithEmail(email, password) {
