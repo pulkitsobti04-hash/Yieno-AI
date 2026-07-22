@@ -470,6 +470,10 @@ function hero() {
           </div>`).join('')}
       </div>
       <div class="nm-hero-scrim" aria-hidden="true"></div>
+      <div class="nm-hero-orbs" aria-hidden="true">
+        <div class="nm-orb3d nm-orb3d-a"></div>
+        <div class="nm-orb3d nm-orb3d-b"></div>
+      </div>
 
       <div class="nm-hero-content">
         <div class="nm-hero-badge">
@@ -714,7 +718,18 @@ function initHeroTimeline(container) {
     return;
   }
 
-  const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
+  // GSAP leaves its own inline `transform` on each target after the tween
+  // ends — if we don't release it, that inline style permanently shadows
+  // any stylesheet transform (hover/focus-within/3D-tilt effects) on these
+  // same elements forever, and on at least one prior run left `.nm-prompt-bar`
+  // visibly stuck a few px off its resting position. Clearing on complete
+  // hands control back to CSS once the one-time intro is done.
+  const tl = gsap.timeline({
+    defaults: { ease: 'expo.out' },
+    onComplete: () => {
+      gsap.set([targets.badge, targets.live, targets.bar, targets.chips, targets.trust].filter(Boolean), { clearProps: 'transform' });
+    },
+  });
   tl.from(targets.badge, { opacity: 0, y: 14, duration: 0.4 })
     .from(targets.live,  { opacity: 0, y: 14, duration: 0.4 }, '-=0.28')
     .from(targets.bar,   { opacity: 0, y: 24, duration: 0.5 }, '+=0.4')
@@ -728,10 +743,23 @@ function initHeroTimeline(container) {
 // up slightly faster, so the hero reads as having real depth rather than
 // being one flat plane. Clamped to a small px range (not a % of scroll) so
 // it stays "subtle" and never outruns the media grid's own bounds.
+let _heroParallaxCleanup = null;
+
+// Exported so the router (app.js) can tear this down on every navigation
+// away from discovery — mountDiscovery re-runs initHeroParallax on the way
+// back in, and without this the previous scroll listener never got removed,
+// so it silently stacked a duplicate on every return trip to the homepage
+// (same class of bug as the earlier auth-modal double-mount issue).
+export function stopHeroParallax() {
+  if (_heroParallaxCleanup) { _heroParallaxCleanup(); _heroParallaxCleanup = null; }
+}
+
 function initHeroParallax(container) {
+  stopHeroParallax();
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const hero = container.querySelector('#nm-hero');
   const mediaGrid = hero?.querySelector('.nm-hero-media-grid');
+  const orbs = hero?.querySelector('.nm-hero-orbs');
   const content = hero?.querySelector('.nm-hero-content');
   if (!hero || !mediaGrid) return;
 
@@ -741,8 +769,15 @@ function initHeroParallax(container) {
     const rect = hero.getBoundingClientRect();
     if (rect.bottom < 0 || rect.top > window.innerHeight) return;
     const scrolled = Math.max(0, -rect.top);
-    mediaGrid.style.transform = `translateY(${Math.min(scrolled * 0.08, 60)}px)`;
-    if (content) content.style.transform = `translateY(${-Math.min(scrolled * 0.04, 30)}px)`;
+    const tilt = Math.min(scrolled * 0.012, 4.5).toFixed(2);
+    const drift = Math.min(scrolled * 0.08, 60).toFixed(1);
+    mediaGrid.style.transform = `perspective(1200px) rotateX(${tilt}deg) translateY(${drift}px)`;
+    if (orbs) orbs.style.transform = `translateY(${Math.min(scrolled * 0.15, 90).toFixed(1)}px)`;
+    if (content) {
+      const lift = Math.min(scrolled * 0.04, 30).toFixed(1);
+      const tz = Math.min(scrolled * 0.02, 10).toFixed(1);
+      content.style.transform = `perspective(1200px) translateZ(${tz}px) translateY(-${lift}px)`;
+    }
   }
   const onScroll = () => {
     if (ticking) return;
@@ -751,6 +786,7 @@ function initHeroParallax(container) {
   };
   window.addEventListener('scroll', onScroll, { passive: true });
   update();
+  _heroParallaxCleanup = () => window.removeEventListener('scroll', onScroll);
 }
 
 // ---------------------------------------------------------------- Model chip row

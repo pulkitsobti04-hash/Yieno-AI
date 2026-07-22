@@ -20,7 +20,7 @@ import { animate } from './motion.js';
 import { mountAuthPortal }              from './components/AuthPortal.js';
 import { mountHeader }                  from './components/HeaderPanel.js';
 import { mountSidebar, setActiveNav }   from './components/NavigationSidebar.js';
-import { mountDiscovery, mountExplore } from './components/DiscoveryFeed.js';
+import { mountDiscovery, mountExplore, stopHeroParallax } from './components/DiscoveryFeed.js';
 import { stopParticleField } from './services/particleField.js';
 import { mountCreatorCanvas }           from './components/CreatorCanvas.js';
 import { mountTemplates }               from './components/TemplateLibrary.js';
@@ -1005,6 +1005,22 @@ const STUB_PAGES = {
 
 let currentView = null;
 
+// Shared 3D tilt-in entrance for the simple static/stub pages below (library,
+// pricing, settings, privacy, etc.) — a subtle perspective+rotateX flip in
+// place of a flat fade, so every navigation reads as having real depth.
+// Skipped entirely under reduced-motion; falls back to the plain fade.
+function pageEnter3D(target) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    animate(target, { opacity: [0, 1] }, { duration: 0.28 });
+    return;
+  }
+  animate(
+    target,
+    { opacity: [0, 1], transform: ['perspective(1000px) rotateX(6deg) translateY(16px)', 'perspective(1000px) rotateX(0deg) translateY(0)'] },
+    { duration: 0.45 }
+  );
+}
+
 function renderView(view, options = {}) {
   if (!VIEWS.includes(view)) view = 'not-found';
 
@@ -1012,7 +1028,7 @@ function renderView(view, options = {}) {
   // — tear it down on every navigation away from 'discovery' so /create,
   // /library etc. never carry its WebGL/render-loop cost. mountDiscovery
   // starts it back up itself on the way in.
-  if (view !== 'discovery') stopParticleField();
+  if (view !== 'discovery') { stopParticleField(); stopHeroParallax(); }
 
   VIEWS.forEach(v => {
     const el = document.getElementById(`view-${v}`);
@@ -1048,7 +1064,7 @@ function renderView(view, options = {}) {
       break;
     case 'library': {
       target.innerHTML = buildLibraryPage('loading');
-      animate(target, { opacity: [0, 1], y: [10, 0] }, { duration: 0.32 });
+      pageEnter3D(target);
       getCurrentUser().then(user => {
         if (currentView !== 'library') return;
         if (!user) {
@@ -1074,12 +1090,12 @@ function renderView(view, options = {}) {
     case 'help':
       target.innerHTML = buildHelpPage();
       bindHelpEvents(target);
-      animate(target, { opacity: [0, 1], y: [10, 0] }, { duration: 0.32 });
+      pageEnter3D(target);
       break;
     case 'pricing': {
       target.innerHTML = buildPricingPage();
       bindPricingEvents(target);
-      animate(target, { opacity: [0, 1], y: [10, 0] }, { duration: 0.32 });
+      pageEnter3D(target);
       // Re-render with the real, server-side account/rate data once it
       // arrives — the placeholder above (fallback rates, no balance
       // strip) is just what's visible before the first paint.
@@ -1092,7 +1108,7 @@ function renderView(view, options = {}) {
     }
     case 'billing': {
       target.innerHTML = buildBillingHistoryPage('loading');
-      animate(target, { opacity: [0, 1], y: [10, 0] }, { duration: 0.32 });
+      pageEnter3D(target);
       getCurrentUser().then(user => {
         if (currentView !== 'billing') return;
         if (!user) {
@@ -1116,7 +1132,7 @@ function renderView(view, options = {}) {
     }
     case 'settings': {
       target.innerHTML = buildSettingsPage(null);
-      animate(target, { opacity: [0, 1], y: [10, 0] }, { duration: 0.32 });
+      pageEnter3D(target);
       getCurrentUser().then(user => {
         if (currentView !== 'settings') return; // user navigated away before this resolved
         target.innerHTML = buildSettingsPage(user);
@@ -1129,34 +1145,34 @@ function renderView(view, options = {}) {
     case 'privacy':
       target.innerHTML = buildPrivacyPage();
       bindStubBack(target);
-      animate(target, { opacity: [0, 1], y: [10, 0] }, { duration: 0.32 });
+      pageEnter3D(target);
       break;
     case 'terms':
       target.innerHTML = buildTermsPage();
       bindStubBack(target);
-      animate(target, { opacity: [0, 1], y: [10, 0] }, { duration: 0.32 });
+      pageEnter3D(target);
       break;
     case 'refund':
       target.innerHTML = buildRefundPolicyPage();
       bindStubBack(target);
-      animate(target, { opacity: [0, 1], y: [10, 0] }, { duration: 0.32 });
+      pageEnter3D(target);
       break;
     case 'contact':
       target.innerHTML = buildContactPage();
       bindContactForm(target);
-      animate(target, { opacity: [0, 1], y: [10, 0] }, { duration: 0.32 });
+      pageEnter3D(target);
       break;
     case 'not-found':
         target.innerHTML = buildNotFoundPage();
         bindStubBack(target);
-        animate(target, { opacity: [0, 1], y: [10, 0] }, { duration: 0.32 });
+        pageEnter3D(target);
         break;
     default:
         if (STUB_PAGES[view]) {
             const { title, desc } = STUB_PAGES[view];
             target.innerHTML = buildStubPage(title, desc);
             bindStubBack(target);
-            animate(target, { opacity: [0, 1], y: [10, 0] }, { duration: 0.32 });
+            pageEnter3D(target);
         }
         break;
   }
