@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Yieno AI Platform — Proprietary Source Code
  * Copyright © 2025 Yieno AI. All Rights Reserved.
  *
@@ -11,15 +11,30 @@
  * from any third-party platform.
  *
  * Author: Yieno AI Engineering Team
- * Version: 2.0.0
+ * Version: 3.0.0
  * License: Proprietary
  */
-// js/components/CreatorCanvas.js
+// js/components/CreatorCanvas.js — Creator Studio: Image / Video / Chat, one
+// mode at a time. Image is the primary, fully-working mode (Cloudflare
+// Workers AI via /api/image). Video reuses the existing Railway/fal.ai
+// backend (videoApi.js) — not a second, parallel video pipeline — gated
+// behind VIDEO_LIVE until that billing is funded. Chat embeds the existing
+// ChatPanel component as-is.
 import { animate } from '../motion.js';
 import { startListening, stopListening, getIsListening } from '../services/speechEngine.js';
 import { t } from '../services/i18n.js';
 import { generateVideo } from '../services/videoApi.js';
+import { generateImage, notifyVideoWaitlist } from '../services/novaApi.js';
 import { getAccount, refreshCredits } from './HeaderPanel.js';
+import { mountChat } from './ChatPanel.js';
+import { showOutOfCreditsModal } from '../services/creditsModal.js';
+
+// Flip to true once the fal.ai/Kling billing (see videoApi.js) is funded —
+// this is the ONLY thing gating video mode; the backend itself (Railway,
+// CORS + Upstash Redis credits) is already wired and working.
+const VIDEO_LIVE = false;
+
+const MODE_KEY = 'nm_create_mode';
 
 const PRESETS = [
   'AI News Broadcast', 'Cinematic Reel', 'Product Ad', 'Music Video',
@@ -30,11 +45,28 @@ const PROMPT_CHIPS_KEYS = [
   'creator.chips.1',
   'creator.chips.2',
 ];
-const STUDIO_SIGNAL_KEYS = [
-  { label: 'creator.signal.0.label', value: 'creator.signal.0.value' },
-  { label: 'creator.signal.1.label', value: 'creator.signal.1.value' },
-  { label: 'creator.signal.2.label', value: 'creator.signal.2.value' },
-];
+// Hero stat pills, per mode — these used to be one static (video-only) set
+// ("48s render", "Video + Voice + Image") that stayed on screen no matter
+// which tab was open, which was flatly wrong once Image became the default
+// mode (Cloudflare image gen takes ~3s, not 48s, and there's no "Voice"
+// anywhere in this app). Each mode now shows its own real numbers.
+const MODE_SIGNALS = {
+  image: [
+    { label: 'Model',  value: 'Flux Schnell (Cloudflare)' },
+    { label: 'Speed',  value: '~3s per image' },
+    { label: 'Output', value: 'PNG · instant download' },
+  ],
+  video: [
+    { label: 'Model',    value: 'Kling (fal.ai)' },
+    { label: 'Duration', value: '5–10s clips' },
+    { label: 'Output',   value: 'MP4 · stored permanently' },
+  ],
+  chat: [
+    { label: 'Model', value: 'Llama 3 (Groq)' },
+    { label: 'Cost',  value: 'Free — 0 credits' },
+    { label: 'Speed', value: 'Streamed replies' },
+  ],
+};
 const MAX_CHARS = 2000;
 const CYCLING_PLACEHOLDERS = [
   'A cinematic drone shot over Mumbai at sunrise, golden hour light, epic music...',
@@ -43,7 +75,35 @@ const CYCLING_PLACEHOLDERS = [
   'Product ad for D2C brand, slow motion, premium feel, minimalist aesthetic...',
 ];
 
+// Style presets are prompt-engineering, not a model parameter — Cloudflare's
+// flux-1-schnell only accepts { prompt, steps }, confirmed against its own
+// docs (see api/_lib/cloudflare.js). A fake "aspect ratio" dropdown that the
+// model can't actually honor isn't something this app does anywhere else,
+// so there isn't one here either — only options that actually do something.
+const IMAGE_STYLES = [
+  { id: '',         label: 'No style',   suffix: '' },
+  { id: 'photo',    label: 'Photo',      suffix: ', photorealistic, DSLR photo, sharp focus' },
+  { id: 'art',      label: 'Art',        suffix: ', digital painting, concept art, detailed brushwork' },
+  { id: '3d',       label: '3D',         suffix: ', 3D render, octane render, studio lighting' },
+  { id: 'anime',    label: 'Anime',      suffix: ', anime style, cel shaded, vibrant' },
+  { id: 'product',  label: 'Product',    suffix: ', studio product photography, softbox lighting, white background' },
+];
+const IMAGE_PROMPT_SUGGESTIONS = [
+  'Cinematic product shot of a sneaker floating in mist',
+  'Cyberpunk city street at night, neon reflections in rain',
+  'Cozy cabin interior, warm light, snow outside the window',
+  'Studio portrait, dramatic rim lighting, shallow depth of field',
+];
+const VIDEO_SAMPLE_CLIPS = [
+  '/videos/show1/01.mp4',
+  '/videos/show1/04.mp4',
+  '/videos/show1/13.mp4',
+];
+
 let canvasEl        = null;
+let currentMode      = 'image'; // 'image' | 'video' | 'chat'
+
+// ---- Video mode state (unchanged behavior, just relocated under a tab) ----
 let charCount       = 0;
 let currentPreset   = PRESETS[0];
 let currentRatio    = '16:9';
@@ -53,7 +113,336 @@ let generating      = false;
 let placeholderIdx  = 0;
 let placeholderTimer = null;
 
-// ---------------------------------------------------------------- HTML builders
+// ---- Image mode state ----
+let imagePrompt      = '';
+let imageStyle       = '';
+let imageCount       = 1;
+let imageGenerating  = false;
+let imageResults     = []; // [{ url, prompt }]
+
+function loadMode() {
+  try {
+    const m = localStorage.getItem(MODE_KEY);
+    return (m === 'video' || m === 'chat' || m === 'image') ? m : 'image';
+  } catch { return 'image'; }
+}
+function saveMode(mode) {
+  try { localStorage.setItem(MODE_KEY, mode); } catch { /* private browsing etc — non-fatal */ }
+}
+
+// ---------------------------------------------------------------- Mode switcher
+
+function buildModeSwitcher() {
+  const tabs = [
+    { id: 'image', label: t('creator.mode.image') },
+    { id: 'video', label: t('creator.mode.video'), pill: VIDEO_LIVE ? null : t('creator.mode.comingSoon') },
+    { id: 'chat',  label: t('creator.mode.chat') },
+  ];
+  return `
+    <div class="mode-switcher" id="mode-switcher" role="tablist">
+      ${tabs.map(tb => `
+        <button class="mode-tab${tb.id === currentMode ? ' active' : ''}" data-mode="${tb.id}" role="tab" aria-selected="${tb.id === currentMode}">
+          <span>${tb.label}</span>${tb.pill ? `<span class="mode-tab-pill">${tb.pill}</span>` : ''}
+        </button>`).join('')}
+    </div>`;
+}
+
+function bindModeSwitcher() {
+  canvasEl.querySelectorAll('.mode-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.mode;
+      if (mode === currentMode) return;
+      currentMode = mode;
+      saveMode(mode);
+      canvasEl.querySelectorAll('.mode-tab').forEach(b => {
+        b.classList.toggle('active', b === btn);
+        b.setAttribute('aria-selected', String(b === btn));
+      });
+      const signalGrid = canvasEl.querySelector('#studio-signal-grid');
+      if (signalGrid) signalGrid.innerHTML = buildModeSignals();
+      renderModeWorkspace();
+    });
+  });
+}
+
+function renderModeWorkspace() {
+  const workspace = canvasEl?.querySelector('#mode-workspace');
+  if (!workspace) return;
+  stopCyclingPlaceholder();
+
+  if (currentMode === 'image') {
+    workspace.innerHTML = buildImageMode();
+    bindImageModeEvents();
+    renderImageResults();
+  } else if (currentMode === 'video') {
+    if (VIDEO_LIVE) {
+      workspace.innerHTML = buildVideoMode();
+      bindVideoModeEvents();
+      startCyclingPlaceholder();
+      applyPlanConstraints();
+      refreshCredits().then(applyPlanConstraints);
+    } else {
+      workspace.innerHTML = buildVideoComingSoon();
+      bindVideoComingSoonEvents();
+    }
+  } else if (currentMode === 'chat') {
+    workspace.innerHTML = '<div class="mode-chat-wrap" id="mode-chat-wrap"></div>';
+    mountChat(workspace.querySelector('#mode-chat-wrap'));
+  }
+}
+
+// ---------------------------------------------------------------- Image mode
+
+function imageCostLabel() {
+  return imageCount > 1
+    ? `${t('creator.generate')} ${imageCount} — ${imageCount} ${t('creator.cost.unit')}`
+    : `${t('creator.generate')} — 1 ${t('creator.cost.unit').replace(/s$/, '')}`;
+}
+
+function buildImageMode() {
+  return `
+    <div class="image-mode-wrap creator-panel">
+      <div class="image-mode-controls">
+        <textarea class="prompt-textarea" id="image-prompt-input" placeholder="Describe the image you want…" maxlength="${MAX_CHARS}">${imagePrompt}</textarea>
+
+        <div class="image-mode-options">
+          <div class="field-inline">
+            <label class="field-label">Style</label>
+            <select class="select" id="image-style-select">
+              ${IMAGE_STYLES.map(s => `<option value="${s.id}"${s.id === imageStyle ? ' selected' : ''}>${s.label}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field-inline">
+            <label class="field-label">Images</label>
+            <div class="count-picker" id="count-picker">
+              ${[1, 2, 4].map(n => `<button class="count-btn${n === imageCount ? ' active' : ''}" data-count="${n}" type="button">${n}</button>`).join('')}
+            </div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-full btn-lg" id="btn-image-generate">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          ${imageCostLabel()}
+        </button>
+
+        <a class="image-template-link" href="/templates" data-view="templates">Use a template →</a>
+      </div>
+
+      <div class="image-results-area" id="image-results-area"></div>
+    </div>`;
+}
+
+function setImageButtonState(state) {
+  const btn = canvasEl?.querySelector('#btn-image-generate');
+  if (!btn) return;
+  if (state === 'generating') {
+    btn.disabled = true;
+    btn.innerHTML = `
+      <svg class="spin-anim" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+      Generating…`;
+    ensureSpinKeyframes();
+  } else {
+    btn.disabled = false;
+    btn.innerHTML = `
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      ${imageCostLabel()}`;
+  }
+}
+
+function renderImageResults() {
+  const area = canvasEl?.querySelector('#image-results-area');
+  if (!area) return;
+
+  if (imageGenerating) {
+    area.innerHTML = Array.from({ length: imageCount }).map(() =>
+      '<div class="image-result-card image-result-skeleton nm-shimmer"></div>'
+    ).join('');
+    return;
+  }
+
+  if (!imageResults.length) {
+    area.innerHTML = `
+      <div class="image-results-empty">
+        <p>Nothing generated yet — try one of these:</p>
+        <div class="image-empty-chips">
+          ${IMAGE_PROMPT_SUGGESTIONS.map(s => `<button class="prompt-chip" data-fill-prompt="${s.replace(/"/g, '&quot;')}">${s}</button>`).join('')}
+        </div>
+      </div>`;
+    bindEmptyChips();
+    return;
+  }
+
+  area.innerHTML = imageResults.map((r, i) => `
+    <div class="image-result-card">
+      <img src="${r.url}" alt="${r.prompt.replace(/"/g, '&quot;')}" loading="lazy" />
+      <div class="image-result-actions">
+        <a href="${r.url}" download target="_blank" rel="noopener noreferrer" class="btn-icon" title="Download">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </a>
+        <button class="btn-icon" data-regen-index="${i}" title="Regenerate">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        </button>
+      </div>
+      <p class="image-result-prompt">${r.prompt}</p>
+    </div>`).join('');
+  bindResultActions();
+}
+
+async function triggerImageGenerate() {
+  const ta = canvasEl?.querySelector('#image-prompt-input');
+  const prompt = ta?.value?.trim();
+  if (!prompt || imageGenerating) return;
+  imagePrompt = prompt;
+  imageGenerating = true;
+  setImageButtonState('generating');
+  renderImageResults();
+
+  const styleSuffix = IMAGE_STYLES.find(s => s.id === imageStyle)?.suffix || '';
+  const finalPrompt = prompt + styleSuffix;
+
+  try {
+    const settled = await Promise.allSettled(
+      Array.from({ length: imageCount }, () => generateImage(finalPrompt))
+    );
+    const succeeded = settled.filter(s => s.status === 'fulfilled').map(s => s.value);
+    imageResults = [...succeeded.map(s => ({ url: s.imageUrl, prompt })), ...imageResults].slice(0, 12);
+
+    if (succeeded.length) {
+      document.dispatchEvent(new CustomEvent('toast:show', {
+        detail: {
+          type: 'success', title: 'Image ready!',
+          message: succeeded.length < imageCount
+            ? `${succeeded.length}/${imageCount} generated — the rest failed and were refunded`
+            : `${succeeded.length} credit${succeeded.length > 1 ? 's' : ''} used`,
+        },
+      }));
+    }
+    if (!succeeded.length) {
+      throw settled.find(s => s.status === 'rejected')?.reason;
+    }
+  } catch (err) {
+    if (err?.needsAuth) {
+      document.dispatchEvent(new CustomEvent('auth:open'));
+    } else if (err?.status === 402) {
+      showOutOfCreditsModal();
+    } else {
+      document.dispatchEvent(new CustomEvent('toast:show', {
+        detail: { type: 'error', title: 'Generation failed', message: err?.error || 'Something went wrong. Credits were refunded.' },
+      }));
+    }
+  } finally {
+    imageGenerating = false;
+    setImageButtonState('idle');
+    renderImageResults();
+    refreshCredits();
+  }
+}
+
+function bindImageModeEvents() {
+  const ta = canvasEl.querySelector('#image-prompt-input');
+  ta?.addEventListener('input', () => { imagePrompt = ta.value; });
+
+  canvasEl.querySelector('#image-style-select')?.addEventListener('change', (e) => {
+    imageStyle = e.target.value;
+  });
+
+  canvasEl.querySelectorAll('.count-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      imageCount = parseInt(btn.dataset.count, 10);
+      canvasEl.querySelectorAll('.count-btn').forEach(b => b.classList.toggle('active', b === btn));
+      setImageButtonState('idle');
+    });
+  });
+
+  canvasEl.querySelector('#btn-image-generate')?.addEventListener('click', triggerImageGenerate);
+}
+
+function bindEmptyChips() {
+  canvasEl.querySelectorAll('[data-fill-prompt]').forEach(chip => {
+    chip.addEventListener('click', () => {
+      const ta = canvasEl.querySelector('#image-prompt-input');
+      if (!ta) return;
+      ta.value = chip.dataset.fillPrompt;
+      imagePrompt = ta.value;
+      ta.focus();
+    });
+  });
+}
+
+function bindResultActions() {
+  canvasEl.querySelectorAll('[data-regen-index]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (imageGenerating) return;
+      const idx = parseInt(btn.dataset.regenIndex, 10);
+      const item = imageResults[idx];
+      if (!item) return;
+
+      imageGenerating = true;
+      renderImageResults();
+      try {
+        const { imageUrl } = await generateImage(item.prompt);
+        imageResults = [{ url: imageUrl, prompt: item.prompt }, ...imageResults].slice(0, 12);
+      } catch (err) {
+        if (err?.needsAuth) {
+          document.dispatchEvent(new CustomEvent('auth:open'));
+        } else if (err?.status === 402) {
+          showOutOfCreditsModal();
+        } else {
+          document.dispatchEvent(new CustomEvent('toast:show', {
+            detail: { type: 'error', title: 'Regenerate failed', message: err?.error || 'Something went wrong.' },
+          }));
+        }
+      } finally {
+        imageGenerating = false;
+        renderImageResults();
+        refreshCredits();
+      }
+    });
+  });
+}
+
+// ---------------------------------------------------------------- Video mode (coming soon)
+
+function buildVideoComingSoon() {
+  return `
+    <div class="video-coming-soon creator-panel">
+      <h3>Video generation is coming soon</h3>
+      <p>We're finishing up the video pipeline. Leave your email and we'll let you know the moment it's live.</p>
+      <form class="video-notify-form" id="video-notify-form">
+        <input class="input" type="email" id="video-notify-email" placeholder="you@example.com" required />
+        <button class="btn btn-primary" type="submit">Notify me</button>
+      </form>
+      <div class="video-sample-row">
+        ${VIDEO_SAMPLE_CLIPS.map(src => `
+          <div class="video-sample-card">
+            <video src="${src}" muted loop playsinline autoplay preload="none"></video>
+            <span class="video-sample-tag">Sample</span>
+          </div>`).join('')}
+      </div>
+    </div>`;
+}
+
+function bindVideoComingSoonEvents() {
+  const form = canvasEl.querySelector('#video-notify-form');
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = canvasEl.querySelector('#video-notify-email')?.value?.trim();
+    if (!email) return;
+    const btn = form.querySelector('button');
+    btn.disabled = true;
+    try {
+      await notifyVideoWaitlist(email);
+      form.innerHTML = '<p class="video-notify-done">You\'re on the list — we\'ll email you.</p>';
+    } catch (err) {
+      btn.disabled = false;
+      document.dispatchEvent(new CustomEvent('toast:show', {
+        detail: { type: 'error', title: 'Could not join waitlist', message: err?.error || 'Try again shortly.' },
+      }));
+    }
+  });
+}
+
+// ---------------------------------------------------------------- Video mode (live studio — unchanged logic)
 
 function buildLeftPanel() {
   return `
@@ -212,38 +601,14 @@ function buildProgressPanel() {
     </div>`;
 }
 
-function buildPage() {
+function buildVideoMode() {
   return `
-    <div class="creator-wrap view-enter">
-      <section class="creator-command-hero glass">
-        <div>
-          <span class="section-eyebrow">${t('creator.eyebrow')}</span>
-          <h1>${t('creator.hero.title')}</h1>
-          <p>${t('creator.hero.sub')}</p>
-        </div>
-        <div class="studio-signal-grid">
-          ${STUDIO_SIGNAL_KEYS.map(sig => `
-            <div class="studio-signal">
-              <span>${t(sig.label)}</span>
-              <strong>${t(sig.value)}</strong>
-            </div>`).join('')}
-        </div>
-        <button class="btn btn-ghost" id="btn-back-discovery" style="font-size:13px">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-          ${t('creator.back')}
-        </button>
-      </section>
-
-      <div class="creator-panels" id="creator-panels">
-        ${buildLeftPanel()}
-        ${buildRightPanel()}
-      </div>
-
-      ${buildProgressPanel()}
-    </div>`;
+    <div class="creator-panels" id="creator-panels">
+      ${buildLeftPanel()}
+      ${buildRightPanel()}
+    </div>
+    ${buildProgressPanel()}`;
 }
-
-// ---------------------------------------------------------------- Interactions
 
 function updateCharCount() {
   const ta      = canvasEl?.querySelector('#prompt-input');
@@ -252,13 +617,21 @@ function updateCharCount() {
   charCount = ta.value.length;
   counter.textContent = `${charCount} / ${MAX_CHARS}`;
 
-  // Live color: accent → amber → red
   if (charCount > MAX_CHARS * 0.75) {
     counter.style.color = 'var(--red)';
   } else if (charCount > MAX_CHARS * 0.5) {
     counter.style.color = 'var(--amber)';
   } else {
     counter.style.color = charCount > 0 ? 'var(--accent)' : '';
+  }
+}
+
+function ensureSpinKeyframes() {
+  if (!document.getElementById('spin-kf')) {
+    const s = document.createElement('style');
+    s.id = 'spin-kf';
+    s.textContent = '@keyframes spin{to{transform:rotate(360deg)}}.spin-anim{animation:spin 0.8s linear infinite}';
+    document.head.appendChild(s);
   }
 }
 
@@ -293,9 +666,6 @@ function currentVideoAction() {
   return currentDuration === 10 ? 'video_10s' : 'video_5s';
 }
 
-// Cost shown here must always come from the server's real rates
-// (getAccount(), populated by HeaderPanel's refreshCredits) — never a
-// hardcoded guess — so the displayed price and the charged price can't drift.
 function updateCreditEstimate() {
   const wrap = canvasEl?.querySelector('#credit-estimate-wrap');
   if (!wrap) return;
@@ -313,9 +683,6 @@ function updateCreditEstimate() {
   }
 }
 
-// Free-plan videos are server-forced to 5s on the cheapest model — mirror
-// that constraint in the UI so the slider never implies a capability the
-// backend will silently override.
 function applyPlanConstraints() {
   const account = getAccount();
   const slider = canvasEl?.querySelector('#dur-slider');
@@ -376,7 +743,7 @@ function bindMic() {
       onCommand: (cmd) => {
         if (cmd === 'generate') {
           micBtn.classList.remove('listening');
-          triggerGenerate();
+          triggerVideoGenerate();
         }
       },
       onError: (msg) => {
@@ -406,12 +773,7 @@ function setGenerateButtonState(state) {
     btn.innerHTML = `
       <svg class="spin-anim" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
       ${t('creator.generating')}`;
-    if (!document.getElementById('spin-kf')) {
-      const s = document.createElement('style');
-      s.id = 'spin-kf';
-      s.textContent = '@keyframes spin{to{transform:rotate(360deg)}}.spin-anim{animation:spin 0.8s linear infinite}';
-      document.head.appendChild(s);
-    }
+    ensureSpinKeyframes();
   } else {
     btn.disabled = false;
     btn.innerHTML = `
@@ -441,7 +803,7 @@ function showGeneratedVideo(videoUrl) {
   card.insertBefore(video, card.firstChild);
 }
 
-async function triggerGenerate() {
+async function triggerVideoGenerate() {
   const prompt = canvasEl?.querySelector('#prompt-input')?.value?.trim();
   if (!prompt || generating) return;
   generating = true;
@@ -494,10 +856,9 @@ async function triggerGenerate() {
   }
 }
 
-function bindEvents() {
+function bindVideoModeEvents() {
   if (!canvasEl) return;
 
-  // Textarea
   const ta = canvasEl.querySelector('#prompt-input');
   ta?.addEventListener('input', updateCharCount);
 
@@ -512,10 +873,8 @@ function bindEvents() {
     });
   });
 
-  // Mic
   bindMic();
 
-  // Clear button
   canvasEl.querySelector('#btn-clear')?.addEventListener('click', () => {
     const ta2 = canvasEl.querySelector('#prompt-input');
     if (ta2) { ta2.value = ''; updateCharCount(); }
@@ -525,17 +884,14 @@ function bindEvents() {
     setGenerateButtonState('idle');
   });
 
-  // Attach (decorative — shows toast)
   canvasEl.querySelector('#btn-attach')?.addEventListener('click', () => {
     document.dispatchEvent(new CustomEvent('toast:show', {
       detail: { type: 'info', title: 'Attach Reference', message: 'Drag & drop support coming in v2' },
     }));
   });
 
-  // Generate button
-  canvasEl.querySelector('#btn-generate')?.addEventListener('click', triggerGenerate);
+  canvasEl.querySelector('#btn-generate')?.addEventListener('click', triggerVideoGenerate);
 
-  // Aspect ratio
   canvasEl.querySelectorAll('.aspect-card').forEach(card => {
     card.addEventListener('click', () => {
       currentRatio = card.dataset.ratio;
@@ -543,7 +899,6 @@ function bindEvents() {
     });
   });
 
-  // Duration slider
   const slider = canvasEl.querySelector('#dur-slider');
   const durVal  = canvasEl.querySelector('#dur-value');
   slider?.addEventListener('input', () => {
@@ -552,57 +907,94 @@ function bindEvents() {
     updateCreditEstimate();
   });
 
-  // Preset select
   canvasEl.querySelector('#preset-select')?.addEventListener('change', (e) => {
     currentPreset = e.target.value;
   });
 
-  // Smart seam toggle
   canvasEl.querySelector('#smart-seam-toggle')?.addEventListener('change', (e) => {
     smartSeam = e.target.checked;
     const row = canvasEl.querySelector('.smart-seam-row');
     if (row) row.style.boxShadow = smartSeam ? '0 0 0 1px var(--accent-glow)' : '';
   });
 
-  // Back button
-  canvasEl.querySelector('#btn-back-discovery')?.addEventListener('click', () => {
-    document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'discovery' }));
-  });
-
-  // Insufficient-credits upsell → pricing (never a dead end)
   canvasEl.querySelector('#upsell-view-plans')?.addEventListener('click', () => {
     document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'pricing' }));
   });
 }
 
+// ---------------------------------------------------------------- Page shell
+
+function buildModeSignals() {
+  return (MODE_SIGNALS[currentMode] || MODE_SIGNALS.image).map(sig => `
+    <div class="studio-signal">
+      <span>${sig.label}</span>
+      <strong>${sig.value}</strong>
+    </div>`).join('');
+}
+
+function buildPage() {
+  return `
+    <div class="creator-wrap view-enter">
+      <section class="creator-command-hero glass">
+        <div>
+          <span class="section-eyebrow">${t('creator.eyebrow')}</span>
+          <h1>${t('creator.hero.title')}</h1>
+          <p>${t('creator.hero.sub')}</p>
+        </div>
+        <div class="studio-signal-grid" id="studio-signal-grid">
+          ${buildModeSignals()}
+        </div>
+        <button class="btn btn-ghost" id="btn-back-discovery" style="font-size:13px">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          ${t('creator.back')}
+        </button>
+      </section>
+
+      ${buildModeSwitcher()}
+
+      <div id="mode-workspace"></div>
+    </div>`;
+}
+
 /**
- * Mount the Creator Canvas into the given container.
+ * Mount the Creator Studio into the given container.
  * @param {HTMLElement} container
- * @param {{ preset?: string, initialPrompt?: string }} options
+ * @param {{ preset?: string, initialPrompt?: string, tool?: string }} options
  */
 export function mountCreatorCanvas(container, options = {}) {
   canvasEl = container;
-  container.innerHTML = buildPage();
+  currentMode = loadMode();
 
-  // Verbatim prompt from the hero prompt bar — takes priority over preset.
+  // Coming in with explicit intent overrides the remembered mode.
+  if (options.tool === 'video' && VIDEO_LIVE) {
+    currentMode = 'video';
+  } else if (options.initialPrompt) {
+    // 'character'/'audio' tools have no dedicated mode yet — Image is the
+    // one fully-working generative mode, so that's where a carried-over
+    // prompt lands rather than a dead end.
+    currentMode = 'image';
+  }
+
+  container.innerHTML = buildPage();
+  bindModeSwitcher();
+
   if (options.initialPrompt) {
+    if (currentMode === 'image') {
+      imagePrompt = options.initialPrompt;
+    }
+  } else if (options.preset && currentMode === 'video') {
+    const match = PRESETS.find(p => p.toLowerCase().includes(options.preset.toLowerCase().split(' ')[0]));
+    if (match) currentPreset = match;
+  }
+
+  renderModeWorkspace();
+
+  if (currentMode === 'image' && options.initialPrompt) {
+    const ta = container.querySelector('#image-prompt-input');
+    if (ta) { ta.value = options.initialPrompt; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+  } else if (currentMode === 'video' && VIDEO_LIVE && options.preset) {
     const ta = container.querySelector('#prompt-input');
     if (ta) {
-      ta.value = options.initialPrompt;
-      ta.focus();
-      ta.setSelectionRange(ta.value.length, ta.value.length);
-      updateCharCount();
-    }
-  } else if (options.preset) {
-    const match = PRESETS.find(p => p.toLowerCase().includes(options.preset.toLowerCase().split(' ')[0]));
-    if (match) {
-      currentPreset = match;
-      const sel = container.querySelector('#preset-select');
-      if (sel) sel.value = match;
-    }
-    // Pre-fill prompt hint
-    const ta = container.querySelector('#prompt-input');
-    if (ta && options.preset) {
       ta.value = `${options.preset} — `;
       ta.focus();
       ta.setSelectionRange(ta.value.length, ta.value.length);
@@ -610,11 +1002,9 @@ export function mountCreatorCanvas(container, options = {}) {
     }
   }
 
-  bindEvents();
-  startCyclingPlaceholder();
-  applyPlanConstraints(); // paint with whatever's cached immediately
-  refreshCredits().then(applyPlanConstraints); // then reconcile with the server
-  animate(container.querySelectorAll('.creator-command-hero, .creator-panel'), { opacity: [0, 1], y: [18, 0] }, { duration: 0.42, easing: [0.16, 1, 0.3, 1] });
+  canvasEl.querySelector('#btn-back-discovery')?.addEventListener('click', () => {
+    document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'discovery' }));
+  });
+
+  animate(container.querySelectorAll('.creator-command-hero, .mode-switcher'), { opacity: [0, 1], y: [18, 0] }, { duration: 0.42, easing: [0.16, 1, 0.3, 1] });
 }
-
-

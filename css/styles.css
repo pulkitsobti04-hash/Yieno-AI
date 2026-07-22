@@ -1268,7 +1268,7 @@ ul, ol { list-style: none; }
 /* ============================================================
    CREATOR CANVAS
    ============================================================ */
-.creator-wrap { padding: 28px; display: flex; flex-direction: column; gap: 20px; }
+.creator-wrap { max-width: 1200px; margin: 0 auto; width: 100%; padding: 28px; display: flex; flex-direction: column; gap: 20px; }
 .creator-panels { display: grid; grid-template-columns: 1fr 320px; gap: 20px; }
 .creator-panel {
   background: var(--bg-surface); border: 1px solid var(--border);
@@ -2566,6 +2566,9 @@ body {
 
 /* Creator */
 .creator-wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+  width: 100%;
   padding: 28px;
   gap: 18px;
 }
@@ -2644,6 +2647,193 @@ body {
 .creator-panel {
   border-radius: 8px;
   padding: 18px;
+}
+
+/* ============================================================
+   CREATOR STUDIO — MODE SWITCHER (Image / Video / Chat)
+   ============================================================ */
+.mode-switcher {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.mode-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--transition-sm), color var(--transition-sm);
+}
+.mode-tab:hover { color: var(--text-secondary); }
+.mode-tab.active { background: var(--accent); color: var(--bg-base); }
+.mode-tab-pill {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(0,0,0,0.15);
+}
+.mode-tab:not(.active) .mode-tab-pill { background: var(--accent-dim); color: var(--accent); }
+
+/* ---- Image mode ---- */
+/* Full-area workspace, not a constrained single column with dead space
+   beside it — controls stay a fixed, comfortable width; the results grid
+   takes up everything else, same "form + big work area" split the video
+   studio already used (.creator-panels). */
+.image-mode-wrap {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: 24px;
+  align-items: start;
+  width: 100%;
+}
+.image-mode-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: none;
+}
+.image-mode-options { display: flex; gap: 24px; flex-wrap: wrap; }
+.field-inline { display: flex; flex-direction: column; gap: 8px; }
+.field-inline .select { min-width: 160px; height: 44px; }
+.count-picker { display: flex; gap: 6px; }
+.count-btn {
+  width: 44px; height: 44px;
+  border-radius: 8px;
+  border: 1px solid var(--border-solid);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-sm);
+}
+.count-btn:hover { border-color: var(--accent); color: var(--text-primary); }
+.count-btn.active { background: var(--accent); border-color: var(--accent); color: var(--bg-base); }
+.image-template-link {
+  align-self: flex-start;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+}
+.image-template-link:hover { text-decoration: underline; }
+
+.image-results-area {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+  /* Matches the controls column's typical height so the result panel
+     doesn't visually collapse to a thin strip while it's empty. */
+  min-height: 520px;
+}
+/* Empty state (no results yet) is a single cell spanning the whole grid —
+   center it both ways within that min-height instead of letting it sit at
+   the top with dead space below. */
+.image-results-area:has(.image-results-empty) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.image-results-empty {
+  width: 100%;
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--text-muted);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-card);
+}
+.image-empty-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
+.image-result-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  position: relative;
+}
+.image-result-card img { width: 100%; aspect-ratio: 1/1; object-fit: cover; display: block; }
+.image-result-skeleton { aspect-ratio: 1/1; }
+.image-result-actions {
+  position: absolute;
+  top: 8px; right: 8px;
+  display: flex; gap: 6px;
+  opacity: 0;
+  transition: opacity var(--transition-sm);
+}
+.image-result-card:hover .image-result-actions { opacity: 1; }
+.image-result-actions .btn-icon { background: rgba(11,11,12,0.7); backdrop-filter: blur(4px); }
+.image-result-prompt {
+  padding: 10px 12px;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* ---- Video mode: coming-soon ---- */
+.video-coming-soon { max-width: none; width: 100%; text-align: left; }
+.video-coming-soon h3 { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+.video-coming-soon p { font-size: 13.5px; color: var(--text-muted); margin-bottom: 16px; }
+.video-notify-form { display: flex; gap: 8px; margin-bottom: 24px; max-width: 480px; }
+.video-notify-form .input { flex: 1; height: 44px; }
+.video-notify-form button { flex: 0 0 auto; height: 44px; }
+.video-notify-done { font-size: 13.5px; color: var(--accent); font-weight: 600; }
+.video-sample-row { display: flex; gap: 12px; }
+.video-sample-card {
+  position: relative;
+  flex: 1;
+  max-width: 220px;
+  aspect-ratio: 16 / 10;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.video-sample-card video { width: 100%; height: 100%; object-fit: cover; }
+.video-sample-tag {
+  position: absolute; bottom: 6px; left: 6px;
+  font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+  padding: 2px 7px; border-radius: 999px;
+  background: rgba(11,11,12,0.75); color: var(--text-secondary);
+}
+
+/* ---- Chat mode ---- */
+.mode-chat-wrap { min-height: 480px; }
+
+@media (max-width: 900px) {
+  .image-mode-wrap { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .mode-switcher { width: 100%; }
+  .mode-tab { flex: 1; justify-content: center; padding: 9px 10px; }
+  .image-mode-controls { max-width: 100%; }
+  .image-mode-options { gap: 16px; }
+  .image-results-area { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); min-height: 0; }
+  .video-notify-form { flex-direction: column; max-width: 100%; }
+  .video-notify-form .input, .video-notify-form button { width: 100%; }
+  .mode-chat-wrap .nm-chat-page { height: 70vh; padding: 16px; }
 }
 
 .panel-title-row {
@@ -6219,6 +6409,23 @@ body {
   flex-direction: column;
   height: calc(100vh - var(--navbar-h));
 }
+/* Chat mode embedded inside Creator Studio (.mode-chat-wrap) is not the
+   whole page — .nm-chat-page's own centering + full-viewport height were
+   built for /chat as a standalone route, and left Chat mode visually
+   offset/centered while Image and Video mode's content sits left-aligned
+   at the same width. Match that instead of the standalone-route layout. */
+.mode-chat-wrap .nm-chat-page {
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  padding: 20px;
+  height: 62vh;
+  max-height: 640px;
+  min-height: 420px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
 .nm-chat-header { margin-bottom: 20px; }
 .nm-chat-header h1 { display: flex; align-items: center; gap: 10px; font-size: 26px; font-weight: 700; margin-bottom: 6px; }
 .nm-chat-header p { color: var(--text-muted); font-size: 14px; }
@@ -6246,7 +6453,7 @@ body {
 .nm-chat-msg--user { justify-content: flex-end; }
 .nm-chat-msg--assistant, .nm-chat-msg--error { justify-content: flex-start; }
 .nm-chat-bubble {
-  max-width: 78%;
+  max-width: min(78%, 70ch);
   padding: 12px 16px;
   border-radius: var(--radius-card);
   font-size: 14.5px;
@@ -6273,24 +6480,28 @@ body {
 
 .nm-chat-input-row {
   display: flex;
+  align-items: center;
   gap: 8px;
   padding-top: 12px;
   border-top: 1px solid var(--border);
 }
 .nm-chat-input {
   flex: 1;
+  height: 44px;
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-input);
   color: var(--text-primary);
   font-family: var(--font);
   font-size: 14px;
-  padding: 12px 16px;
+  padding: 0 16px;
   outline: none;
 }
 .nm-chat-input:focus { border-color: var(--accent); }
 .nm-chat-input:disabled { opacity: 0.6; }
 .nm-chat-send, .nm-chat-stop {
+  flex: 0 0 auto;
+  height: 44px;
   border: none;
   border-radius: var(--radius-input);
   font-family: var(--font);
