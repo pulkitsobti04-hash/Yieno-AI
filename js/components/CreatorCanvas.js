@@ -120,8 +120,15 @@ let placeholderTimer = null;
 let imagePrompt      = '';
 let imageStyle       = '';
 let imageCount       = 1;
+// UI state only — Cloudflare's flux-1-schnell backend (see api/_lib/cloudflare.js)
+// only accepts { prompt, steps }, no size/ratio param, so this isn't sent to
+// generateImage() yet. Tracked now so the control is real/interactive and
+// ready to wire once backend support for it exists.
+let imageAspect      = '1:1';
 let imageGenerating  = false;
 let imageResults     = []; // [{ url, prompt }]
+
+const IMAGE_ASPECT_RATIOS = ['1:1', '4:5', '16:9'];
 
 function loadMode() {
   try {
@@ -178,6 +185,11 @@ function bindModeSwitcher() {
       positionModeIndicator();
       const metaLine = canvasEl.querySelector('#studio-meta-line');
       if (metaLine) metaLine.textContent = buildModeMetaLine();
+      const heading = buildModeHeading();
+      const titleEl = canvasEl.querySelector('#studio-heading-title');
+      const subEl = canvasEl.querySelector('#studio-heading-sub');
+      if (titleEl) titleEl.textContent = heading.title;
+      if (subEl) subEl.textContent = heading.sub;
       renderModeWorkspace();
     });
   });
@@ -210,7 +222,12 @@ function renderModeWorkspace() {
     }
   } else if (currentMode === 'chat') {
     workspace.innerHTML = '<div class="mode-chat-wrap" id="mode-chat-wrap"></div>';
-    mountChat(workspace.querySelector('#mode-chat-wrap'));
+    const chatWrap = workspace.querySelector('#mode-chat-wrap');
+    mountChat(chatWrap);
+    // ChatPanel.js is shared with the standalone /chat route, which has its
+    // own full-page treatment — added here instead of in that file so the
+    // matching-panel look stays specific to Chat-as-a-mode.
+    chatWrap.querySelector('.nm-chat-page')?.classList.add('nm-panel');
   }
 }
 
@@ -222,33 +239,48 @@ function imageCostLabel() {
     : `${t('creator.generate')} — 1 ${t('creator.cost.unit').replace(/s$/, '')}`;
 }
 
+function imageCostHint() {
+  const unit = t('creator.cost.unit').replace(/s$/, '');
+  return imageCount > 1 ? `${imageCount} ${unit}s` : `1 ${unit}`;
+}
+
 function buildImageMode() {
   const activeStyle = IMAGE_STYLES.find(s => s.id === imageStyle) || IMAGE_STYLES[0];
   return `
-    <div class="image-mode-wrap creator-panel">
-      <div class="image-mode-controls">
+    <div class="image-mode-wrap">
+      <div class="image-mode-controls nm-panel">
         <div class="image-prompt-field">
-          <label class="field-label">Your prompt</label>
+          <div class="image-field-label-row">
+            <label class="image-field-label">Your prompt</label>
+            <span class="image-field-hint" id="image-cost-hint">${imageCostHint()}</span>
+          </div>
           <textarea class="prompt-textarea" id="image-prompt-input" placeholder="Describe the image you want…" maxlength="${MAX_CHARS}">${imagePrompt}</textarea>
         </div>
 
         <div class="image-mode-divider"></div>
 
+        <div class="field-inline">
+          <label class="image-field-label">Style</label>
+          <div class="custom-select" id="image-style-select">
+            <button type="button" class="custom-select-trigger" aria-haspopup="listbox" aria-expanded="false">
+              <span class="custom-select-value">${activeStyle.label}</span>
+              ${icon('chevron-down', 14)}
+            </button>
+            <ul class="custom-select-menu" role="listbox" hidden>
+              ${IMAGE_STYLES.map(s => `<li class="custom-select-option${s.id === imageStyle ? ' selected' : ''}" role="option" data-value="${s.id}" aria-selected="${s.id === imageStyle}">${s.label}</li>`).join('')}
+            </ul>
+          </div>
+        </div>
+
         <div class="image-mode-options">
           <div class="field-inline">
-            <label class="field-label">Style</label>
-            <div class="custom-select" id="image-style-select">
-              <button type="button" class="custom-select-trigger" aria-haspopup="listbox" aria-expanded="false">
-                <span class="custom-select-value">${activeStyle.label}</span>
-                ${icon('chevron-down', 14)}
-              </button>
-              <ul class="custom-select-menu" role="listbox" hidden>
-                ${IMAGE_STYLES.map(s => `<li class="custom-select-option${s.id === imageStyle ? ' selected' : ''}" role="option" data-value="${s.id}" aria-selected="${s.id === imageStyle}">${s.label}</li>`).join('')}
-              </ul>
+            <label class="image-field-label">Aspect</label>
+            <div class="count-picker" id="aspect-picker">
+              ${IMAGE_ASPECT_RATIOS.map(r => `<button class="count-btn count-btn--wide${r === imageAspect ? ' active' : ''}" data-aspect="${r}" type="button">${r}</button>`).join('')}
             </div>
           </div>
           <div class="field-inline">
-            <label class="field-label">Images</label>
+            <label class="image-field-label">Images</label>
             <div class="count-picker" id="count-picker">
               ${[1, 2, 4].map(n => `<button class="count-btn${n === imageCount ? ' active' : ''}" data-count="${n}" type="button">${n}</button>`).join('')}
             </div>
@@ -258,15 +290,14 @@ function buildImageMode() {
         <div class="image-mode-divider"></div>
 
         <div class="image-mode-actions">
-          <button class="btn btn-primary btn-full btn-lg" id="btn-image-generate">
-            ${icon('zap', 16)}
-            ${imageCostLabel()}
+          <button class="nm-generate" id="btn-image-generate">
+            ${icon('zap', 16)}${imageCostLabel()}
           </button>
           <a class="image-template-link" href="/templates" data-view="templates">Use a template →</a>
         </div>
       </div>
 
-      <div class="image-results-area" id="image-results-area"></div>
+      <div class="image-results-area nm-panel" id="image-results-area"></div>
     </div>`;
 }
 
@@ -300,7 +331,8 @@ function renderImageResults() {
     area.innerHTML = `
       <div class="image-results-empty">
         ${icon('image', 28)}
-        <p>Your images will appear here</p>
+        <p class="image-results-empty-title">Your images will appear here</p>
+        <p class="image-results-empty-caption">Or start from an idea:</p>
         <div class="image-empty-chips">
           ${IMAGE_PROMPT_SUGGESTIONS.map(s => `<button class="prompt-chip" data-fill-prompt="${s.replace(/"/g, '&quot;')}">${s}</button>`).join('')}
         </div>
@@ -420,11 +452,20 @@ function bindImageModeEvents() {
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAllCustomSelects(); });
   }
 
-  canvasEl.querySelectorAll('.count-btn').forEach(btn => {
+  canvasEl.querySelectorAll('#count-picker .count-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       imageCount = parseInt(btn.dataset.count, 10);
-      canvasEl.querySelectorAll('.count-btn').forEach(b => b.classList.toggle('active', b === btn));
+      canvasEl.querySelectorAll('#count-picker .count-btn').forEach(b => b.classList.toggle('active', b === btn));
       setImageButtonState('idle');
+      const hint = canvasEl.querySelector('#image-cost-hint');
+      if (hint) hint.textContent = imageCostHint();
+    });
+  });
+
+  canvasEl.querySelectorAll('#aspect-picker .count-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      imageAspect = btn.dataset.aspect;
+      canvasEl.querySelectorAll('#aspect-picker .count-btn').forEach(b => b.classList.toggle('active', b === btn));
     });
   });
 
@@ -495,7 +536,7 @@ function bindResultActions() {
 
 function buildVideoComingSoon() {
   return `
-    <div class="video-coming-soon creator-panel">
+    <div class="video-coming-soon nm-panel">
       <div class="video-coming-soon-inner">
         <span class="video-coming-soon-eyebrow">Coming soon</span>
         <h3>Video generation, almost ready.</h3>
@@ -508,7 +549,7 @@ function buildVideoComingSoon() {
           ${VIDEO_SAMPLE_CLIPS.map(src => `
             <div class="video-sample-card">
               <span class="video-sample-tag">Sample</span>
-              <video src="${src}" muted loop playsinline autoplay preload="none"></video>
+              <video src="${src}" muted loop playsinline autoplay preload="none" disablepictureinpicture disableremoteplayback></video>
             </div>`).join('')}
         </div>
         <p class="video-sample-caption">Sample clips — not generated by Yieno AI.</p>
@@ -1025,17 +1066,28 @@ function buildModeMetaLine() {
   return (MODE_SIGNALS[currentMode] || MODE_SIGNALS.image).map(sig => `${sig.label}: ${sig.value}`).join('  ·  ');
 }
 
+const MODE_COPY_KEYS = {
+  image: { title: 'creator.mode.image.title', sub: 'creator.mode.image.sub' },
+  video: { title: 'creator.mode.video.title', sub: 'creator.mode.video.sub' },
+  chat:  { title: 'creator.mode.chat.title',  sub: 'creator.mode.chat.sub' },
+};
+function buildModeHeading() {
+  const keys = MODE_COPY_KEYS[currentMode] || MODE_COPY_KEYS.image;
+  return { title: t(keys.title), sub: t(keys.sub) };
+}
+
 function buildPage() {
+  const heading = buildModeHeading();
   return `
     <div class="creator-wrap view-enter">
       <div class="studio-header">
         <div class="studio-header-text">
           <span class="section-eyebrow">${t('creator.eyebrow')}</span>
-          <h1>${t('creator.hero.title')}</h1>
-          <p>${t('creator.hero.sub')}</p>
+          <h1 id="studio-heading-title">${heading.title}</h1>
+          <p id="studio-heading-sub">${heading.sub}</p>
         </div>
-        <button class="btn btn-ghost studio-header-back" id="btn-back-discovery">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        <button class="studio-header-back" id="btn-back-discovery" type="button">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
           ${t('creator.back')}
         </button>
       </div>

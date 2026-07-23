@@ -79,7 +79,16 @@ const TRANSLATIONS = {
     'creator.signal.2.value':  '4K HDR',
     'creator.eyebrow':         'Creator Studio',
     'creator.hero.title':      'Design the render, then ship it.',
-    'creator.hero.sub':        'Use guided prompts, cinematic presets and parallel rendering controls in one focused workspace.',
+    'creator.hero.sub':        'Describe an image, pick a style, and generate. Video and chat are in the tabs above.',
+    // Per-mode heading/subtext — the meta line already switches with the
+    // active tab; these keep the heading in sync too instead of always
+    // showing image-specific copy while Video/Chat is open.
+    'creator.mode.image.title': 'Create an image.',
+    'creator.mode.image.sub':   'Describe it, pick a style, and generate. Video and chat are in the tabs above.',
+    'creator.mode.video.title': 'Video generation.',
+    'creator.mode.video.sub':   'Coming soon — join the list to hear first.',
+    'creator.mode.chat.title':  'AI assistant.',
+    'creator.mode.chat.sub':    'Ask for help or turn a rough idea into a great prompt.',
 
     'auth.welcome':       'Welcome back',
     'auth.subtitle':      'Sign in to your AI creative studio',

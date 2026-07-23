@@ -2651,9 +2651,25 @@ body {
   font-size: 13.5px;
   line-height: 1.55;
 }
-.studio-header-back { flex: 0 0 auto; }
+.studio-header-back {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  padding: 4px 0;
+  color: var(--text-muted);
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color var(--transition-sm);
+}
+.studio-header-back:hover { color: var(--text-primary); }
 .studio-meta-line {
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
   color: var(--text-faint);
   letter-spacing: 0.01em;
 }
@@ -2712,40 +2728,59 @@ body {
 .mode-tab.active .mode-tab-pill { color: var(--bg-base); opacity: 0.65; }
 
 /* ---- Image mode ---- */
-/* Full-area workspace, not a constrained single column with dead space
-   beside it — controls stay a fixed, comfortable width; the results grid
-   takes up everything else, same "form + big work area" split the video
-   studio already used (.creator-panels). Stretched so neither side floats
-   in a void of its own height. */
+/* Two independent, matched panels (not one wrapping card) — composer left,
+   result canvas right — sharing the same edges/radius/border/shadow via a
+   shared .nm-panel treatment so they read as a deliberate pair rather than
+   the wrap itself being the only visible surface. */
 .image-mode-wrap {
   display: grid;
   grid-template-columns: 400px 1fr;
-  gap: 28px;
+  gap: 20px;
   align-items: stretch;
   width: 100%;
+}
+.nm-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 1px 0 rgba(255,255,255,0.03) inset, 0 12px 40px rgba(0,0,0,0.4);
 }
 .image-mode-controls {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
+  padding: 24px;
   max-width: none;
 }
 .image-mode-divider { height: 1px; background: var(--border); flex-shrink: 0; }
+
+.image-field-label-row { display: flex; align-items: baseline; justify-content: space-between; }
+.image-field-label,
+.image-field-hint {
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.image-field-label { font-size: 10.5px; font-weight: 600; color: var(--text-muted); }
+.image-field-hint { font-size: 10.5px; color: var(--text-faint); }
+
 .image-prompt-field { display: flex; flex-direction: column; gap: 8px; }
 .image-prompt-field .prompt-textarea {
   background: var(--bg-elevated);
   border: 1px solid var(--border);
-  border-radius: var(--radius-input);
-  padding: 14px 16px;
-  min-height: 160px;
-  font-size: 16px;
+  border-radius: 12px;
+  padding: 14px;
+  min-height: 140px;
+  font-size: 15px;
   transition: border-color var(--transition-sm), box-shadow var(--transition-sm);
 }
 .image-prompt-field .prompt-textarea:focus {
-  border-color: var(--accent);
+  border-color: rgba(255,255,255,0.16);
   box-shadow: 0 0 0 3px var(--accent-dim);
 }
-.image-mode-options { display: flex; gap: 24px; flex-wrap: wrap; }
+/* Aspect + Images side by side, equal width — Style sits alone in its own
+   full-width row above so it never crowds a third uneven column in here. */
+.image-mode-options { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .field-inline { display: flex; flex-direction: column; gap: 8px; }
 .count-picker { display: flex; gap: 6px; }
 .count-btn {
@@ -2761,15 +2796,19 @@ body {
 }
 .count-btn:hover { border-color: var(--accent); color: var(--text-primary); transform: translateY(-1px); }
 .count-btn.active { background: var(--accent); border-color: var(--accent); color: var(--bg-base); }
+/* Aspect labels ("1:1", "4:5", "16:9") are wider than a single digit —
+   these flex to fill the row evenly instead of a fixed 44px square. */
+.count-btn--wide { width: auto; flex: 1; padding: 0 8px; font-size: 12.5px; }
+#aspect-picker { width: 100%; }
 
 /* Themed dropdown replacing the browser-drawn <select> */
-.custom-select { position: relative; min-width: 160px; }
+.custom-select { position: relative; width: 100%; min-width: 160px; }
 .custom-select-trigger {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   width: 100%; height: 44px; padding: 0 14px;
-  background: var(--bg-base);
+  background: var(--bg-elevated);
   border: 1px solid var(--border-solid);
-  border-radius: var(--radius-input);
+  border-radius: 12px;
   color: var(--text-primary);
   font-family: var(--font);
   font-size: 14px; font-weight: 500;
@@ -2791,7 +2830,7 @@ body {
   z-index: 20;
   background: var(--bg-elevated);
   border: 1px solid var(--border);
-  border-radius: var(--radius-input);
+  border-radius: 12px;
   box-shadow: 0 8px 30px rgba(0,0,0,0.35);
   padding: 4px;
   list-style: none;
@@ -2811,10 +2850,14 @@ body {
 .custom-select-option:hover { background: var(--accent-dim); color: var(--text-primary); }
 .custom-select-option.selected { color: var(--accent); font-weight: 600; }
 
-.image-mode-actions { display: flex; flex-direction: column; gap: 10px; }
-.image-mode-actions .btn-lg { min-height: 52px; font-size: 15.5px; }
+/* Pinned to the panel bottom via margin-top:auto — if the right-hand
+   result grid ever grows taller than this column's own content (e.g. a
+   4-image result set), align-items:stretch on the parent grid stretches
+   this column to match, and this keeps Generate/template from floating
+   in the middle of the extra space instead of sitting at the bottom. */
+.image-mode-actions { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
 .image-template-link {
-  align-self: center;
+  align-self: flex-start;
   font-size: 13px;
   font-weight: 600;
   color: var(--accent);
@@ -2822,51 +2865,96 @@ body {
 }
 .image-template-link:hover { text-decoration: underline; }
 
+/* Calmer, composed primary action — a 12px-radius rectangle (matching the
+   input/dropdown radius family) instead of a full neon pill, so the accent
+   reads as "the one important button" rather than fighting the rest of the
+   panel for attention. Accent appears ONLY here and on the active mode tab. */
+.nm-generate {
+  width: 100%;
+  height: 52px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--bg-base);
+  font-family: var(--font);
+  font-weight: 700;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 6px 20px rgba(215,255,62,0.18);
+}
+.nm-generate:hover { transform: translateY(-1px); filter: brightness(1.05); box-shadow: 0 10px 28px rgba(215,255,62,0.26); }
+.nm-generate:active { transform: translateY(0); }
+.nm-generate:disabled { opacity: 0.5; cursor: not-allowed; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .nm-generate, .nm-generate:hover, .nm-generate:active { transition: none; transform: none; }
+}
+
 .image-results-area {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 16px;
   align-content: start;
+  padding: 24px;
 }
 /* Empty state (no results yet) is a single cell spanning the whole grid —
-   center it both ways so it reads as a designed placeholder, not dead space. */
+   center it both ways, as one tidy block, so it reads as a designed
+   placeholder rather than an icon stranded at the top with chips adrift
+   in a corner. */
 .image-results-area:has(.image-results-empty) {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.image-results-empty {
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 100%;
-  max-width: 360px;
-  padding: 40px 20px;
+  justify-content: center;
   text-align: center;
-  color: var(--text-faint);
+  padding: 32px;
 }
-.image-results-empty p {
-  margin-top: 14px;
-  color: var(--text-muted);
-  font-size: 14px;
+.image-results-empty { display: flex; flex-direction: column; align-items: center; color: var(--text-faint); }
+.image-results-empty-title { margin-top: 14px; color: var(--text-muted); font-size: 14px; }
+.image-results-empty-caption {
+  margin-top: 20px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-faint);
 }
 .image-empty-chips {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  margin-top: 20px;
+  margin-top: 12px;
   width: 100%;
+  max-width: 480px;
 }
-.image-empty-chips .prompt-chip { width: 100%; text-align: center; }
+.image-empty-chips .prompt-chip {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 10px 14px;
+  border-radius: 10px;
+}
+.image-empty-chips .prompt-chip:hover { border-color: rgba(255,255,255,0.16); transform: translateY(-1px); }
 .image-result-card {
-  background: var(--bg-surface);
+  background: var(--bg-elevated);
   border: 1px solid var(--border);
-  border-radius: var(--radius-card);
+  border-radius: 12px;
   overflow: hidden;
   position: relative;
   animation: tile-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 @keyframes tile-in { from { opacity: 0; transform: scale(0.97); } to { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .image-result-card { animation: none; }
+}
 .image-result-card img { width: 100%; aspect-ratio: 1/1; object-fit: cover; display: block; }
 .image-result-skeleton { aspect-ratio: 1/1; }
 .image-result-actions {
@@ -2892,7 +2980,7 @@ body {
 }
 
 /* ---- Video mode: coming-soon ---- */
-.video-coming-soon { max-width: none; width: 100%; display: flex; }
+.video-coming-soon { max-width: none; width: 100%; display: flex; padding: 24px; }
 .video-coming-soon-inner {
   display: flex;
   flex-direction: column;
@@ -2942,7 +3030,18 @@ body {
   overflow: hidden;
   border: 1px solid var(--border);
 }
-.video-sample-card video { width: 100%; height: 100%; object-fit: cover; }
+/* The clipped "Sho…" text wasn't a browser overlay at all — pulling a raw
+   decoded frame via canvas (which can't include any browser UI) showed a
+   "Show-1" watermark baked into the source clip's own pixels, bottom-right.
+   object-fit:cover alone doesn't crop far enough to exclude it, so a modest
+   center-origin zoom pushes all four edges (including that corner) outside
+   the visible tile. pointer-events:none stays since these are decorative,
+   non-interactive loops. */
+.video-sample-card video {
+  width: 100%; height: 100%; object-fit: cover; pointer-events: none;
+  transform: scale(1.3);
+  transform-origin: center;
+}
 .video-sample-tag {
   position: absolute; top: 8px; left: 8px;
   font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
@@ -2963,7 +3062,7 @@ body {
   .mode-switcher { width: 100%; }
   .mode-tab { flex: 1; justify-content: center; padding: 9px 10px; }
   .image-mode-controls { max-width: 100%; }
-  .image-mode-options { gap: 16px; }
+  .image-mode-options { grid-template-columns: 1fr; gap: 16px; }
   .image-results-area { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
   .image-empty-chips { grid-template-columns: 1fr; }
   .video-notify-form { flex-direction: column; max-width: 100%; border-radius: var(--radius-card); }
@@ -6549,18 +6648,17 @@ body {
    built for /chat as a standalone route, and left Chat mode visually
    offset/centered while Image and Video mode's content sits left-aligned
    at the same width. Match that instead of the standalone-route layout. */
+/* Same .nm-panel treatment as Image/Video (added via JS, since ChatPanel.js
+   is shared with the standalone /chat route) — just the layout/sizing
+   specific to being embedded here. */
 .mode-chat-wrap .nm-chat-page {
   max-width: none;
   width: 100%;
   margin: 0;
-  padding: 20px;
+  padding: 24px;
   height: 64vh;
   max-height: 680px;
   min-height: 420px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  box-shadow: 0 8px 30px rgba(0,0,0,0.35);
 }
 .nm-chat-header { padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
 .nm-chat-header h1 { display: flex; align-items: center; gap: 10px; font-size: 26px; font-weight: 700; margin-bottom: 6px; }
