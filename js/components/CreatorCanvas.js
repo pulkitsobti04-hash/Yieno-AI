@@ -28,6 +28,7 @@ import { generateImage, notifyVideoWaitlist } from '../services/novaApi.js';
 import { getAccount, refreshCredits } from './HeaderPanel.js';
 import { mountChat } from './ChatPanel.js';
 import { showOutOfCreditsModal } from '../services/creditsModal.js';
+import { icon } from '../services/icons.js';
 
 // Flip to true once the fal.ai/Kling billing (see videoApi.js) is funded —
 // this is the ONLY thing gating video mode; the backend itself (Railway,
@@ -102,6 +103,8 @@ const VIDEO_SAMPLE_CLIPS = [
 
 let canvasEl        = null;
 let currentMode      = 'image'; // 'image' | 'video' | 'chat'
+let modeIndicatorResizeBound = false;
+let customSelectGlobalBound = false;
 
 // ---- Video mode state (unchanged behavior, just relocated under a tab) ----
 let charCount       = 0;
@@ -140,6 +143,7 @@ function buildModeSwitcher() {
   ];
   return `
     <div class="mode-switcher" id="mode-switcher" role="tablist">
+      <span class="mode-tab-indicator" id="mode-tab-indicator" aria-hidden="true"></span>
       ${tabs.map(tb => `
         <button class="mode-tab${tb.id === currentMode ? ' active' : ''}" data-mode="${tb.id}" role="tab" aria-selected="${tb.id === currentMode}">
           <span>${tb.label}</span>${tb.pill ? `<span class="mode-tab-pill">${tb.pill}</span>` : ''}
@@ -147,7 +151,20 @@ function buildModeSwitcher() {
     </div>`;
 }
 
+// Moves the shared accent-fill indicator behind the active tab instead of
+// toggling each tab's own background — gives the switcher one continuous
+// element to slide (200ms) rather than an instant color swap per tab.
+function positionModeIndicator() {
+  const switcher = canvasEl?.querySelector('#mode-switcher');
+  const indicator = canvasEl?.querySelector('#mode-tab-indicator');
+  const activeTab = canvasEl?.querySelector('.mode-tab.active');
+  if (!switcher || !indicator || !activeTab) return;
+  indicator.style.width = `${activeTab.offsetWidth}px`;
+  indicator.style.transform = `translateX(${activeTab.offsetLeft}px)`;
+}
+
 function bindModeSwitcher() {
+  positionModeIndicator();
   canvasEl.querySelectorAll('.mode-tab').forEach(btn => {
     btn.addEventListener('click', () => {
       const mode = btn.dataset.mode;
@@ -158,11 +175,17 @@ function bindModeSwitcher() {
         b.classList.toggle('active', b === btn);
         b.setAttribute('aria-selected', String(b === btn));
       });
-      const signalGrid = canvasEl.querySelector('#studio-signal-grid');
-      if (signalGrid) signalGrid.innerHTML = buildModeSignals();
+      positionModeIndicator();
+      const metaLine = canvasEl.querySelector('#studio-meta-line');
+      if (metaLine) metaLine.textContent = buildModeMetaLine();
       renderModeWorkspace();
     });
   });
+
+  if (!modeIndicatorResizeBound) {
+    modeIndicatorResizeBound = true;
+    window.addEventListener('resize', () => positionModeIndicator());
+  }
 }
 
 function renderModeWorkspace() {
@@ -200,17 +223,29 @@ function imageCostLabel() {
 }
 
 function buildImageMode() {
+  const activeStyle = IMAGE_STYLES.find(s => s.id === imageStyle) || IMAGE_STYLES[0];
   return `
     <div class="image-mode-wrap creator-panel">
       <div class="image-mode-controls">
-        <textarea class="prompt-textarea" id="image-prompt-input" placeholder="Describe the image you want…" maxlength="${MAX_CHARS}">${imagePrompt}</textarea>
+        <div class="image-prompt-field">
+          <label class="field-label">Your prompt</label>
+          <textarea class="prompt-textarea" id="image-prompt-input" placeholder="Describe the image you want…" maxlength="${MAX_CHARS}">${imagePrompt}</textarea>
+        </div>
+
+        <div class="image-mode-divider"></div>
 
         <div class="image-mode-options">
           <div class="field-inline">
             <label class="field-label">Style</label>
-            <select class="select" id="image-style-select">
-              ${IMAGE_STYLES.map(s => `<option value="${s.id}"${s.id === imageStyle ? ' selected' : ''}>${s.label}</option>`).join('')}
-            </select>
+            <div class="custom-select" id="image-style-select">
+              <button type="button" class="custom-select-trigger" aria-haspopup="listbox" aria-expanded="false">
+                <span class="custom-select-value">${activeStyle.label}</span>
+                ${icon('chevron-down', 14)}
+              </button>
+              <ul class="custom-select-menu" role="listbox" hidden>
+                ${IMAGE_STYLES.map(s => `<li class="custom-select-option${s.id === imageStyle ? ' selected' : ''}" role="option" data-value="${s.id}" aria-selected="${s.id === imageStyle}">${s.label}</li>`).join('')}
+              </ul>
+            </div>
           </div>
           <div class="field-inline">
             <label class="field-label">Images</label>
@@ -220,12 +255,15 @@ function buildImageMode() {
           </div>
         </div>
 
-        <button class="btn btn-primary btn-full btn-lg" id="btn-image-generate">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-          ${imageCostLabel()}
-        </button>
+        <div class="image-mode-divider"></div>
 
-        <a class="image-template-link" href="/templates" data-view="templates">Use a template →</a>
+        <div class="image-mode-actions">
+          <button class="btn btn-primary btn-full btn-lg" id="btn-image-generate">
+            ${icon('zap', 16)}
+            ${imageCostLabel()}
+          </button>
+          <a class="image-template-link" href="/templates" data-view="templates">Use a template →</a>
+        </div>
       </div>
 
       <div class="image-results-area" id="image-results-area"></div>
@@ -243,9 +281,7 @@ function setImageButtonState(state) {
     ensureSpinKeyframes();
   } else {
     btn.disabled = false;
-    btn.innerHTML = `
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-      ${imageCostLabel()}`;
+    btn.innerHTML = `${icon('zap', 16)}${imageCostLabel()}`;
   }
 }
 
@@ -263,7 +299,8 @@ function renderImageResults() {
   if (!imageResults.length) {
     area.innerHTML = `
       <div class="image-results-empty">
-        <p>Nothing generated yet — try one of these:</p>
+        ${icon('image', 28)}
+        <p>Your images will appear here</p>
         <div class="image-empty-chips">
           ${IMAGE_PROMPT_SUGGESTIONS.map(s => `<button class="prompt-chip" data-fill-prompt="${s.replace(/"/g, '&quot;')}">${s}</button>`).join('')}
         </div>
@@ -276,12 +313,9 @@ function renderImageResults() {
     <div class="image-result-card">
       <img src="${r.url}" alt="${r.prompt.replace(/"/g, '&quot;')}" loading="lazy" />
       <div class="image-result-actions">
-        <a href="${r.url}" download target="_blank" rel="noopener noreferrer" class="btn-icon" title="Download">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        </a>
-        <button class="btn-icon" data-regen-index="${i}" title="Regenerate">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-        </button>
+        <a href="${r.url}" download target="_blank" rel="noopener noreferrer" class="btn-icon" title="Download">${icon('download', 15)}</a>
+        <button class="btn-icon" data-regen-index="${i}" title="Regenerate">${icon('refresh-cw', 15)}</button>
+        <button class="btn-icon" data-copy-index="${i}" title="Copy prompt">${icon('copy', 15)}</button>
       </div>
       <p class="image-result-prompt">${r.prompt}</p>
     </div>`).join('');
@@ -338,13 +372,53 @@ async function triggerImageGenerate() {
   }
 }
 
+// A themed dropdown standing in for <select> — native selects can't be
+// styled (browser-drawn option list), which is the whole point of this
+// pass, so it's rebuilt as a trigger + option list instead.
+function bindCustomSelect(root, onChange) {
+  if (!root) return;
+  const trigger = root.querySelector('.custom-select-trigger');
+  const menu = root.querySelector('.custom-select-menu');
+  const valueEl = root.querySelector('.custom-select-value');
+
+  const close = () => { menu.hidden = true; trigger.setAttribute('aria-expanded', 'false'); root.classList.remove('open'); };
+  const open = () => { closeAllCustomSelects(); menu.hidden = false; trigger.setAttribute('aria-expanded', 'true'); root.classList.add('open'); };
+
+  trigger.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (menu.hidden) open(); else close();
+  });
+
+  menu.querySelectorAll('.custom-select-option').forEach(opt => {
+    opt.addEventListener('click', () => {
+      menu.querySelectorAll('.custom-select-option').forEach(o => {
+        o.classList.toggle('selected', o === opt);
+        o.setAttribute('aria-selected', String(o === opt));
+      });
+      valueEl.textContent = opt.textContent;
+      close();
+      onChange(opt.dataset.value);
+    });
+  });
+
+  root._closeCustomSelect = close;
+}
+
+function closeAllCustomSelects() {
+  canvasEl?.querySelectorAll('.custom-select.open').forEach(root => root._closeCustomSelect?.());
+}
+
 function bindImageModeEvents() {
   const ta = canvasEl.querySelector('#image-prompt-input');
   ta?.addEventListener('input', () => { imagePrompt = ta.value; });
 
-  canvasEl.querySelector('#image-style-select')?.addEventListener('change', (e) => {
-    imageStyle = e.target.value;
-  });
+  bindCustomSelect(canvasEl.querySelector('#image-style-select'), (value) => { imageStyle = value; });
+
+  if (!customSelectGlobalBound) {
+    customSelectGlobalBound = true;
+    document.addEventListener('click', () => closeAllCustomSelects());
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAllCustomSelects(); });
+  }
 
   canvasEl.querySelectorAll('.count-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -370,6 +444,22 @@ function bindEmptyChips() {
 }
 
 function bindResultActions() {
+  canvasEl.querySelectorAll('[data-copy-index]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const item = imageResults[parseInt(btn.dataset.copyIndex, 10)];
+      if (!item) return;
+      try {
+        await navigator.clipboard.writeText(item.prompt);
+        document.dispatchEvent(new CustomEvent('toast:show', {
+          detail: { type: 'success', title: 'Prompt copied', message: 'Ready to paste.' },
+        }));
+      } catch {
+        // Clipboard API can be blocked (permissions, insecure context) —
+        // non-fatal, just skip the confirmation toast.
+      }
+    });
+  });
+
   canvasEl.querySelectorAll('[data-regen-index]').forEach(btn => {
     btn.addEventListener('click', async () => {
       if (imageGenerating) return;
@@ -406,18 +496,22 @@ function bindResultActions() {
 function buildVideoComingSoon() {
   return `
     <div class="video-coming-soon creator-panel">
-      <h3>Video generation is coming soon</h3>
-      <p>We're finishing up the video pipeline. Leave your email and we'll let you know the moment it's live.</p>
-      <form class="video-notify-form" id="video-notify-form">
-        <input class="input" type="email" id="video-notify-email" placeholder="you@example.com" required />
-        <button class="btn btn-primary" type="submit">Notify me</button>
-      </form>
-      <div class="video-sample-row">
-        ${VIDEO_SAMPLE_CLIPS.map(src => `
-          <div class="video-sample-card">
-            <video src="${src}" muted loop playsinline autoplay preload="none"></video>
-            <span class="video-sample-tag">Sample</span>
-          </div>`).join('')}
+      <div class="video-coming-soon-inner">
+        <span class="video-coming-soon-eyebrow">Coming soon</span>
+        <h3>Video generation, almost ready.</h3>
+        <p>We're finishing up the video pipeline — leave your email and we'll let you know the moment it's live.</p>
+        <form class="video-notify-form" id="video-notify-form">
+          <input class="input" type="email" id="video-notify-email" placeholder="you@example.com" required />
+          <button class="btn btn-primary" type="submit">Notify me</button>
+        </form>
+        <div class="video-sample-row">
+          ${VIDEO_SAMPLE_CLIPS.map(src => `
+            <div class="video-sample-card">
+              <span class="video-sample-tag">Sample</span>
+              <video src="${src}" muted loop playsinline autoplay preload="none"></video>
+            </div>`).join('')}
+        </div>
+        <p class="video-sample-caption">Sample clips — not generated by Yieno AI.</p>
       </div>
     </div>`;
 }
@@ -924,31 +1018,28 @@ function bindVideoModeEvents() {
 
 // ---------------------------------------------------------------- Page shell
 
-function buildModeSignals() {
-  return (MODE_SIGNALS[currentMode] || MODE_SIGNALS.image).map(sig => `
-    <div class="studio-signal">
-      <span>${sig.label}</span>
-      <strong>${sig.value}</strong>
-    </div>`).join('');
+// A compact single line ("Model · Speed · Output") instead of the three
+// bordered stat cards this used to render — real per-mode numbers, just
+// given the visual weight of a caption rather than a hero element.
+function buildModeMetaLine() {
+  return (MODE_SIGNALS[currentMode] || MODE_SIGNALS.image).map(sig => `${sig.label}: ${sig.value}`).join('  ·  ');
 }
 
 function buildPage() {
   return `
     <div class="creator-wrap view-enter">
-      <section class="creator-command-hero glass">
-        <div>
+      <div class="studio-header">
+        <div class="studio-header-text">
           <span class="section-eyebrow">${t('creator.eyebrow')}</span>
           <h1>${t('creator.hero.title')}</h1>
           <p>${t('creator.hero.sub')}</p>
         </div>
-        <div class="studio-signal-grid" id="studio-signal-grid">
-          ${buildModeSignals()}
-        </div>
-        <button class="btn btn-ghost" id="btn-back-discovery" style="font-size:13px">
+        <button class="btn btn-ghost studio-header-back" id="btn-back-discovery">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
           ${t('creator.back')}
         </button>
-      </section>
+      </div>
+      <p class="studio-meta-line" id="studio-meta-line">${buildModeMetaLine()}</p>
 
       ${buildModeSwitcher()}
 
@@ -1006,5 +1097,5 @@ export function mountCreatorCanvas(container, options = {}) {
     document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'discovery' }));
   });
 
-  animate(container.querySelectorAll('.creator-command-hero, .mode-switcher'), { opacity: [0, 1], y: [18, 0] }, { duration: 0.42, easing: [0.16, 1, 0.3, 1] });
+  animate(container.querySelectorAll('.studio-header, .mode-switcher'), { opacity: [0, 1], y: [18, 0] }, { duration: 0.42, easing: [0.16, 1, 0.3, 1] });
 }

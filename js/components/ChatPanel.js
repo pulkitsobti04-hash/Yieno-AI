@@ -9,6 +9,15 @@ import { streamChat } from '../services/novaApi.js';
 let history = []; // [{role, content}]
 let controller = null;
 
+// Quiet suggestions above the input — makes an empty chat feel useful
+// instead of a blank box. Click inserts text into the input; it doesn't
+// send, so the user can still edit before submitting.
+const HELPER_CHIPS = [
+  'Improve my prompt',
+  'Ideas for a product shot',
+  'How do credits work?',
+];
+
 function escapeHtml(str) {
   const div = document.createElement('div');
   div.textContent = str;
@@ -23,6 +32,9 @@ function buildPage() {
         <p>Ask for help using Yieno AI, or get help writing a great generation prompt.</p>
       </div>
       <div class="nm-chat-window" id="nm-chat-window" aria-live="polite"></div>
+      <div class="nm-chat-helper-chips">
+        ${HELPER_CHIPS.map(c => `<button type="button" class="prompt-chip" data-chat-chip="${c.replace(/"/g, '&quot;')}">${c}</button>`).join('')}
+      </div>
       <form class="nm-chat-input-row" id="nm-chat-form">
         <input class="nm-chat-input" id="nm-chat-input" type="text"
           placeholder="Ask Yieno AI anything…" autocomplete="off" />
@@ -63,6 +75,14 @@ function bindEvents(container) {
 
   stopBtn.addEventListener('click', () => {
     controller?.abort();
+  });
+
+  container.querySelectorAll('[data-chat-chip]').forEach(chip => {
+    chip.addEventListener('click', () => {
+      input.value = chip.dataset.chatChip;
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    });
   });
 
   form.addEventListener('submit', async (e) => {
