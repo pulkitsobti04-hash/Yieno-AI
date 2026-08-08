@@ -8,22 +8,40 @@
    ============================================================ */
 
 :root {
-  /* ===== Yieno-AI — GALLERY-DRIVEN CINEMATIC =====
-     Dark neutral base, no purple tint anywhere, ONE confident accent
-     (acid lime) used sparingly for CTAs/active states. The generated
-     media supplies the color; the UI stays out of its way. */
-  --bg-base:              #0B0B0C;
-  --bg-surface:           #141416;
-  --bg-elevated:          #1C1C1F;
-  --bg-overlay:           rgba(11,11,12,0.72);
-  --border:               rgba(255,255,255,0.09);
+  /* ===== Yieno-AI — CINEMATIC DARK =====
+     Deep near-black base, layered surfaces (bg -> bg-2 -> panel -> field),
+     no purple tint anywhere, ONE confident accent (acid lime) used
+     sparingly for CTAs/active states/tiny indicators only — never as a
+     large fill (no neon progress bars, no neon-filled badges). The
+     generated media supplies the color; the UI stays quiet and out of
+     its way. --bg/--bg-2/--panel/--field/--line/--line-2/--text/--muted/
+     --muted-2/--accent-soft are the canonical names from the design brief;
+     the --bg-base/--bg-surface/--bg-elevated/etc. names below are kept
+     as-is (hundreds of existing rules reference them) but now carry
+     these exact values, so both naming schemes point at the same palette. */
+  --bg:                   #070708;
+  --bg-2:                 #0C0C0E;
+  --panel:                #131315;
+  --field:                #1A1A1D;
+  --line:                 rgba(255,255,255,0.07);
+  --line-2:                rgba(255,255,255,0.13);
+  --text:                 #F4F4F2;
+  --muted:                rgba(255,255,255,0.55);
+  --muted-2:               rgba(255,255,255,0.48); /* Skill: 0.35 blended ~3.1:1 on --bg, below AA 4.5:1 for the functional micro-copy (char counts, param labels) that uses this token */
+  --accent-soft:          rgba(215,255,62,0.10);
+
+  --bg-base:              var(--bg);
+  --bg-surface:           var(--panel);
+  --bg-elevated:          var(--field);
+  --bg-overlay:           rgba(7,7,8,0.72);
+  --border:               var(--line);
   --border-solid:         #F5F5F4;
   --accent:               #D7FF3E;
   --accent-hover:         #C2E82E;
-  --accent-ink:           #0B0B0C;
+  --accent-ink:           #070708;
   --accent-2:             #D7FF3E;
   --accent-3:             #D7FF3E;
-  --accent-dim:           rgba(215,255,62,0.12);
+  --accent-dim:           var(--accent-soft);
   --accent-line:          rgba(215,255,62,0.3);
   --accent-glow:          rgba(215,255,62,0);
   --accent-glow-strong:   rgba(215,255,62,0);
@@ -36,16 +54,28 @@
   --red-dim:              rgba(248,113,113,0.14);
   --indigo:               #D7FF3E;
   --indigo-dim:           rgba(215,255,62,0.12);
-  --text-primary:         #F5F5F4;
-  --text-secondary:       rgba(245,245,244,0.72);
-  --text-muted:           rgba(245,245,244,0.52);
-  --text-faint:           rgba(245,245,244,0.32);
-  --radius-card:          12px;
-  --radius-btn:           10px;
-  --radius-input:         10px;
+  --text-primary:         var(--text);
+  --text-secondary:       rgba(244,244,242,0.72);
+  --text-muted:           var(--muted);
+  --text-faint:           var(--muted-2);
+  --radius-card:          18px;
+  --radius-btn:           12px;
+  --radius-input:         12px;
+  --radius-chip:          10px;
   --header-h:             56px;
   --sidebar-w:            240px;
   --sidebar-collapsed:    64px;
+  /* Spacing scale — new components below should build on this rather
+     than one-off pixel values; existing pages keep their own values
+     until each is touched in its own rebuild phase. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 72px;
   /* Skill: 120-180ms for micro-interactions; quiet, no spring/expo showiness */
   --transition-xs:        0.1s  ease-out;
   --transition-sm:        0.15s ease-out;
@@ -113,6 +143,173 @@ ul, ol { list-style: none; }
 
 /* Noise overlay + custom cursor FX removed — light editorial pass (no spotlight/texture gimmicks) */
 .noise-overlay { display: none; }
+
+/* ============================================================
+   BASE COMPONENTS — shared primitives every page should build on
+   instead of one-off markup. New here in the design-system pass;
+   existing pages migrate to these as each is rebuilt in its own phase.
+   ============================================================ */
+
+/* ---- Chip: small rounded tag, radius-chip, neutral by default ---- */
+.nm-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 30px; padding: 0 var(--space-3);
+  border-radius: var(--radius-chip);
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 12.5px; font-weight: 600;
+  cursor: pointer; user-select: none;
+  transition: background var(--transition-sm), border-color var(--transition-sm), color var(--transition-sm);
+}
+.nm-chip:hover { background: var(--bg-surface); border-color: var(--border-solid); color: var(--text-primary); }
+.nm-chip.active,
+.nm-chip[aria-selected="true"] {
+  background: var(--accent-dim); border-color: var(--accent-line); color: var(--accent);
+}
+.nm-chip:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ---- Badge/Pill: status indicator, never interactive ---- */
+.nm-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 22px; padding: 0 var(--space-2);
+  border-radius: var(--radius-chip);
+  font-size: 11px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase;
+  background: var(--bg-elevated); color: var(--text-muted); border: 1px solid var(--border);
+}
+.nm-badge--accent  { background: var(--accent-dim); color: var(--accent); border-color: var(--accent-line); }
+.nm-badge--success { background: var(--success-dim); color: var(--success); border-color: transparent; }
+.nm-badge--warn     { background: var(--amber-dim); color: var(--amber); border-color: transparent; }
+.nm-badge--danger  { background: var(--red-dim); color: var(--red); border-color: transparent; }
+
+/* ---- Segmented control: sliding-pill tab group ----
+   Structure: <div class="nm-segmented" role="tablist"><span class="nm-segmented-pill"></span>
+   <button class="nm-segmented-item" role="tab" aria-selected> ... </button>...</div>
+   Reuses the same sliding-pill measurement pattern already proven in the
+   filter tabs (js/components/DiscoveryFeed.js, TemplateLibrary.js) — see
+   js/services/uiComponents.js#mountSegmented for the shared JS behaviour. */
+.nm-segmented {
+  position: relative; display: inline-flex; gap: 2px;
+  padding: 3px; border-radius: var(--radius-btn);
+  background: var(--bg-elevated); border: 1px solid var(--border);
+}
+.nm-segmented-pill {
+  position: absolute; top: 3px; left: 3px; height: calc(100% - 6px);
+  border-radius: calc(var(--radius-btn) - 3px);
+  background: var(--accent);
+  transition: transform var(--transition-md), width var(--transition-md);
+  z-index: 0;
+}
+.nm-segmented-item {
+  position: relative; z-index: 1;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  height: 34px; padding: 0 var(--space-4);
+  border-radius: calc(var(--radius-btn) - 3px);
+  font-size: 13px; font-weight: 600; color: var(--text-secondary);
+  transition: color var(--transition-sm);
+  white-space: nowrap;
+}
+.nm-segmented-item[aria-selected="true"] { color: var(--accent-ink); }
+.nm-segmented-item:not([aria-selected="true"]):hover { color: var(--text-primary); }
+.nm-segmented-item:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* ---- Custom Select: styled trigger + listbox popover, no native <select> ----
+   Structure built/driven by js/services/uiComponents.js#mountSelect. */
+.nm-select {
+  position: relative; display: inline-flex; min-width: 140px;
+}
+.nm-select-trigger {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
+  width: 100%; height: 38px; padding: 0 var(--space-3);
+  border-radius: var(--radius-input);
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 13.5px; font-weight: 500;
+  transition: border-color var(--transition-sm), background var(--transition-sm);
+}
+.nm-select-trigger:hover { border-color: var(--border-solid); }
+.nm-select.open .nm-select-trigger { border-color: var(--accent-line); background: var(--bg-surface); }
+.nm-select-trigger-icon { flex-shrink: 0; color: var(--text-muted); transition: transform var(--transition-sm); }
+.nm-select.open .nm-select-trigger-icon { transform: rotate(180deg); }
+.nm-select-listbox {
+  position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 200;
+  display: none; flex-direction: column; gap: 2px;
+  padding: 6px; margin: 0;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--border-solid);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-card);
+  max-height: 260px; overflow-y: auto;
+}
+.nm-select.open .nm-select-listbox { display: flex; }
+.nm-select-option {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px var(--space-3);
+  border-radius: calc(var(--radius-input) - 4px);
+  font-size: 13.5px; color: var(--text-secondary);
+  cursor: pointer;
+}
+.nm-select-option:hover,
+.nm-select-option.highlighted { background: var(--bg-surface); color: var(--text-primary); }
+.nm-select-option[aria-selected="true"] { color: var(--accent); font-weight: 600; }
+
+/* ---- Empty state: icon/illustration slot + heading + description + action ---- */
+.nm-empty-state {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  gap: var(--space-3); padding: var(--space-7) var(--space-4);
+  color: var(--text-muted);
+}
+.nm-empty-state-icon {
+  display: flex; align-items: center; justify-content: center;
+  width: 56px; height: 56px; border-radius: 50%;
+  background: var(--bg-elevated); color: var(--text-muted);
+}
+.nm-empty-state h3 { font-size: 16px; font-weight: 700; color: var(--text-primary); }
+.nm-empty-state p { font-size: 13px; max-width: 360px; line-height: 1.5; }
+.nm-empty-state-actions { display: flex; gap: var(--space-3); margin-top: var(--space-2); flex-wrap: wrap; justify-content: center; }
+
+/* ---- Skeleton: canonical names aliasing the existing shimmer treatment
+   (kept as separate rules, not a rename, so current .nm-shimmer* markup
+   throughout the app keeps working untouched) ---- */
+.nm-skeleton, .nm-skeleton-text, .nm-skeleton-block {
+  position: relative; overflow: hidden;
+  background: var(--bg-elevated);
+  border-radius: var(--radius-chip);
+}
+.nm-skeleton-text { height: 12px; width: 100%; }
+.nm-skeleton-block { height: 120px; width: 100%; border-radius: var(--radius-card); }
+.nm-skeleton::after, .nm-skeleton-text::after, .nm-skeleton-block::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent);
+  animation: nm-skeleton-sweep 1.4s ease-in-out infinite;
+}
+@keyframes nm-skeleton-sweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nm-skeleton::after, .nm-skeleton-text::after, .nm-skeleton-block::after { animation: none; }
+}
+
+/* ---- Modal base: generic backdrop + panel every specific modal extends ---- */
+.nm-modal-backdrop {
+  position: fixed; inset: 0; z-index: 400;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bg-overlay);
+  padding: var(--space-4);
+}
+.nm-modal {
+  position: relative; width: 100%; max-width: 440px;
+  max-height: calc(100vh - var(--space-7));
+  overflow-y: auto;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-solid);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-modal);
+  padding: var(--space-5);
+}
+.nm-modal--wide { max-width: 640px; }
 
 /* ============================================================
    LAYOUT
@@ -249,6 +446,14 @@ ul, ol { list-style: none; }
 }
 .nm-rail:hover .nm-rail-label { opacity: 1; transform: translateX(0); }
 
+.nm-rail-soon {
+  font-size: 9px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--text-muted); background: var(--bg-elevated); border: 1px solid var(--border);
+  border-radius: 999px; padding: 2px 6px; flex-shrink: 0;
+  opacity: 0; transition: opacity var(--transition-sm);
+}
+.nm-rail:hover .nm-rail-soon { opacity: 1; }
+
 /* Keyboard-focus tooltip — a single portal element appended to <body>
    (see NavigationSidebar.js), positioned via JS on focus. Mouse hover
    already reveals the inline label via the whole-rail hover-expand above;
@@ -299,9 +504,24 @@ ul, ol { list-style: none; }
   z-index: 100;
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border);
-  transition: transform var(--transition-md);
+  transition: transform var(--transition-md), background var(--transition-md), border-color var(--transition-md);
 }
 #header-root.header-hidden { transform: translateY(-100%); }
+
+/* Cinematic-dark: only toggled by HeaderPanel.js's setHeaderHeroMode() on
+   the homepage, which has a hero backdrop to sit over — every other route
+   never gets either class, so the plain solid rule above still applies
+   there untouched. */
+#header-root.nm-header-transparent {
+  background: transparent;
+  border-bottom-color: transparent;
+}
+#header-root.nm-header-blur {
+  background: rgba(7, 7, 8, 0.72); /* mirrors --bg at reduced opacity */
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom-color: var(--border);
+}
 
 /* ============================================================
    V2 TOP NAVBAR
@@ -359,6 +579,32 @@ ul, ol { list-style: none; }
   flex-shrink: 0;
 }
 
+/* Primary nav links, top navbar — center/left of the bar, next to the
+   logo. Hidden ≤900px: the hamburger drawer already lists these same
+   destinations there, so showing both would be redundant. */
+.nm-navbar-links {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 1;
+  margin-left: 8px;
+}
+.nm-navbar-link {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-btn);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  transition: color var(--transition-sm), background-color var(--transition-sm);
+}
+.nm-navbar-link:hover { color: var(--text-primary); background-color: var(--bg-elevated); }
+.nm-navbar-link.active { color: var(--accent); background-color: var(--accent-dim); }
+@media (max-width: 900px) { .nm-navbar-links { display: none; } }
+
 .nm-nav-right {
   display: flex;
   align-items: center;
@@ -380,22 +626,17 @@ ul, ol { list-style: none; }
 .nm-lang-switcher:hover { border-color: var(--border-solid); }
 .nm-lang-switcher svg { flex-shrink: 0; }
 
-#nm-lang-select {
-  background: transparent;
-  border: none;
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
-  font-family: var(--font);
-  cursor: pointer;
-  outline: none;
-  padding: 0;
-  min-width: 36px;
+/* Compact .nm-select variant for tight inline contexts (e.g. the navbar's
+   language switcher, nested inside .nm-lang-switcher's own pill chrome) —
+   no border/background of its own, since the parent already supplies that. */
+.nm-select--compact { min-width: 36px; }
+.nm-select--compact .nm-select-trigger {
+  height: auto; padding: 0; gap: 4px;
+  border: none; background: transparent;
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
 }
-#nm-lang-select option {
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-}
+.nm-select--compact.open .nm-select-trigger { background: transparent; }
+.nm-select--compact .nm-select-listbox { min-width: 64px; left: auto; right: 0; }
 
 .nm-credits-pill {
   display: flex;
@@ -726,6 +967,11 @@ ul, ol { list-style: none; }
 }
 .btn:active { transform: perspective(600px) translateZ(-3px) scale(0.97); }
 .btn:disabled { opacity: 0.45; pointer-events: none; }
+/* Skill: outline:none above strips the browser default for every .btn —
+   without this, keyboard users get zero visual focus indicator on the
+   site's most common interactive element (primary CTAs, icon buttons). */
+.btn:focus-visible { box-shadow: 0 0 0 3px var(--accent-dim); }
+.btn-icon:focus-visible { box-shadow: 0 0 0 3px var(--accent-dim); }
 .btn-primary {
   background: var(--accent); color: var(--bg-base);
   /* Skill: ambient glow behind primary button for premium cinema feel */
@@ -1270,6 +1516,11 @@ ul, ol { list-style: none; }
    ============================================================ */
 .creator-wrap { max-width: 1240px; margin: 0 auto; width: 100%; padding: 32px 24px 96px; display: flex; flex-direction: column; gap: 20px; }
 .creator-panels { display: grid; grid-template-columns: 1fr 320px; gap: 20px; }
+/* Shared by every tool page's body (see ToolPageShell.js's bodyId) — one
+   consistent vertical rhythm between whatever blocks a page stacks here
+   (notice bar, sample strip, the workspace grid, ...) instead of each page
+   hand-rolling its own spacing and drifting out of sync with the others. */
+#mode-workspace { display: flex; flex-direction: column; gap: 24px; }
 .creator-panel {
   background: var(--bg-surface); border: 1px solid var(--border);
   border-radius: var(--radius-card); padding: 20px; display: flex; flex-direction: column; gap: 16px;
@@ -1977,9 +2228,6 @@ ul, ol { list-style: none; }
 
 @media (max-width: 1024px) {
   .creator-panels { grid-template-columns: 1fr; }
-  #sidebar-root { transform: translateX(-100%); }
-  #sidebar-root.open { transform: translateX(0); }
-  #content-area { margin-left: 0; }
   .masonry-grid { column-count: 2; }
   .credits-bar-wrap { display: none; }
 }
@@ -2618,8 +2866,9 @@ body {
 }
 
 .creator-panels {
-  grid-template-columns: minmax(0, 1fr) 340px;
-  gap: 18px;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 24px;
+  align-items: stretch;
 }
 
 .creator-panel {
@@ -2667,6 +2916,21 @@ body {
   transition: color var(--transition-sm);
 }
 .studio-header-back:hover { color: var(--text-primary); }
+.studio-header-actions { display: flex; align-items: center; gap: 14px; flex: 0 0 auto; }
+
+/* Neutral status pill — color discipline for gated/status badges: a thin
+   line + muted text, no accent fill. Accent stays reserved for the one
+   primary action on a page (e.g. a live Generate button), never a label. */
+.nm-pill-neutral {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+  color: var(--text-muted); background: var(--bg-elevated);
+  border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px;
+}
+.nm-pill-neutral::before {
+  content: ''; width: 5px; height: 5px; border-radius: 50%;
+  background: var(--text-faint); flex-shrink: 0;
+}
 .studio-meta-line {
   font-family: var(--font-mono);
   font-size: 11.5px;
@@ -2979,56 +3243,47 @@ body {
   -webkit-box-orient: vertical;
 }
 
-/* ---- Video mode: coming-soon ---- */
-.video-coming-soon { max-width: none; width: 100%; display: flex; padding: 24px; }
-.video-coming-soon-inner {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  width: 100%;
-  max-width: 640px;
-  min-height: 420px;
-  text-align: left;
-  gap: 4px;
+/* ---- Video page: compact coming-soon notice + sample strip ----
+   Replaces the old full-width "coming soon" panel that sat stacked above
+   the built workspace as an unrelated second block — this is a single slim
+   bar so the page reads as one page, not two stitched together. */
+.nm-notice-bar {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 14px; padding: 12px 16px; border-radius: var(--radius-card);
+  background: var(--bg-surface); border: 1px solid var(--border);
 }
-.video-coming-soon-eyebrow {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent);
-  margin-bottom: 10px;
+.nm-notice-bar-text {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13px; color: var(--text-secondary); flex: 1; min-width: 240px;
 }
-.video-coming-soon h3 { font-size: 24px; font-weight: 700; margin-bottom: 10px; }
-.video-coming-soon p { font-size: 14px; color: var(--text-muted); margin-bottom: 24px; line-height: 1.6; }
-.video-notify-form {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-bottom: 28px;
-  max-width: 440px;
-  padding: 4px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border);
-  border-radius: 999px;
+.nm-notice-bar-text svg { color: var(--text-muted); flex-shrink: 0; }
+
+/* Joined input+button control — one pill-shaped group, not a separate
+   button floating next to a separate field. */
+.nm-joined-field {
+  display: flex; align-items: center; gap: 4px; padding: 4px;
+  background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 999px;
+  flex: 0 0 auto; width: 100%; max-width: 360px;
 }
-.video-notify-form .input {
-  flex: 1; height: 40px;
-  background: transparent; border: none; box-shadow: none !important;
-  padding: 0 14px;
+.nm-joined-input {
+  flex: 1; min-width: 0; height: 36px; background: transparent; border: none;
+  color: var(--text-primary); font-family: var(--font); font-size: 13px; padding: 0 12px;
 }
-.video-notify-form button { flex: 0 0 auto; height: 40px; border-radius: 999px; }
-.video-notify-done { font-size: 13.5px; color: var(--accent); font-weight: 600; margin-bottom: 28px; }
-.video-sample-row { display: flex; gap: 12px; }
-.video-sample-card {
-  position: relative;
-  flex: 1;
-  max-width: 220px;
-  aspect-ratio: 16 / 10;
-  border-radius: 10px;
-  overflow: hidden;
-  border: 1px solid var(--border);
+.nm-joined-input::placeholder { color: var(--text-faint); }
+.nm-joined-input:focus-visible { outline: none; }
+.nm-joined-btn {
+  flex: 0 0 auto; height: 36px; padding: 0 16px; border-radius: 999px; border: none;
+  background: var(--accent); color: var(--accent-ink); font-family: var(--font);
+  font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.nm-joined-btn:hover { background: var(--accent-hover); }
+.nm-notice-bar-done { font-size: 13px; color: var(--accent); font-weight: 600; }
+
+.nm-video-sample-strip { display: flex; flex-direction: column; gap: 8px; }
+.nm-video-sample-row { display: flex; gap: 10px; }
+.nm-video-sample-item {
+  position: relative; flex: 1; max-width: 180px; aspect-ratio: 16 / 10;
+  border-radius: 10px; overflow: hidden; border: 1px solid var(--border);
 }
 /* The clipped "Sho…" text wasn't a browser overlay at all — pulling a raw
    decoded frame via canvas (which can't include any browser UI) showed a
@@ -3037,18 +3292,43 @@ body {
    center-origin zoom pushes all four edges (including that corner) outside
    the visible tile. pointer-events:none stays since these are decorative,
    non-interactive loops. */
-.video-sample-card video {
+.nm-video-sample-item video {
   width: 100%; height: 100%; object-fit: cover; pointer-events: none;
-  transform: scale(1.3);
-  transform-origin: center;
+  transform: scale(1.3); transform-origin: center;
 }
-.video-sample-tag {
+.nm-video-sample-tag {
   position: absolute; top: 8px; left: 8px;
   font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
   padding: 2px 7px; border-radius: 999px;
   background: rgba(11,11,12,0.75); color: var(--text-secondary);
 }
-.video-sample-caption { margin-top: 12px; font-size: 12px; color: var(--text-faint); }
+.nm-video-sample-caption { font-size: 12px; color: var(--text-faint); }
+
+/* ---- Gated workspace: real built UI, visibly present but disabled ---- */
+.nm-video-workspace { position: relative; }
+.nm-video-panels-disabled { opacity: 0.55; pointer-events: none; }
+.nm-video-workspace-overlay {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  pointer-events: none;
+}
+.nm-video-workspace-overlay span {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--bg-elevated); border: 1px solid var(--border-solid); border-radius: 999px;
+  padding: 10px 18px; font-size: 13px; font-weight: 700; color: var(--text-secondary);
+  box-shadow: var(--shadow-card);
+}
+/* Color discipline while gated: neutral selection state instead of the
+   accent gradient these get once video is actually live and interactive. */
+.nm-video-panels-disabled .aspect-card.active {
+  background: var(--bg-elevated); color: var(--text-secondary); border-color: var(--border-solid);
+}
+.nm-video-panels-disabled .aspect-card.active .aspect-label { color: var(--text-secondary); }
+.nm-video-panels-disabled .aspect-card.active .aspect-visual { border-color: var(--text-faint); background: var(--bg-elevated); }
+.nm-video-panels-disabled .studio-preview-overlay strong { color: var(--text-secondary); }
+
+@media (max-width: 640px) {
+  .nm-joined-field { max-width: none; }
+}
 
 /* ---- Chat mode ---- */
 .mode-chat-wrap { min-height: 480px; }
@@ -3056,6 +3336,7 @@ body {
 
 @media (max-width: 980px) {
   .image-mode-wrap { grid-template-columns: 1fr; }
+  .creator-panels { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 640px) {
@@ -3129,7 +3410,11 @@ body {
 }
 
 .creator-prompt-panel .prompt-textarea {
-  min-height: 260px;
+  min-height: 160px;
+  /* Grows to fill whatever height the panel stretches to (matching the
+     parameters panel via .creator-panels' grid align-items:stretch) instead
+     of sitting as a small fixed box with a big empty gap below it. */
+  flex: 1;
   padding: 18px;
   border-radius: 8px;
   background: var(--bg-elevated);
@@ -4492,7 +4777,12 @@ body {
    V3 — PANEL TITLE ROW & STUDIO PREVIEW
    ============================================================ */
 .panel-title-row { display: flex; align-items: center; justify-content: space-between; }
-.panel-title-row.compact { gap: 6px; }
+/* .compact pairs a two-line title+subtitle block with a status pill (see
+   VideoStudio.js) — align-items:center above centers the pill against the
+   whole two-line block, leaving it floating above the title instead of
+   level with it. flex-start lines the pill's top edge up with the title
+   line, which is what "badge next to a heading" is supposed to look like. */
+.panel-title-row.compact { gap: 6px; align-items: flex-start; }
 .panel-subtitle { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 .panel-window-dots { display: flex; gap: 5px; }
 .panel-window-dots span {
@@ -5434,12 +5724,6 @@ body {
   to   { left: 120%; }
 }
 
-/* Navbar on scroll — same flat surface, just shrunk (see .nm-navbar.scrolled) */
-.nm-nav-scrolled {
-  background: var(--bg-surface) !important;
-  border-bottom: 1px solid var(--border) !important;
-}
-
 /* ── Reduced-motion: disable all transforms/animations ── */
 @media (prefers-reduced-motion: reduce) {
   .nm-aurora::before, .nm-aurora::after,
@@ -5472,6 +5756,27 @@ body {
 .nm-hl > span {
   display: block;
   transform: translateY(100%);
+}
+
+/* Hero H1 reveal — pure CSS, no JS dependency. This is the single most
+   important line on the page (the "what is this, in 5 seconds" promise) —
+   it must never be left invisible by a JS error, a slow/blocked script,
+   or any other hiccup anywhere in the mount chain. Other .nm-hl headings
+   further down the page keep the JS-driven, scroll-triggered reveal
+   (initMaskedHeadings in DiscoveryFeed.js) — this rule is scoped to the
+   hero only via the extra specificity of `.nm-hero-h1` so it doesn't
+   fight with that. */
+.nm-hero-h1 .nm-hl > span {
+  animation: nm-hl-reveal 0.75s cubic-bezier(0.16,1,0.3,1) both;
+}
+.nm-hero-h1 .nm-hl:nth-of-type(1) > span { animation-delay: 0.05s; }
+.nm-hero-h1 .nm-hl:nth-of-type(2) > span { animation-delay: 0.17s; }
+@keyframes nm-hl-reveal {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nm-hero-h1 .nm-hl > span { animation: none; transform: none; }
 }
 
 /* ── Sliding filter pill ── */
@@ -6025,6 +6330,12 @@ body {
   background: rgba(215,255,62,0.08);
   color: var(--accent);
 }
+.nm-mobile-link-soon {
+  margin-left: auto;
+  font-size: 9px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--text-muted); background: var(--bg-elevated); border: 1px solid var(--border);
+  border-radius: 999px; padding: 2px 7px;
+}
 @media (prefers-reduced-motion: reduce) {
   .nm-hamburger span, .nm-mobile-drawer { transition: none; }
 }
@@ -6240,6 +6551,127 @@ body {
   align-self: flex-start;
 }
 .nm-bc-cta:hover { background: var(--accent-hover); transform: translateY(-1px); }
+
+/* ════════════════════════════════════
+   SAMPLE STRIP (landing) — compact real-output row
+   ════════════════════════════════════ */
+.nm-sample-strip { padding: 32px 40px 0; max-width: 1160px; margin: 0 auto; }
+.nm-sample-strip-label {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--text-muted); display: flex; align-items: center; gap: 6px; margin-bottom: 14px;
+}
+.nm-sample-strip-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+.nm-sample-strip-item {
+  flex: 0 0 auto; width: 96px; height: 96px; border-radius: var(--radius-card);
+  overflow: hidden; border: 1px solid var(--border);
+}
+.nm-sample-strip-item img { width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 640px) {
+  .nm-sample-strip { padding: 24px 20px 0; }
+  .nm-sample-strip-item { width: 76px; height: 76px; }
+}
+
+/* ════════════════════════════════════
+   HOW IT WORKS (landing)
+   ════════════════════════════════════ */
+.nm-how-section { padding: 64px 40px; max-width: 1160px; margin: 0 auto; }
+.nm-how-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 8px;
+}
+.nm-how-card {
+  position: relative;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.nm-how-num {
+  position: absolute;
+  top: 16px; right: 20px;
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--text-faint);
+  letter-spacing: -0.03em;
+}
+.nm-how-card h3 { font-size: 16px; font-weight: 700; color: var(--text-primary); }
+.nm-how-card p { font-size: 13px; color: var(--text-muted); line-height: 1.55; }
+.nm-how-cta { display: flex; justify-content: center; margin-top: 28px; }
+@media (max-width: 900px) {
+  .nm-how-section { padding: 48px 20px; }
+  .nm-how-grid { grid-template-columns: 1fr; }
+}
+
+/* ════════════════════════════════════
+   LIVE GALLERY (landing) — masonry of real renders
+   ════════════════════════════════════ */
+.nm-live-gallery-grid { column-count: 4; column-gap: 14px; }
+.nm-gallery-card {
+  display: block;
+  position: relative;
+  break-inside: avoid;
+  margin-bottom: 14px;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  opacity: 0;
+  animation: nm-gallery-in 0.6s cubic-bezier(0.16,1,0.3,1) both;
+}
+@keyframes nm-gallery-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+.nm-gallery-card img { width: 100%; display: block; transition: transform 0.4s ease; }
+.nm-gallery-card:hover img { transform: scale(1.04); }
+.nm-gallery-card-label {
+  position: absolute; inset: auto 0 0 0;
+  padding: 10px 12px;
+  font-size: 12px; font-weight: 600; color: #fff;
+  background: linear-gradient(to top, rgba(0,0,0,0.75), transparent 100%);
+  opacity: 0; transform: translateY(4px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.nm-gallery-card:hover .nm-gallery-card-label { opacity: 1; transform: translateY(0); }
+@media (max-width: 1280px) { .nm-live-gallery-grid { column-count: 3; } }
+@media (max-width: 768px)  { .nm-live-gallery-grid { column-count: 2; } }
+@media (max-width: 480px)  { .nm-live-gallery-grid { column-count: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .nm-gallery-card { animation: none; opacity: 1; }
+}
+
+/* ════════════════════════════════════
+   EXPLORE / WHAT-YOU-CAN-MAKE template grid
+   ════════════════════════════════════ */
+.nm-explore-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 14px;
+}
+.nm-explore-card {
+  display: block;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  transition: border-color var(--transition-sm), transform var(--transition-sm);
+}
+.nm-explore-card:hover { border-color: var(--border-solid); transform: translateY(-2px); }
+.nm-explore-card img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
+.nm-explore-card-body { padding: 10px 12px 12px; }
+.nm-explore-card-cat {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--accent);
+}
+.nm-explore-card-body h3 { font-size: 13px; font-weight: 600; color: var(--text-primary); margin-top: 4px; }
+.nm-explore-filter-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 20px; }
+
+/* Studio hub cards — .nm-bc reused as a clickable <a> (see StudioHub.js) */
+.nm-bc-hub-card { cursor: pointer; }
+.nm-bc-hub-soon { color: var(--text-muted); font-weight: 600; }
+
 /* Bento render tracks */
 .nm-bc-tracks { display: flex; flex-direction: column; gap: 6px; margin-top: auto; }
 .nm-bc-track { display: flex; align-items: center; gap: 8px; }

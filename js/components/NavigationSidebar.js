@@ -22,20 +22,26 @@ import { viewToPath } from '../services/routes.js';
 
 const NAV_ITEMS = [
   { view: 'discovery',  label: 'Home',       icon: 'home' },
-  { view: 'creator',    label: 'Create',     icon: 'sparkles' },
-  { view: 'templates',  label: 'Templates',  icon: 'grid' },
+  { view: 'studio',     label: 'Studio',     icon: 'sparkles' },
+  { view: 'image',      label: 'Image',      icon: 'image' },
   { view: 'chat',       label: 'Chat',       icon: 'chat' },
+  { view: 'video',      label: 'Video',      icon: 'video', soon: true },
+  { view: 'templates',  label: 'Templates',  icon: 'grid' },
   { view: 'library',    label: 'Library',    icon: 'folder' },
   { view: 'pricing',    label: 'Pricing',    icon: 'credit-card' },
+  { view: 'settings',   label: 'Account',    icon: 'user' },
 ];
 
 const VIEW_TO_NAV = {
   discovery: 'discovery',
-  creator:   'creator',
-  templates: 'templates',
+  studio:    'studio',
+  image:     'image',
   chat:      'chat',
+  video:     'video',
+  templates: 'templates',
   library:   'library',
   pricing:   'pricing',
+  settings:  'settings',
 };
 
 function iconSvg(name) {
@@ -47,6 +53,9 @@ function iconSvg(name) {
     grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
     zap: '<path d="M13 2 4 14h6l-1 8 9-12h-6z"/>',
     'credit-card': '<rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>',
+    image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5-9 9"/>',
+    video: '<rect x="2" y="5" width="15" height="14" rx="2"/><path d="m17 10 5-3v10l-5-3"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>',
   };
   return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ''}</svg>`;
 }
@@ -64,10 +73,11 @@ function buildRail() {
       </div>
       <div class="nm-rail-items">
         ${NAV_ITEMS.map(item => `
-          <a class="nm-rail-item" href="${viewToPath(item.view)}" data-view="${item.view}" data-label="${item.label}" aria-label="${item.label}">
+          <a class="nm-rail-item" href="${viewToPath(item.view)}" data-view="${item.view}" data-label="${item.label}" title="${item.label}${item.soon ? ' (coming soon)' : ''}" aria-label="${item.label}${item.soon ? ' (coming soon)' : ''}">
             <span class="nm-rail-active-bar" aria-hidden="true"></span>
             <span class="nm-rail-icon">${iconSvg(item.icon)}</span>
             <span class="nm-rail-label">${item.label}</span>
+            ${item.soon ? '<span class="nm-rail-soon">Soon</span>' : ''}
           </a>`).join('')}
       </div>
     </nav>`;
@@ -117,8 +127,14 @@ function bindEvents(container) {
       dispatch(btn.dataset.view);
     });
     // Keyboard-focus only — mouse hover already reveals the inline label
-    // via .nm-rail:hover expanding the whole rail (see CSS).
-    btn.addEventListener('focus', () => showTooltipFor(btn));
+    // via .nm-rail:hover expanding the whole rail (see CSS). A plain 'focus'
+    // listener also fires on a mouse click (clicked links keep browser
+    // focus), which left this tooltip stuck floating over whatever page the
+    // click navigated to, since nothing ever blurred it. :focus-visible
+    // scopes this to actual keyboard navigation, matching the intent above.
+    btn.addEventListener('focus', () => {
+      if (btn.matches(':focus-visible')) showTooltipFor(btn);
+    });
     btn.addEventListener('blur', hideTooltip);
   });
 }
@@ -145,6 +161,9 @@ export function setActiveNav(viewId) {
     item.classList.toggle('active', item.dataset.view === navKey);
   });
   document.querySelectorAll('.nm-mobile-link').forEach(link => {
+    link.classList.toggle('active', link.dataset.view === navKey);
+  });
+  document.querySelectorAll('.nm-navbar-link').forEach(link => {
     link.classList.toggle('active', link.dataset.view === navKey);
   });
 }

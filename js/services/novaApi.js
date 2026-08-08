@@ -46,6 +46,33 @@ export async function generateImage(prompt) {
 }
 
 /**
+ * Submits a video generation job via /api/video. Stubbed on the server
+ * (api/video.js returns 503 'not_available') until fal.ai/Kling billing is
+ * funded — this function is the drop-in call site VideoStudio.js already
+ * uses, so activating video later is a backend change only, not a frontend
+ * rewrite.
+ * @returns {Promise<{ videoUrl: string }>}
+ */
+export async function generateVideo(prompt, { aspectRatio, duration } = {}) {
+  const data = await apiFetch('/api/video', {
+    method: 'POST',
+    body: JSON.stringify({ prompt, aspectRatio, duration }),
+  });
+  return { videoUrl: data.videoUrl };
+}
+
+/**
+ * Polls a video job's status via /api/video-status. Stubbed on the server
+ * the same way as generateVideo() above — kept here so the real poll loop
+ * (once video is live) is a drop-in, not a new code path.
+ * @returns {Promise<{ status: string, videoUrl?: string }>}
+ */
+export async function getVideoStatus(jobId) {
+  const data = await apiFetch(`/api/video-status?id=${encodeURIComponent(jobId)}`, { method: 'GET' });
+  return data;
+}
+
+/**
  * Joins the video-launch email waitlist via /api/site (POST). No account
  * required for this one — it's a zero-friction capture, not a gated action.
  */

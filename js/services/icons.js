@@ -13,6 +13,7 @@
 
 const PATHS = {
   video: '<rect x="2.5" y="5.5" width="14" height="13" rx="2.5"/><path d="M20.5 9.2 L20.5 14.8 L16.5 12z" fill="currentColor" stroke="none"/>',
+  lock: '<rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
   clapperboard: '<path d="M20.2 6 3.8 8.6 3 13.5l16.4-2.6z"/><path d="M3 13.5h18v5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/><path d="m6.5 6.5 3 3.4M11.5 5.7l3 3.4M16.5 4.9l3 3.4" />',
   image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5-9 9"/>',
   'user-round': '<circle cx="12" cy="8" r="4"/><path d="M5 20.5a7 7 0 0 1 14 0"/>',

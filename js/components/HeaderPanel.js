@@ -17,33 +17,42 @@
 
 // js/components/HeaderPanel.js — Yieno AI v2.0 Top Navbar
 import { t, setLang, getLang, getAllLangs } from '../services/i18n.js';
-import { fetchCredits } from '../services/videoApi.js';
+import { getMyCredits } from '../services/payments.js';
 import { icon } from '../services/icons.js';
 import { onAuthChange } from '../services/supabaseClient.js';
 import { viewToPath, SITE_NAME } from '../services/routes.js';
+import { mountSelect } from '../services/uiComponents.js';
 
 let currentUser = null;
 
-// Server (yieno-ai-api's lib/redis.js CREDIT_COSTS/CREDIT_DEFAULTS) is
-// the single source of truth for both the balance and the rate table —
-// this is only a display-until-first-fetch placeholder, never charged.
-let account = { credits: null, max: 20, plan: 'free', rates: {}, free_videos_used: 0, free_videos_limit: 3 };
+// Cinematic-dark redesign: only the homepage has a hero backdrop for the
+// navbar to sit transparently over — every other route keeps the plain
+// solid header it always had. app.js flips this via setHeaderHeroMode()
+// on every route change; updateHeaderSurface() below is the only place
+// that actually reads it (together with scroll position) to decide which
+// of the two surface classes #header-root gets.
+let heroMode = false;
+
+// api/_lib/credits.js's CREDIT_COSTS is the single source of truth for the
+// rate table — image costs 1, chat is free, video has no rate at all
+// because it isn't sold yet ("coming soon", not "15 credits"). The
+// account object below is only a display-until-first-fetch placeholder,
+// never charged.
+let account = { credits: null, max: 20, plan: 'free', rates: {} };
 let headerEl = null;
 
-// Shown only if the very first fetch fails (server unreachable/cold-
-// starting) — the honest default for a fresh free-tier user, so the pill
-// never gets stuck on a loading placeholder forever. Matches the server's
-// real free-tier defaults (yieno-ai-api/lib/redis.js).
+// The real credit system (api/billing.js) only knows signed-in users —
+// there is no anonymous balance to fetch. This is what a signed-out
+// visitor is honestly offered ("20 free credits daily" once they sign in),
+// and also the fallback if a signed-in fetch fails outright (server
+// unreachable) so the pill never gets stuck on a loading placeholder.
 const FALLBACK_ACCOUNT = {
   credits: 20, max: 20, plan: 'free',
-  rates: { image: 1, video_5s: 15, video_10s: 30, chat: 0 },
-  free_videos_used: 0, free_videos_limit: 3,
+  rates: { image: 1, chat: 0 },
 };
 
 const RATE_LABELS = {
-  image:     '1 Image generation',
-  video_5s:  '5s Video',
-  video_10s: '10s Video',
+  image: '1 Image generation',
 };
 
 
@@ -62,32 +71,45 @@ function buildCreditsPillContent() {
 }
 
 function buildLangSelect() {
-  const cur  = getLang().toUpperCase();
-  const langs = getAllLangs();
   return `
     <div class="nm-lang-switcher" id="nm-lang-wrap">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-      <select id="nm-lang-select" aria-label="Select language">
-        ${langs.map(l => `<option value="${l.code}"${l.code === getLang() ? ' selected' : ''}>${l.code.toUpperCase()}</option>`).join('')}
-      </select>
+      <div id="nm-lang-select-mount"></div>
     </div>`;
+}
+
+// Custom (non-native) select — see css/styles.css's ".nm-select" base
+// component and js/services/uiComponents.js#mountSelect.
+function mountLangSelect(container) {
+  const mount = container.querySelector('#nm-lang-select-mount');
+  if (!mount) return;
+  mountSelect(mount, {
+    options: getAllLangs().map(l => ({ value: l.code, label: l.code.toUpperCase() })),
+    value: getLang(),
+    ariaLabel: 'Select language',
+    onChange: (code) => setLang(code),
+    className: 'nm-select--compact',
+  });
 }
 
 function buildMobileDrawer(activeView) {
   const NAV_MOBILE = [
-    { view: 'discovery',  label: 'Discover',       i: 'house' },
-    { view: 'creator',    label: 'Creator Studio', i: 'video' },
-    { view: 'templates',  label: 'Templates',      i: 'grid' },
-    { view: 'chat',       label: 'Chat',           i: 'message-square' },
-    { view: 'library',    label: 'My Library',     i: 'folder' },
-    { view: 'pricing',    label: 'Pricing',        i: 'credit-card' },
+    { view: 'discovery',  label: 'Home',      i: 'house' },
+    { view: 'studio',     label: 'Studio',    i: 'sparkles' },
+    { view: 'image',      label: 'Image',     i: 'image' },
+    { view: 'chat',       label: 'Chat',      i: 'message-square' },
+    { view: 'video',      label: 'Video',     i: 'video', soon: true },
+    { view: 'templates',  label: 'Templates', i: 'grid' },
+    { view: 'library',    label: 'Library',   i: 'folder' },
+    { view: 'pricing',    label: 'Pricing',   i: 'credit-card' },
+    { view: 'settings',   label: 'Account',   i: 'user-round' },
   ];
   const pct = Math.round((creditsRemaining() / account.max) * 100);
   return `
     <div class="nm-mobile-drawer" id="nm-mobile-drawer" aria-label="Mobile navigation" aria-hidden="true">
       ${NAV_MOBILE.map(l => `
         <a class="nm-mobile-link${activeView === l.view ? ' active' : ''}"
-          href="${viewToPath(l.view)}" data-view="${l.view}">${icon(l.i, 16)} ${l.label}</a>`).join('')}
+          href="${viewToPath(l.view)}" data-view="${l.view}">${icon(l.i, 16)} ${l.label}${l.soon ? '<span class="nm-mobile-link-soon">Soon</span>' : ''}</a>`).join('')}
       <div class="nm-drawer-bottom">
         <div class="nm-drawer-credits-bar">
           <div class="nm-drawer-credits-fill" style="width:${pct}%"></div>
@@ -120,6 +142,24 @@ function buildCreditsPopover() {
   return `<div class="nm-credits-popover" id="nm-credits-popover" role="dialog" aria-label="Credit balance and rates">${buildCreditsPopoverInner()}</div>`;
 }
 
+// Primary destinations surfaced directly in the top navbar (desktop only —
+// the mobile drawer already lists the full set, .nm-rail lists the full
+// set too). Kept deliberately short: the quick-access subset, not every
+// route in the app.
+const NAVBAR_LINKS = [
+  { view: 'studio',    label: 'Studio' },
+  { view: 'templates', label: 'Templates' },
+  { view: 'pricing',   label: 'Pricing' },
+];
+
+function buildNavbarLinks(activeView) {
+  return `
+    <div class="nm-navbar-links">
+      ${NAVBAR_LINKS.map(l => `
+        <a class="nm-navbar-link${activeView === l.view ? ' active' : ''}" href="${viewToPath(l.view)}" data-view="${l.view}">${l.label}</a>`).join('')}
+    </div>`;
+}
+
 function buildNavbar(activeView) {
   return `
     <nav class="nm-navbar" role="navigation" aria-label="Main navigation">
@@ -128,6 +168,8 @@ function buildNavbar(activeView) {
         <span>${SITE_NAME}</span>
         <span class="nm-beta-badge">BETA</span>
       </div>
+
+      ${buildNavbarLinks(activeView)}
 
       <div class="nm-nav-right">
         ${buildLangSelect()}
@@ -157,6 +199,30 @@ function dispatch(view) {
   document.dispatchEvent(new CustomEvent('nav:navigate', { detail: view }));
 }
 
+// Decides which of the two scoped surface classes #header-root gets:
+// transparent (heroMode on, still within the hero) or the blurred glass
+// condense (heroMode on, scrolled past it). On every non-hero route
+// heroMode is false and neither class is ever applied, so their plain
+// solid #header-root CSS (unchanged from before this redesign) still
+// governs those pages exactly as it always did.
+function updateHeaderSurface() {
+  if (!headerEl) return;
+  const atTop = window.scrollY <= 40;
+  headerEl.classList.toggle('nm-header-transparent', heroMode && atTop);
+  headerEl.classList.toggle('nm-header-blur', heroMode && !atTop);
+}
+
+/**
+ * Tells the header whether the current route has a hero backdrop behind
+ * it — called by app.js's router on every navigation. Only the discovery
+ * (home) view currently does.
+ * @param {boolean} isHero
+ */
+export function setHeaderHeroMode(isHero) {
+  heroMode = Boolean(isHero);
+  updateHeaderSurface();
+}
+
 function bindEvents(container) {
   // Logo → discovery
   container.querySelector('#nm-logo')?.addEventListener('click', () => dispatch('discovery'));
@@ -166,6 +232,15 @@ function bindEvents(container) {
 
   // Upgrade button → pricing
   container.querySelector('#nm-upgrade-btn')?.addEventListener('click', () => dispatch('pricing'));
+
+  // Primary navbar links
+  container.querySelectorAll('.nm-navbar-link').forEach(a => {
+    a.addEventListener('click', (e) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      dispatch(a.dataset.view);
+    });
+  });
 
   // Avatar → settings
   container.querySelector('#nm-avatar')?.addEventListener('click', () => dispatch('settings'));
@@ -178,11 +253,8 @@ function bindEvents(container) {
     document.dispatchEvent(new CustomEvent('auth:open'));
   });
 
-  // Language select
-  const langSel = container.querySelector('#nm-lang-select');
-  langSel?.addEventListener('change', () => {
-    setLang(langSel.value);
-  });
+  // Language select — see mountLangSelect(), called from mountHeader()
+  // once this markup is in the DOM (the custom select mounts itself).
 
   // Hamburger + mobile drawer
   const hamburger = container.querySelector('#nm-hamburger');
@@ -274,13 +346,17 @@ export function mountHeader(container) {
   headerEl = container;
   container.innerHTML = buildNavbar('discovery');
   bindEvents(container);
+  mountLangSelect(container);
   refreshCredits();
+  updateHeaderSurface(); // re-apply current hero/scroll surface after a rebuild (e.g. lang change)
 
   // Re-render just the sign-in/avatar slot whenever auth state changes,
   // rather than the whole navbar (keeps scroll-condense state etc. intact,
   // and avoids re-binding every other navbar listener on each auth change).
   onAuthChange(user => {
+    const signInStateChanged = Boolean(currentUser) !== Boolean(user);
     currentUser = user;
+    if (signInStateChanged) refreshCredits(); // anonymous fallback <-> real balance
     const slot = container.querySelector('#nm-avatar, #nm-login-btn');
     if (!slot) return;
     const replacement = document.createElement('div');
@@ -300,11 +376,10 @@ export function mountHeader(container) {
     }
   });
 
-  // ── Glass condense on scroll + close drawer ───────────────────────
+  // ── Hero-transparent / glass-condense on scroll + close drawer ────
   window.addEventListener('scroll', () => {
     const y = window.scrollY;
-    const nav = container.querySelector('.nm-navbar');
-    if (nav) nav.classList.toggle('nm-nav-scrolled', y > 40);
+    updateHeaderSurface();
     if (y > 60 && container.querySelector('#nm-mobile-drawer')?.classList.contains('open')) {
       // Mirrors closeDrawer() in bindEvents() — that function is out of
       // scope here, so the backdrop/scroll-lock reset is repeated rather
@@ -343,17 +418,26 @@ export function mountHeader(container) {
  * a stale number.
  */
 export async function refreshCredits() {
-  try {
-    account = await fetchCredits();
-  } catch (err) {
-    if (account.credits === null) {
-      // First load failed outright (server unreachable/cold-starting) —
-      // never leave the pill on a loading placeholder forever; fall back
-      // to the honest default for a fresh free-tier user instead.
-      account = { ...FALLBACK_ACCOUNT };
+  if (!currentUser) {
+    // No signed-in-only balance to fetch for an anonymous visitor — the
+    // real credit system (api/billing.js) has no anonymous path at all.
+    // Show the honest daily-free offer rather than calling an endpoint
+    // that would just 401.
+    account = { ...FALLBACK_ACCOUNT };
+  } else {
+    try {
+      const { credits, plan } = await getMyCredits();
+      account = { credits, max: 20, plan: plan || 'free', rates: FALLBACK_ACCOUNT.rates };
+    } catch (err) {
+      if (account.credits === null) {
+        // First load failed outright (server unreachable) — never leave the
+        // pill on a loading placeholder forever; fall back to the honest
+        // default for a fresh free-tier user instead.
+        account = { ...FALLBACK_ACCOUNT };
+      }
+      // Otherwise keep whatever was last successfully fetched — a later
+      // transient network blip shouldn't blank out real data.
     }
-    // Otherwise keep whatever was last successfully fetched — a later
-    // transient network blip shouldn't blank out real data.
   }
   if (!headerEl) return;
 

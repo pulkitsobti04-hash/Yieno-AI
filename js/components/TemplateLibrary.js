@@ -6,8 +6,8 @@
 // preview is a real Cloudflare-generated render of that exact card's
 // prompt (see js/data/templates.js + scripts/generate-template-previews.mjs),
 // never stock photography. "Use template" hands the prompt straight to the
-// homepage hero's own image-generation prompt bar via nav:navigate — there
-// is no separate image-generation surface in this app to route to instead.
+// Creator Studio's Image mode composer via nav:navigate (same handoff
+// pattern as the Library page's "Regenerate" action).
 import { animate, stagger } from '../motion.js';
 import { icon } from '../services/icons.js';
 import { TEMPLATES, TEMPLATE_CATEGORIES } from '../data/templates.js';
@@ -93,7 +93,7 @@ function useTemplate(id) {
   if (!tmpl) return;
   closeModal();
   document.dispatchEvent(new CustomEvent('nav:navigate', {
-    detail: { view: 'discovery', initialPrompt: tmpl.prompt },
+    detail: { view: 'image', initialPrompt: tmpl.prompt },
   }));
 }
 

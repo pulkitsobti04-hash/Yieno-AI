@@ -54,7 +54,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="/css/styles.css" />
 </head>
 <body>
   <div id="nm-cursor-dot" aria-hidden="true"></div>
@@ -74,29 +74,22 @@
         <div id="sidebar-root"></div>
         <main id="content-area">
         <div id="view-discovery"></div>
-        <div id="view-creator"    style="display:none"></div>
+        <div id="view-studio"                 style="display:none"></div>
+        <div id="view-image"                  style="display:none"></div>
+        <div id="view-video"                  style="display:none"></div>
         <div id="view-templates"              style="display:none"></div>
-        <div id="view-explore"                style="display:none"></div>
         <div id="view-library"                style="display:none"></div>
         <div id="view-chat"       style="display:none"></div>
         <div id="view-pricing"    style="display:none"></div>
-        <div id="view-billing"    style="display:none"></div>
         <div id="view-settings"               style="display:none"></div>
         <div id="view-help"                   style="display:none"></div>
         <!-- Footer nav — stub / legal / contact views -->
-        <div id="view-api-access"             style="display:none"></div>
         <div id="view-model-video-engine"     style="display:none"></div>
         <div id="view-model-image-generation" style="display:none"></div>
-        <div id="view-model-voice-clone"      style="display:none"></div>
         <div id="view-model-music-sync"       style="display:none"></div>
-        <div id="view-model-avatar-ai"        style="display:none"></div>
         <div id="view-docs"                   style="display:none"></div>
-        <div id="view-docs-api"               style="display:none"></div>
-        <div id="view-changelog"              style="display:none"></div>
-        <div id="view-blog"                   style="display:none"></div>
         <div id="view-status"                 style="display:none"></div>
         <div id="view-about"                  style="display:none"></div>
-        <div id="view-careers"                style="display:none"></div>
         <div id="view-privacy"                style="display:none"></div>
         <div id="view-terms"                  style="display:none"></div>
         <div id="view-refund"                 style="display:none"></div>
@@ -119,13 +112,13 @@
     <button class="nm-mob-cta-btn" id="nm-mob-cta-btn" type="button">Start Free</button>
   </div>
 
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="/js/app.js"></script>
   <script type="module">
     // Wire mobile CTA → auth view after app is ready
     document.addEventListener('auth:success', () => {
       const btn = document.getElementById('nm-mob-cta-btn');
       btn?.addEventListener('click', () => {
-        document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'creator' }));
+        document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'studio' }));
       });
     });
   </script>

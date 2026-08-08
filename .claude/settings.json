@@ -42,10 +42,15 @@
       "Bash(node nav_frames.mjs)",
       "Bash(node debug_pill.mjs)",
       "Bash(node check_filter.mjs)",
-      "Bash(node -e \"JSON.parse\\(require\\('fs'\\).readFileSync\\('.claude/settings.json','utf8'\\)\\); console.log\\('valid JSON'\\)\")"
+      "Bash(node -e \"JSON.parse\\(require\\('fs'\\).readFileSync\\('.claude/settings.json','utf8'\\)\\); console.log\\('valid JSON'\\)\")",
+      "Bash(mkdir -p .vscode)",
+      "Read(//c/Users/Pulkit/AppData/Roaming/Code/User/**)",
+      "Bash(node --check js/app.js)"
     ],
     "additionalDirectories": [
-      "\\tmp"
+      "\\tmp",
+      "C:\\Users\\Pulkit\\Desktop\\Yieno-AI",
+      "C:\\Users\\Pulkit\\AppData\\Roaming\\Code\\User"
     ]
   }
 }

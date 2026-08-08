@@ -9,8 +9,15 @@
 // page's content changes meaningfully.
 //
 // Usage:
-//   npx --yes serve -l 4173 .        (in one terminal, from repo root)
+//   npx --yes serve -s -l 4173 .      (in one terminal, from repo root)
 //   node scripts/prerender.mjs        (in another)
+//
+// The -s/--single flag is required: it makes `serve` respond to every
+// unmatched path with index.html, mirroring vercel.json's catch-all
+// rewrite. Without it, nested-path routes (/account/billing, /docs/api,
+// /models/*) never get a real page for the client router to resolve, and
+// the snapshot Playwright captures freezes on the raw, un-rendered
+// index.html instead of the actual view.
 //
 // Requires Playwright (`npm i -D playwright` if not already installed).
 import { chromium } from 'playwright';

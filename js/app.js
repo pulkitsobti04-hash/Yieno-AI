@@ -18,83 +18,48 @@
 // js/app.js — Yieno AI Application Root v3.0
 import { animate } from './motion.js';
 import { mountAuthPortal }              from './components/AuthPortal.js';
-import { mountHeader }                  from './components/HeaderPanel.js';
+import { mountHeader, setHeaderHeroMode } from './components/HeaderPanel.js';
 import { mountSidebar, setActiveNav }   from './components/NavigationSidebar.js';
-import { mountDiscovery, mountExplore, stopHeroParallax, stopDepthLayers } from './components/DiscoveryFeed.js';
+import { mountDiscovery, stopHeroParallax, stopDepthLayers } from './components/DiscoveryFeed.js';
 import { stopParticleField } from './services/particleField.js';
-import { mountCreatorCanvas }           from './components/CreatorCanvas.js';
+import { mountStudioHub }               from './components/StudioHub.js';
+import { mountImageStudio }             from './components/ImageStudio.js';
+import { mountVideoStudio }             from './components/VideoStudio.js';
 import { mountTemplates }               from './components/TemplateLibrary.js';
 import { mountChat }                    from './components/ChatPanel.js';
 import { t }                            from './services/i18n.js';
 import { showToast, initToastListener } from './services/toastManager.js';
-import { fetchCredits }                 from './services/videoApi.js';
 import { icon }                         from './services/icons.js';
 import { getCurrentUser, signOut }      from './services/supabaseClient.js';
-import { getBillingHistory, getMyCredits } from './services/payments.js';
+import { getBillingHistory, getMyCredits, CREDIT_PACKS, buyCreditPack } from './services/payments.js';
 import { showOutOfCreditsModal }        from './services/creditsModal.js';
 import { getMyGenerations, deleteGeneration } from './services/generations.js';
 import { ROUTE_MAP, VIEW_REDIRECTS, viewToPath, pathToView, canonicalUrl } from './services/routes.js';
 import { FREE_TIER_CTA } from './services/copy.js';
 
-// ---------------------------------------------------------------- Pricing Page v3.0 (USD Global)
-
-// Real API cost (approx): image ≈ $0.02, 5s video ≈ $0.45-0.90 — so free
-// is generous with images, strict with video. Rate/plan numbers here
-// mirror yieno-ai-api's CREDIT_COSTS/CREDIT_DEFAULTS (lib/redis.js); the
-// live `rates` fetched from GET /api/credits is what actually gets
-// charged and is preferred whenever available — these are the display
-// fallback if that fetch fails.
-const FALLBACK_RATES = { image: 1, video_5s: 15, video_10s: 30, chat: 0 };
-const RATE_LABELS = {
-  image:    { i: 'image', label: '1 Image generation' },
-  video_5s: { i: 'video', label: '5s Video (free tier)' },
-  video_10s:{ i: 'video', label: '10s Video' },
-  chat:     { i: 'message-square', label: 'AI Chat' },
-};
+// ---------------------------------------------------------------- Pricing Page
+//
+// One source of truth: api/_lib/pricing.js (server) / js/services/payments.js
+// (client mirror). Yieno AI is NOT a subscription — the free plan is 20
+// image credits/day, and the only thing for sale is one-time INR credit
+// packs via Razorpay, same packs/flow as the out-of-credits modal
+// (creditsModal.js). Video isn't sold — there's no credit rate for it.
 
 function buildPricingPage(account = {}) {
-  const plan  = account.plan || 'free';
-  const rates = account.rates || FALLBACK_RATES;
-
-  const TIERS = [
-    {
-      key: 'free', name: 'FREE', priceMonthly: 0, credits: '20 credits / day',
-      features: [
-        '20 image credits / day — resets midnight UTC',
-        'Video generation — coming soon',
-        'Watermarked exports',
-      ],
-    },
-    {
-      key: 'starter', name: 'STARTER', priceMonthly: 19, credits: '500 credits / mo',
-      features: [
-        '500 credits / month, rolls over',
-        '≈ 33 videos, or 500 images, or a mix',
-        'No watermark, standard queue',
-      ],
-    },
-    {
-      key: 'pro', name: 'PRO', priceMonthly: 49, credits: '1,500 credits / mo', popular: true, badge: 'MOST POPULAR',
-      features: [
-        '1,500 credits / month, rolls over',
-        '≈ 100 videos',
-        'Priority queue, 10s clips, premium model access',
-      ],
-    },
-  ];
+  const plan = account.plan || 'free';
 
   const FAQS = [
     {
-      q: 'What happens when my credits run out?',
-      a: 'Free plan: 20 image credits reset every midnight UTC. Paid plans get a monthly credit pool that rolls over — unused credits carry to next month.',
+      q: 'What happens when my free credits run out?',
+      a: '20 free image credits reset every day at midnight UTC. Need more the same day? Buy a one-time credit pack below — it stacks on top of your daily free credits and never expires.',
     },
     {
-      q: 'Why is video more expensive than images?',
-      a: 'A 5-second AI video costs roughly 25-45x more to generate than an image in real API costs. Credit rates reflect that directly — 1 credit for an image, 15 for a 5s video, 30 for a 10s video.',
+      q: 'Is this a subscription?',
+      a: 'No. There is no recurring charge. Credit packs are one-time purchases — pay once, use the credits whenever you like, forever.',
     },
     {
-      q: 'Can I top up without a subscription?',
-      a: 'Yes — a one-time 200-credit top-up is available on any plan for $9 and never expires.',
+      q: 'What about video?',
+      a: "Video generation is built but not turned on yet — see the homepage for the “Coming soon” notice. Nothing here is charged for video because nothing video-related is for sale yet.",
     },
     {
       q: 'Is there a free trial?',
@@ -102,43 +67,15 @@ function buildPricingPage(account = {}) {
     },
   ];
 
-  const checkIcon = `<svg class="pricing-feature-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>`;
-
-  const tiersHtml = TIERS.map(tier => {
-    const isCurrent = tier.key === plan;
-    return `
-    <div class="pricing-card${tier.popular ? ' popular' : ''}">
-      ${tier.popular ? `<div class="popular-badge">${tier.badge}</div>` : ''}
+  const packsHtml = CREDIT_PACKS.map(pack => `
+    <div class="pricing-card">
       <div class="pricing-card-top">
-        <div class="pricing-tier-name">${tier.name}</div>
-        <div class="pricing-price">
-          <span class="pricing-amount">${tier.priceMonthly === 0 ? 'Free' : `$${tier.priceMonthly}`}</span>
-          ${tier.priceMonthly > 0 ? `<span class="pricing-period">/mo</span>` : ''}
-        </div>
-        <div class="pricing-credits">${tier.credits}</div>
+        <div class="pricing-tier-name">${pack.credits} CREDITS</div>
+        <div class="pricing-price"><span class="pricing-amount">${pack.label}</span></div>
+        <div class="pricing-credits">≈ ${pack.credits} images · never expires</div>
       </div>
-      <div class="pricing-features">
-        ${tier.features.map(f => `<div class="pricing-feature">${checkIcon}<span>${f}</span></div>`).join('')}
-      </div>
-      <button class="btn ${tier.popular ? 'btn-primary' : 'btn-outline'} btn-full pricing-cta-btn" data-tier="${tier.name}" ${isCurrent ? 'disabled' : ''} style="margin-top:auto">
-        ${isCurrent ? 'Current Plan' : `Get ${tier.name}`}
-      </button>
-    </div>`;
-  }).join('');
-
-  const costsHtml = Object.keys(RATE_LABELS).map(key => {
-    const meta = RATE_LABELS[key];
-    const cost = rates[key];
-    if (cost === undefined) return '';
-    return `
-    <div class="credit-cost-item">
-      <div class="credit-cost-icon">${icon(meta.i, 20)}</div>
-      <div>
-        <div class="credit-cost-label">${meta.label}</div>
-        <div class="credit-cost-value">${cost === 0 ? 'Free' : `${cost} Credit${cost === 1 ? '' : 's'}`}</div>
-      </div>
-    </div>`;
-  }).join('');
+      <button class="btn btn-primary btn-full pricing-cta-btn" data-pack="${pack.id}" style="margin-top:auto">Buy</button>
+    </div>`).join('');
 
   const faqHtml = FAQS.map((faq, i) => `
     <div class="faq-item" id="faq-${i}">
@@ -153,7 +90,7 @@ function buildPricingPage(account = {}) {
     <div class="pricing-balance-strip">
       <span>You're on <strong>${plan.toUpperCase()}</strong></span>
       <span>·</span>
-      <span>${account.credits} / ${account.max} credits ${plan === 'free' ? 'today' : 'this cycle'}</span>
+      <span>${account.credits} / 20 free credits today</span>
     </div>` : '';
 
   return `
@@ -161,28 +98,31 @@ function buildPricingPage(account = {}) {
       <section class="pricing-hero glass">
         <span class="section-eyebrow">Plans &amp; Credits</span>
         <h1>Honest pricing. No hidden burn rate.</h1>
-        <p>The credit cost of every action is visible before you generate. Cancel anytime.</p>
+        <p>20 free image credits every day, forever. Need more right now? Buy a one-time pack — no subscription, never expires.</p>
         ${balanceHtml}
       </section>
 
-      <div class="pricing-grid">${tiersHtml}</div>
-
-      <p class="pricing-checkout-note">${icon('credit-card', 13)} Card checkout via Stripe is coming soon — plans above reflect real pricing, but upgrading isn't live yet.</p>
-
       <div class="credit-costs premium-section">
-        <div class="credit-costs-title">Credit Cost Reference — the same rate you're charged, no drift</div>
-        <div class="credit-cost-grid">${costsHtml}</div>
-      </div>
-
-      <div class="topup-card premium-section">
-        <div class="topup-row">
-          <div>
-            <div class="credit-costs-title" style="margin-bottom:2px">Need a few more, right now?</div>
-            <p style="color:var(--text-muted);font-size:13px;margin:0">200 credits for $9 — one-time, never expires.</p>
+        <div class="credit-costs-title">Free, every day</div>
+        <div class="credit-cost-grid">
+          <div class="credit-cost-item">
+            <div class="credit-cost-icon">${icon('image', 20)}</div>
+            <div>
+              <div class="credit-cost-label">1 Image generation</div>
+              <div class="credit-cost-value">1 Credit</div>
+            </div>
           </div>
-          <button class="btn btn-outline" id="topup-btn">Top up $9</button>
+          <div class="credit-cost-item">
+            <div class="credit-cost-icon">${icon('message-square', 20)}</div>
+            <div>
+              <div class="credit-cost-label">AI Chat</div>
+              <div class="credit-cost-value">Free</div>
+            </div>
+          </div>
         </div>
       </div>
+
+      <div class="pricing-grid">${packsHtml}</div>
 
       <div class="faq-section premium-section">
         <div class="auto-section-header">
@@ -195,10 +135,36 @@ function buildPricingPage(account = {}) {
 }
 
 function bindPricingEvents(container) {
-  container.querySelectorAll('.pricing-cta-btn, #topup-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
+  container.querySelectorAll('.pricing-cta-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
       if (btn.disabled) return;
-      showToast({ type: 'info', title: 'Coming soon', message: 'Payments aren\'t connected yet — check back shortly.' });
+      const packId = btn.dataset.pack;
+      const allButtons = [...container.querySelectorAll('.pricing-cta-btn')];
+      allButtons.forEach(b => { b.disabled = true; });
+      const defaultText = btn.textContent;
+      btn.textContent = 'Opening…';
+
+      try {
+        const user = await getCurrentUser();
+        const result = await buyCreditPack(packId, { email: user?.email });
+        showToast({
+          type: 'success',
+          title: `${result.credits} credits added`,
+          message: result.balance != null ? `New balance: ${result.balance} credits.` : undefined,
+        });
+        document.dispatchEvent(new CustomEvent('credits:updated', { detail: result }));
+      } catch (err) {
+        if (err?.dismissed) {
+          // User closed Razorpay's own checkout — not an error, just cancelled.
+        } else if (err?.needsAuth) {
+          document.dispatchEvent(new CustomEvent('auth:open'));
+        } else {
+          showToast({ type: 'error', title: 'Purchase failed', message: err?.error || 'Please try again.' });
+        }
+      } finally {
+        allButtons.forEach(b => { b.disabled = false; });
+        btn.textContent = defaultText;
+      }
     });
   });
 
@@ -267,10 +233,18 @@ function buildSettingsPage(user) {
           </div>
           <p style="font-size:12px;color:var(--text-muted);margin:0 0 4px">Plan: <strong id="nm-settings-plan" style="color:var(--text-primary)">…</strong></p>
           <p style="font-size:12px;color:var(--text-muted);margin:0 0 14px">Free daily credits reset at midnight UTC.</p>
-          <div style="display:flex;gap:10px;flex-wrap:wrap">
-            <button class="btn btn-primary" id="btn-settings-topup">Top up image credits</button>
-            <a class="btn btn-outline" id="btn-settings-billing" href="${viewToPath('billing')}" data-view="billing">View billing history</a>
-          </div>
+          <button class="btn btn-primary" id="btn-settings-topup">Top up image credits</button>
+        </div>
+      </div>
+
+      <div class="auto-section">
+        <div class="auto-section-header">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+          Billing history
+        </div>
+        <div class="auto-section-body" style="padding-bottom:16px">
+          <p style="font-size:12px;color:var(--text-muted);margin:0 0 12px">Every credit-pack purchase, refund and its status. Image credits never expire.</p>
+          <div id="nm-settings-billing-list">${buildBillingHistoryBody('loading')}</div>
         </div>
       </div>
       ` : ''}
@@ -322,11 +296,6 @@ function bindSettingsEvents(target) {
   target.querySelector('#btn-settings-topup')?.addEventListener('click', () => {
     showOutOfCreditsModal();
   });
-  target.querySelector('#btn-settings-billing')?.addEventListener('click', (e) => {
-    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    e.preventDefault();
-    navigate('billing');
-  });
   target.querySelector('#btn-open-signin')?.addEventListener('click', () => {
     document.dispatchEvent(new CustomEvent('auth:open'));
   });
@@ -353,47 +322,42 @@ document.addEventListener('credits:updated', () => {
   if (document.getElementById('nm-settings-balance')) refreshSettingsBalance(document);
 });
 
-// ---------------------------------------------------------------- Billing history
+// ---------------------------------------------------------------- Billing history (folded into /account)
 
 const PAYMENT_STATUS_LABEL = {
   paid: 'Paid', created: 'Pending', failed: 'Failed', refunded: 'Refunded',
 };
 
-function buildBillingHistoryPage(state) {
-  // state: null (not signed in) | 'loading' | array of payments (possibly empty)
-  let body;
-  if (state === null) {
-    body = `
-      <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px">You're not signed in.</p>
-      <button class="btn btn-primary" id="btn-billing-signin">${t('nav.login')}</button>`;
-  } else if (state === 'loading') {
-    body = `<p style="font-size:13px;color:var(--text-muted)">Loading…</p>`;
-  } else if (!state.length) {
-    body = `<p style="font-size:13px;color:var(--text-muted)">No purchases yet — every credit-pack purchase you make will show up here.</p>`;
-  } else {
-    body = `
-      <div class="nm-billing-list">
-        ${state.map(p => `
-          <div class="nm-billing-row">
-            <div>
-              <div class="nm-billing-row-title">${p.credits} credits — ${(p.amount_paise / 100).toFixed(2)} INR</div>
-              <div class="nm-billing-row-date">${new Date(p.created_at).toLocaleString()}</div>
-            </div>
-            <span class="nm-billing-status nm-billing-status--${p.status}">${PAYMENT_STATUS_LABEL[p.status] ?? p.status}</span>
-          </div>`).join('')}
-      </div>`;
+function buildBillingHistoryBody(state) {
+  // state: 'loading' | array of payments (possibly empty)
+  if (state === 'loading') {
+    return `<p style="font-size:13px;color:var(--text-muted)">Loading…</p>`;
   }
-
+  if (!state.length) {
+    return `<p style="font-size:13px;color:var(--text-muted)">No purchases yet — every credit-pack purchase you make will show up here.</p>`;
+  }
   return `
-    <div class="automation-wrap view-enter" style="max-width:680px;margin:0 auto">
-      <div>
-        <h1 style="font-size:22px;font-weight:700;letter-spacing:-0.4px">Billing history</h1>
-        <p style="font-size:13px;color:var(--text-muted);margin-top:3px">Every credit-pack purchase, refund and its status. Image credits never expire.</p>
-      </div>
-      <div class="auto-section">
-        <div class="auto-section-body" style="padding:16px">${body}</div>
-      </div>
+    <div class="nm-billing-list">
+      ${state.map(p => `
+        <div class="nm-billing-row">
+          <div>
+            <div class="nm-billing-row-title">${p.credits} credits — ${(p.amount_paise / 100).toFixed(2)} INR</div>
+            <div class="nm-billing-row-date">${new Date(p.created_at).toLocaleString()}</div>
+          </div>
+          <span class="nm-billing-status nm-billing-status--${p.status}">${PAYMENT_STATUS_LABEL[p.status] ?? p.status}</span>
+        </div>`).join('')}
     </div>`;
+}
+
+function refreshSettingsBilling(target) {
+  const list = target.querySelector('#nm-settings-billing-list');
+  if (!list) return;
+  getBillingHistory().then(payments => {
+    if (!list.isConnected) return; // user navigated away before this resolved
+    list.innerHTML = buildBillingHistoryBody(payments);
+  }).catch(() => {
+    if (list.isConnected) list.innerHTML = buildBillingHistoryBody([]);
+  });
 }
 
 // ---------------------------------------------------------------- Library Page (real generations, not sample data)
@@ -443,7 +407,7 @@ function buildLibraryPage(state) {
         <p>Every image or video you generate while signed in will show up here.</p>
         <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
           <a class="btn btn-primary" href="${viewToPath('templates')}" data-view="templates">Browse templates</a>
-          <a class="btn btn-outline" href="${viewToPath('creator')}" data-view="creator">Start creating</a>
+          <a class="btn btn-outline" href="${viewToPath('image')}" data-view="image">Start creating</a>
         </div>
       </div>`;
   } else {
@@ -472,9 +436,9 @@ function buildLibraryPage(state) {
                 ${cfg.label}
               </div>
               <div class="nm-library-actions">
-                ${item.output_url ? `<a class="btn-icon" href="${item.output_url}" download title="Download">${icon('upload', 14)}</a>` : ''}
-                <button class="btn-icon nm-library-regen" title="Regenerate">${icon('zap', 14)}</button>
-                <button class="btn-icon nm-library-delete" title="Delete" style="color:var(--red)">${icon('x', 14)}</button>
+                ${item.output_url ? `<a class="btn-icon" href="${item.output_url}" download title="Download" aria-label="Download">${icon('upload', 14)}</a>` : ''}
+                <button class="btn-icon nm-library-regen" title="Regenerate" aria-label="Regenerate">${icon('zap', 14)}</button>
+                <button class="btn-icon nm-library-delete" title="Delete" aria-label="Delete" style="color:var(--red)">${icon('x', 14)}</button>
               </div>
             </div>`;
         }).join('')}
@@ -488,7 +452,7 @@ function buildLibraryPage(state) {
           <h1 class="projects-title">My Library</h1>
           ${Array.isArray(state) ? `<span class="projects-count">${state.length} generation${state.length === 1 ? '' : 's'}</span>` : ''}
         </div>
-        <a class="btn btn-primary btn-glow" href="${viewToPath('creator')}" data-view="creator">
+        <a class="btn btn-primary btn-glow" href="${viewToPath('image')}" data-view="image">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           + New generation
         </a>
@@ -515,7 +479,7 @@ function bindLibraryEvents(target) {
     btn.addEventListener('click', () => {
       const row = btn.closest('.project-row');
       const prompt = row?.querySelector('.project-row-info h3')?.title;
-      navigate({ view: 'creator', initialPrompt: prompt || '' });
+      navigate({ view: 'image', initialPrompt: prompt || '' });
     });
   });
   target.querySelectorAll('.nm-library-delete').forEach(btn => {
@@ -721,7 +685,7 @@ function buildRefundPolicyPage() {
         </section>
         <section class="nm-legal-section">
           <h2>5. How to Request a Refund</h2>
-          <p>Email <a href="mailto:refunds@yieno.ai" class="nm-legal-link">refunds@yieno.ai</a> from the email address on your Yieno AI account. Include the pack purchased and, if you have it, the Razorpay payment ID (visible in your <a href="#" class="nm-legal-link" data-view="billing">billing history</a>). We respond to all refund requests within 2 business days.</p>
+          <p>Email <a href="mailto:refunds@yieno.ai" class="nm-legal-link">refunds@yieno.ai</a> from the email address on your Yieno AI account. Include the pack purchased and, if you have it, the Razorpay payment ID (visible in your <a href="#" class="nm-legal-link" data-view="settings">billing history</a>). We respond to all refund requests within 2 business days.</p>
         </section>
         <section class="nm-legal-section">
           <h2>6. Video Credits</h2>
@@ -875,7 +839,7 @@ function buildHelpPage() {
           </section>`).join('')}
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <a class="btn btn-primary" href="${viewToPath('creator')}" data-view="creator">Start creating</a>
+        <a class="btn btn-primary" href="${viewToPath('studio')}" data-view="studio">Start creating</a>
         <a class="btn btn-outline" href="${viewToPath('contact')}" data-view="contact">Still need help? Contact us</a>
       </div>
     </div>`;
@@ -905,7 +869,7 @@ function bindFooterEvents(container) {
       navigate(a.dataset.view);
     });
   });
-  container.querySelector('#footer-start-free')?.addEventListener('click', () => navigate('creator'));
+  container.querySelector('#footer-start-free')?.addEventListener('click', () => navigate('studio'));
 }
 
 // ---------------------------------------------------------------- Footer
@@ -913,31 +877,26 @@ function bindFooterEvents(container) {
 function buildFooter() {
   const COLS = [
     { title: 'Product', links: [
-      { label: 'Home',            view: 'discovery' },
-      { label: 'Creator Studio',  view: 'creator' },
-      { label: 'Templates',       view: 'templates' },
-      { label: 'Explore',         view: 'explore' },
-      { label: 'API Access',      view: 'api-access' },
-      { label: 'Pricing',         view: 'pricing' },
+      { label: 'Home',      view: 'discovery' },
+      { label: 'Studio',    view: 'studio' },
+      { label: 'Image',     view: 'image' },
+      { label: 'Video',     view: 'video' },
+      { label: 'Chat',      view: 'chat' },
+      { label: 'Templates', view: 'templates' },
+      { label: 'Pricing',   view: 'pricing' },
     ]},
     { title: 'AI Models', links: [
       { label: 'Video Engine',        view: 'model-video-engine' },
       { label: 'Image Generation',    view: 'model-image-generation' },
-      { label: 'Voice Clone',         view: 'model-voice-clone' },
       { label: 'Music Sync',          view: 'model-music-sync' },
-      { label: 'Avatar AI',           view: 'model-avatar-ai' },
     ]},
     { title: 'Resources', links: [
       { label: 'Help & FAQ',     view: 'help' },
       { label: 'Documentation',  view: 'docs' },
-      { label: 'API Reference',  view: 'docs-api' },
-      { label: 'Changelog',      view: 'changelog' },
-      { label: 'Blog',           view: 'blog' },
       { label: 'Status',         view: 'status' },
     ]},
     { title: 'Company', links: [
       { label: 'About',                view: 'about' },
-      { label: 'Careers',              view: 'careers' },
       { label: 'Privacy Policy',       view: 'privacy' },
       { label: 'Terms & Conditions', view: 'terms' },
       { label: 'Refund Policy',        view: 'refund' },
@@ -980,27 +939,18 @@ function buildFooter() {
 // ---------------------------------------------------------------- Router
 
 const VIEWS = [
-  'discovery', 'creator', 'templates', 'explore', 'library', 'chat', 'pricing', 'billing', 'settings', 'help',
-  'api-access', 'model-video-engine', 'model-image-generation', 'model-voice-clone',
-  'model-music-sync', 'model-avatar-ai',
-  'docs', 'docs-api', 'changelog', 'blog', 'status',
-  'about', 'careers', 'privacy', 'terms', 'refund', 'contact', 'not-found',
+  'discovery', 'studio', 'image', 'video', 'templates', 'library', 'chat', 'pricing', 'settings', 'help',
+  'model-video-engine', 'model-image-generation', 'model-music-sync',
+  'docs', 'status', 'about', 'privacy', 'terms', 'refund', 'contact', 'not-found',
 ];
 
 const STUB_PAGES = {
-  'api-access':             { title: 'API Access',            desc: "Connect your apps to Yieno AI's pipeline via REST and webhook APIs. Full documentation coming soon." },
-  'model-video-engine':     { title: 'Video Engine',          desc: 'Our proprietary video generation model — cinematic quality, tuned for short-form and broadcast content.' },
+  'model-video-engine':     { title: 'Video Engine',          desc: 'Our video generation model — cinematic quality, tuned for short-form and broadcast content.' },
   'model-image-generation': { title: 'Image Generation',      desc: 'Generate studio-quality images from text prompts, with photorealistic and artistic style options.' },
-  'model-voice-clone':      { title: 'Voice Clone',           desc: 'Clone any voice with just 30 seconds of audio. Generate AI narration in English, Spanish, French, Japanese and 20+ languages.' },
   'model-music-sync':       { title: 'Music Sync',            desc: 'AI that synchronises your visuals to music beats automatically — mood, tempo and genre detection built in.' },
-  'model-avatar-ai':        { title: 'Avatar AI',             desc: 'Create a photorealistic AI presenter avatar from a single photo. Drop it into any video format.' },
   'docs':                   { title: 'Documentation',         desc: 'Guides, tutorials and API references for building with Yieno AI. Full documentation launching soon.' },
-  'docs-api':               { title: 'API Reference',         desc: 'Explore every endpoint, parameter and response schema for the Yieno AI API.' },
-  'changelog':              { title: 'Changelog',             desc: 'Every update, fix and new feature shipped to Yieno AI. Updated with every release.' },
-  'blog':                   { title: 'Blog',                  desc: 'Creator stories, AI tips, product announcements and deep dives from the Yieno AI team.' },
   'status':                 { title: 'Platform Status',       desc: 'Real-time uptime and incident reports for all Yieno AI services and APIs.' },
-  'about':                  { title: 'About Yieno AI',       desc: "We're a small team building a faster way to go from prompt to published video. New — be one of the first creators." },
-  'careers':                { title: 'Careers at Yieno AI',  desc: "We're hiring across engineering, design and growth. If you'd rather build than watch, reach out." },
+  'about':                  { title: 'About Yieno AI',       desc: "We're a small team building a faster way to go from prompt to finished media. New — be one of the first creators." },
 };
 
 let currentView = null;
@@ -1040,24 +990,37 @@ function renderView(view, options = {}) {
   target.style.display = 'block';
 
   setActiveNav(view);
+  setHeaderHeroMode(view === 'discovery'); // only the homepage has a hero backdrop for the navbar to sit over
 
   // Clear previous content for dynamic views
-  if (!['discovery', 'creator', 'explore', 'templates'].includes(view)) {
+  if (!['discovery', 'templates'].includes(view)) {
       target.innerHTML = '';
   }
 
   switch (view) {
     case 'discovery':
-      mountDiscovery(target, options);
+      // Home must never come apart into a blank page or a 404 just because
+      // one widget on it throws — the view div is already visible (see
+      // target.style.display='block' above); a caught error just leaves
+      // whatever partial content rendered, instead of an uncaught exception
+      // bubbling up and leaving the page looking broken.
+      try {
+        mountDiscovery(target);
+      } catch (err) {
+        console.error('[Yieno AI] Home failed to fully render:', err);
+      }
       break;
-    case 'creator':
-      mountCreatorCanvas(target, options);
+    case 'studio':
+      mountStudioHub(target);
+      break;
+    case 'image':
+      mountImageStudio(target, options);
+      break;
+    case 'video':
+      mountVideoStudio(target);
       break;
     case 'templates':
       mountTemplates(target);
-      break;
-    case 'explore':
-      mountExplore(target);
       break;
     case 'chat':
       mountChat(target);
@@ -1096,38 +1059,18 @@ function renderView(view, options = {}) {
       target.innerHTML = buildPricingPage();
       bindPricingEvents(target);
       pageEnter3D(target);
-      // Re-render with the real, server-side account/rate data once it
-      // arrives — the placeholder above (fallback rates, no balance
-      // strip) is just what's visible before the first paint.
-      fetchCredits().then(account => {
-        if (currentView !== view) return; // user navigated away before this resolved
-        target.innerHTML = buildPricingPage(account);
-        bindPricingEvents(target);
-      }).catch(() => {}); // keep the fallback rendering — never block the page on this
-      break;
-    }
-    case 'billing': {
-      target.innerHTML = buildBillingHistoryPage('loading');
-      pageEnter3D(target);
+      // Re-render with the real balance once it arrives — the placeholder
+      // above (no balance strip) is just what's visible before the first
+      // paint. Anonymous visitors have no balance to fetch (api/billing.js
+      // has no anonymous path), so only bother for a signed-in user.
       getCurrentUser().then(user => {
-        if (currentView !== 'billing') return;
-        if (!user) {
-          target.innerHTML = buildBillingHistoryPage(null);
-          target.querySelector('#btn-billing-signin')?.addEventListener('click', () => {
-            document.dispatchEvent(new CustomEvent('auth:open'));
-          });
-          return;
-        }
-        getBillingHistory().then(payments => {
-          if (currentView !== 'billing') return;
-          target.innerHTML = buildBillingHistoryPage(payments);
-        }).catch(() => {
-          if (currentView !== 'billing') return;
-          target.innerHTML = buildBillingHistoryPage([]);
+        if (!user || currentView !== view) return;
+        return getMyCredits().then(account => {
+          if (currentView !== view) return; // user navigated away before this resolved
+          target.innerHTML = buildPricingPage(account);
+          bindPricingEvents(target);
         });
-      }).catch(() => {
-        target.innerHTML = buildBillingHistoryPage(null);
-      });
+      }).catch(() => {}); // keep the fallback rendering — never block the page on this
       break;
     }
     case 'settings': {
@@ -1137,7 +1080,10 @@ function renderView(view, options = {}) {
         if (currentView !== 'settings') return; // user navigated away before this resolved
         target.innerHTML = buildSettingsPage(user);
         bindSettingsEvents(target);
-        if (user) refreshSettingsBalance(target);
+        if (user) {
+          refreshSettingsBalance(target);
+          refreshSettingsBilling(target);
+        }
       }).catch(() => {});
       bindSettingsEvents(target);
       break;
@@ -1218,6 +1164,19 @@ function updateMetaTags(view) {
   }
 }
 
+// A blank/root path or view id must always resolve to the real homepage —
+// checked explicitly and first, before VIEW_REDIRECTS or the VIEWS.includes()
+// catch-all below get a chance to send it to 'not-found' instead. This is a
+// second guard in front of pathToView()'s own '/' → 'discovery' mapping (see
+// routes.js), so a future ROUTE_MAP edit can't silently regress home into a
+// 404 by leaving '/' unmapped.
+function isHomePath(view) {
+  // "/index.html" is what opening the file directly serves (VS Code's Live
+  // Server, or any static host with no rewrite) — must resolve to home the
+  // same as "/" and "", not fall through to pathToView() and risk 404.
+  return !view || view === '/' || view === '' || /^\/index\.html$/i.test(view);
+}
+
 function navigate(detail, { skipHistory = false } = {}) {
   let view    = detail;
   let options = {};
@@ -1227,10 +1186,11 @@ function navigate(detail, { skipHistory = false } = {}) {
     options = detail;
   }
 
-  if (VIEW_REDIRECTS[view]) view = VIEW_REDIRECTS[view]; // old/removed views redirect instead of 404ing
+  if (isHomePath(view)) view = 'discovery';
+  else if (VIEW_REDIRECTS[view]) view = VIEW_REDIRECTS[view]; // old/removed views redirect instead of 404ing
   if (!VIEWS.includes(view)) view = 'not-found';
-  // Allow re-navigating to the same view, especially for 'creator' with different options
-  // if (view === currentView && view !== 'creator') return;
+  // Allow re-navigating to the same view, especially for 'image' with different options
+  // if (view === currentView && view !== 'image') return;
   currentView = view;
 
   if (!skipHistory) {
@@ -1350,15 +1310,19 @@ function initApp() {
   // Resolve whatever URL the browser is actually showing — direct loads,
   // refreshes and shared links must all render the matching page instead
   // of always falling back to Home. skipHistory: true because the browser
-  // already has this exact URL; there's nothing new to push.
-  const initialView = pathToView(location.pathname) ?? 'not-found';
+  // already has this exact URL; there's nothing new to push. The root path
+  // is checked explicitly and first — never left to fall through to
+  // pathToView()'s '?? not-found' fallback — so home can never 404 on a
+  // fresh load or hard refresh.
+  const initialView = isHomePath(location.pathname) ? 'discovery' : (pathToView(location.pathname) ?? 'not-found');
   navigate(initialView, { skipHistory: true });
 
   // Back/forward: the browser has already changed location.pathname by the
   // time this fires, so just resolve+render — pushing again would fork history.
   window.addEventListener('popstate', () => {
     currentView = null; // force a re-render even if the resolved view name repeats
-    navigate(pathToView(location.pathname) ?? 'not-found', { skipHistory: true });
+    const view = isHomePath(location.pathname) ? 'discovery' : (pathToView(location.pathname) ?? 'not-found');
+    navigate(view, { skipHistory: true });
   });
 
   document.addEventListener('nav:navigate', (e) => navigate(e.detail));
