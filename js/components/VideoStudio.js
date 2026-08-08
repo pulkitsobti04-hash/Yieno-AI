@@ -81,6 +81,7 @@ function bindComingSoonNotice() {
     if (!email) return;
     const btn = form.querySelector('button');
     btn.disabled = true;
+    btn.classList.add('is-charging');
     try {
       await notifyVideoWaitlist(email);
       form.outerHTML = '<p class="nm-notice-bar-done">You\'re on the list — we\'ll email you.</p>';
@@ -220,9 +221,11 @@ function setGenerateButtonState(state) {
     btn.innerHTML = `
       <svg class="spin-anim" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
       Generating…`;
+    btn.insertAdjacentHTML('afterbegin', '<span class="nm-surge" aria-hidden="true"></span>');
     ensureSpinKeyframes();
   } else {
     btn.disabled = false;
+    btn.classList.remove('is-charging');
     btn.innerHTML = `
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
       ${state === 'again' ? 'Generate again' : 'Generate'}`;

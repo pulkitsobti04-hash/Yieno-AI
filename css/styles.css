@@ -8,43 +8,46 @@
    ============================================================ */
 
 :root {
-  /* ===== Yieno-AI — CINEMATIC DARK =====
-     Deep near-black base, layered surfaces (bg -> bg-2 -> panel -> field),
-     no purple tint anywhere, ONE confident accent (acid lime) used
-     sparingly for CTAs/active states/tiny indicators only — never as a
-     large fill (no neon progress bars, no neon-filled badges). The
-     generated media supplies the color; the UI stays quiet and out of
-     its way. --bg/--bg-2/--panel/--field/--line/--line-2/--text/--muted/
-     --muted-2/--accent-soft are the canonical names from the design brief;
-     the --bg-base/--bg-surface/--bg-elevated/etc. names below are kept
-     as-is (hundreds of existing rules reference them) but now carry
-     these exact values, so both naming schemes point at the same palette. */
-  --bg:                   #070708;
-  --bg-2:                 #0C0C0E;
-  --panel:                #131315;
-  --field:                #1A1A1D;
-  --line:                 rgba(255,255,255,0.07);
-  --line-2:                rgba(255,255,255,0.13);
-  --text:                 #F4F4F2;
+  /* ===== Yieno-AI — ELECTRIC VIOLET =====
+     Warmer near-black base with a faint violet undertone (bg -> bg-2 ->
+     panel -> field), ONE confident accent (electric violet) used sparingly
+     for CTAs/active states/tiny indicators only — never as a large fill
+     (no neon progress bars, no neon-filled badges). --accent-2 (indigo) and
+     --accent-3 (magenta) exist as rare secondary/highlight tones, not a
+     second brand color in regular rotation. The generated media supplies
+     the color; the UI stays quiet and out of its way.
+     --bg/--bg-2/--panel/--field/--line/--line-2/--text/--muted/--muted-2/
+     --accent-soft are the canonical names from the design brief; the
+     --bg-base/--bg-surface/--bg-elevated/etc. names below are kept as-is
+     (hundreds of existing rules reference them) but now carry these exact
+     values, so both naming schemes point at the same palette. */
+  --bg:                   #0B0A0F;
+  --bg-2:                 #100E15;
+  --panel:                #16141C;
+  --field:                #1D1A24;
+  --line:                 rgba(255,255,255,0.08);
+  --line-2:                rgba(255,255,255,0.14);
+  --text:                 #F3F1F7;
   --muted:                rgba(255,255,255,0.55);
-  --muted-2:               rgba(255,255,255,0.48); /* Skill: 0.35 blended ~3.1:1 on --bg, below AA 4.5:1 for the functional micro-copy (char counts, param labels) that uses this token */
-  --accent-soft:          rgba(215,255,62,0.10);
+  --muted-2:               rgba(255,255,255,0.48); /* held at .48, not the .38 an even blend suggests — verified against AA 4.5:1 on this bg (.38 measures ~3.5:1, same shortfall as the old base's .35) */
+  --accent-soft:          rgba(139,92,246,0.12);
 
   --bg-base:              var(--bg);
   --bg-surface:           var(--panel);
   --bg-elevated:          var(--field);
-  --bg-overlay:           rgba(7,7,8,0.72);
+  --bg-overlay:           rgba(11,10,15,0.72);
   --border:               var(--line);
   --border-solid:         #F5F5F4;
-  --accent:               #D7FF3E;
-  --accent-hover:         #C2E82E;
-  --accent-ink:           #070708;
-  --accent-2:             #D7FF3E;
-  --accent-3:             #D7FF3E;
+  --accent:               #8B5CF6;
+  --accent-hover:         #7C46F0;
+  --accent-ink:           #FFFFFF;
+  --accent-2:             #6366F1;
+  --accent-3:             #D946EF;
   --accent-dim:           var(--accent-soft);
-  --accent-line:          rgba(215,255,62,0.3);
-  --accent-glow:          rgba(215,255,62,0);
-  --accent-glow-strong:   rgba(215,255,62,0);
+  --accent-line:          rgba(139,92,246,0.35);
+  --accent-glow:          rgba(139,92,246,0);
+  --accent-glow-strong:   rgba(139,92,246,0);
+  --accent-gradient:      linear-gradient(135deg, #8B5CF6 0%, #A855F7 50%, #D946EF 100%);
   --glow:                 none;
   --success:              #4ADE80;
   --success-dim:          rgba(74,222,128,0.14);
@@ -52,8 +55,8 @@
   --amber-dim:            rgba(251,191,36,0.14);
   --red:                  #F87171;
   --red-dim:              rgba(248,113,113,0.14);
-  --indigo:               #D7FF3E;
-  --indigo-dim:           rgba(215,255,62,0.12);
+  --indigo:               var(--accent-2);
+  --indigo-dim:           rgba(99,102,241,0.12);
   --text-primary:         var(--text);
   --text-secondary:       rgba(244,244,242,0.72);
   --text-muted:           var(--muted);
@@ -314,7 +317,7 @@ ul, ol { list-style: none; }
 /* ============================================================
    LAYOUT
    ============================================================ */
-#app { min-height: 100vh; display: flex; flex-direction: column; position: relative; z-index: 1; }
+#app { min-height: 0; display: flex; flex-direction: column; position: relative; z-index: 2; }
 
 /* ============================================================
    LANDING PAGE PARTICLE FIELD — see js/services/particleField.js
@@ -328,16 +331,17 @@ ul, ol { list-style: none; }
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(60% 50% at 70% 40%, rgba(215,255,62,0.10), transparent 70%),
-    radial-gradient(50% 50% at 20% 70%, rgba(215,255,62,0.05), transparent 70%);
+    radial-gradient(70% 60% at 70% 30%, rgba(139,92,246,0.16), transparent 70%),
+    radial-gradient(50% 50% at 20% 80%, rgba(217,70,239,0.08), transparent 70%),
+    #0B0A0F;
   filter: blur(40px);
 }
 .nm-field.is-live .nm-field-fallback { display: none; }
-#main-app { display: flex; flex-direction: column; min-height: 100vh; }
+#main-app { display: flex; flex-direction: column; min-height: 0; }
 
 .app-layout {
   display: flex;
-  min-height: 100vh;
+  min-height: 0;
   padding-top: var(--header-h);
 }
 
@@ -346,7 +350,7 @@ ul, ol { list-style: none; }
   min-width: 0;
   margin-left: 0;
   overflow: visible;
-  min-height: calc(100vh - var(--navbar-h));
+  min-height: 0;
 }
 
 /* ============================================================
@@ -355,7 +359,7 @@ ul, ol { list-style: none; }
 #nm-app-shell {
   display: flex;
   align-items: flex-start;
-  min-height: calc(100vh - var(--navbar-h));
+  min-height: 0;
 }
 
 .nm-rail {
@@ -881,7 +885,7 @@ ul, ol { list-style: none; }
 .card-poster:hover {
   transform: scale(1.03) translateY(-2px);
   box-shadow: var(--shadow-glow);
-  border-color: rgba(215,255,62,0.4);
+  border-color: rgba(139,92,246,0.4);
 }
 .card-poster-img {
   width: 100%; display: block;
@@ -1578,7 +1582,7 @@ ul, ol { list-style: none; }
    ============================================================ */
 .ai-script-panel {
   background: var(--bg-surface);
-  border: 1px solid rgba(215,255,62,0.2);
+  border: 1px solid rgba(139,92,246,0.2);
   border-radius: var(--radius-card);
   overflow: hidden;
   box-shadow: 0 0 0 1px rgba(255,255,255,0.06), 0 8px 32px rgba(0,0,0,0.3);
@@ -1590,7 +1594,7 @@ ul, ol { list-style: none; }
   gap: 14px;
   padding: 16px 20px;
   border-bottom: 1px solid var(--border);
-  background: rgba(215,255,62,0.04);
+  background: rgba(139,92,246,0.04);
 }
 
 .ai-script-icon {
@@ -1598,7 +1602,7 @@ ul, ol { list-style: none; }
   height: 36px;
   border-radius: 9px;
   background: var(--accent-dim);
-  border: 1px solid rgba(215,255,62,0.25);
+  border: 1px solid rgba(139,92,246,0.25);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1642,7 +1646,7 @@ ul, ol { list-style: none; }
   height: 26px;
   border-radius: 50%;
   background: var(--accent-dim);
-  border: 1px solid rgba(215,255,62,0.3);
+  border: 1px solid rgba(139,92,246,0.3);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1694,7 +1698,7 @@ ul, ol { list-style: none; }
   font-weight: 700;
   color: var(--accent);
   background: var(--accent-dim);
-  border: 1px solid rgba(215,255,62,0.2);
+  border: 1px solid rgba(139,92,246,0.2);
   border-radius: 4px;
   padding: 2px 7px;
   white-space: nowrap;
@@ -2304,7 +2308,7 @@ body {
 }
 
 .nav-item.active {
-  background: linear-gradient(90deg, rgba(215,255,62,0.12), rgba(99,102,241,0.07));
+  background: linear-gradient(90deg, rgba(139,92,246,0.12), rgba(99,102,241,0.07));
   box-shadow: inset 0 0 0 1px rgba(255,255,255,0.04);
 }
 
@@ -2329,7 +2333,7 @@ body {
 .auto-section:hover,
 .project-card:hover,
 .workflow-card:hover {
-  border-color: rgba(215,255,62,0.36);
+  border-color: rgba(139,92,246,0.36);
   box-shadow: 0 18px 58px rgba(0,0,0,0.42), 0 0 0 1px rgba(255,255,255,0.14);
 }
 
@@ -2388,7 +2392,7 @@ body {
 .showreel-shade {
   background:
     linear-gradient(90deg, rgba(7,9,13,0.98) 0%, rgba(7,9,13,0.78) 44%, rgba(7,9,13,0.54) 100%),
-    linear-gradient(180deg, rgba(215,255,62,0.2), rgba(99,102,241,0.06) 48%, rgba(7,9,13,0.8));
+    linear-gradient(180deg, rgba(139,92,246,0.2), rgba(99,102,241,0.06) 48%, rgba(7,9,13,0.8));
 }
 
 .showreel-grid {
@@ -2551,7 +2555,7 @@ body {
   height: 44px;
   padding: 12px;
   border-radius: 50%;
-  background: rgba(215,255,62,0.92);
+  background: rgba(139,92,246,0.92);
   box-shadow: 0 0 34px rgba(18,17,15,0.42);
 }
 
@@ -3149,9 +3153,9 @@ body {
   border: none;
   cursor: pointer;
   transition: transform 0.15s ease, filter 0.2s ease, box-shadow 0.2s ease;
-  box-shadow: 0 6px 20px rgba(215,255,62,0.18);
+  box-shadow: 0 6px 20px rgba(139,92,246,0.18);
 }
-.nm-generate:hover { transform: translateY(-1px); filter: brightness(1.05); box-shadow: 0 10px 28px rgba(215,255,62,0.26); }
+.nm-generate:hover { transform: translateY(-1px); filter: brightness(1.05); box-shadow: 0 10px 28px rgba(139,92,246,0.26); }
 .nm-generate:active { transform: translateY(0); }
 .nm-generate:disabled { opacity: 0.5; cursor: not-allowed; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {
@@ -3535,8 +3539,8 @@ body {
 .smart-seam-row:hover,
 .platform-item:hover,
 .credit-cost-item:hover {
-  border-color: rgba(215,255,62,0.28);
-  background: rgba(215,255,62,0.08);
+  border-color: rgba(139,92,246,0.28);
+  background: rgba(139,92,246,0.08);
 }
 
 .aspect-card.active {
@@ -3624,7 +3628,7 @@ body {
 }
 
 .glow-card {
-  border-color: rgba(215,255,62,0.24);
+  border-color: rgba(139,92,246,0.24);
 }
 
 .mini-wave {
@@ -3818,7 +3822,7 @@ body {
 
 .ai-script-panel {
   background: var(--bg-surface);
-  border: 1px solid rgba(215,255,62,0.2);
+  border: 1px solid rgba(139,92,246,0.2);
   border-radius: var(--radius-card);
   margin: 0 20px 20px;
   overflow: hidden;
@@ -3831,7 +3835,7 @@ body {
   gap: 12px;
   padding: 16px 20px;
   border-bottom: 1px solid var(--border);
-  background: rgba(215,255,62,0.05);
+  background: rgba(139,92,246,0.05);
 }
 
 .ai-script-icon {
@@ -3839,7 +3843,7 @@ body {
   height: 34px;
   border-radius: 8px;
   background: var(--accent-dim);
-  border: 1px solid rgba(215,255,62,0.25);
+  border: 1px solid rgba(139,92,246,0.25);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3878,14 +3882,14 @@ body {
   animation: fadeUp 0.4s ease both;
   transition: border-color var(--transition-sm);
 }
-.ai-seg-card:hover { border-color: rgba(215,255,62,0.3); }
+.ai-seg-card:hover { border-color: rgba(139,92,246,0.3); }
 
 .ai-seg-num {
   width: 24px;
   height: 24px;
   border-radius: 50%;
   background: var(--accent-dim);
-  border: 1px solid rgba(215,255,62,0.3);
+  border: 1px solid rgba(139,92,246,0.3);
   color: var(--accent);
   font-size: 11px;
   font-weight: 700;
@@ -4002,7 +4006,7 @@ body {
 
 .pricing-card.popular {
   background:
-    linear-gradient(180deg, rgba(215,255,62,0.12), rgba(255,255,255,0.025)),
+    linear-gradient(180deg, rgba(139,92,246,0.12), rgba(255,255,255,0.025)),
     var(--panel-soft);
 }
 
@@ -4298,7 +4302,7 @@ body {
   will-change: transform;
 }
 .nm-featstrip-card:hover {
-  border-color: rgba(215,255,62,0.2);
+  border-color: rgba(139,92,246,0.2);
   transform: translateY(-4px);
   box-shadow: 0 8px 32px rgba(18,17,15,0.08);
 }
@@ -4796,7 +4800,7 @@ body {
 .status-pill {
   font-size: 10px; font-weight: 700; padding: 3px 9px; border-radius: 10px;
   background: var(--accent-dim); color: var(--accent);
-  border: 1px solid rgba(215,255,62,0.25);
+  border: 1px solid rgba(139,92,246,0.25);
   letter-spacing: 0.04em; text-transform: uppercase;
 }
 
@@ -4928,7 +4932,14 @@ body {
   letter-spacing: -0.03em;
   margin: 0 0 20px;
 }
-.nm-hero-h1 .nm-hero-gradient { font-weight: 700; color: var(--accent); }
+.nm-hero-h1 .nm-hero-gradient {
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--accent-gradient);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
 .nm-hero-p {
   color: var(--text-secondary);
   font-size: clamp(15px, 1.8vw, 18px);
@@ -5352,7 +5363,7 @@ body {
   transition: transform 0.45s cubic-bezier(0.16,1,0.3,1), border-color 0.45s ease, box-shadow 0.45s ease;
 }
 .nm-suite-card:hover {
-  border-color: rgba(215,255,62,0.3);
+  border-color: rgba(139,92,246,0.3);
   box-shadow: var(--shadow-glow);
   transform: translateY(-4px);
 }
@@ -5432,7 +5443,7 @@ body {
   border-radius: 20px;
   transition: border-color var(--transition-md);
 }
-.nm-feature-row:hover { border-color: rgba(215,255,62,0.15); }
+.nm-feature-row:hover { border-color: rgba(139,92,246,0.15); }
 .nm-feature-row-reverse { flex-direction: row-reverse; }
 .nm-feature-text { flex: 1; }
 .nm-feature-demo { flex: 1; min-height: 320px; display: flex; align-items: stretch; align-self: stretch; }
@@ -5443,8 +5454,8 @@ body {
   font-weight: 700;
   letter-spacing: 0.12em;
   margin-bottom: 12px;
-  background: rgba(215,255,62,0.08);
-  border: 1px solid rgba(215,255,62,0.15);
+  background: rgba(139,92,246,0.08);
+  border: 1px solid rgba(139,92,246,0.15);
   padding: 4px 10px;
   border-radius: 4px;
 }
@@ -5567,8 +5578,8 @@ body {
   padding: 24px;
   transition: border-color var(--transition-md), transform var(--transition-md);
 }
-.nm-testi-card:hover { border-color: rgba(215,255,62,0.2); transform: translateY(-4px); }
-.nm-testi-featured { border-color: rgba(215,255,62,0.2); background: rgba(215,255,62,0.04); }
+.nm-testi-card:hover { border-color: rgba(139,92,246,0.2); transform: translateY(-4px); }
+.nm-testi-featured { border-color: rgba(139,92,246,0.2); background: rgba(139,92,246,0.04); }
 .nm-specs-sub {
   text-align: center;
   color: var(--text-muted);
@@ -5637,8 +5648,8 @@ body {
 /* ── Custom scrollbar ── */
 ::-webkit-scrollbar            { width: 8px; }
 ::-webkit-scrollbar-track      { background: var(--bg-base); }
-::-webkit-scrollbar-thumb      { background: rgba(215,255,62,0.22); border-radius: 8px; }
-::-webkit-scrollbar-thumb:hover{ background: rgba(215,255,62,0.42); }
+::-webkit-scrollbar-thumb      { background: rgba(139,92,246,0.22); border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover{ background: rgba(139,92,246,0.42); }
 
 /* ── Glow utility ── */
 .nm-glow { transition: box-shadow var(--transition-md), border-color var(--transition-md); }
@@ -5650,7 +5661,7 @@ body {
 /* Aurora background + cursor spotlight removed — light editorial pass (no glow FX) */
 .nm-aurora, .nm-spotlight { display: none; }
 
-/* Hero aurora — reintroduced as lime-only 3D-drifting blur orbs (never the
+/* Hero aurora — reintroduced as violet-only 3D-drifting blur orbs (never the
    old multi-hue version) so hero depth doesn't fight the single-accent
    palette. Sits above .nm-hero-scrim (z-index 1, later in DOM order) and
    below .nm-hero-content (z-index 2) — reads as color drifting inside the
@@ -5667,13 +5678,13 @@ body {
 .nm-orb3d-a {
   width: 520px; height: 520px; top: -140px; left: -100px;
   --orb-dur: 19s;
-  background: radial-gradient(circle at 35% 35%, rgba(215,255,62,0.22), rgba(215,255,62,0.05) 55%, transparent 75%);
+  background: radial-gradient(circle at 35% 35%, rgba(139,92,246,0.22), rgba(139,92,246,0.05) 55%, transparent 75%);
 }
 .nm-orb3d-b {
   width: 380px; height: 380px; bottom: -110px; right: -60px;
   --orb-dur: 24s;
   animation-direction: reverse;
-  background: radial-gradient(circle at 60% 40%, rgba(215,255,62,0.14), rgba(255,255,255,0.03) 55%, transparent 75%);
+  background: radial-gradient(circle at 60% 40%, rgba(139,92,246,0.14), rgba(255,255,255,0.03) 55%, transparent 75%);
 }
 @keyframes nm-orb3d-drift {
   0%, 100% { transform: perspective(800px) translate3d(0,0,0) rotateZ(0deg) scale(1); }
@@ -5698,6 +5709,9 @@ body {
 .nm-reveal.nm-revealed {
   opacity: 1; transform: translateY(0);
 }
+/* Gallery variant — scale in rather than rise, for image grids/strips. */
+.nm-reveal-scale { transform: scale(0.85); }
+.nm-reveal-scale.nm-revealed { transform: scale(1); }
 
 /* ── Shimmer skeleton ── */
 .nm-shimmer {
@@ -5898,7 +5912,7 @@ body {
   position: absolute; inset: 0; z-index: 3;
   border-radius: inherit;
   background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(215,255,62,0.16), transparent 60%);
+    rgba(139,92,246,0.16), transparent 60%);
   opacity: 0;
   transition: opacity 0.35s ease;
   pointer-events: none;
@@ -6072,8 +6086,8 @@ body {
 }
 .nm-stub-pill {
   display: inline-block;
-  background: rgba(215,255,62,0.1);
-  border: 1px solid rgba(215,255,62,0.25);
+  background: rgba(139,92,246,0.1);
+  border: 1px solid rgba(139,92,246,0.25);
   color: var(--accent);
   font-size: 11px;
   font-weight: 700;
@@ -6102,9 +6116,9 @@ body {
   touch-action: manipulation;
 }
 .nm-stub-back:hover {
-  border-color: rgba(215,255,62,0.3);
+  border-color: rgba(139,92,246,0.3);
   color: var(--accent);
-  background: rgba(215,255,62,0.06);
+  background: rgba(139,92,246,0.06);
 }
 
 /* ── Legal page (Privacy / Terms) ── */
@@ -6230,8 +6244,8 @@ body {
 }
 .nm-contact-success { margin-top: 8px; }
 .nm-contact-success-box {
-  background: rgba(215,255,62,0.06);
-  border: 1px solid rgba(215,255,62,0.18);
+  background: rgba(139,92,246,0.06);
+  border: 1px solid rgba(139,92,246,0.18);
   border-radius: 14px;
   padding: 36px 28px;
   text-align: center;
@@ -6327,7 +6341,7 @@ body {
 }
 .nm-mobile-link svg { flex-shrink: 0; }
 .nm-mobile-link:hover, .nm-mobile-link.active {
-  background: rgba(215,255,62,0.08);
+  background: rgba(139,92,246,0.08);
   color: var(--accent);
 }
 .nm-mobile-link-soon {
@@ -6455,7 +6469,7 @@ body {
   transform: translateY(0);
   transition: opacity 0.5s ease, transform 0.5s ease, border-color 0.25s ease;
 }
-.nm-bc:hover { border-color: rgba(215,255,62,0.3); }
+.nm-bc:hover { border-color: rgba(139,92,246,0.3); }
 .nm-bc-tag {
   display: inline-flex;
   align-items: center;
@@ -6501,7 +6515,7 @@ body {
 .nm-bc-stat-num span { font-size: 22px; color: var(--accent); }
 .nm-bc-stat-label { font-size: 13px; font-weight: 700; color: var(--text-secondary); }
 .nm-bc-stat-sub { font-size: 11px; color: var(--text-muted); }
-.nm-bc-stat-accent { background: rgba(215,255,62,0.06); border-color: rgba(215,255,62,0.2); }
+.nm-bc-stat-accent { background: rgba(139,92,246,0.06); border-color: rgba(139,92,246,0.2); }
 .nm-bc-stat-accent .nm-bc-stat-num { color: var(--accent); }
 /* Full-width CTA card — flat, same paper surface as every other tile */
 .nm-bc-full {
@@ -6564,8 +6578,17 @@ body {
 .nm-sample-strip-item {
   flex: 0 0 auto; width: 96px; height: 96px; border-radius: var(--radius-card);
   overflow: hidden; border: 1px solid var(--border);
+  transition: transform 0.35s cubic-bezier(0.16,1,0.3,1), box-shadow 0.35s ease, opacity 0.35s ease, filter 0.35s ease;
 }
 .nm-sample-strip-item img { width: 100%; height: 100%; object-fit: cover; }
+/* Bold gallery hover: the hovered tile lifts + glows, its neighbours dim
+   and desaturate slightly — reads as one tile pulling focus, not a flat row. */
+.nm-sample-strip-row:hover .nm-sample-strip-item:not(:hover) { opacity: 0.55; filter: saturate(0.7); }
+.nm-sample-strip-item:hover {
+  transform: scale(1.06); z-index: 2;
+  box-shadow: 0 10px 32px rgba(139,92,246,0.28);
+  border-color: var(--accent-line);
+}
 @media (max-width: 640px) {
   .nm-sample-strip { padding: 24px 20px 0; }
   .nm-sample-strip-item { width: 76px; height: 76px; }
@@ -6699,8 +6722,8 @@ body {
 /* Language pills */
 .nm-bc-lang-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
 .nm-bc-lang-pills span {
-  background: rgba(215,255,62,0.1);
-  border: 1px solid rgba(215,255,62,0.2);
+  background: rgba(139,92,246,0.1);
+  border: 1px solid rgba(139,92,246,0.2);
   color: var(--accent);
   font-size: 11px;
   font-weight: 700;
@@ -6865,8 +6888,114 @@ body {
   #footer-root { padding-bottom: 70px; }
 }
 
-/* Custom cursor removed — light editorial pass uses the native cursor only */
-#nm-cursor-dot, #nm-cursor-ring { display: none !important; }
+/* Custom cursor — dot tracks the pointer 1:1, ring trails behind it (see
+   initCursor() in app.js for the lerp). Both fade in on the first real
+   mousemove and stay off entirely on touch devices (app.js already skips
+   initCursor() under `hover:none`, so these never mount on mobile). */
+/* Magnetic CTAs — see initMagneticCTAs() in app.js, which drives the
+   transform on mousemove; this transition is what turns those raw stepped
+   deltas into a smooth pull-and-release rather than a jittery snap. */
+.nm-magnetic { transition: transform 0.25s cubic-bezier(0.16,1,0.3,1); }
+
+#nm-cursor-dot, #nm-cursor-ring {
+  display: none;
+  position: fixed; top: 0; left: 0; z-index: 9999;
+  pointer-events: none; border-radius: 50%;
+  transform: translate(-50%, -50%);
+  transition: opacity 0.2s ease, width 0.25s cubic-bezier(0.16,1,0.3,1), height 0.25s cubic-bezier(0.16,1,0.3,1), background 0.25s ease, border-color 0.25s ease;
+}
+
+/* Electric cursor trail: above content but never interactive. */
+#nm-trail {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+}
+#nm-cursor-dot {
+  width: 6px; height: 6px;
+  background: var(--accent);
+}
+#nm-cursor-ring {
+  width: 34px; height: 34px;
+  border: 1.5px solid var(--accent-line);
+  background: transparent;
+}
+/* Grows + brightens over buttons/links/cards — set via .nm-hovering on
+   <body> in app.js's mouseover delegate. */
+body.nm-hovering #nm-cursor-dot { width: 8px; height: 8px; }
+body.nm-hovering #nm-cursor-ring {
+  width: 52px; height: 52px;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+@media (hover: none) {
+  #nm-cursor-dot, #nm-cursor-ring, #nm-trail { display: none !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #nm-trail { display: none !important; }
+}
+
+/* Electric card charge. The pseudo-element is an isolated overlay, so it
+   never changes card measurements or intercepts card actions. */
+@property --nm-charge-angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+:where(.nm-card, .project-card, .nm-bc, .nm-how-card, .nm-tpl-card) { position: relative; }
+:where(.nm-card, .project-card, .nm-bc, .nm-how-card, .nm-tpl-card)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: conic-gradient(from var(--nm-charge-angle), transparent 0deg, #8B5CF6 60deg, #D946EF 120deg, transparent 180deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  transition: opacity 0.25s ease;
+}
+:where(.nm-card, .project-card, .nm-bc, .nm-how-card, .nm-tpl-card):hover::before {
+  opacity: 1;
+  animation: nm-charge 1.2s linear infinite;
+}
+@keyframes nm-charge { to { --nm-charge-angle: 360deg; } }
+
+/* Surge markup is preserved whenever a Generate/Send button changes state. */
+.nm-generate, .nm-chat-send { position: relative; overflow: hidden; }
+.nm-surge {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(120deg, transparent 30%, rgba(217,70,239,.55) 50%, transparent 70%);
+}
+.nm-generate.is-charging .nm-surge, .nm-chat-send.is-charging .nm-surge {
+  opacity: 1;
+  animation: nm-surge .8s ease-in-out infinite;
+}
+@keyframes nm-surge { from { transform: translateX(-120%); } to { transform: translateX(120%); } }
+
+/* Major home sections get one guarded, desktop-only power-on flicker. */
+.nm-power-on { opacity: 1; }
+@keyframes nm-power-on {
+  0% { opacity: 0; } 10% { opacity: .16; } 18% { opacity: 0; }
+  28% { opacity: .62; } 36% { opacity: 0; } 100% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.nm-card, .project-card, .nm-bc, .nm-how-card, .nm-tpl-card):hover::before,
+  .nm-generate.is-charging .nm-surge, .nm-chat-send.is-charging .nm-surge,
+  .nm-power-on { animation: none; opacity: 1; }
+}
+
+/* Keep the template search and category controls visually quiet. The custom
+   cursor is decorative on marketing surfaces, but its trailing ring can sit
+   directly on a selected filter and read as a duplicated/incorrect pill. */
+body:has(.nm-tpl-search input:hover, .nm-tpl-search input:focus, .nm-tpl-filter-tabs .nm-filter-tab:hover, .nm-tpl-filter-tabs .nm-filter-tab:focus-visible) #nm-cursor-dot,
+body:has(.nm-tpl-search input:hover, .nm-tpl-search input:focus, .nm-tpl-filter-tabs .nm-filter-tab:hover, .nm-tpl-filter-tabs .nm-filter-tab:focus-visible) #nm-cursor-ring {
+  opacity: 0 !important;
+}
 
 /* ============================================================
    VIDEO WALL — OpenArt-style infinite scrolling columns
@@ -7019,8 +7148,8 @@ body {
 /* Model badge — top left */
 .nm-vw-model {
   align-self: flex-start;
-  background: rgba(215,255,62,0.15);
-  border: 1px solid rgba(215,255,62,0.3);
+  background: rgba(139,92,246,0.15);
+  border: 1px solid rgba(139,92,246,0.3);
   color: var(--accent);
   font-size: 9px;
   font-weight: 700;
@@ -7273,7 +7402,7 @@ body {
   padding: 14px;
   border: 1px solid var(--accent-line, var(--border-solid));
   border-radius: var(--radius-input, 12px);
-  background: var(--accent-dim, rgba(215,255,62,0.08));
+  background: var(--accent-dim, rgba(139,92,246,0.08));
 }
 .upsell-inline p {
   margin: 0 0 10px;

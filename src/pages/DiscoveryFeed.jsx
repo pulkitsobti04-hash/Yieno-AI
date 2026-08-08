@@ -260,7 +260,7 @@ export default function DiscoveryFeed({ navigate }) {
   const filtered   = activeTab === 'All' ? ALL_TOOLS : ALL_TOOLS.filter(t => t.category === activeTab)
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-0">
       {/* 1. Compact hero with prompt bar */}
       <Hero navigate={navigate} />
 

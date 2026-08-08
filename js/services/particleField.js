@@ -14,9 +14,14 @@
 //   - self-monitors FPS for the first couple of seconds and tears itself
 //     down to the static CSS gradient fallback if it can't hold 50fps
 const THREE_CDN = 'https://unpkg.com/three@0.160.0/build/three.module.min.js';
-const ACCENT = 0xD7FF3E;
-const DARK = 0x141416;
+const ACCENT = 0x8B5CF6;
+const COOL = 0xD946EF;
+const DARK = 0x120F17;
 const COUNT = 2600;
+// Links are deliberately disabled: the full-screen line web obscures content
+// at real viewport sizes. The particle field remains the background layer.
+const MAX_LINKS = 0;
+const LINK_DISTANCE = 1.55;
 
 function isEligible() {
   if ('ontouchstart' in window || navigator.maxTouchPoints > 0) return false;
@@ -30,10 +35,11 @@ let mount = null;
 let started = false;
 let cleaned = true; // starts "cleaned" — nothing to tear down until start() runs
 let raf = null;
-let renderer, scene, camera, points;
+let renderer, scene, camera, points, lines, lineGeometry, lineMaterial;
 let accentColor, darkColor;
 let fpsSampleStart = 0, fpsFrames = 0, fpsChecked = false;
 let running = true;
+let linkFrame = 0;
 
 const mouse = { x: 0, y: 0 };
 const smooth = { x: 0, y: 0 };
@@ -71,6 +77,30 @@ function onResize() {
 function onVisibility() {
   running = !document.hidden;
   if (running && !raf && renderer) raf = requestAnimationFrame(tick);
+}
+
+function updateLinks(position) {
+  if (!lineGeometry || !lineMaterial) return;
+  const target = lineGeometry.attributes.position.array;
+  const distanceSquared = LINK_DISTANCE * LINK_DISTANCE;
+  const sampleCount = Math.min(COUNT, 360);
+  let links = 0;
+  for (let i = 0; i < sampleCount && links < MAX_LINKS; i += 3) {
+    const i3 = i * 3;
+    const ax = position[i3], ay = position[i3 + 1], az = position[i3 + 2];
+    for (let j = i + 7; j < sampleCount && links < MAX_LINKS; j += 7) {
+      const j3 = j * 3;
+      const dx = ax - position[j3], dy = ay - position[j3 + 1], dz = az - position[j3 + 2];
+      if (dx * dx + dy * dy + dz * dz > distanceSquared) continue;
+      const offset = links * 6;
+      target[offset] = ax; target[offset + 1] = ay; target[offset + 2] = az;
+      target[offset + 3] = position[j3]; target[offset + 4] = position[j3 + 1]; target[offset + 5] = position[j3 + 2];
+      links++;
+    }
+  }
+  lineGeometry.setDrawRange(0, links * 2);
+  lineGeometry.attributes.position.needsUpdate = true;
+  lineMaterial.opacity = 0.16 + Math.max(0, Math.sin(clock.elapsed * 3.2)) * 0.16;
 }
 
 function tick(now) {
@@ -123,6 +153,7 @@ function tick(now) {
     arr[i3 + 2] += vel[i3 + 2];
   }
   points.geometry.attributes.position.needsUpdate = true;
+  if (++linkFrame % 3 === 0) updateLinks(arr);
 
   // Scroll drives the scene: the camera pushes in, the cloud rotates
   // further and drifts up, and its colour eases from accent toward the
@@ -165,6 +196,7 @@ async function start() {
   mount.classList.add('is-live');
 
   const pos = new Float32Array(COUNT * 3);
+  const col = new Float32Array(COUNT * 3);
   home = new Float32Array(COUNT * 3);
   vel = new Float32Array(COUNT * 3);
 
@@ -181,25 +213,40 @@ async function start() {
     pos[i3] = home[i3] = x;
     pos[i3 + 1] = home[i3 + 1] = y;
     pos[i3 + 2] = home[i3 + 2] = z;
+    const tint = new THREE.Color(ACCENT).lerp(new THREE.Color(COOL), Math.random() * 0.55);
+    col[i3] = tint.r;
+    col[i3 + 1] = tint.g;
+    col[i3 + 2] = tint.b;
   }
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
 
   const mat = new THREE.PointsMaterial({
-    color: ACCENT,
+    color: 0xFFFFFF,
     size: 0.045,
     transparent: true,
     opacity: 0.55,
     sizeAttenuation: true,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
+    vertexColors: true,
   });
 
   points = new THREE.Points(geo, mat);
   scene.add(points);
 
-  accentColor = new THREE.Color(ACCENT);
+  lineGeometry = new THREE.BufferGeometry();
+  lineGeometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_LINKS * 6), 3));
+  lineMaterial = new THREE.LineBasicMaterial({
+    color: ACCENT, transparent: true, opacity: 0.22,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+  lines = new THREE.LineSegments(lineGeometry, lineMaterial);
+  points.add(lines);
+
+  accentColor = new THREE.Color(0xFFFFFF);
   darkColor = new THREE.Color(DARK);
 
   clock.t0 = performance.now();
@@ -229,6 +276,7 @@ function cleanup() {
   fpsChecked = false;
   fpsFrames = 0;
   fpsSampleStart = 0;
+  linkFrame = 0;
   if (raf) cancelAnimationFrame(raf);
   raf = null;
   window.removeEventListener('mousemove', onMouseMove);
@@ -239,8 +287,10 @@ function cleanup() {
   window.removeEventListener('scroll', onNativeScroll);
   scrollProgress = 0;
   if (points) { points.geometry.dispose(); points.material.dispose(); }
+  if (lineGeometry) lineGeometry.dispose();
+  if (lineMaterial) lineMaterial.dispose();
   if (renderer) { renderer.dispose(); renderer.forceContextLoss?.(); renderer.domElement.remove(); }
-  renderer = scene = camera = points = null;
+  renderer = scene = camera = points = lines = lineGeometry = lineMaterial = null;
   mount?.classList.remove('is-live');
 }
 

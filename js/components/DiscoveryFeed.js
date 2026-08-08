@@ -92,7 +92,7 @@ function hero() {
 
         <p class="nm-hero-p">No editing skills needed.</p>
 
-        <button class="nm-hero-cta-btn" id="hero-start" type="button">Start creating</button>
+        <button class="nm-hero-cta-btn nm-magnetic" id="hero-start" type="button">Start creating</button>
 
         <div class="nm-trust-pills">
           <span>${icon('check', 14)} ${FREE_TIER_LINE}</span>
@@ -262,7 +262,7 @@ function howItWorks() {
       </div>
       <div class="nm-how-grid">
         ${STEPS.map(s => `
-          <div class="nm-how-card nm-reveal">
+          <div class="nm-how-card">
             <div class="nm-how-num">${s.n}</div>
             <div class="nm-bc-tag">${icon(s.i, 13)}</div>
             <h3>${s.title}</h3>
@@ -270,6 +270,55 @@ function howItWorks() {
           </div>`).join('')}
       </div>
     </section>`;
+}
+
+// ── Scrub moment: the three steps settle in as this naturally-sized section
+// crosses the viewport. This deliberately does not pin: pinning inserted a
+// viewport-sized spacer and, combined with hidden cards, produced a large
+// blank area after the hero when a trigger was delayed or skipped.
+let _howScrubTrigger = null;
+
+// Exported for the router (app.js) — same reasoning as stopHeroParallax:
+// kill the ScrollTrigger pin/instance on every navigation away from
+// discovery, since the pinned section itself is torn out of the DOM on the
+// next mount and a live ScrollTrigger still referencing it would keep
+// firing scroll/resize work against a detached element.
+export function stopHowItWorksScrub() {
+  if (_howScrubTrigger) { _howScrubTrigger.kill(); _howScrubTrigger = null; }
+}
+
+// Returns true if the scrub trigger actually took over the cards'
+// entrance so the caller can skip its own fallback animation for them —
+// having both drive opacity/transform on the same elements would fight.
+function initHowItWorksScrub(container) {
+  stopHowItWorksScrub();
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const narrow = window.matchMedia('(max-width: 900px)').matches;
+  if (reduce || narrow || !window.gsap || !window.ScrollTrigger) return false;
+
+  const section = container.querySelector('.nm-how-section');
+  const cards = section?.querySelectorAll('.nm-how-card');
+  if (!section || !cards?.length) return false;
+
+  // The safe initial state is visible. If ScrollTrigger fails to initialise
+  // or is delayed, the section still reads as a complete section.
+  gsap.set(cards, { opacity: 1, y: 24, scale: 0.98 });
+  _howScrubTrigger = ScrollTrigger.create({
+    trigger: section,
+    start: 'top 85%',
+    end: 'bottom 55%',
+    scrub: 0.35,
+    onUpdate(self) {
+      const p = self.progress;
+      cards.forEach((card, i) => {
+        const start = i / cards.length;
+        const end = start + 1 / cards.length;
+        const local = Math.min(1, Math.max(0, (p - start) / (end - start)));
+        gsap.set(card, { opacity: 1, y: 24 * (1 - local), scale: 0.98 + 0.02 * local });
+      });
+    },
+  });
+  return true;
 }
 
 // ---------------------------------------------------------------- Sample strip (compact, real output only)
@@ -280,7 +329,7 @@ function sampleStrip() {
       <p class="nm-sample-strip-label">${icon('check', 13)} Real output — not concept art</p>
       <div class="nm-sample-strip-row">
         ${FEATURED_TEMPLATES.map(t => `
-          <div class="nm-sample-strip-item">
+          <div class="nm-sample-strip-item nm-reveal nm-reveal-scale">
             <img src="${t.preview}" alt="${t.title}" loading="lazy" />
           </div>`).join('')}
       </div>
@@ -387,11 +436,17 @@ export function mountDiscovery(container) {
   // Entrance animations — kinetic hero (GSAP timeline if available, else WAAPI fallback)
   initHeroTimeline(container);
 
-  animate(
-    container.querySelectorAll('.nm-how-card'),
-    { opacity: [0, 1], y: [18, 0] },
-    { delay: stagger(0.1, { startDelay: 0.1 }), duration: 0.65, easing: [0.16, 1, 0.3, 1] }
-  );
+  // The pinned/scrub moment (desktop + motion-enabled only) owns the how-
+  // cards' entrance when it's active; otherwise fall back to the same
+  // immediate stagger-in every other section on this page uses.
+  const howScrubActive = initHowItWorksScrub(container);
+  if (!howScrubActive) {
+    animate(
+      container.querySelectorAll('.nm-how-card'),
+      { opacity: [0, 1], y: [18, 0] },
+      { delay: stagger(0.1, { startDelay: 0.1 }), duration: 0.65, easing: [0.16, 1, 0.3, 1] }
+    );
+  }
 
   // ── Scroll reveal (IntersectionObserver) ─────────────────────────────
   const revealObserver = new IntersectionObserver(entries => {

@@ -56,7 +56,7 @@ export default function Hero({ navigate }) {
   return (
     <section
       ref={heroRef}
-      className="relative pt-28 pb-14 px-5 text-center overflow-hidden"
+      className="relative min-h-[clamp(60vh,72vh,720px)] pt-8 pb-8 sm:pt-10 sm:pb-10 px-5 text-center overflow-hidden"
     >
       {/* Background orbs */}
       <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
@@ -78,7 +78,7 @@ export default function Hero({ navigate }) {
       <div className="relative z-10 max-w-4xl mx-auto">
         {/* Badge */}
         <motion.div
-          className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass border border-white/10 text-[12px] font-600 text-text-secondary mb-8"
+          className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass border border-white/10 text-[12px] font-600 text-text-secondary mb-6 sm:mb-8"
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
@@ -91,7 +91,7 @@ export default function Hero({ navigate }) {
         </motion.div>
 
         {/* Headline */}
-        <h1 className="text-[clamp(40px,7.5vw,88px)] font-900 tracking-[-0.04em] leading-[0.95] mb-5">
+        <h1 className="text-[clamp(40px,7.5vw,88px)] font-900 tracking-[-0.04em] leading-[0.95] mb-4 sm:mb-5">
           {['The AI platform', 'for creators who'].map((line, i) => (
             <motion.span
               key={line}
@@ -126,7 +126,7 @@ export default function Hero({ navigate }) {
 
         {/* Subtitle */}
         <motion.p
-          className="text-[17px] text-text-muted mb-8 max-w-xl mx-auto leading-relaxed"
+          className="text-[17px] text-text-muted mb-6 sm:mb-8 max-w-xl mx-auto leading-relaxed"
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, delay: 0.45, ease: [0.16, 1, 0.3, 1] }}
@@ -136,7 +136,7 @@ export default function Hero({ navigate }) {
 
         {/* Prompt bar */}
         <motion.div
-          className="max-w-2xl mx-auto mb-4"
+          className="max-w-2xl mx-auto mb-3 sm:mb-4"
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, delay: 0.55, ease: [0.16, 1, 0.3, 1] }}
@@ -168,7 +168,7 @@ export default function Hero({ navigate }) {
 
         {/* Quick prompts */}
         <motion.div
-          className="flex flex-wrap gap-2 justify-center mb-12"
+          className="flex flex-wrap gap-2 justify-center mb-8 sm:mb-10"
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.65, ease: [0.16, 1, 0.3, 1] }}
@@ -204,7 +204,7 @@ export default function Hero({ navigate }) {
       </div>
 
       {/* Bottom fade into masonry */}
-      <div className="absolute bottom-0 left-0 right-0 h-20 bg-gradient-to-t from-base to-transparent pointer-events-none" aria-hidden="true" />
+      <div className="absolute bottom-0 left-0 right-0 h-14 sm:h-16 bg-gradient-to-t from-base to-transparent pointer-events-none" aria-hidden="true" />
     </section>
   )
 }

@@ -39,7 +39,7 @@ function buildPage() {
         <input class="nm-chat-input" id="nm-chat-input" type="text"
           placeholder="Ask Yieno AI anything…" autocomplete="off" />
         <button class="nm-chat-stop" id="nm-chat-stop" type="button" style="display:none">Stop</button>
-        <button class="nm-chat-send" id="nm-chat-send" type="submit">Send</button>
+        <button class="nm-chat-send" id="nm-chat-send" type="submit"><span class="nm-surge" aria-hidden="true"></span>Send</button>
       </form>
     </section>`;
 }
@@ -62,7 +62,9 @@ function appendError(window_, message) {
 }
 
 function setSending(container, sending) {
-  container.querySelector('#nm-chat-send').disabled = sending;
+  const send = container.querySelector('#nm-chat-send');
+  send.disabled = sending;
+  send.classList.toggle('is-charging', sending);
   container.querySelector('#nm-chat-input').disabled = sending;
   container.querySelector('#nm-chat-stop').style.display = sending ? '' : 'none';
 }

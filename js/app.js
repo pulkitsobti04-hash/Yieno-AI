@@ -20,8 +20,9 @@ import { animate } from './motion.js';
 import { mountAuthPortal }              from './components/AuthPortal.js';
 import { mountHeader, setHeaderHeroMode } from './components/HeaderPanel.js';
 import { mountSidebar, setActiveNav }   from './components/NavigationSidebar.js';
-import { mountDiscovery, stopHeroParallax, stopDepthLayers } from './components/DiscoveryFeed.js';
-import { stopParticleField } from './services/particleField.js';
+import { mountDiscovery, stopHeroParallax, stopDepthLayers, stopHowItWorksScrub } from './components/DiscoveryFeed.js';
+import { initParticleField, stopParticleField } from './services/particleField.js';
+import { initElectricEffects } from './services/electricEffects.js';
 import { mountStudioHub }               from './components/StudioHub.js';
 import { mountImageStudio }             from './components/ImageStudio.js';
 import { mountVideoStudio }             from './components/VideoStudio.js';
@@ -74,7 +75,7 @@ function buildPricingPage(account = {}) {
         <div class="pricing-price"><span class="pricing-amount">${pack.label}</span></div>
         <div class="pricing-credits">≈ ${pack.credits} images · never expires</div>
       </div>
-      <button class="btn btn-primary btn-full pricing-cta-btn" data-pack="${pack.id}" style="margin-top:auto">Buy</button>
+      <button class="btn btn-primary btn-full pricing-cta-btn nm-magnetic" data-pack="${pack.id}" style="margin-top:auto">Buy</button>
     </div>`).join('');
 
   const faqHtml = FAQS.map((faq, i) => `
@@ -906,7 +907,7 @@ function buildFooter() {
     <div class="footer-inner">
       <div class="footer-cta">
         <h3>${FREE_TIER_CTA}</h3>
-        <button class="footer-cta-btn" id="footer-start-free" type="button">Start Free</button>
+        <button class="footer-cta-btn nm-magnetic" id="footer-start-free" type="button">Start Free</button>
       </div>
       <div class="footer-top">
         <div>
@@ -969,14 +970,22 @@ function pageEnter3D(target) {
   );
 }
 
+// Full bold 3D particle background runs on landing/marketing pages; tool
+// pages (image/chat/video/library/settings/etc.) get the static CSS gradient
+// fallback only (see .nm-field-fallback) — people work there, so it stays
+// fast and non-distracting rather than carrying WebGL/render-loop cost.
+const LANDING_VIEWS = ['discovery', 'studio', 'templates', 'pricing', 'help'];
+
 function renderView(view, options = {}) {
   if (!VIEWS.includes(view)) view = 'not-found';
 
-  // The particle field is a landing-page-only effect (see particleField.js)
-  // — tear it down on every navigation away from 'discovery' so /create,
-  // /library etc. never carry its WebGL/render-loop cost. mountDiscovery
-  // starts it back up itself on the way in.
-  if (view !== 'discovery') { stopParticleField(); stopHeroParallax(); stopDepthLayers(); }
+  // Tear the particle field + discovery-only parallax down on every
+  // navigation away from the landing/marketing set. mountDiscovery starts
+  // it back up itself on the way in to 'discovery'; for the other landing
+  // views it's started explicitly below, once the switch has mounted them.
+  if (view !== 'discovery') { stopHeroParallax(); stopDepthLayers(); stopHowItWorksScrub(); }
+  if (!LANDING_VIEWS.includes(view)) { stopParticleField(); }
+  else if (view !== 'discovery') { initParticleField(); }
 
   VIEWS.forEach(v => {
     const el = document.getElementById(`view-${v}`);
@@ -1218,7 +1227,10 @@ function navigate(detail, { skipHistory = false } = {}) {
 // ---------------------------------------------------------------- App init
 
 function initCursor() {
-  if (window.matchMedia('(hover: none)').matches) return;
+  // Decorative cursor rings obscure controls and can be mistaken for a
+  // loading state. Keep the native pointer; the electric trail is enough.
+  return;
+  if (window.matchMedia('(hover: none), (prefers-reduced-motion: reduce)').matches) return;
   const dot  = document.getElementById('nm-cursor-dot');
   const ring = document.getElementById('nm-cursor-ring');
   if (!dot || !ring) return;
@@ -1257,6 +1269,32 @@ function initCursor() {
   });
 }
 
+// Magnetic CTAs — any element marked .nm-magnetic pulls toward the cursor
+// within its own bounds as the pointer nears, springing back on leave. Bound
+// once via document-level delegation (not per-element) since the SPA router
+// replaces most of the DOM on every navigation — a delegated listener never
+// needs re-binding after a re-render, unlike listeners attached to the
+// buttons themselves.
+function initMagneticCTAs() {
+  if (window.matchMedia('(hover: none), (prefers-reduced-motion: reduce)').matches) return;
+  let current = null;
+  document.addEventListener('mousemove', (e) => {
+    const el = e.target.closest?.('.nm-magnetic') || null;
+    if (el !== current) {
+      if (current) current.style.transform = '';
+      current = el;
+    }
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const relX = e.clientX - (rect.left + rect.width / 2);
+    const relY = e.clientY - (rect.top + rect.height / 2);
+    el.style.transform = `translate(${(relX * 0.25).toFixed(1)}px, ${(relY * 0.25).toFixed(1)}px)`;
+  }, { passive: true });
+  document.addEventListener('mouseleave', () => {
+    if (current) { current.style.transform = ''; current = null; }
+  });
+}
+
 function initLenis() {
   const Lenis = window.Lenis;
   if (!Lenis) return;
@@ -1266,10 +1304,25 @@ function initLenis() {
   // motion so the page just scrolls natively instead of being artificially
   // slowed down for someone who's asked for less motion, not more of it.
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const lenis = reduceMotion
-    ? new Lenis({ lerp: 0.1, smoothWheel: true })
-    : new Lenis({ duration: 1.6, smoothWheel: true, easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
+  if (reduceMotion) return;
+  const lenis = new Lenis({ duration: 1.6, smoothWheel: true, easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
   window._nmLenis = lenis;
+
+  // When GSAP is around, drive Lenis off gsap.ticker instead of a separate
+  // requestAnimationFrame loop, and feed its scroll position into
+  // ScrollTrigger — without this, ScrollTrigger-driven effects (the
+  // pinned/scrub "How it works" moment on Home) read stale scroll positions
+  // while Lenis is still easing toward the target, and visibly lag behind.
+  // Running both a manual rAF loop AND gsap.ticker would call lenis.raf()
+  // twice per frame, so this replaces the loop rather than adding to it.
+  if (window.gsap && window.ScrollTrigger) {
+    gsap.registerPlugin(ScrollTrigger);
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add(t => lenis.raf(t * 1000));
+    gsap.ticker.lagSmoothing(0);
+    return;
+  }
+
   let rafId;
   function raf(time) { lenis.raf(time); rafId = requestAnimationFrame(raf); }
   rafId = requestAnimationFrame(raf);
@@ -1282,6 +1335,8 @@ function initLenis() {
 function initApp() {
   initCursor();
   initLenis();
+  initMagneticCTAs();
+  initElectricEffects();
   initToastListener();
 
   const mainApp  = document.getElementById('main-app');
@@ -1302,8 +1357,10 @@ function initApp() {
 
 
   mainApp.style.display = 'block';
-  mainApp.style.opacity = '0';
-  animate(mainApp, { opacity: [0, 1] }, { duration: 0.4 });
+  // Never hide the complete application behind an animation. If a browser
+  // throttles/cancels Web Animations during first paint, the old fade could
+  // leave the shell permanently transparent while its background kept running.
+  mainApp.style.opacity = '1';
 
   // Resolve whatever URL the browser is actually showing — direct loads,
   // refreshes and shared links must all render the matching page instead

@@ -67,7 +67,7 @@ export function buyCreditPack(packId, profile = {}) {
       description: `${order.packLabel} — ${order.credits} image credits`,
       order_id: order.orderId,
       prefill: { email: profile.email || '' },
-      theme: { color: '#D7FF3E' },
+      theme: { color: '#8B5CF6' },
       handler: async (response) => {
         try {
           const result = await authedFetch('/api/billing?action=verify-payment', {

@@ -148,7 +148,7 @@ function AppContent() {
 
       <Navbar currentView={view} navigate={navigate} onLoginClick={() => setAuthOpen(true)} />
 
-      <main className="pt-[var(--navbar-h)]">
+      <main className="min-h-0">
         <AnimatePresence mode="wait">
           <motion.div key={view} {...PAGE_TRANSITION}>
             {renderPage()}

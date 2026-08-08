@@ -120,7 +120,7 @@ function buildImageMode() {
 
         <div class="image-mode-actions">
           <button class="nm-generate" id="btn-image-generate">
-            ${icon('zap', 16)}${imageCostLabel()}
+            <span class="nm-surge" aria-hidden="true"></span>${icon('zap', 16)}${imageCostLabel()}
           </button>
           <a class="image-template-link" href="/templates" data-view="templates">Use a template →</a>
         </div>
@@ -164,13 +164,16 @@ function setImageButtonState(state) {
   if (!btn) return;
   if (state === 'generating') {
     btn.disabled = true;
+    btn.classList.add('is-charging');
     btn.innerHTML = `
       <svg class="spin-anim" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
       Generating…`;
+    btn.insertAdjacentHTML('afterbegin', '<span class="nm-surge" aria-hidden="true"></span>');
     ensureSpinKeyframes();
   } else {
     btn.disabled = false;
-    btn.innerHTML = `${icon('zap', 16)}${imageCostLabel()}`;
+    btn.classList.remove('is-charging');
+    btn.innerHTML = `<span class="nm-surge" aria-hidden="true"></span>${icon('zap', 16)}${imageCostLabel()}`;
   }
 }
 

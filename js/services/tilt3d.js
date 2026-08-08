@@ -33,8 +33,8 @@ export function initCardTilt(container, selector, { lift = 0 } = {}) {
       const rect = card.getBoundingClientRect();
       const px = (e.clientX - rect.left) / rect.width;
       const py = (e.clientY - rect.top) / rect.height;
-      const rx = ((0.5 - py) * MAX_DEG * 2).toFixed(2);
-      const ry = ((px - 0.5) * MAX_DEG * 2).toFixed(2);
+      const rx = ((0.5 - py) * MAX_DEG).toFixed(2);
+      const ry = ((px - 0.5) * MAX_DEG).toFixed(2);
       card.style.transition = 'transform 0.08s linear';
       card.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(${-lift}px)`;
       card.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
