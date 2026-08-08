@@ -8,16 +8,18 @@
  * modification, distribution, or use of this software
  * is strictly prohibited.
  */
-// js/components/DiscoveryFeed.js — Yieno AI Home. Small and clean by design:
-// hero + one CTA, a compact strip of real sample outputs, a short 3-step
-// "how it works", and the (global) footer. No generation UI lives here —
-// that's /studio, /image, /video, /chat now; this page's only job is to get
-// someone to one of those in one click.
+// js/components/DiscoveryFeed.js — Yieno AI Home. Hero + one CTA, five honest
+// glass fact-cards, a static preview of the real /image composer, a compact
+// strip of real sample outputs, a short 3-step "how it works", and the
+// (global) footer. No generation UI lives here — that's /studio, /image,
+// /video, /chat now; this page's only job is to get someone to one of those
+// in one click.
 import { animate, stagger } from '../motion.js';
 import { icon } from '../services/icons.js';
 import { TEMPLATES } from '../data/templates.js';
 import { FREE_TIER_LINE } from '../services/copy.js';
 import { initParticleField } from '../services/particleField.js';
+import { initCardTilt } from '../services/tilt3d.js';
 
 // A small, hand-picked spread across categories — not "first N in the
 // array" — so the hero never shows five product shots in a row.
@@ -79,10 +81,16 @@ function hero() {
           </div>`).join('')}
       </div>
       <div class="nm-hero-scrim" aria-hidden="true"></div>
+      <div class="nm-hero-ambient" id="nm-hero-ambient" aria-hidden="true"></div>
       <div class="nm-hero-orbs" aria-hidden="true">
         <div class="nm-orb3d nm-orb3d-a"></div>
         <div class="nm-orb3d nm-orb3d-b"></div>
       </div>
+
+      <div class="nm-hero-float-card nm-hero-float-card--1" aria-hidden="true">${icon('wand', 13)} Prompt → image</div>
+      <div class="nm-hero-float-card nm-hero-float-card--2" aria-hidden="true">${icon('zap', 13)} ~a few seconds</div>
+      <div class="nm-hero-float-card nm-hero-float-card--3" aria-hidden="true">${icon('credit-card', 13)} 1 credit / image</div>
+      <div class="nm-hero-float-card nm-hero-float-card--4" aria-hidden="true">${icon('message-square', 13)} Free AI chat</div>
 
       <div class="nm-hero-content">
         <h1 class="nm-hero-h1 nm-hero-h1-left">
@@ -199,6 +207,42 @@ function initHeroParallax(container) {
   _heroParallaxCleanup = () => window.removeEventListener('scroll', onScroll);
 }
 
+// Cursor-following ambient light over the hero — sets --hx/--hy (read by
+// .nm-hero-ambient's radial-gradient in CSS) to the pointer position
+// relative to the hero, in percent. Desktop pointer only; a touch device
+// has no persistent cursor position for this to track.
+let _ambientLightCleanup = null;
+// Exported so the router (app.js) can tear this down on every navigation
+// away from discovery, same reasoning as everything else in this file: a
+// listener left bound to a torn-out hero element is a silent leak.
+export function stopHeroAmbientLight() {
+  if (_ambientLightCleanup) { _ambientLightCleanup(); _ambientLightCleanup = null; }
+}
+function initHeroAmbientLight(container) {
+  stopHeroAmbientLight();
+  if (window.matchMedia('(hover: none)').matches) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const hero = container.querySelector('#nm-hero');
+  const light = container.querySelector('#nm-hero-ambient');
+  if (!hero || !light) return;
+
+  const onMove = (e) => {
+    const rect = hero.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width * 100).toFixed(1);
+    const y = ((e.clientY - rect.top) / rect.height * 100).toFixed(1);
+    light.style.setProperty('--hx', `${x}%`);
+    light.style.setProperty('--hy', `${y}%`);
+    light.classList.add('is-active');
+  };
+  const onLeave = () => light.classList.remove('is-active');
+  hero.addEventListener('mousemove', onMove, { passive: true });
+  hero.addEventListener('mouseleave', onLeave);
+  _ambientLightCleanup = () => {
+    hero.removeEventListener('mousemove', onMove);
+    hero.removeEventListener('mouseleave', onLeave);
+  };
+}
+
 let _depthLayersCleanup = null;
 
 // Exported for the router (app.js), same reasoning as stopHeroParallax —
@@ -250,9 +294,9 @@ function initDepthLayers(container) {
 
 function howItWorks() {
   const STEPS = [
-    { n: '01', i: 'wand',     title: 'Type a prompt', desc: 'Describe what you want, or start from a ready-made template.' },
-    { n: '02', i: 'zap',      title: 'Generate',      desc: 'Flux Schnell on Cloudflare Workers AI renders it in a few seconds.' },
-    { n: '03', i: 'download', title: 'Download',      desc: 'Full-resolution download, saved to your Library.' },
+    { n: '01', i: 'wand',     title: 'Type a prompt',      desc: 'Describe what you want, or start from a ready-made template.' },
+    { n: '02', i: 'zap',      title: 'Generate (1 credit)', desc: 'Flux Schnell on Cloudflare Workers AI renders it in a few seconds.' },
+    { n: '03', i: 'download', title: 'Download your image', desc: 'Full-resolution download, saved to your Library.' },
   ];
   return `
     <section class="nm-how-section">
@@ -261,6 +305,10 @@ function howItWorks() {
         <h2 class="nm-features-h2 nm-mask-reveal"><span class="nm-hl"><span>From prompt to finished image,</span></span><span class="nm-hl"><span><span class="nm-hero-gradient">in three steps.</span></span></span></h2>
       </div>
       <div class="nm-how-grid">
+        <div class="nm-how-connector" aria-hidden="true">
+          <div class="nm-how-connector-line"></div>
+          <div class="nm-how-connector-particle" id="nm-how-particle"></div>
+        </div>
         ${STEPS.map(s => `
           <div class="nm-how-card">
             <div class="nm-how-num">${s.n}</div>
@@ -298,6 +346,7 @@ function initHowItWorksScrub(container) {
 
   const section = container.querySelector('.nm-how-section');
   const cards = section?.querySelectorAll('.nm-how-card');
+  const particle = section?.querySelector('#nm-how-particle');
   if (!section || !cards?.length) return false;
 
   // The safe initial state is visible. If ScrollTrigger fails to initialise
@@ -316,9 +365,80 @@ function initHowItWorksScrub(container) {
         const local = Math.min(1, Math.max(0, (p - start) / (end - start)));
         gsap.set(card, { opacity: 1, y: 24 * (1 - local), scale: 0.98 + 0.02 * local });
       });
+      // The connector line's glowing data particle travels left-to-right in
+      // lockstep with the same scroll progress driving the cards in — reads
+      // as "the flow" moving through the 3 steps, not a decorative loop.
+      if (particle) {
+        particle.style.left = `${(p * 100).toFixed(1)}%`;
+        particle.style.opacity = p <= 0.02 || p >= 0.98 ? '0' : '1';
+      }
     },
   });
   return true;
+}
+
+// ---------------------------------------------------------------- Glass feature cards (real facts only)
+
+// Every line here is a true, checkable product fact — no invented metrics,
+// no "trusted by" framing. Tilt + the moving light reflection come from
+// tilt3d.js's initCardTilt() (same utility the template grid uses), bound
+// in mountDiscovery(); the glass surface + hover border are pure CSS.
+const GLASS_FACTS = [
+  { icon: 'dollar-sign',      text: 'Real cost shown before you generate' },
+  { icon: 'gift',              text: '20 free credits daily' },
+  { icon: 'zap',                text: 'Runs on Cloudflare Workers AI' },
+  { icon: 'message-square',   text: 'AI chat, free' },
+  { icon: 'video',              text: 'Video — coming soon' },
+];
+
+function glassFeatures() {
+  return `
+    <section class="nm-glass-section">
+      <div class="nm-glass-grid">
+        ${GLASS_FACTS.map(f => `
+          <div class="nm-glass-card">
+            <div class="nm-glass-card-icon">${icon(f.icon, 16)}</div>
+            <p>${f.text}</p>
+          </div>`).join('')}
+      </div>
+    </section>`;
+}
+
+// ---------------------------------------------------------------- Product preview (real UI, honest, non-interactive)
+
+// A static replica of the /image composer, not the live tool — deliberately
+// pointer-events:none (see the CSS) and built on dedicated .nm-preview-mini-*
+// classes rather than the real .creator-panel/.prompt-textarea ones, so it
+// can never read as a broken form or drift the mockup and the real page out
+// of sync unnoticed. The one real control is the "Try it" link.
+function productPreview() {
+  return `
+    <section class="nm-preview-section">
+      <div class="nm-preview-copy">
+        <p class="nm-features-eyebrow">THE ACTUAL TOOL</p>
+        <h2 class="nm-features-h2">This is what /image looks like.</h2>
+        <p>No mockup dashboard, no simulated activity — describe what you want, pick an aspect ratio, see the credit cost, generate.</p>
+        <a class="btn btn-primary nm-magnetic" href="/image" data-view="image">Try it ${icon('arrow-right', 14)}</a>
+      </div>
+      <div class="nm-preview-frame nm-reveal-3d">
+        <div class="nm-preview-frame-chrome" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="nm-preview-frame-body" aria-hidden="true">
+          <div class="nm-preview-mini-panel">
+            <span class="nm-preview-callout nm-preview-callout--prompt">Describe it</span>
+            <div class="nm-preview-mini-textarea">A neon-lit cyberpunk city street at night, rain-soaked pavement reflecting pink and blue signs</div>
+            <div class="nm-preview-mini-row">
+              <span class="nm-preview-mini-chip active">1:1</span>
+              <span class="nm-preview-mini-chip">16:9</span>
+              <span class="nm-preview-mini-chip">9:16</span>
+            </div>
+            <div class="nm-preview-mini-generate">
+              Generate
+              <span class="nm-preview-callout nm-preview-callout--credit">1 credit</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>`;
 }
 
 // ---------------------------------------------------------------- Sample strip (compact, real output only)
@@ -338,15 +458,17 @@ function sampleStrip() {
 
 // ---------------------------------------------------------------- Page assembly
 
-// Small and clean, on purpose: Hero (one CTA), a compact real-sample strip,
-// a short 3-step How It Works. Nothing else — no generation UI, no pricing
-// teaser, no FAQ. Footer is global, mounted separately by app.js.
+// Hero, honest glass facts, a static product preview, a compact real-sample
+// strip, a short 3-step How It Works. No generation UI, no pricing teaser,
+// no FAQ, no invented stats. Footer is global, mounted separately by app.js.
 function buildPage(container) {
   container.innerHTML = ''; // Clear previous content
   container.appendChild(hero()); // Append hero element
 
   const restOfThePage = document.createElement('div');
   restOfThePage.innerHTML = `
+    ${glassFeatures()}
+    ${productPreview()}
     ${sampleStrip()}
     ${howItWorks()}`;
 
@@ -358,7 +480,7 @@ function buildPage(container) {
 // ---------------------------------------------------------------- Scroll reveal
 
 function initScrollReveal(container) {
-  const els = container.querySelectorAll('.nm-reveal');
+  const els = container.querySelectorAll('.nm-reveal, .nm-reveal-3d');
   if (!els.length) return;
   const obs = new IntersectionObserver((entries) => {
     entries.forEach((e, i) => {
@@ -411,11 +533,22 @@ export function mountDiscovery(container) {
   initScrollReveal(container);
   initMaskedHeadings(container);
   initHeroParallax(container);
+  initHeroAmbientLight(container);
   initDepthLayers(container);
   initParticleField();
+  initCardTilt(container, '.nm-glass-card', { lift: 3 });
 
   container.querySelector('#hero-start')?.addEventListener('click', () => {
     document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'studio' }));
+  });
+
+  // "Try it" in the product preview — same left-click-only SPA intercept
+  // pattern as every other internal link on this page; ctrl/cmd/middle-click
+  // still opens /image in a new tab natively.
+  container.querySelector('.nm-preview-copy a[data-view]')?.addEventListener('click', (e) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'image' }));
   });
 
   // ── Shimmer loader overlay (shown for 350ms, then fades out) ─────────

@@ -20,7 +20,7 @@ import { animate } from './motion.js';
 import { mountAuthPortal }              from './components/AuthPortal.js';
 import { mountHeader, setHeaderHeroMode } from './components/HeaderPanel.js';
 import { mountSidebar, setActiveNav }   from './components/NavigationSidebar.js';
-import { mountDiscovery, stopHeroParallax, stopDepthLayers, stopHowItWorksScrub } from './components/DiscoveryFeed.js';
+import { mountDiscovery, stopHeroParallax, stopHeroAmbientLight, stopDepthLayers, stopHowItWorksScrub } from './components/DiscoveryFeed.js';
 import { initParticleField, stopParticleField } from './services/particleField.js';
 import { initElectricEffects } from './services/electricEffects.js';
 import { mountStudioHub }               from './components/StudioHub.js';
@@ -983,7 +983,7 @@ function renderView(view, options = {}) {
   // navigation away from the landing/marketing set. mountDiscovery starts
   // it back up itself on the way in to 'discovery'; for the other landing
   // views it's started explicitly below, once the switch has mounted them.
-  if (view !== 'discovery') { stopHeroParallax(); stopDepthLayers(); stopHowItWorksScrub(); }
+  if (view !== 'discovery') { stopHeroParallax(); stopHeroAmbientLight(); stopDepthLayers(); stopHowItWorksScrub(); }
   if (!LANDING_VIEWS.includes(view)) { stopParticleField(); }
   else if (view !== 'discovery') { initParticleField(); }
 

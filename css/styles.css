@@ -45,8 +45,8 @@
   --accent-3:             #D946EF;
   --accent-dim:           var(--accent-soft);
   --accent-line:          rgba(139,92,246,0.35);
-  --accent-glow:          rgba(139,92,246,0);
-  --accent-glow-strong:   rgba(139,92,246,0);
+  --accent-glow:          rgba(139,92,246,0.3);
+  --accent-glow-strong:   rgba(139,92,246,0.5);
   --accent-gradient:      linear-gradient(135deg, #8B5CF6 0%, #A855F7 50%, #D946EF 100%);
   --glow:                 none;
   --success:              #4ADE80;
@@ -521,7 +521,7 @@ ul, ol { list-style: none; }
   border-bottom-color: transparent;
 }
 #header-root.nm-header-blur {
-  background: rgba(7, 7, 8, 0.72); /* mirrors --bg at reduced opacity */
+  background: rgba(11, 10, 15, 0.72); /* mirrors --bg at reduced opacity */
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-bottom-color: var(--border);
@@ -5011,6 +5011,61 @@ body {
   .nm-hero-cta-btn { width: 100%; }
 }
 
+/* ── Animated gradient headline word — the same violet→magenta text-fill
+   from earlier, now with a slow drifting background-position so it reads as
+   alive rather than a static two-tone print. */
+.nm-hero-h1 .nm-hero-gradient {
+  background-size: 200% 100%;
+  animation: nm-gradient-drift 6s ease-in-out infinite alternate;
+}
+@keyframes nm-gradient-drift {
+  from { background-position: 0% 50%; }
+  to   { background-position: 100% 50%; }
+}
+
+/* ── Cursor-following ambient light — a soft radial glow positioned via
+   --hx/--hy (set on mousemove, see initHeroAmbientLight in DiscoveryFeed.js).
+   Sits above the scrim so it reads as light falling across the hero, not
+   under it; pointer-events:none so it's purely decorative. */
+.nm-hero-ambient {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: radial-gradient(480px circle at var(--hx, 30%) var(--hy, 40%), rgba(139,92,246,0.16), transparent 65%);
+  opacity: 0; transition: opacity 0.6s ease;
+}
+.nm-hero-ambient.is-active { opacity: 1; }
+
+/* ── Floating glass fact cards — honest micro-copy orbiting the hero,
+   never over the headline itself. Decorative: no pointer events, hidden
+   below the width where they'd collide with the content column. */
+.nm-hero-float-card {
+  position: absolute; z-index: 2; pointer-events: none;
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px; border-radius: 999px;
+  background: rgba(29,26,36,0.55);
+  border: 1px solid var(--line-2);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+  font-size: 12.5px; font-weight: 600; color: var(--text-secondary);
+  white-space: nowrap;
+  animation: nm-float-card 7s ease-in-out infinite;
+}
+.nm-hero-float-card svg { color: var(--accent); flex-shrink: 0; }
+.nm-hero-float-card--1 { top: 16%;  right: 9%;  animation-delay: 0s; }
+.nm-hero-float-card--2 { top: 34%;  right: 3%;  animation-delay: 1.6s; }
+.nm-hero-float-card--3 { top: 54%;  right: 11%; animation-delay: 3.2s; }
+.nm-hero-float-card--4 { top: 72%;  right: 4%;  animation-delay: 4.8s; }
+@keyframes nm-float-card {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-10px); }
+}
+@media (max-width: 1180px) {
+  .nm-hero-float-card { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nm-hero-float-card { animation: none; }
+  .nm-hero-h1 .nm-hero-gradient { animation: none; }
+}
+
 .nm-prompt-bar {
   display: flex;
   align-items: center;
@@ -6572,9 +6627,9 @@ body {
 .nm-sample-strip { padding: 32px 40px 0; max-width: 1160px; margin: 0 auto; }
 .nm-sample-strip-label {
   font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--text-muted); display: flex; align-items: center; gap: 6px; margin-bottom: 14px;
+  color: var(--text-muted); display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 14px;
 }
-.nm-sample-strip-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
+.nm-sample-strip-row { display: flex; justify-content: center; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
 .nm-sample-strip-item {
   flex: 0 0 auto; width: 96px; height: 96px; border-radius: var(--radius-card);
   overflow: hidden; border: 1px solid var(--border);
@@ -6599,21 +6654,30 @@ body {
    ════════════════════════════════════ */
 .nm-how-section { padding: 64px 40px; max-width: 1160px; margin: 0 auto; }
 .nm-how-grid {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 16px;
   margin-top: 8px;
 }
+/* Floating glass platform — same glass language as the fact cards, just
+   with a little lift so the row reads as three platforms in space rather
+   than flat tiles. */
 .nm-how-card {
   position: relative;
-  background: var(--bg-surface);
-  border: 1px solid var(--border);
+  z-index: 1;
+  background: rgba(29,26,36,0.55);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--line-2);
   border-radius: var(--radius-card);
   padding: 24px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  box-shadow: 0 16px 40px rgba(0,0,0,0.22);
+  transition: border-color 0.3s ease, transform 0.3s ease;
 }
+.nm-how-card:hover { border-color: var(--accent-line); transform: translateY(-3px); }
 .nm-how-num {
   position: absolute;
   top: 16px; right: 20px;
@@ -6625,9 +6689,144 @@ body {
 .nm-how-card h3 { font-size: 16px; font-weight: 700; color: var(--text-primary); }
 .nm-how-card p { font-size: 13px; color: var(--text-muted); line-height: 1.55; }
 .nm-how-cta { display: flex; justify-content: center; margin-top: 28px; }
+
+/* Glowing connector line + travelling data particle — spans center-of-card-1
+   to center-of-card-2's icon row; the particle's `left` is driven by the
+   same scroll progress that settles the cards in (see initHowItWorksScrub
+   in DiscoveryFeed.js). Desktop-only: with the grid stacked to one column
+   below 900px there's no horizontal row left to connect. */
+.nm-how-connector {
+  position: absolute;
+  top: 40px; left: calc(100% / 6); right: calc(100% / 6);
+  height: 2px; z-index: 0; pointer-events: none;
+}
+.nm-how-connector-line {
+  position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, var(--accent-line) 15%, var(--accent-line) 85%, transparent);
+}
+.nm-how-connector-particle {
+  position: absolute; top: 50%; left: 0;
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 12px 3px rgba(139,92,246,0.7);
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
 @media (max-width: 900px) {
   .nm-how-section { padding: 48px 20px; }
   .nm-how-grid { grid-template-columns: 1fr; }
+  .nm-how-connector { display: none; }
+}
+
+/* ════════════════════════════════════
+   GLASS FEATURE CARDS (landing) — real facts only, no invented capabilities.
+   Tilt + moving-light-reflection come from tilt3d.js's initCardTilt(), the
+   same utility the template grid already uses; glass surface + hover glow
+   are pure CSS here.
+   ════════════════════════════════════ */
+.nm-glass-section { padding: 24px 40px 64px; max-width: 1160px; margin: 0 auto; }
+.nm-glass-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 14px;
+  margin-top: 8px;
+}
+.nm-glass-card {
+  position: relative;
+  background: rgba(29,26,36,0.5);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-card);
+  padding: 20px 16px;
+  display: flex; flex-direction: column; gap: 10px;
+  transition: border-color 0.3s ease, background 0.3s ease;
+}
+.nm-glass-card:hover { border-color: var(--accent-line); background: rgba(29,26,36,0.7); }
+.nm-glass-card-icon {
+  width: 32px; height: 32px; border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--accent-soft); color: var(--accent);
+  transition: transform 0.5s cubic-bezier(0.16,1,0.3,1);
+}
+.nm-glass-card:hover .nm-glass-card-icon { transform: rotate(14deg) scale(1.12); }
+.nm-glass-card p { font-size: 13px; font-weight: 600; color: var(--text-secondary); line-height: 1.4; }
+@media (max-width: 1024px) {
+  .nm-glass-grid { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 640px) {
+  .nm-glass-section { padding: 16px 20px 48px; }
+  .nm-glass-grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* ════════════════════════════════════
+   PRODUCT PREVIEW — a static, honest replica of the real /image composer
+   inside a glass browser frame (not the live tool, and not interactive —
+   pointer-events:none keeps it from ever reading as a broken form; the one
+   real control is the "Try it" link below/beside it). Dedicated
+   .nm-preview-mini-* classes rather than reusing .creator-panel/.prompt-
+   textarea/etc. verbatim, so this mockup can never be mistaken for the
+   working tool or drift the two out of sync silently.
+   ════════════════════════════════════ */
+.nm-preview-section {
+  padding: 24px 40px 72px; max-width: 1160px; margin: 0 auto;
+  display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 48px; align-items: center;
+}
+.nm-preview-copy h2 { margin: 0 0 12px; }
+.nm-preview-copy p { color: var(--text-muted); font-size: 14px; line-height: 1.6; margin: 0 0 22px; max-width: 420px; }
+.nm-reveal-3d {
+  opacity: 0;
+  transform: perspective(1000px) rotateX(6deg) scale(0.96);
+  transition: opacity 1s cubic-bezier(0.16,1,0.3,1), transform 1s cubic-bezier(0.16,1,0.3,1);
+}
+.nm-reveal-3d.nm-revealed { opacity: 1; transform: perspective(1000px) rotateX(0deg) scale(1); }
+.nm-preview-frame {
+  position: relative;
+  border-radius: 16px;
+  background: rgba(29,26,36,0.6);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--line-2);
+  box-shadow: 0 24px 60px rgba(0,0,0,0.4), 0 0 0 1px rgba(139,92,246,0.06);
+  overflow: hidden;
+}
+.nm-preview-frame-chrome {
+  display: flex; align-items: center; gap: 6px;
+  padding: 10px 14px; border-bottom: 1px solid var(--line);
+}
+.nm-preview-frame-chrome span { width: 8px; height: 8px; border-radius: 50%; background: var(--line-2); }
+.nm-preview-frame-body { padding: 22px; pointer-events: none; }
+.nm-preview-mini-panel {
+  position: relative;
+  background: var(--bg-surface); border: 1px solid var(--border);
+  border-radius: var(--radius-card); padding: 16px;
+}
+.nm-preview-mini-textarea {
+  font-size: 13px; color: var(--text-secondary); line-height: 1.5;
+  background: var(--field); border: 1px solid var(--border);
+  border-radius: var(--radius-input); padding: 12px 14px; margin-bottom: 12px;
+}
+.nm-preview-mini-row { display: flex; gap: 8px; margin-bottom: 14px; }
+.nm-preview-mini-chip {
+  font-size: 11.5px; font-weight: 600; padding: 5px 10px; border-radius: 999px;
+  border: 1px solid var(--border); color: var(--text-muted);
+}
+.nm-preview-mini-chip.active { border-color: var(--accent-line); color: var(--accent); background: var(--accent-soft); }
+.nm-preview-mini-generate {
+  width: 100%; text-align: center; padding: 11px; border-radius: var(--radius-btn);
+  background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 13.5px;
+  position: relative;
+}
+.nm-preview-callout {
+  position: absolute; z-index: 3; pointer-events: none;
+  font-size: 11px; font-weight: 700; color: var(--accent);
+  background: rgba(11,10,15,0.9); border: 1px solid var(--accent-line);
+  padding: 4px 9px; border-radius: 999px; white-space: nowrap;
+  box-shadow: 0 0 16px rgba(139,92,246,0.35);
+}
+.nm-preview-callout--prompt { top: -12px; left: 14px; }
+.nm-preview-callout--credit { bottom: -12px; right: 10px; }
+@media (max-width: 900px) {
+  .nm-preview-section { grid-template-columns: 1fr; gap: 28px; padding: 16px 20px 56px; }
 }
 
 /* ════════════════════════════════════
