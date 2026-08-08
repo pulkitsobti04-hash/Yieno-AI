@@ -38,7 +38,7 @@ function buildCard(card) {
   const live = TOOLS[card.tool]?.status === 'live';
   return `
     <a class="nm-bc nm-bc-hub-card nm-reveal" data-view="${card.view}" href="${TOOLS[card.tool]?.route || '/'}" style="text-decoration:none">
-      <div class="nm-bc-tag">${icon(card.icon, 13)} ${card.title.split(' ')[1]?.toUpperCase() || card.tool.toUpperCase()}${live ? '' : ' <span class="nm-bc-hub-soon">· Coming soon</span>'}</div>
+      <div class="nm-bc-tag">${icon(card.icon, 13)} ${card.tool.toUpperCase()}${live ? '' : ' <span class="nm-bc-hub-soon">· Coming soon</span>'}</div>
       <h3>${card.title}</h3>
       <p>${card.desc}</p>
     </a>`;

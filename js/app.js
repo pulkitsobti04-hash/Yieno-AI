@@ -877,23 +877,21 @@ function bindFooterEvents(container) {
 function buildFooter() {
   const COLS = [
     { title: 'Product', links: [
-      { label: 'Home',      view: 'discovery' },
-      { label: 'Studio',    view: 'studio' },
-      { label: 'Image',     view: 'image' },
-      { label: 'Video',     view: 'video' },
-      { label: 'Chat',      view: 'chat' },
-      { label: 'Templates', view: 'templates' },
-      { label: 'Pricing',   view: 'pricing' },
+      { label: 'Home',            view: 'discovery' },
+      { label: 'Studio',          view: 'studio' },
+      { label: 'Image',           view: 'image' },
+      { label: 'Chat',            view: 'chat' },
+      { label: 'Video (soon)',    view: 'video' },
+      { label: 'Templates',       view: 'templates' },
+      { label: 'Pricing',         view: 'pricing' },
     ]},
-    { title: 'AI Models', links: [
-      { label: 'Video Engine',        view: 'model-video-engine' },
-      { label: 'Image Generation',    view: 'model-image-generation' },
-      { label: 'Music Sync',          view: 'model-music-sync' },
+    { title: 'Models', links: [
+      { label: 'Image — Flux Schnell', view: 'image' },
+      { label: 'Chat — Groq',          view: 'chat' },
+      { label: 'Video — coming soon',  view: 'video' },
     ]},
     { title: 'Resources', links: [
-      { label: 'Help & FAQ',     view: 'help' },
-      { label: 'Documentation',  view: 'docs' },
-      { label: 'Status',         view: 'status' },
+      { label: 'Help & FAQ', view: 'help' },
     ]},
     { title: 'Company', links: [
       { label: 'About',                view: 'about' },
