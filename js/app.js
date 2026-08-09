@@ -20,9 +20,11 @@ import { animate } from './motion.js';
 import { mountAuthPortal }              from './components/AuthPortal.js';
 import { mountHeader, setHeaderHeroMode } from './components/HeaderPanel.js';
 import { mountSidebar, setActiveNav }   from './components/NavigationSidebar.js';
-import { mountDiscovery, stopHeroParallax, stopHeroAmbientLight, stopDepthLayers, stopHowItWorksScrub } from './components/DiscoveryFeed.js';
+import {
+  mountDiscovery, stopHeroParallax, stopHeroAmbientLight, stopDepthLayers, stopHowItWorksScrub,
+  stopTypewriterDemo, stopFloatCards, stopBeforeAfterDemo, stopMagneticGallery,
+} from './components/DiscoveryFeed.js';
 import { initParticleField, stopParticleField } from './services/particleField.js';
-import { initElectricEffects } from './services/electricEffects.js';
 import { mountStudioHub }               from './components/StudioHub.js';
 import { mountImageStudio }             from './components/ImageStudio.js';
 import { mountVideoStudio }             from './components/VideoStudio.js';
@@ -69,7 +71,7 @@ function buildPricingPage(account = {}) {
   ];
 
   const packsHtml = CREDIT_PACKS.map(pack => `
-    <div class="pricing-card">
+    <div class="pricing-card${pack.id === 'starter' ? ' popular' : ''}">
       <div class="pricing-card-top">
         <div class="pricing-tier-name">${pack.credits} CREDITS</div>
         <div class="pricing-price"><span class="pricing-amount">${pack.label}</span></div>
@@ -983,7 +985,10 @@ function renderView(view, options = {}) {
   // navigation away from the landing/marketing set. mountDiscovery starts
   // it back up itself on the way in to 'discovery'; for the other landing
   // views it's started explicitly below, once the switch has mounted them.
-  if (view !== 'discovery') { stopHeroParallax(); stopHeroAmbientLight(); stopDepthLayers(); stopHowItWorksScrub(); }
+  if (view !== 'discovery') {
+    stopHeroParallax(); stopHeroAmbientLight(); stopDepthLayers(); stopHowItWorksScrub();
+    stopTypewriterDemo(); stopFloatCards(); stopBeforeAfterDemo(); stopMagneticGallery();
+  }
   if (!LANDING_VIEWS.includes(view)) { stopParticleField(); }
   else if (view !== 'discovery') { initParticleField(); }
 
@@ -1336,7 +1341,6 @@ function initApp() {
   initCursor();
   initLenis();
   initMagneticCTAs();
-  initElectricEffects();
   initToastListener();
 
   const mainApp  = document.getElementById('main-app');

@@ -16,7 +16,7 @@
 // in one click.
 import { animate, stagger } from '../motion.js';
 import { icon } from '../services/icons.js';
-import { TEMPLATES } from '../data/templates.js';
+import { TEMPLATES, TEMPLATE_CATEGORIES } from '../data/templates.js';
 import { FREE_TIER_LINE } from '../services/copy.js';
 import { initParticleField } from '../services/particleField.js';
 import { initCardTilt } from '../services/tilt3d.js';
@@ -92,18 +92,20 @@ function hero() {
       <div class="nm-hero-float-card nm-hero-float-card--3" aria-hidden="true">${icon('credit-card', 13)} 1 credit / image</div>
       <div class="nm-hero-float-card nm-hero-float-card--4" aria-hidden="true">${icon('message-square', 13)} Free AI chat</div>
 
-      <div class="nm-hero-content">
-        <h1 class="nm-hero-h1 nm-hero-h1-left">
-          <span class="nm-hl"><span>Type a prompt.</span></span>
-          <span class="nm-hl"><span><span class="nm-hero-gradient">Get a finished image.</span></span></span>
-        </h1>
+      <div class="nm-hero-inner">
+        <div class="nm-hero-content">
+          <h1 class="nm-hero-h1 nm-hero-h1-left">
+            <span class="nm-hl"><span>Type a prompt.</span></span>
+            <span class="nm-hl"><span><span class="nm-hero-gradient">Get a finished image.</span></span></span>
+          </h1>
 
-        <p class="nm-hero-p">No editing skills needed.</p>
+          <p class="nm-hero-p">No editing skills needed.</p>
 
-        <button class="nm-hero-cta-btn nm-magnetic" id="hero-start" type="button">Start creating</button>
+          <button class="nm-hero-cta-btn nm-magnetic" id="hero-start" type="button">Start creating</button>
 
-        <div class="nm-trust-pills">
-          <span>${icon('check', 14)} ${FREE_TIER_LINE}</span>
+          <div class="nm-trust-pills">
+            <span>${icon('check', 14)} ${FREE_TIER_LINE}</span>
+          </div>
         </div>
       </div>
     `;
@@ -377,6 +379,199 @@ function initHowItWorksScrub(container) {
   return true;
 }
 
+// ---------------------------------------------------------------- Typewriter demo (real prompts, real renders)
+
+// Reuses 3 real templates already featured in the hero backdrop's category
+// spread — a real prompt types itself out, its real render cross-fades in
+// behind it. "samples" here means real Cloudflare renders of that exact
+// prompt, same as everywhere else on this page — never invented/stock.
+const DEMO_TEMPLATE_IDS = ['art-cyberpunk-city', 'product-sneaker-studio', 'portrait-golden-hour'];
+const DEMO_TEMPLATES = DEMO_TEMPLATE_IDS.map(id => TEMPLATES.find(t => t.id === id)).filter(Boolean);
+
+// 3 different real templates from the ones already used above/below, purely
+// decorative floating depth accents — never the SAME image as the demo
+// stage itself, so nothing looks duplicated on screen at once.
+const FLOAT_CARD_IDS = ['fashion-streetwear', 'interior-cozy-cafe', 'product-watch-macro'];
+const FLOAT_CARDS = FLOAT_CARD_IDS.map(id => TEMPLATES.find(t => t.id === id)).filter(Boolean);
+
+function typewriterDemo() {
+  return `
+    <section class="nm-demo-section">
+      <div class="nm-float" id="nm-float" aria-hidden="true">
+        ${FLOAT_CARDS.map((t, i) => `
+          <div class="nm-float-card nm-float-card--${i + 1}"><img src="${t.preview}" alt="" loading="lazy" /></div>`).join('')}
+      </div>
+      <div class="nm-demo">
+        <div class="nm-demo-prompt"><span id="nm-type"></span><i class="nm-caret" aria-hidden="true"></i></div>
+        <div class="nm-demo-stage">
+          ${DEMO_TEMPLATES.map((t, i) => `
+            <img class="nm-demo-img${i === 0 ? ' is-on' : ''}" id="nm-demo-img-${i}" src="${t.preview}" alt="${t.title}" loading="lazy" />`).join('')}
+        </div>
+      </div>
+    </section>`;
+}
+
+let _typewriterTimer = null;
+export function stopTypewriterDemo() {
+  if (_typewriterTimer) { clearTimeout(_typewriterTimer); clearInterval(_typewriterTimer); _typewriterTimer = null; }
+}
+
+function initTypewriterDemo(container) {
+  stopTypewriterDemo();
+  const el = container.querySelector('#nm-type');
+  const imgs = container.querySelectorAll('.nm-demo-img');
+  if (!el || !imgs.length) return;
+
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const show = (i) => imgs.forEach((m, k) => m.classList.toggle('is-on', k === i));
+
+  if (reduce) { el.textContent = DEMO_TEMPLATES[0].prompt; show(0); return; }
+
+  let idx = 0;
+  const type = () => {
+    const cur = DEMO_TEMPLATES[idx];
+    show(idx);
+    let c = 0;
+    el.textContent = '';
+    _typewriterTimer = setInterval(() => {
+      el.textContent = cur.prompt.slice(0, ++c);
+      if (c >= cur.prompt.length) {
+        clearInterval(_typewriterTimer);
+        _typewriterTimer = setTimeout(erase, 1800);
+      }
+    }, 32);
+  };
+  const erase = () => {
+    let c = el.textContent.length;
+    _typewriterTimer = setInterval(() => {
+      el.textContent = el.textContent.slice(0, --c);
+      if (c <= 0) {
+        clearInterval(_typewriterTimer);
+        idx = (idx + 1) % DEMO_TEMPLATES.length;
+        type();
+      }
+    }, 16);
+  };
+  type();
+}
+
+// Cursor-parallax on the floating image cards — desktop + motion-enabled
+// only. A single shared rAF loop (not one per card) driven by the last
+// known mouse position, eased toward smoothly rather than snapping.
+let _floatCardsCleanup = null;
+export function stopFloatCards() {
+  if (_floatCardsCleanup) { _floatCardsCleanup(); _floatCardsCleanup = null; }
+}
+
+function initFloatCards(container) {
+  stopFloatCards();
+  if (window.matchMedia('(hover: none)').matches) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const wrap = container.querySelector('#nm-float');
+  const cards = wrap ? [...wrap.querySelectorAll('.nm-float-card')] : [];
+  if (!cards.length) return;
+
+  let tx = 0, ty = 0, cx = 0, cy = 0, raf = 0;
+  const onMove = (e) => {
+    tx = e.clientX / innerWidth - 0.5;
+    ty = e.clientY / innerHeight - 0.5;
+  };
+  const loop = () => {
+    raf = requestAnimationFrame(loop);
+    cx += (tx - cx) * 0.06;
+    cy += (ty - cy) * 0.06;
+    cards.forEach((c, i) => {
+      const depth = 0.7 + i * 0.25;
+      c.style.transform = `translate3d(${(cx * 30 * depth).toFixed(1)}px, ${(cy * 24 * depth).toFixed(1)}px, 0) rotateY(${(cx * 6 * depth).toFixed(1)}deg) rotateX(${(-cy * 6 * depth).toFixed(1)}deg)`;
+    });
+  };
+  addEventListener('mousemove', onMove, { passive: true });
+  raf = requestAnimationFrame(loop);
+
+  const idleAnims = cards.map((c, k) => c.animate(
+    [{ marginTop: '0px' }, { marginTop: '-10px' }, { marginTop: '0px' }],
+    { duration: 5000 + k * 600, iterations: Infinity, easing: 'ease-in-out' }
+  ));
+
+  _floatCardsCleanup = () => {
+    removeEventListener('mousemove', onMove);
+    cancelAnimationFrame(raf);
+    idleAnims.forEach(a => a.cancel());
+    cards.forEach(c => { c.style.transform = ''; });
+  };
+}
+
+// ---------------------------------------------------------------- Before/After slider (real prompt, real render)
+
+function beforeAfterDemo() {
+  const t = TEMPLATES.find(x => x.id === 'fashion-editorial-pose');
+  if (!t) return '';
+  return `
+    <section class="nm-ba-section">
+      <div class="nm-bento-header">
+        <p class="nm-features-eyebrow">SEE THE RESULT</p>
+        <h2 class="nm-features-h2 nm-mask-reveal"><span class="nm-hl"><span>Drag to see</span></span><span class="nm-hl"><span><span class="nm-hero-gradient">prompt become image.</span></span></span></h2>
+      </div>
+      <div class="nm-ba" id="nm-ba">
+        <div class="nm-ba-after"><img src="${t.preview}" alt="${t.title}" loading="lazy" /></div>
+        <div class="nm-ba-before"><p>&ldquo;${t.prompt}&rdquo;</p></div>
+        <div class="nm-ba-handle" id="nm-ba-handle" role="slider" tabindex="0" aria-label="Reveal the generated image" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span></span></div>
+      </div>
+    </section>`;
+}
+
+let _beforeAfterCleanup = null;
+export function stopBeforeAfterDemo() {
+  if (_beforeAfterCleanup) { _beforeAfterCleanup(); _beforeAfterCleanup = null; }
+}
+
+function initBeforeAfterDemo(container) {
+  stopBeforeAfterDemo();
+  const ba = container.querySelector('#nm-ba');
+  const before = ba?.querySelector('.nm-ba-before');
+  const handle = container.querySelector('#nm-ba-handle');
+  if (!ba || !before || !handle) return;
+
+  let drag = false;
+  const set = (x) => {
+    const r = ba.getBoundingClientRect();
+    const p = Math.max(0, Math.min(1, (x - r.left) / r.width));
+    before.style.clipPath = `inset(0 ${((1 - p) * 100).toFixed(1)}% 0 0)`;
+    handle.style.left = `${(p * 100).toFixed(1)}%`;
+    handle.setAttribute('aria-valuenow', Math.round(p * 100));
+  };
+  const down = (e) => { drag = true; if (e.cancelable) e.preventDefault(); };
+  const up = () => { drag = false; };
+  const onMouseMove = (e) => { if (drag) set(e.clientX); };
+  const onTouchMove = (e) => { if (drag) set(e.touches[0].clientX); };
+  const onKeydown = (e) => {
+    const r = ba.getBoundingClientRect();
+    const current = parseFloat(handle.style.left) || 50;
+    if (e.key === 'ArrowLeft') { set(r.left + r.width * Math.max(0, current - 5) / 100); e.preventDefault(); }
+    else if (e.key === 'ArrowRight') { set(r.left + r.width * Math.min(100, current + 5) / 100); e.preventDefault(); }
+  };
+
+  handle.addEventListener('mousedown', down);
+  addEventListener('mouseup', up);
+  addEventListener('mousemove', onMouseMove);
+  handle.addEventListener('touchstart', down, { passive: false });
+  addEventListener('touchend', up);
+  addEventListener('touchmove', onTouchMove, { passive: true });
+  handle.addEventListener('keydown', onKeydown);
+
+  set(ba.getBoundingClientRect().left + ba.getBoundingClientRect().width * 0.5);
+
+  _beforeAfterCleanup = () => {
+    handle.removeEventListener('mousedown', down);
+    removeEventListener('mouseup', up);
+    removeEventListener('mousemove', onMouseMove);
+    handle.removeEventListener('touchstart', down);
+    removeEventListener('touchend', up);
+    removeEventListener('touchmove', onTouchMove);
+    handle.removeEventListener('keydown', onKeydown);
+  };
+}
+
 // ---------------------------------------------------------------- Glass feature cards (real facts only)
 
 // Every line here is a true, checkable product fact — no invented metrics,
@@ -420,7 +615,7 @@ function productPreview() {
         <p>No mockup dashboard, no simulated activity — describe what you want, pick an aspect ratio, see the credit cost, generate.</p>
         <a class="btn btn-primary nm-magnetic" href="/image" data-view="image">Try it ${icon('arrow-right', 14)}</a>
       </div>
-      <div class="nm-preview-frame nm-reveal-3d">
+      <a class="nm-preview-frame nm-reveal-3d" href="/image" data-view="image" aria-label="Open the real /image composer">
         <div class="nm-preview-frame-chrome" aria-hidden="true"><span></span><span></span><span></span></div>
         <div class="nm-preview-frame-body" aria-hidden="true">
           <div class="nm-preview-mini-panel">
@@ -437,8 +632,151 @@ function productPreview() {
             </div>
           </div>
         </div>
+      </a>
+    </section>`;
+}
+
+// ---------------------------------------------------------------- Style explorer (interactive, real template data)
+
+// One real template per category, picked deterministically (first match in
+// TEMPLATES) — never a placeholder image or invented caption. Clicking a
+// pill crossfades the stage to that category's real preview + real prompt.
+const STYLE_STAGE_TEMPLATES = TEMPLATE_CATEGORIES
+  .map(cat => TEMPLATES.find(t => t.category === cat))
+  .filter(Boolean);
+
+function styleExplorer() {
+  const first = STYLE_STAGE_TEMPLATES[0];
+  if (!first) return '';
+  return `
+    <section class="nm-style-section">
+      <div class="nm-bento-header">
+        <p class="nm-features-eyebrow">STYLES</p>
+        <h2 class="nm-features-h2 nm-mask-reveal"><span class="nm-hl"><span>One tool,</span></span><span class="nm-hl"><span><span class="nm-hero-gradient">nine ways to use it.</span></span></span></h2>
+      </div>
+      <div class="nm-style-pills" id="nm-style-pills" role="tablist" aria-label="Template categories">
+        ${STYLE_STAGE_TEMPLATES.map((t, i) => `
+          <button class="nm-style-pill${i === 0 ? ' active' : ''}" data-id="${t.id}" type="button" role="tab" aria-selected="${i === 0}">${t.category}</button>`).join('')}
+      </div>
+      <div class="nm-style-stage">
+        <div class="nm-style-stage-image">
+          <span class="nm-style-stage-cat" id="nm-style-cat">${first.category}</span>
+          <img id="nm-style-img" src="${first.preview}" alt="${first.title}" />
+        </div>
+        <div class="nm-style-stage-info">
+          <h3 id="nm-style-title">${first.title}</h3>
+          <p id="nm-style-prompt">&ldquo;${first.prompt}&rdquo;</p>
+          <button class="btn btn-primary nm-magnetic" id="nm-style-try" type="button" data-prompt="${first.prompt.replace(/"/g, '&quot;')}">Try this style ${icon('arrow-right', 14)}</button>
+        </div>
       </div>
     </section>`;
+}
+
+function bindStyleExplorer(container) {
+  const pills = container.querySelectorAll('.nm-style-pill');
+  const img = container.querySelector('#nm-style-img');
+  const catTag = container.querySelector('#nm-style-cat');
+  const title = container.querySelector('#nm-style-title');
+  const prompt = container.querySelector('#nm-style-prompt');
+  const tryBtn = container.querySelector('#nm-style-try');
+  if (!pills.length || !img) return;
+
+  pills.forEach(pill => {
+    pill.addEventListener('click', () => {
+      if (pill.classList.contains('active')) return;
+      const tmpl = STYLE_STAGE_TEMPLATES.find(t => t.id === pill.dataset.id);
+      if (!tmpl) return;
+
+      pills.forEach(p => { p.classList.remove('active'); p.setAttribute('aria-selected', 'false'); });
+      pill.classList.add('active');
+      pill.setAttribute('aria-selected', 'true');
+
+      // The prompt that "Try this style" sends is committed the instant the
+      // pill is clicked — only the visual crossfade below is delayed. If
+      // these were both delayed together, clicking "Try this style" during
+      // the ~220ms transition would send the PREVIOUS category's prompt
+      // while showing the NEW category's name — a real (if narrow) race.
+      if (tryBtn) tryBtn.dataset.prompt = tmpl.prompt;
+
+      // Crossfade: fade the old image out, swap src/text while invisible,
+      // fade back in — avoids the new image popping in mid-load.
+      img.classList.add('nm-style-swap');
+      const swapIn = () => {
+        img.src = tmpl.preview;
+        img.alt = tmpl.title;
+        if (catTag) catTag.textContent = tmpl.category;
+        if (title) title.textContent = tmpl.title;
+        if (prompt) prompt.textContent = `“${tmpl.prompt}”`;
+        requestAnimationFrame(() => img.classList.remove('nm-style-swap'));
+      };
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { swapIn(); return; }
+      setTimeout(swapIn, 220);
+    });
+  });
+
+  tryBtn?.addEventListener('click', () => {
+    document.dispatchEvent(new CustomEvent('nav:navigate', {
+      detail: { view: 'image', initialPrompt: tryBtn.dataset.prompt },
+    }));
+  });
+}
+
+// ---------------------------------------------------------------- Chat teaser (labelled EXAMPLE, not a live feed)
+
+const CHAT_TEASER_EXAMPLE = {
+  user: 'Give me 3 prompt ideas for a moody portrait',
+  ai:   '1. Rembrandt lighting, single soft key light\n2. Golden hour backlight, rim glow\n3. Single candle, warm shadows, close crop',
+};
+
+function chatTeaser() {
+  return `
+    <section class="nm-chat-teaser-section">
+      <div class="nm-chat-teaser-copy">
+        <p class="nm-features-eyebrow">FREE, NO CREDITS NEEDED</p>
+        <h2 class="nm-features-h2">Stuck on a prompt? Just ask.</h2>
+        <p>Free AI chat, unlimited — refine a prompt, get style ideas, or just talk. No credit cost, ever.</p>
+        <a class="btn btn-outline nm-magnetic" href="/chat" data-view="chat">Try AI chat ${icon('arrow-right', 14)}</a>
+      </div>
+      <div class="nm-chat-teaser-panel nm-reveal">
+        <div class="nm-chat-teaser-header">
+          ${icon('message-square', 14)} <span>Example conversation</span>
+          <span class="nm-pill-neutral">Free · Unlimited</span>
+        </div>
+        <div class="nm-chat-bubble nm-chat-bubble-user">${CHAT_TEASER_EXAMPLE.user}</div>
+        <div class="nm-chat-bubble nm-chat-bubble-ai" id="nm-chat-teaser-ai"></div>
+      </div>
+    </section>`;
+}
+
+// Types the example AI reply out once, the moment the panel scrolls into
+// view — not on page load, and not looping (a looping "AI is typing" demo
+// on a static example would read as simulated live activity).
+function initChatTeaserTypewriter(container) {
+  const target = container.querySelector('#nm-chat-teaser-ai');
+  if (!target) return;
+  const full = CHAT_TEASER_EXAMPLE.ai;
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    target.textContent = full;
+    return;
+  }
+
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      obs.unobserve(entry.target);
+      let i = 0;
+      target.innerHTML = '<span class="nm-chat-caret"></span>';
+      const step = () => {
+        i++;
+        target.innerHTML = `${full.slice(0, i)}<span class="nm-chat-caret"></span>`;
+        if (i < full.length) setTimeout(step, 14);
+        else target.textContent = full;
+      };
+      step();
+    });
+  }, { threshold: 0.5 });
+  obs.observe(target);
 }
 
 // ---------------------------------------------------------------- Sample strip (compact, real output only)
@@ -449,11 +787,52 @@ function sampleStrip() {
       <p class="nm-sample-strip-label">${icon('check', 13)} Real output — not concept art</p>
       <div class="nm-sample-strip-row">
         ${FEATURED_TEMPLATES.map(t => `
-          <div class="nm-sample-strip-item nm-reveal nm-reveal-scale">
+          <div class="nm-sample-strip-item nm-reveal nm-reveal-scale nm-mag-item">
             <img src="${t.preview}" alt="${t.title}" loading="lazy" />
           </div>`).join('')}
       </div>
     </section>`;
+}
+
+// Magnetic pull on the sample-strip tiles — when the cursor comes within
+// 140px of a tile's center it eases toward the cursor and lifts; resets the
+// instant the cursor leaves that radius. Desktop + motion-enabled only.
+// Complements (doesn't replace) the existing CSS hover glow/dim on these
+// same tiles — this only sets an inline transform while the cursor is
+// nearby; once it clears, the CSS :hover rules are free to apply again.
+let _magneticGalleryCleanup = null;
+export function stopMagneticGallery() {
+  if (_magneticGalleryCleanup) { _magneticGalleryCleanup(); _magneticGalleryCleanup = null; }
+}
+
+function initMagneticGallery(container) {
+  stopMagneticGallery();
+  if (window.matchMedia('(hover: none)').matches) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const items = [...container.querySelectorAll('.nm-mag-item')];
+  if (!items.length) return;
+
+  const onMove = (e) => {
+    items.forEach(it => {
+      const r = it.getBoundingClientRect();
+      const dx = e.clientX - (r.left + r.width / 2);
+      const dy = e.clientY - (r.top + r.height / 2);
+      const dist = Math.hypot(dx, dy);
+      if (dist < 140) {
+        const pull = (140 - dist) / 140;
+        it.style.transform = `translate(${(dx * 0.18 * pull).toFixed(1)}px, ${(dy * 0.18 * pull).toFixed(1)}px) scale(${(1 + 0.08 * pull).toFixed(3)})`;
+        it.style.zIndex = '10';
+      } else {
+        it.style.transform = '';
+        it.style.zIndex = '';
+      }
+    });
+  };
+  addEventListener('mousemove', onMove, { passive: true });
+  _magneticGalleryCleanup = () => {
+    removeEventListener('mousemove', onMove);
+    items.forEach(it => { it.style.transform = ''; it.style.zIndex = ''; });
+  };
 }
 
 // ---------------------------------------------------------------- Page assembly
@@ -467,8 +846,12 @@ function buildPage(container) {
 
   const restOfThePage = document.createElement('div');
   restOfThePage.innerHTML = `
+    ${typewriterDemo()}
+    ${beforeAfterDemo()}
     ${glassFeatures()}
     ${productPreview()}
+    ${styleExplorer()}
+    ${chatTeaser()}
     ${sampleStrip()}
     ${howItWorks()}`;
 
@@ -537,19 +920,29 @@ export function mountDiscovery(container) {
   initDepthLayers(container);
   initParticleField();
   initCardTilt(container, '.nm-glass-card', { lift: 3 });
+  initTypewriterDemo(container);
+  initFloatCards(container);
+  initBeforeAfterDemo(container);
+  initMagneticGallery(container);
 
   container.querySelector('#hero-start')?.addEventListener('click', () => {
     document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'studio' }));
   });
 
-  // "Try it" in the product preview — same left-click-only SPA intercept
-  // pattern as every other internal link on this page; ctrl/cmd/middle-click
-  // still opens /image in a new tab natively.
-  container.querySelector('.nm-preview-copy a[data-view]')?.addEventListener('click', (e) => {
-    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    e.preventDefault();
-    document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'image' }));
+  // "Try it" + the preview frame itself (product preview) and "Try AI chat"
+  // (chat teaser) — same left-click-only SPA intercept pattern as every
+  // other internal link on this page; ctrl/cmd/middle-click still opens the
+  // real page in a new tab.
+  container.querySelectorAll('a[data-view]').forEach(a => {
+    a.addEventListener('click', (e) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      document.dispatchEvent(new CustomEvent('nav:navigate', { detail: a.dataset.view }));
+    });
   });
+
+  bindStyleExplorer(container);
+  initChatTeaserTypewriter(container);
 
   // ── Shimmer loader overlay (shown for 350ms, then fades out) ─────────
   const shimmerEl = document.createElement('div');
