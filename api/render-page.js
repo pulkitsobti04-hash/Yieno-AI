@@ -56,5 +56,11 @@ export default function handler(req, res) {
 
   const html = readFileSync(join(process.cwd(), 'index.html'), 'utf8');
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  // Explicit here, not just in vercel.json's headers rules — this route is a
+  // rewrite target (a serverless function, not a static file), and Vercel's
+  // edge cache was found serving a day-old response for "/" regardless of
+  // new deployments, because the function itself never told Vercel — or any
+  // shared/CDN cache in front of it — that its output must never be cached.
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
   res.status(200).send(html);
 }
