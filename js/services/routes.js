@@ -25,12 +25,82 @@ export const ROUTE_MAP = {
   image: {
     path: '/image',
     title: 'Image' + SUFFIX,
-    description: 'Generate images from a text prompt with Flux Schnell on Cloudflare Workers AI. The credit cost is shown before you generate.',
+    description: 'Every image tool in one place — generate, edit, upscale, and more. Create Image is live today.',
+  },
+  'image-create': {
+    path: '/image/create',
+    title: 'Create Image' + SUFFIX,
+    description: 'Generate images from a text prompt with our fast AI image engine. The credit cost is shown before you generate.',
   },
   video: {
     path: '/video',
     title: 'Video' + SUFFIX,
-    description: 'Prompt-to-video generation, built and ready — launching once billing is funded.',
+    description: 'Every video tool in one place — text to video, frame to video, and more. Built and ready, launching once billing is funded.',
+  },
+  'video-text': {
+    path: '/video/text',
+    title: 'Text to Video' + SUFFIX,
+    description: 'Generate video from a text prompt — built and ready, launching once billing is funded.',
+  },
+  'video-frame': {
+    path: '/video/frame',
+    title: 'Frame to Video' + SUFFIX,
+    description: 'Animate between a start and end frame — built and ready, launching once billing is funded.',
+  },
+  'video-smart-shot': {
+    path: '/video/smart-shot',
+    title: 'Smart Shot' + SUFFIX,
+    description: 'Cinematic shots generated from a prompt — built and ready, launching once billing is funded.',
+  },
+  'video-edit': {
+    path: '/video/edit',
+    title: 'Edit Video' + SUFFIX,
+    description: 'Edit existing video clips with AI — built and ready, launching once billing is funded.',
+  },
+  'video-motion': {
+    path: '/video/motion',
+    title: 'Motion Sync' + SUFFIX,
+    description: 'Apply motion from a reference clip — built and ready, launching once billing is funded.',
+  },
+  'video-lip-sync': {
+    path: '/video/lip-sync',
+    title: 'Lip Sync' + SUFFIX,
+    description: 'Sync lip movement to audio — built and ready, launching once billing is funded.',
+  },
+  'video-relight': {
+    path: '/video/relight',
+    title: 'Relight Video' + SUFFIX,
+    description: 'Relight an existing clip with AI — built and ready, launching once billing is funded.',
+  },
+  'image-variations': {
+    path: '/image/variations',
+    title: 'Image Variations' + SUFFIX,
+    description: 'Explore variations on an existing image — built and ready, launching soon.',
+  },
+  'image-upscale': {
+    path: '/image/upscale',
+    title: 'Image Upscale' + SUFFIX,
+    description: 'Enhance resolution and detail on an existing image — built and ready, launching soon.',
+  },
+  'image-expand': {
+    path: '/image/expand',
+    title: 'Expand Image' + SUFFIX,
+    description: 'Extend an image beyond its original canvas — built and ready, launching soon.',
+  },
+  'image-edit': {
+    path: '/image/edit',
+    title: 'Edit Image' + SUFFIX,
+    description: 'Edit an existing image with a prompt — built and ready, launching soon.',
+  },
+  'image-background': {
+    path: '/image/background',
+    title: 'Change Background' + SUFFIX,
+    description: 'Swap the background on an existing image — built and ready, launching soon.',
+  },
+  'image-face-swap': {
+    path: '/image/face-swap',
+    title: 'Face Swap' + SUFFIX,
+    description: 'Swap faces between two images — built and ready, launching soon.',
   },
   templates: {
     path: '/templates',

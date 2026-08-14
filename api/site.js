@@ -7,11 +7,14 @@
 // (see the note at the top of api/billing.js for the full reasoning).
 // Routed by HTTP method, since the two never overlap:
 //   GET  — public, safe-to-expose config for the browser's Supabase client
-//   POST { email } — joins the video-launch waitlist
+//   POST { email, tool? } — joins a gated tool's "notify me" waitlist
 import { applyCors } from './_lib/cors.js';
 import { getSupabase } from './_lib/supabase.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Matches toolsConfig.js view ids (e.g. 'video-frame', 'image-upscale').
+// 'video' is the default for callers that predate per-tool tracking.
+const TOOL_RE = /^[a-z0-9-]{1,40}$/;
 
 async function handleConfig(req, res) {
   const supabaseUrl = process.env.SUPABASE_URL;
@@ -31,11 +34,13 @@ async function handleNotifyVideo(req, res) {
     res.status(400).json({ error: 'A valid email is required' });
     return;
   }
+  const toolRaw = typeof req.body?.tool === 'string' ? req.body.tool.trim().toLowerCase() : '';
+  const tool = TOOL_RE.test(toolRaw) ? toolRaw : 'video';
 
   try {
     const { error } = await getSupabase()
       .from('video_waitlist')
-      .upsert({ email }, { onConflict: 'email', ignoreDuplicates: true });
+      .upsert({ email, tool }, { onConflict: 'email,tool', ignoreDuplicates: true });
     if (error) throw error;
     res.status(200).json({ ok: true });
   } catch (err) {

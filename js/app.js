@@ -25,8 +25,10 @@ import {
   stopTypewriterDemo, stopFloatCards, stopBeforeAfterDemo, stopMagneticGallery,
 } from './components/DiscoveryFeed.js';
 import { initParticleField, stopParticleField } from './services/particleField.js';
-import { mountStudioHub }               from './components/StudioHub.js';
+import { mountStudioHub, mountStudioSection } from './components/StudioSection.js';
 import { mountImageStudio }             from './components/ImageStudio.js';
+import { mountGatedToolPage }           from './components/GatedToolPage.js';
+import { mountLiveImageToolPage }       from './components/LiveImageToolPage.js';
 import { mountVideoStudio }             from './components/VideoStudio.js';
 import { mountTemplates }               from './components/TemplateLibrary.js';
 import { mountChat }                    from './components/ChatPanel.js';
@@ -38,6 +40,7 @@ import { getBillingHistory, getMyCredits, CREDIT_PACKS, buyCreditPack } from './
 import { showOutOfCreditsModal }        from './services/creditsModal.js';
 import { getMyGenerations, deleteGeneration } from './services/generations.js';
 import { ROUTE_MAP, VIEW_REDIRECTS, viewToPath, pathToView, canonicalUrl } from './services/routes.js';
+import { toolByView } from './services/toolsConfig.js';
 import { FREE_TIER_CTA } from './services/copy.js';
 
 // ---------------------------------------------------------------- Pricing Page
@@ -482,7 +485,7 @@ function bindLibraryEvents(target) {
     btn.addEventListener('click', () => {
       const row = btn.closest('.project-row');
       const prompt = row?.querySelector('.project-row-info h3')?.title;
-      navigate({ view: 'image', initialPrompt: prompt || '' });
+      navigate({ view: 'image-create', initialPrompt: prompt || '' });
     });
   });
   target.querySelectorAll('.nm-library-delete').forEach(btn => {
@@ -572,7 +575,7 @@ function buildPrivacyPage() {
         </section>
         <section class="nm-legal-section">
           <h2>5. Third-Party Services</h2>
-          <p>Yieno AI integrates with third-party services including our payment processor (Razorpay) for credit-pack purchases, cloud infrastructure providers (Supabase, Cloudflare) for hosting and AI generation, and Groq for chat. These services have their own privacy policies and we encourage you to review them. We share only the minimum data necessary for these integrations to function — Razorpay never shares your card details with us, and we do not allow third-party advertising networks to track users on our platform.</p>
+          <p>Yieno AI integrates with third-party services including our payment processor (Razorpay) for credit-pack purchases, and cloud infrastructure and AI service providers for hosting, image generation and chat. These services have their own privacy policies and we encourage you to review them. We share only the minimum data necessary for these integrations to function — Razorpay never shares your card details with us, and we do not allow third-party advertising networks to track users on our platform.</p>
         </section>
         <section class="nm-legal-section">
           <h2>6. Your Rights</h2>
@@ -807,7 +810,7 @@ const HELP_STEPS = [
 ];
 
 const HELP_FAQS = [
-  { q: 'What can Yieno AI generate today?', a: 'Images, from a text prompt, via Cloudflare Workers AI. Video generation is built but not yet turned on — see the "Coming soon" notice on the homepage to get notified when it launches.' },
+  { q: 'What can Yieno AI generate today?', a: 'Images, from a text prompt, with our fast AI image engine. Video generation is built but not yet turned on — see the "Coming soon" notice on the homepage to get notified when it launches.' },
   { q: 'How do credits work?', a: 'Every signed-in account gets 20 free image credits per day, resetting at midnight UTC. Each image costs 1 credit. Need more the same day? One-time credit packs are available on the Pricing page and never expire.' },
   { q: 'Do unused daily credits roll over?', a: "No — the 20 free credits are a daily allowance, not a balance. Purchased credit packs are different: those never expire and stack on top of your daily free credits." },
   { q: 'Where do my generations go?', a: 'Every image you generate while signed in is saved to your Library, where you can download, regenerate, or delete it at any time.' },
@@ -888,9 +891,9 @@ function buildFooter() {
       { label: 'Templates',       view: 'templates' },
       { label: 'Pricing',         view: 'pricing' },
     ]},
-    { title: 'Models', links: [
-      { label: 'Image — Flux Schnell', view: 'image' },
-      { label: 'Chat — Groq',          view: 'chat' },
+    { title: 'Features', links: [
+      { label: 'Image generation',    view: 'image' },
+      { label: 'AI chat',              view: 'chat' },
       { label: 'Video — coming soon',  view: 'video' },
     ]},
     { title: 'Resources', links: [
@@ -940,9 +943,28 @@ function buildFooter() {
 // ---------------------------------------------------------------- Router
 
 const VIEWS = [
-  'discovery', 'studio', 'image', 'video', 'templates', 'library', 'chat', 'pricing', 'settings', 'help',
+  'discovery', 'studio', 'image', 'image-create', 'video', 'templates', 'library', 'chat', 'pricing', 'settings', 'help',
   'model-video-engine', 'model-image-generation', 'model-music-sync',
   'docs', 'status', 'about', 'privacy', 'terms', 'refund', 'contact', 'not-found',
+  // Gated tool pages — routed and nav-linked now (see toolsConfig.js), built
+  // out in Phase 3; until then the default case below renders an honest
+  // "still being built" stub instead of a blank page.
+  'video-text', 'video-frame', 'video-smart-shot', 'video-edit', 'video-motion', 'video-lip-sync', 'video-relight',
+  'image-variations', 'image-upscale', 'image-expand', 'image-edit', 'image-background', 'image-face-swap',
+];
+
+// Two layouts, one shell: MARKETING views (home + informational/legal pages)
+// get the top navbar only; everything else (studio, every tool, library,
+// account) is an APP view and keeps the left rail beside it. This is the
+// only thing that decides whether .nm-rail is visible — see the
+// .nm-layout-marketing rule in styles.css. Deliberately an allow-list of the
+// smaller "no rail" set rather than the other way around, so a new view
+// added later defaults to the app layout (rail shown) unless explicitly
+// opted out here.
+const MARKETING_VIEWS = [
+  'discovery', 'pricing', 'templates', 'help',
+  'privacy', 'terms', 'refund', 'contact', 'about', 'docs', 'status', 'not-found',
+  'model-video-engine', 'model-image-generation', 'model-music-sync',
 ];
 
 const STUB_PAGES = {
@@ -992,13 +1014,17 @@ function renderView(view, options = {}) {
   if (!LANDING_VIEWS.includes(view)) { stopParticleField(); }
   else if (view !== 'discovery') { initParticleField(); }
 
-  VIEWS.forEach(v => {
-    const el = document.getElementById(`view-${v}`);
-    if (el) el.style.display = 'none';
-  });
+  // Every view container is now created on first visit instead of hand-listed
+  // in index.html — [id^="view-"] catches both the original static set and
+  // any created here, so adding a route never means touching index.html.
+  document.querySelectorAll('[id^="view-"]').forEach(el => { el.style.display = 'none'; });
 
-  const target = document.getElementById(`view-${view}`);
-  if (!target) return;
+  let target = document.getElementById(`view-${view}`);
+  if (!target) {
+    target = document.createElement('div');
+    target.id = `view-${view}`;
+    document.getElementById('content-area').insertBefore(target, document.getElementById('footer-root'));
+  }
   target.style.display = 'block';
 
   setActiveNav(view);
@@ -1026,10 +1052,16 @@ function renderView(view, options = {}) {
       mountStudioHub(target);
       break;
     case 'image':
+      // Section landing — a grid of every image tool (Create Image live,
+      // the rest gated). Mirrors 'video' below exactly; the real composer
+      // lives at its own route, 'image-create', not inline on this page.
+      mountStudioSection(target, 'image');
+      break;
+    case 'image-create':
       mountImageStudio(target, options);
       break;
     case 'video':
-      mountVideoStudio(target);
+      mountStudioSection(target, 'video');
       break;
     case 'templates':
       mountTemplates(target);
@@ -1125,14 +1157,33 @@ function renderView(view, options = {}) {
         bindStubBack(target);
         pageEnter3D(target);
         break;
-    default:
-        if (STUB_PAGES[view]) {
+    default: {
+        const tool = toolByView(view);
+        if (tool) {
+          if (tool.id === 'textToVideo') {
+            // The one video tool with a bespoke, more-built-out page (sample
+            // clips, progress panel) than the generic gated shell below —
+            // every other video tool renders through that generic shell
+            // instead, since their fields (frame/clip/audio uploads) differ
+            // per tool and GatedToolPage.js already handles that generically.
+            mountVideoStudio(target);
+          } else if (tool.status === 'soon') {
+            mountGatedToolPage(target, tool);
+          } else if (tool.section === 'image') {
+            mountLiveImageToolPage(target, tool);
+          } else {
+            target.innerHTML = buildStubPage(tool.title, tool.desc);
+            bindStubBack(target);
+            pageEnter3D(target);
+          }
+        } else if (STUB_PAGES[view]) {
             const { title, desc } = STUB_PAGES[view];
             target.innerHTML = buildStubPage(title, desc);
             bindStubBack(target);
             pageEnter3D(target);
         }
         break;
+    }
   }
 
   if (window._nmLenis) {
@@ -1204,6 +1255,11 @@ function navigate(detail, { skipHistory = false } = {}) {
   // Allow re-navigating to the same view, especially for 'image' with different options
   // if (view === currentView && view !== 'image') return;
   currentView = view;
+
+  // Set synchronously (not inside the 180ms-deferred renderView() below) so
+  // there's no visible flash of the rail on a fresh load — by the time
+  // #main-app is made visible in initApp(), this has already run.
+  document.getElementById('nm-app-shell')?.classList.toggle('nm-layout-marketing', MARKETING_VIEWS.includes(view));
 
   if (!skipHistory) {
     const path = viewToPath(view);

@@ -56,9 +56,15 @@ create index if not exists idx_transactions_user
 
 -- ── Video launch waitlist ──────────────────────────────────────────
 -- Zero-friction — no account required, unlike everything else here.
+-- `tool` (toolsConfig.js view id, e.g. 'video-frame') tracks which gated
+-- tool's "Notify me" form a signup came from; defaults to 'video' for the
+-- original single video waitlist. Composite PK lets one email join more
+-- than one tool's waitlist.
 create table if not exists public.video_waitlist (
-  email       text primary key,
-  created_at  timestamptz default now()
+  email       text not null,
+  tool        text not null default 'video',
+  created_at  timestamptz default now(),
+  primary key (email, tool)
 );
 
 -- ── Payments (Razorpay credit-pack purchases) ───────────────────────

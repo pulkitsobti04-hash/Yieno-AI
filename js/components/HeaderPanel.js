@@ -23,6 +23,18 @@ import { onAuthChange } from '../services/supabaseClient.js';
 import { viewToPath, SITE_NAME } from '../services/routes.js';
 import { mountSelect } from '../services/uiComponents.js';
 
+// The "Create" dropdown and the mobile drawer both surface just the three
+// main sections — not every individual tool. Each section's own page (see
+// StudioSection.js) is where the full tool grid actually lives; cramming
+// every tool (Variations, Upscale, Face Swap, Frame to Video, …) into the
+// top-nav made it unusable as quick navigation. Single source so the
+// desktop dropdown and mobile drawer can never list different sections.
+const CREATE_SECTIONS = [
+  { view: 'image', icon: 'image',           title: 'Image', desc: 'Generate & edit images' },
+  { view: 'video', icon: 'video',           title: 'Video', desc: 'AI video tools', soon: true },
+  { view: 'chat',  icon: 'message-square',  title: 'Chat',  desc: 'AI assistant — free' },
+];
+
 let currentUser = null;
 
 // Cinematic-dark redesign: only the homepage has a hero backdrop for the
@@ -93,23 +105,16 @@ function mountLangSelect(container) {
 }
 
 function buildMobileDrawer(activeView) {
-  const NAV_MOBILE = [
-    { view: 'discovery',  label: 'Home',      i: 'house' },
-    { view: 'studio',     label: 'Studio',    i: 'sparkles' },
-    { view: 'image',      label: 'Image',     i: 'image' },
-    { view: 'chat',       label: 'Chat',      i: 'message-square' },
-    { view: 'video',      label: 'Video',     i: 'video', soon: true },
-    { view: 'templates',  label: 'Templates', i: 'grid' },
-    { view: 'library',    label: 'Library',   i: 'folder' },
-    { view: 'pricing',    label: 'Pricing',   i: 'credit-card' },
-    { view: 'settings',   label: 'Account',   i: 'user-round' },
-  ];
   const pct = Math.round((creditsRemaining() / account.max) * 100);
   return `
     <div class="nm-mobile-drawer" id="nm-mobile-drawer" aria-label="Mobile navigation" aria-hidden="true">
-      ${NAV_MOBILE.map(l => `
-        <a class="nm-mobile-link${activeView === l.view ? ' active' : ''}"
-          href="${viewToPath(l.view)}" data-view="${l.view}">${icon(l.i, 16)} ${l.label}${l.soon ? '<span class="nm-mobile-link-soon">Soon</span>' : ''}</a>`).join('')}
+      <a class="nm-mobile-link${activeView === 'discovery' ? ' active' : ''}" href="/" data-view="discovery">${icon('house', 16)} Home</a>
+      <a class="nm-mobile-link${activeView === 'studio' ? ' active' : ''}" href="/studio" data-view="studio">${icon('sparkles', 16)} Studio</a>
+      ${CREATE_SECTIONS.map(s => `<a class="nm-mobile-link${activeView === s.view ? ' active' : ''}" href="${viewToPath(s.view)}" data-view="${s.view}">${icon(s.icon, 16)} ${s.title}${s.soon ? '<span class="nm-mobile-link-soon">Soon</span>' : ''}</a>`).join('')}
+      <a class="nm-mobile-link${activeView === 'templates' ? ' active' : ''}" href="/templates" data-view="templates">${icon('grid', 16)} Templates</a>
+      <a class="nm-mobile-link${activeView === 'library' ? ' active' : ''}" href="/library" data-view="library">${icon('folder', 16)} My Library</a>
+      <a class="nm-mobile-link${activeView === 'pricing' ? ' active' : ''}" href="/pricing" data-view="pricing">${icon('credit-card', 16)} Pricing</a>
+      <a class="nm-mobile-link${activeView === 'settings' ? ' active' : ''}" href="/account" data-view="settings">${icon('user-round', 16)} Account</a>
       <div class="nm-drawer-bottom">
         <div class="nm-drawer-credits-bar">
           <div class="nm-drawer-credits-fill" style="width:${pct}%"></div>
@@ -142,21 +147,25 @@ function buildCreditsPopover() {
   return `<div class="nm-credits-popover" id="nm-credits-popover" role="dialog" aria-label="Credit balance and rates">${buildCreditsPopoverInner()}</div>`;
 }
 
-// Primary destinations surfaced directly in the top navbar (desktop only —
-// the mobile drawer already lists the full set, .nm-rail lists the full
-// set too). Kept deliberately short: the quick-access subset, not every
-// route in the app.
-const NAVBAR_LINKS = [
-  { view: 'studio',    label: 'Studio' },
-  { view: 'templates', label: 'Templates' },
-  { view: 'pricing',   label: 'Pricing' },
-];
-
+// Primary destinations surfaced directly in the top navbar. The "Create"
+// dropdown links to the three section pages (Image/Video/Chat) — not to
+// individual tools; each section page is where its full tool grid lives
+// (see StudioSection.js). Kept deliberately short: quick-access navigation,
+// not a duplicate of every route in the app.
 function buildNavbarLinks(activeView) {
   return `
     <div class="nm-navbar-links">
-      ${NAVBAR_LINKS.map(l => `
-        <a class="nm-navbar-link${activeView === l.view ? ' active' : ''}" href="${viewToPath(l.view)}" data-view="${l.view}">${l.label}</a>`).join('')}
+      <div class="nm-tools-menu" id="nm-tools-menu">
+        <button class="nm-navbar-link nm-tools-trigger" type="button" aria-haspopup="true" aria-expanded="false">Create ${icon('chevron-down', 13)}</button>
+        <div class="nm-tools-mega" role="menu">
+          ${CREATE_SECTIONS.map(s => `
+            <a class="nm-tools-item" href="${viewToPath(s.view)}" data-view="${s.view}" role="menuitem">${icon(s.icon, 16)}<span><strong>${s.title}</strong><small>${s.desc}</small></span>${s.soon ? '<em>Soon</em>' : ''}</a>`).join('')}
+          <a class="nm-tools-mega-footer" href="${viewToPath('studio')}" data-view="studio" role="menuitem">Open Studio ${icon('arrow-right', 13)}</a>
+        </div>
+      </div>
+      <a class="nm-navbar-link" href="${viewToPath('studio')}" data-view="studio">Studio</a>
+      <a class="nm-navbar-link${activeView === 'templates' ? ' active' : ''}" href="${viewToPath('templates')}" data-view="templates">Templates</a>
+      <a class="nm-navbar-link${activeView === 'pricing' ? ' active' : ''}" href="${viewToPath('pricing')}" data-view="pricing">Pricing</a>
     </div>`;
 }
 
@@ -236,11 +245,23 @@ function bindEvents(container) {
   // Primary navbar links
   container.querySelectorAll('.nm-navbar-link').forEach(a => {
     a.addEventListener('click', (e) => {
+      if (!a.dataset.view) return;
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
       dispatch(a.dataset.view);
     });
   });
+
+  const toolsMenu = container.querySelector('#nm-tools-menu');
+  const toolsTrigger = toolsMenu?.querySelector('.nm-tools-trigger');
+  const closeTools = () => { toolsMenu?.classList.remove('open'); toolsTrigger?.setAttribute('aria-expanded', 'false'); };
+  toolsTrigger?.addEventListener('click', e => { e.stopPropagation(); const open = !toolsMenu.classList.contains('open'); toolsMenu.classList.toggle('open', open); toolsTrigger.setAttribute('aria-expanded', String(open)); });
+  let hoverTimer;
+  toolsMenu?.addEventListener('mouseenter', () => { clearTimeout(hoverTimer); toolsMenu.classList.add('open'); toolsTrigger?.setAttribute('aria-expanded', 'true'); });
+  toolsMenu?.addEventListener('mouseleave', () => { hoverTimer = setTimeout(closeTools, 130); });
+  toolsMenu?.querySelectorAll('.nm-tools-item, .nm-tools-mega-footer').forEach(a => a.addEventListener('click', e => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); dispatch(a.dataset.view); closeTools(); }));
+  document.addEventListener('click', e => { if (!toolsMenu?.contains(e.target)) closeTools(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeTools(); });
 
   // Avatar → settings
   container.querySelector('#nm-avatar')?.addEventListener('click', () => dispatch('settings'));

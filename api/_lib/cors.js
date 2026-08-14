@@ -3,15 +3,21 @@
  * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
 // api/_lib/cors.js — shared CORS handling for /api/* serverless functions.
-// Allows only ALLOWED_ORIGIN, never "*" — these endpoints hold API keys
-// server-side and must not be freely callable from arbitrary origins.
+// Allows only origin(s) listed in ALLOWED_ORIGIN, never "*" — these endpoints
+// hold API keys server-side and must not be freely callable from arbitrary
+// origins. ALLOWED_ORIGIN accepts a comma-separated list so the prod domain
+// and a local dev origin (e.g. http://127.0.0.1:5500) can both be allowed
+// from one env var, without prod and local testing fighting over one value.
 
 export function applyCors(req, res) {
-  const allowedOrigin = process.env.ALLOWED_ORIGIN || 'http://localhost:5173';
+  const allowedOrigins = (process.env.ALLOWED_ORIGIN || 'http://localhost:5173')
+    .split(',')
+    .map(o => o.trim())
+    .filter(Boolean);
   const origin = req.headers.origin;
 
-  if (origin === allowedOrigin) {
-    res.setHeader('Access-Control-Allow-Origin', allowedOrigin);
+  if (origin && allowedOrigins.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
   }
   res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');

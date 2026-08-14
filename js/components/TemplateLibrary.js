@@ -93,7 +93,7 @@ function useTemplate(id) {
   if (!tmpl) return;
   closeModal();
   document.dispatchEvent(new CustomEvent('nav:navigate', {
-    detail: { view: 'image', initialPrompt: tmpl.prompt },
+    detail: { view: 'image-create', initialPrompt: tmpl.prompt },
   }));
 }
 

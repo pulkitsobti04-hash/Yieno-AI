@@ -45,6 +45,11 @@ export async function generateImage(prompt) {
   return { imageUrl: data.imageUrl };
 }
 
+export async function transformImage(tool, imageB64, prompt = '') {
+  const data = await apiFetch('/api/image-tools', { method: 'POST', body: JSON.stringify({ tool, imageB64, prompt }) });
+  return { imageUrl: data.imageUrl };
+}
+
 /**
  * Submits a video generation job via /api/video. Stubbed on the server
  * (api/video.js returns 503 'not_available') until fal.ai/Kling billing is
@@ -73,14 +78,17 @@ export async function getVideoStatus(jobId) {
 }
 
 /**
- * Joins the video-launch email waitlist via /api/site (POST). No account
- * required for this one — it's a zero-friction capture, not a gated action.
+ * Joins a "notify me" waitlist for a not-yet-live tool via /api/site (POST).
+ * No account required — it's a zero-friction capture, not a gated action.
+ * @param {string} email
+ * @param {string} [tool] toolsConfig.js view id, e.g. 'video-frame'. Defaults
+ * to 'video' to match the original video-only waitlist's existing rows.
  */
-export async function notifyVideoWaitlist(email) {
+export async function notifyVideoWaitlist(email, tool = 'video') {
   const res = await fetch('/api/site', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email }),
+    body: JSON.stringify({ email, tool }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw data;

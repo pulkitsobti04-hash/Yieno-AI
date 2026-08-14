@@ -37,8 +37,14 @@ export function buildToolPageShell({ eyebrow, title, sub, metaLine, bodyId = 'to
     </div>`;
 }
 
-export function bindToolPageBack(container) {
+/**
+ * @param {HTMLElement} container
+ * @param {string} [targetView] where the back button returns to — one level
+ * up the hierarchy (its section), not all the way to Studio. Defaults to
+ * 'studio' for a page with no natural section of its own.
+ */
+export function bindToolPageBack(container, targetView = 'studio') {
   container.querySelector('#btn-back-discovery')?.addEventListener('click', () => {
-    document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'discovery' }));
+    document.dispatchEvent(new CustomEvent('nav:navigate', { detail: targetView }));
   });
 }

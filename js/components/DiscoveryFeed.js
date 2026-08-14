@@ -297,7 +297,7 @@ function initDepthLayers(container) {
 function howItWorks() {
   const STEPS = [
     { n: '01', i: 'wand',     title: 'Type a prompt',      desc: 'Describe what you want, or start from a ready-made template.' },
-    { n: '02', i: 'zap',      title: 'Generate (1 credit)', desc: 'Flux Schnell on Cloudflare Workers AI renders it in a few seconds.' },
+    { n: '02', i: 'zap',      title: 'Generate (1 credit)', desc: 'Our AI image engine renders it in a few seconds.' },
     { n: '03', i: 'download', title: 'Download your image', desc: 'Full-resolution download, saved to your Library.' },
   ];
   return `
@@ -581,7 +581,7 @@ function initBeforeAfterDemo(container) {
 const GLASS_FACTS = [
   { icon: 'dollar-sign',      text: 'Real cost shown before you generate' },
   { icon: 'gift',              text: '20 free credits daily' },
-  { icon: 'zap',                text: 'Runs on Cloudflare Workers AI' },
+  { icon: 'zap',                text: 'Fast AI image generation' },
   { icon: 'message-square',   text: 'AI chat, free' },
   { icon: 'video',              text: 'Video — coming soon' },
 ];
@@ -716,7 +716,7 @@ function bindStyleExplorer(container) {
 
   tryBtn?.addEventListener('click', () => {
     document.dispatchEvent(new CustomEvent('nav:navigate', {
-      detail: { view: 'image', initialPrompt: tryBtn.dataset.prompt },
+      detail: { view: 'image-create', initialPrompt: tryBtn.dataset.prompt },
     }));
   });
 }
@@ -907,6 +907,60 @@ function initMaskedHeadings(container) {
 }
 
 // ---------------------------------------------------------------- Mount
+
+function buildAppDashboard(container) {
+  const [first, second, third, fourth, fifth, sixth] = FEATURED_TEMPLATES;
+  container.innerHTML = `
+    <main class="nm-dashboard">
+      <header class="nm-dashboard-intro">
+        <p class="nm-dashboard-eyebrow">${icon('sparkles', 14)} Yieno studio</p>
+        <h1>What would you like<br>to create today?</h1>
+        <p>Choose a workspace, begin from a template, or bring a fresh idea to life.</p>
+      </header>
+
+      <nav class="nm-dashboard-shortcuts" aria-label="Creation shortcuts">
+        <a href="/image/create" class="nm-dashboard-shortcut" data-view="image-create"><span>${icon('image', 18)}</span><strong>Create image</strong><small>Turn an idea into an image</small>${icon('arrow-right', 15)}</a>
+        <a href="/video" class="nm-dashboard-shortcut" data-view="video"><span>${icon('video', 18)}</span><strong>Create video</strong><small>Explore video workflows</small>${icon('arrow-right', 15)}</a>
+        <a href="/chat" class="nm-dashboard-shortcut" data-view="chat"><span>${icon('message-square', 18)}</span><strong>Ask Yieno AI</strong><small>Shape your prompt with AI</small>${icon('arrow-right', 15)}</a>
+      </nav>
+
+      <section class="nm-dashboard-callout">
+        <div><span class="nm-dashboard-callout-kicker">New to Yieno?</span><h2>Start with a ready-made creative direction.</h2><p>Browse prompts and visual references, then make them your own.</p></div>
+        <a href="/templates" class="nm-dashboard-callout-action" data-view="templates">Explore templates ${icon('arrow-right', 15)}</a>
+      </section>
+
+      <section class="nm-dashboard-section">
+        <div class="nm-dashboard-section-head"><div><h2>Yieno Suite</h2><p>Everything you need to go from idea to finished media.</p></div><a href="/studio" data-view="studio">All tools ${icon('arrow-right', 15)}</a></div>
+        <div class="nm-dashboard-suite-grid">
+          <a href="/image" class="nm-dashboard-suite-card" data-view="image"><div><h3>Image tools</h3><p>Create, edit and refine images.</p><span>Open ${icon('arrow-right', 14)}</span></div><img src="/template-previews/art-cyberpunk-city.jpg" alt="" loading="lazy"></a>
+          <a href="/video" class="nm-dashboard-suite-card" data-view="video"><div><h3>Video tools</h3><p>Plan every scene and motion.</p><span>Open ${icon('arrow-right', 14)}</span></div><video src="/previews/cinema-camera.mp4" muted loop playsinline preload="metadata"></video></a>
+          <a href="/templates" class="nm-dashboard-suite-card" data-view="templates"><div><h3>Templates</h3><p>Start from a creative direction.</p><span>Open ${icon('arrow-right', 14)}</span></div><img src="/template-previews/fashion-editorial-pose.jpg" alt="" loading="lazy"></a>
+        </div>
+      </section>
+
+      <section class="nm-dashboard-section">
+        <div class="nm-dashboard-section-head"><div><h2>Featured starting points</h2><p>Pick a visual direction and continue in the image studio.</p></div><a href="/templates" data-view="templates">See all ${icon('arrow-right', 15)}</a></div>
+        <div class="nm-dashboard-template-grid">
+          ${[first, second, third, fourth, fifth, sixth].filter(Boolean).map(tmpl => `
+            <a href="/image/create" class="nm-dashboard-template-card" data-view="image-create" data-template-id="${tmpl.id}">
+              <img src="${tmpl.preview}" alt="${tmpl.title}" loading="lazy"><span>${tmpl.title}</span>
+            </a>`).join('')}
+        </div>
+      </section>
+    </main>`;
+
+  container.querySelectorAll('a[data-view]').forEach(link => {
+    link.addEventListener('click', event => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      const tmpl = FEATURED_TEMPLATES.find(item => item.id === link.dataset.templateId);
+      document.dispatchEvent(new CustomEvent('nav:navigate', {
+        detail: tmpl ? { view: 'image-create', initialPrompt: tmpl.prompt } : link.dataset.view,
+      }));
+    });
+  });
+  container.querySelectorAll('video').forEach(video => video.play().catch(() => {}));
+}
 
 export function mountDiscovery(container) {
   feedEl = container;

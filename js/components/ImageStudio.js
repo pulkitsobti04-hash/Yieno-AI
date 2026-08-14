@@ -415,10 +415,10 @@ export function mountImageStudio(container, options = {}) {
     eyebrow: 'Image',
     title: 'Create an image.',
     sub: 'Describe it, pick a style, and generate.',
-    metaLine: 'Model: Flux Schnell (Cloudflare)  ·  Speed: ~3s per image  ·  Output: PNG · instant download',
+    metaLine: 'Fast AI image generation  ·  Speed: ~3s per image  ·  Output: PNG · instant download',
     bodyId: 'mode-workspace',
   });
-  bindToolPageBack(container);
+  bindToolPageBack(container, 'image');
 
   const workspace = container.querySelector('#mode-workspace');
   workspace.innerHTML = buildImageMode();

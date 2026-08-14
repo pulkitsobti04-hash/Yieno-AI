@@ -64,3 +64,19 @@ export async function generateImage(prompt) {
   const mimeType = contentType.startsWith('image/') ? contentType : 'image/png';
   return { base64, mimeType };
 }
+
+/** Generates a real source-image transformation using Workers AI img2img. */
+export async function transformImage(prompt, imageB64, { strength = 0.55, width = 1024, height = 1024 } = {}) {
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+  const token = process.env.CLOUDFLARE_API_TOKEN;
+  if (!accountId || !token) throw new Error('Cloudflare is not configured');
+  const model = '@cf/runwayml/stable-diffusion-v1-5-img2img';
+  const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`, {
+    method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prompt, image_b64: imageB64, strength, width, height, num_steps: 20 }), signal: AbortSignal.timeout(60000),
+  });
+  if (!res.ok) { const body = await res.json().catch(() => ({})); throw new Error(body?.errors?.[0]?.message || `Cloudflare image transform error ${res.status}`); }
+  const type = res.headers.get('content-type') || '';
+  if (type.includes('application/json')) { const data = await res.json(); const image = data?.result?.image || data?.result; if (!image || typeof image !== 'string') throw new Error('Cloudflare returned no image'); return { base64: image, mimeType: 'image/png' }; }
+  return { base64: Buffer.from(await res.arrayBuffer()).toString('base64'), mimeType: type.startsWith('image/') ? type : 'image/png' };
+}

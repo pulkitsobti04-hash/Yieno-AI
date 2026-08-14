@@ -15,43 +15,55 @@
  * License: Proprietary
  */
 
-// js/components/NavigationSidebar.js — Left app-rail (OpenArt-style studio nav).
-// Collapsed icon rail on desktop, expands to ~220px on hover. Hidden ≤900px,
-// where HeaderPanel's hamburger drawer takes over as the nav surface instead.
+// js/components/NavigationSidebar.js — Left app-rail (OpenArt-style studio
+// nav): logo, an ungrouped Home link, then grouped sections (Create/Library/
+// Account) matching the studio page's own sidebar. Collapsed icon rail on
+// desktop, expands to ~220px on hover. Hidden ≤900px, where HeaderPanel's
+// hamburger drawer takes over as the nav surface instead (see its
+// CREATE_SECTIONS + the Library/Account links added alongside it, so the
+// drawer always carries the same destinations as this rail).
 import { viewToPath } from '../services/routes.js';
+import { TOOLS } from '../services/toolsConfig.js';
 
-const NAV_ITEMS = [
-  { view: 'discovery',  label: 'Home',       icon: 'home' },
-  { view: 'studio',     label: 'Studio',     icon: 'sparkles' },
-  { view: 'image',      label: 'Image',      icon: 'image' },
-  { view: 'chat',       label: 'Chat',       icon: 'chat' },
-  { view: 'video',      label: 'Video',      icon: 'video', soon: true },
-  { view: 'templates',  label: 'Templates',  icon: 'grid' },
-  { view: 'library',    label: 'Library',    icon: 'folder' },
-  { view: 'pricing',    label: 'Pricing',    icon: 'credit-card' },
-  { view: 'settings',   label: 'Account',    icon: 'user' },
+const SIDEBAR_GROUPS = [
+  { label: null, items: [
+    { view: 'discovery', label: 'Home', icon: 'home' },
+  ]},
+  { label: 'Create', items: [
+    { view: 'image', label: 'Image', icon: 'image' },
+    { view: 'video', label: 'Video', icon: 'video', soon: true },
+    { view: 'chat',  label: 'Chat',  icon: 'chat' },
+  ]},
+  { label: 'Library', items: [
+    { view: 'templates', label: 'Templates',  icon: 'grid' },
+    { view: 'library',   label: 'My Library', icon: 'folder' },
+  ]},
+  { label: 'Account', items: [
+    { view: 'pricing',  label: 'Pricing', icon: 'credit-card' },
+    { view: 'settings', label: 'Account', icon: 'user' },
+  ]},
 ];
 
+// Every individual tool page (image-create, video-text, image-upscale, …)
+// should still highlight its parent section in the rail, not just the
+// section's own landing view — built from toolsConfig.js (the single source
+// for tool→section) rather than hand-listing every tool view here, so a new
+// tool added there never needs a matching entry added here too.
 const VIEW_TO_NAV = {
   discovery: 'discovery',
-  studio:    'studio',
-  image:     'image',
-  chat:      'chat',
-  video:     'video',
   templates: 'templates',
   library:   'library',
   pricing:   'pricing',
   settings:  'settings',
 };
+Object.values(TOOLS).forEach(tool => { VIEW_TO_NAV[tool.view] = tool.section; });
 
 function iconSvg(name) {
   const ICONS = {
     home: '<circle cx="12" cy="12" r="1"/><path d="M3 11l9-7 9 7"/><path d="M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9"/>',
-    sparkles: '<path d="M12 3l1.6 4.8L18 9.5l-4.4 1.7L12 16l-1.6-4.8L6 9.5l4.4-1.7z"/><path d="M19 15l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
     chat: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
     folder: '<path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/>',
     grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
-    zap: '<path d="M13 2 4 14h6l-1 8 9-12h-6z"/>',
     'credit-card': '<rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>',
     image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5-9 9"/>',
     video: '<rect x="2" y="5" width="15" height="14" rx="2"/><path d="m17 10 5-3v10l-5-3"/>',
@@ -64,6 +76,16 @@ function dispatch(view) {
   document.dispatchEvent(new CustomEvent('nav:navigate', { detail: view }));
 }
 
+function navItem(item) {
+  return `
+    <a class="nm-rail-item" href="${viewToPath(item.view)}" data-view="${item.view}" data-label="${item.label}" title="${item.label}${item.soon ? ' (coming soon)' : ''}" aria-label="${item.label}${item.soon ? ' (coming soon)' : ''}">
+      <span class="nm-rail-active-bar" aria-hidden="true"></span>
+      <span class="nm-rail-icon">${iconSvg(item.icon)}</span>
+      <span class="nm-rail-label">${item.label}</span>
+      ${item.soon ? '<span class="nm-rail-soon">Soon</span>' : ''}
+    </a>`;
+}
+
 function buildRail() {
   return `
     <nav class="nm-rail" id="nm-rail" aria-label="Primary navigation">
@@ -72,13 +94,11 @@ function buildRail() {
         <span class="nm-rail-label nm-rail-brand">Yieno AI</span>
       </div>
       <div class="nm-rail-items">
-        ${NAV_ITEMS.map(item => `
-          <a class="nm-rail-item" href="${viewToPath(item.view)}" data-view="${item.view}" data-label="${item.label}" title="${item.label}${item.soon ? ' (coming soon)' : ''}" aria-label="${item.label}${item.soon ? ' (coming soon)' : ''}">
-            <span class="nm-rail-active-bar" aria-hidden="true"></span>
-            <span class="nm-rail-icon">${iconSvg(item.icon)}</span>
-            <span class="nm-rail-label">${item.label}</span>
-            ${item.soon ? '<span class="nm-rail-soon">Soon</span>' : ''}
-          </a>`).join('')}
+        ${SIDEBAR_GROUPS.map(group => `
+          <div class="nm-rail-group">
+            ${group.label ? `<p class="nm-rail-label nm-rail-group-label">${group.label}</p>` : ''}
+            ${group.items.map(navItem).join('')}
+          </div>`).join('')}
       </div>
     </nav>`;
 }

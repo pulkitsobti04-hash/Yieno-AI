@@ -362,6 +362,15 @@ ul, ol { list-style: none; }
   min-height: 0;
 }
 
+/* Marketing views (home, pricing, templates landing, legal/info pages) get
+   the top navbar only — no left rail. Toggled by app.js's navigate() via
+   MARKETING_VIEWS, synchronously so there's no flash on load. #content-area
+   is flex:1 in the row above, so hiding the rail here is the only rule
+   needed for it to reclaim the full width. */
+#nm-app-shell.nm-layout-marketing .nm-rail {
+  display: none;
+}
+
 .nm-rail {
   position: sticky;
   top: var(--navbar-h);
@@ -406,6 +415,28 @@ ul, ol { list-style: none; }
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+.nm-rail-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nm-rail-group + .nm-rail-group { margin-top: 14px; }
+
+/* Reuses .nm-rail-label's existing opacity/transform collapse-on-hover
+   behavior (hidden on the icon-only rail, revealed with the rest of the
+   labels on hover) — this rule only overrides its typography, matching the
+   "small mono uppercase muted" group-header look from the design spec. */
+.nm-rail-group-label {
+  margin: 4px 10px 2px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  white-space: nowrap;
 }
 
 .nm-rail-item {
@@ -3250,20 +3281,21 @@ body {
   -webkit-box-orient: vertical;
 }
 
-/* ---- Video page: compact coming-soon notice + sample strip ----
-   Replaces the old full-width "coming soon" panel that sat stacked above
-   the built workspace as an unrelated second block — this is a single slim
-   bar so the page reads as one page, not two stitched together. */
-.nm-notice-bar {
-  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
-  gap: 14px; padding: 12px 16px; border-radius: var(--radius-card);
-  background: var(--bg-surface); border: 1px solid var(--border);
+/* ---- Not-yet-wired tools: quiet signal only ----
+   OpenArt-style: the workspace above this always renders as a normal,
+   fully-interactive tool (see GatedToolPage.js / VideoStudio.js) — no
+   overlay, no disabled inputs. This is the ONE place a "not live yet" signal
+   shows up beyond the small header pill: a compact strip that appears below
+   Generate only after it's clicked, not a banner sitting over the page. */
+.nm-quiet-notify {
+  display: flex; flex-direction: column; gap: 8px; margin-top: 10px;
 }
-.nm-notice-bar-text {
-  display: flex; align-items: center; gap: 8px;
-  font-size: 13px; color: var(--text-secondary); flex: 1; min-width: 240px;
+.nm-quiet-toast {
+  margin: 0; font-size: 12.5px; color: var(--text-secondary);
 }
-.nm-notice-bar-text svg { color: var(--text-muted); flex-shrink: 0; }
+.nm-quiet-toast-done {
+  margin: 10px 0 0; font-size: 13px; color: var(--accent); font-weight: 600;
+}
 
 /* Joined input+button control — one pill-shaped group, not a separate
    button floating next to a separate field. */
@@ -3284,54 +3316,17 @@ body {
   font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
 }
 .nm-joined-btn:hover { background: var(--accent-hover); }
-.nm-notice-bar-done { font-size: 13px; color: var(--accent); font-weight: 600; }
 
-.nm-video-sample-strip { display: flex; flex-direction: column; gap: 8px; }
-.nm-video-sample-row { display: flex; gap: 10px; }
-.nm-video-sample-item {
-  position: relative; flex: 1; max-width: 180px; aspect-ratio: 16 / 10;
-  border-radius: 10px; overflow: hidden; border: 1px solid var(--border);
-}
-/* The clipped "Sho…" text wasn't a browser overlay at all — pulling a raw
-   decoded frame via canvas (which can't include any browser UI) showed a
-   "Show-1" watermark baked into the source clip's own pixels, bottom-right.
-   object-fit:cover alone doesn't crop far enough to exclude it, so a modest
-   center-origin zoom pushes all four edges (including that corner) outside
-   the visible tile. pointer-events:none stays since these are decorative,
-   non-interactive loops. */
-.nm-video-sample-item video {
-  width: 100%; height: 100%; object-fit: cover; pointer-events: none;
-  transform: scale(1.3); transform-origin: center;
-}
-.nm-video-sample-tag {
-  position: absolute; top: 8px; left: 8px;
+/* Small "Example" caption on a not-yet-wired tool's preview media — the
+   result pane is never empty, but it's never mistaken for a real output. */
+.nm-example-tag {
+  position: absolute; top: 10px; left: 10px;
   font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
-  padding: 2px 7px; border-radius: 999px;
+  padding: 3px 8px; border-radius: 999px;
   background: rgba(11,11,12,0.75); color: var(--text-secondary);
 }
-.nm-video-sample-caption { font-size: 12px; color: var(--text-faint); }
-
-/* ---- Gated workspace: real built UI, visibly present but disabled ---- */
 .nm-video-workspace { position: relative; }
-.nm-video-panels-disabled { opacity: 0.55; pointer-events: none; }
-.nm-video-workspace-overlay {
-  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  pointer-events: none;
-}
-.nm-video-workspace-overlay span {
-  display: flex; align-items: center; gap: 8px;
-  background: var(--bg-elevated); border: 1px solid var(--border-solid); border-radius: 999px;
-  padding: 10px 18px; font-size: 13px; font-weight: 700; color: var(--text-secondary);
-  box-shadow: var(--shadow-card);
-}
-/* Color discipline while gated: neutral selection state instead of the
-   accent gradient these get once video is actually live and interactive. */
-.nm-video-panels-disabled .aspect-card.active {
-  background: var(--bg-elevated); color: var(--text-secondary); border-color: var(--border-solid);
-}
-.nm-video-panels-disabled .aspect-card.active .aspect-label { color: var(--text-secondary); }
-.nm-video-panels-disabled .aspect-card.active .aspect-visual { border-color: var(--text-faint); background: var(--bg-elevated); }
-.nm-video-panels-disabled .studio-preview-overlay strong { color: var(--text-secondary); }
+.studio-preview-card video { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 
 @media (max-width: 640px) {
   .nm-joined-field { max-width: none; }
@@ -5083,13 +5078,14 @@ body {
   position: absolute; z-index: 2; pointer-events: none;
   display: flex; align-items: center; gap: 8px;
   padding: 10px 14px; border-radius: 999px;
-  background: rgba(29,26,36,0.55);
+  max-width: min(220px, 34vw);
+  background: rgba(20,18,26,0.72);
   border: 1px solid var(--line-2);
-  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
   font-size: 12.5px; font-weight: 600; color: var(--text-secondary);
   white-space: nowrap;
-  opacity: 0.85;
+  opacity: 0.92;
   animation: nm-float-card 7s ease-in-out infinite;
 }
 .nm-hero-float-card svg { color: var(--accent); flex-shrink: 0; }
@@ -5098,16 +5094,23 @@ body {
    intentional rather than scattered. Top values are evenly spaced (~21%
    apart) with enough clearance from both the header and the CTA/trust-pill
    row at the bottom of .nm-hero-content, and the ±8px float in
-   nm-float-card leaves ample room before any card could touch its neighbor. */
-.nm-hero-float-card--1 { top: 14%; right: 6%;  animation-delay: 0s; }
-.nm-hero-float-card--2 { top: 35%; right: 9%;  animation-delay: 1.6s; }
-.nm-hero-float-card--3 { top: 56%; right: 6%;  animation-delay: 3.2s; }
-.nm-hero-float-card--4 { top: 77%; right: 9%;  animation-delay: 4.8s; }
+   nm-float-card leaves ample room before any card could touch its neighbor.
+   `right` uses max(px, %) so the column keeps a real pixel-based clearance
+   from the viewport edge at narrower "wide" widths (1024–1280px), instead
+   of the pure-percentage value shrinking toward the edge as the viewport
+   narrows — that shrink is what let cards crowd/clip at the right edge. */
+.nm-hero-float-card--1 { top: 14%; right: max(28px, 6%); animation-delay: 0s; }
+.nm-hero-float-card--2 { top: 35%; right: max(34px, 9%); animation-delay: 1.6s; }
+.nm-hero-float-card--3 { top: 56%; right: max(28px, 6%); animation-delay: 3.2s; }
+.nm-hero-float-card--4 { top: 77%; right: max(34px, 9%); animation-delay: 4.8s; }
 @keyframes nm-float-card {
   0%, 100% { transform: translateY(0); }
   50%      { transform: translateY(-8px); }
 }
-@media (max-width: 1180px) {
+/* Visible through 1024/1280/1440 (per design check); hidden below the same
+   768px breakpoint the rest of the hero switches to its stacked mobile
+   layout at, rather than the earlier, more aggressive 1180px cutoff. */
+@media (max-width: 768px) {
   .nm-hero-float-card { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -6406,12 +6409,12 @@ body {
   position: absolute;
   top: 100%;
   left: 0; right: 0;
-  background: var(--bg-surface);
-  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(12,12,18,0.98), rgba(8,8,12,0.98));
+  border-bottom: 1px solid rgba(255,255,255,0.08);
   padding: 12px 16px 20px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   z-index: 999;
   transform: translateY(-8px);
   opacity: 0;
@@ -6453,6 +6456,109 @@ body {
   font-size: 9px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
   color: var(--text-muted); background: var(--bg-elevated); border: 1px solid var(--border);
   border-radius: 999px; padding: 2px 7px;
+}
+
+/* Studio tool directory, mega navigation, and gated workspaces.
+   The "Create" dropdown is deliberately compact — just the 3 section rows
+   (Image/Video/Chat) plus a footer link to Studio, not a wall of every
+   individual tool. The full per-tool grid lives on each section's own page
+   (StudioSection.js), not crammed into top-nav quick-access. */
+.nm-tools-menu { position: relative; }
+.nm-tools-trigger { border: 0; background: transparent; cursor: pointer; font-family: inherit; gap: 5px; }
+.nm-tools-mega { position: absolute; top: calc(100% + 12px); left: 0; width: 240px; padding: 8px; display: grid; gap: 2px; border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; background: linear-gradient(145deg, rgba(14,14,20,0.98), rgba(8,8,12,0.96)); backdrop-filter: blur(24px); box-shadow: 0 24px 60px rgba(0,0,0,0.38); opacity: 0; transform: translateY(-10px); pointer-events: none; transition: opacity .18s ease, transform .18s ease; z-index: 1200; }
+.nm-tools-menu.open .nm-tools-mega { opacity: 1; transform: translateY(0); pointer-events: auto; }
+.nm-tools-item { position: relative; display: flex; gap: 10px; align-items: center; padding: 9px 10px; border-radius: 11px; color: var(--text-secondary); border: 1px solid transparent; transition: background .16s ease, border-color .16s ease, transform .16s ease; }
+.nm-tools-item:hover { background: rgba(139,92,246,.14); border-color: rgba(139,92,246,.22); color: var(--text-primary); transform: translateX(2px); }
+.nm-tools-item svg { flex: 0 0 auto; color: var(--accent); }
+.nm-tools-item span { display: grid; gap: 2px; min-width: 0; }
+.nm-tools-item strong { font-size: 12.5px; }
+.nm-tools-item small { font-size: 10.5px; color: var(--text-muted); line-height: 1.3; }
+.nm-tools-item em { margin-left: auto; font-style: normal; font-size: 9px; color: var(--text-muted); text-transform: uppercase; }
+.nm-tools-mega-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; padding: 9px 10px; border-top: 1px solid rgba(255,255,255,0.07); color: var(--accent); font-size: 12px; font-weight: 700; border-radius: 9px; }
+.nm-tools-mega-footer:hover { background: rgba(139,92,246,.1); }
+.nm-tools-mega-footer svg { flex-shrink: 0; }
+.nm-studio-section { padding-bottom: 64px; }.nm-section-tool-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; margin-top:26px; }.nm-studio-tool-card { overflow:hidden; border:1px solid rgba(255,255,255,.08); border-radius:18px; background:linear-gradient(145deg, rgba(18,18,24,.98), rgba(10,10,14,.98)); color:var(--text-primary); box-shadow:0 12px 30px rgba(0,0,0,.16); transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease; }.nm-studio-tool-card:hover { transform:translateY(-4px); border-color:rgba(139,92,246,.34); box-shadow:0 20px 42px rgba(0,0,0,.24); }.nm-studio-card-media { height:132px; position:relative; background:linear-gradient(135deg,#2a2148,#17121e 70%); overflow:hidden; }.nm-studio-card-media img,.nm-studio-card-media video { width:100%; height:100%; object-fit:cover; opacity:.85; }.nm-studio-card-art { height:100%; display:grid; place-items:center; color:var(--accent); }.nm-studio-card-icon { position:absolute; left:12px; bottom:10px; display:grid; place-items:center; width:32px; height:32px; border-radius:9px; background:rgba(11,10,15,.78); color:#fff; }.nm-studio-soon { position:absolute; top:10px; right:10px; padding:3px 7px; border:1px solid rgba(255,255,255,.18); border-radius:999px; background:rgba(11,10,15,.72); color:#ddd; font-size:9px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }.nm-studio-card-body { padding:14px; }.nm-studio-card-body h3 { margin:0 0 6px; font-size:15px; }.nm-studio-card-body p { min-height:34px; margin:0 0 12px; color:var(--text-muted); font-size:12px; line-height:1.4; }.nm-studio-card-body > span { display:flex; align-items:center; gap:5px; color:var(--accent); font-size:12px; font-weight:700; }.nm-studio-hub-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:26px; }.nm-studio-hub-card { min-height:220px; display:flex; flex-direction:column; align-items:flex-start; gap:10px; padding:22px; border:1px solid var(--border); border-radius:15px; background:linear-gradient(145deg,var(--bg-surface),var(--bg-elevated)); color:var(--text-primary); transition:.2s ease; }.nm-studio-hub-card:hover { border-color:var(--accent); transform:translateY(-4px); }.nm-studio-hub-card > svg:first-child { color:var(--accent); }.nm-studio-hub-card > span { font-size:11px; color:var(--accent); font-weight:700; text-transform:uppercase; letter-spacing:.08em; }.nm-studio-hub-card h2 { margin:0; text-transform:capitalize; }.nm-studio-hub-card p { margin:0; color:var(--text-muted); font-size:13px; line-height:1.5; }.nm-studio-hub-card > svg:last-child { margin-top:auto; color:var(--accent); }
+.nm-studio-hub-card-meta em { margin-left: 6px; font-style: normal; color: var(--text-muted); }
+
+/* Studio hub placeholders — a real, working "Templates" teaser (existing
+   library thumbnails + a real link to /templates) and an honest "Examples"
+   stub with no invented content, since that gallery doesn't exist yet.
+   Detailed curation for both lands in a later sub-part. */
+.nm-studio-stub-section { margin-top: 40px; }
+.nm-studio-stub-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.nm-studio-stub-head h2 { margin: 0; font-size: 18px; color: var(--text-primary); }
+.nm-studio-stub-head a { display: inline-flex; align-items: center; gap: 5px; color: var(--accent); font-size: 12.5px; font-weight: 700; }
+.nm-studio-stub-row { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 4px; }
+.nm-studio-stub-tile { flex: 0 0 auto; width: 150px; height: 104px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); background: var(--bg-elevated); }
+.nm-studio-stub-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.nm-studio-stub-note { margin: 0; padding: 22px; border: 1px dashed var(--border-solid); border-radius: 14px; color: var(--text-muted); font-size: 13px; text-align: center; }
+
+.nm-gated-tool { margin-top:20px; }.nm-gated-workspace { position:relative; display:grid; grid-template-columns:minmax(0,1fr) minmax(260px,.8fr); gap:16px; padding:18px; border:1px solid rgba(255,255,255,.08); border-radius:18px; background:linear-gradient(145deg, rgba(18,18,24,.98), rgba(12,12,16,.96)); box-shadow:0 16px 40px rgba(0,0,0,.2); }.nm-gated-editor { display:flex; flex-direction:column; gap:16px; }.nm-gated-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }.nm-gated-field { display:grid; gap:7px; color:var(--text-secondary); font-size:12px; font-weight:700; }.nm-gated-field-wide { grid-column:1 / -1; }.nm-gated-field textarea,.nm-gated-field select { width:100%; min-height:42px; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-elevated); color:var(--text-primary); font:inherit; resize:vertical; }.nm-gated-field textarea { min-height:98px; }.nm-gated-upload { min-height:112px; display:grid; place-content:center; justify-items:center; gap:5px; border:1px dashed var(--border-solid); border-radius:10px; color:var(--text-secondary); text-align:center; cursor:pointer; }.nm-gated-upload:hover { border-color:rgba(139,92,246,.4); color:var(--text-primary); }.nm-gated-upload input { display:none; }.nm-gated-upload small { color:var(--text-muted); font-size:10px; }.nm-gated-primary { min-height:46px; display:flex; align-items:center; justify-content:center; gap:8px; border:0; border-radius:9px; background:var(--accent); color:#fff; font:inherit; font-weight:800; cursor:pointer; }.nm-gated-primary:hover { background:var(--accent-hover); }.nm-gated-preview { min-height:300px; position:relative; overflow:hidden; display:grid; place-items:center; border-radius:11px; background:linear-gradient(135deg,#241b3e,#11121a); border:1px solid var(--border); }.nm-gated-preview img,.nm-gated-preview video { width:100%; height:100%; object-fit:cover; }.nm-gated-preview-art,.nm-gated-preview > div { display:grid; justify-items:center; gap:11px; padding:20px; text-align:center; }.nm-gated-preview-art { color:var(--accent); }.nm-gated-preview strong { color:var(--text-primary); }.nm-gated-preview small { color:var(--text-muted); }
+@media (max-width:900px) { .nm-tools-mega { display:none; }.nm-studio-hub-grid { grid-template-columns:1fr; }.nm-gated-workspace { grid-template-columns:1fr; }.nm-gated-preview { min-height:200px; } }
+@media (max-width:520px) { .nm-gated-controls { grid-template-columns:1fr; }.nm-gated-field-wide { grid-column:auto; }.nm-gated-workspace { padding:12px; }.nm-studio-stub-tile { width:120px; height:86px; } }
+
+/* Section-page tool card media: distinct visual treatments so each preview
+   reads as what the tool actually does at a glance — hero (default cover
+   fill), duo (two real images side by side: variations / start→end frame /
+   before-after edit), framed (padded + dashed border: an extendable canvas),
+   cutout (checkerboard "transparency" backdrop: background removed). All real
+   site imagery; video-section cards additionally carry a small "Sample" tag
+   since video generation isn't wired yet and these stills must never read as
+   real tool output. */
+.nm-studio-card-media img,
+.nm-studio-card-media video {
+  transition: transform .35s ease, opacity .35s ease;
+}
+.nm-studio-tool-card:hover .nm-studio-card-media img,
+.nm-studio-tool-card:hover .nm-studio-card-media video {
+  transform: scale(1.06);
+  opacity: 1;
+}
+.nm-studio-card-media--duo { display: flex; gap: 2px; }
+.nm-studio-card-media--duo img { width: 50%; height: 100%; flex: 1 1 50%; object-fit: cover; }
+.nm-studio-card-media--framed {
+  display: flex; align-items: center; justify-content: center;
+  padding: 14px; background: #16141d;
+}
+.nm-studio-card-media--framed img {
+  width: 100%; height: 100%; object-fit: contain; opacity: 1;
+  border: 1px dashed rgba(255,255,255,.28); border-radius: 8px;
+}
+.nm-studio-card-media--cutout {
+  display: flex; align-items: center; justify-content: center;
+  background-color: #1a1a1f;
+  background-image:
+    linear-gradient(45deg, rgba(255,255,255,.07) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(255,255,255,.07) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(255,255,255,.07) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(255,255,255,.07) 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+}
+.nm-studio-card-media--cutout img {
+  width: auto; height: 78%; max-width: 70%; object-fit: contain; opacity: 1;
+  filter: drop-shadow(0 8px 18px rgba(0,0,0,.5));
+  border-radius: 8px;
+}
+.nm-studio-sample-tag {
+  position: absolute; top: 10px; left: 10px; z-index: 1;
+  padding: 3px 7px; border-radius: 999px;
+  background: rgba(11,10,15,.72); border: 1px solid rgba(255,255,255,.18);
+  color: rgba(255,255,255,.7); font-size: 9px; font-weight: 800;
+  letter-spacing: .06em; text-transform: uppercase;
+}
+
+/* Section-page tool grid: ≥1200px 4 cols · 768–1199px 2 cols · ≤767px 1 col
+   (base rule above is the ≥1200px tier). At the 2-col tier, a lone trailing
+   card left over from an odd tool count spans the full row instead of
+   leaving a half-empty gap next to it — :last-child + :nth-child(odd) only
+   matches when the count is actually odd, so an even count is untouched. */
+@media (max-width: 1199px) {
+  .nm-section-tool-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .nm-section-tool-grid > .nm-studio-tool-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (max-width: 767px) {
+  .nm-section-tool-grid { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) {
   .nm-hamburger span, .nm-mobile-drawer { transition: none; }
@@ -8071,4 +8177,65 @@ body:has(.nm-tpl-search input:hover, .nm-tpl-search input:focus, .nm-tpl-filter-
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
+}
+
+/* Template library follows the same in-app browse pattern as the reference:
+   a horizontal category rail, then visual cards in the working canvas. */
+.nm-wall-section.nm-tpl-page {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 38px 40px 84px;
+  border-top: 0;
+}
+.nm-tpl-page .nm-wall-header { max-width: 760px; margin: 0 0 22px; text-align: left; }
+.nm-tpl-page .nm-eyebrow { display: inline-flex; align-items: center; gap: 8px; color: #aa87ff; }
+.nm-tpl-page .nm-section-title { font-size: 30px; letter-spacing: -.045em; }
+.nm-tpl-page .nm-wall-sub { max-width: 680px; font-size: 13px; }
+.nm-tpl-toolbar {
+  align-items: stretch;
+  max-width: none;
+  margin: 0 0 25px;
+  padding: 0;
+}
+.nm-tpl-search { order: 2; max-width: 360px; }
+.nm-tpl-filter-tabs {
+  order: 1;
+  display: flex;
+  width: 100%;
+  max-width: none;
+  justify-content: flex-start;
+  overflow-x: auto;
+  padding: 2px;
+  scrollbar-width: none;
+}
+.nm-tpl-filter-tabs::-webkit-scrollbar { display: none; }
+.nm-tpl-filter-tabs .nm-filter-tab { flex: 0 0 auto; }
+.nm-tpl-page .project-card-grid { max-width: none; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.nm-tpl-page .project-card { border-radius: 14px; background: #17171a; }
+.nm-tpl-page .project-thumb { aspect-ratio: 1.18 / 1; }
+.nm-tpl-page .project-card-body { padding: 11px 12px 13px; }
+.nm-tpl-page .project-card-body h3 { font-size: 13px; }
+.nm-tpl-page .nm-tpl-meta { font-size: 11px; }
+
+/* Tool directories are dense visual launchers, but each card still carries
+   its one-line description (see StudioSection.js's card()) — an earlier pass
+   here hid it outright, which silently dropped a required card element. */
+.nm-studio-section .studio-header { padding-bottom: 4px; border-bottom: 1px solid rgba(255,255,255,.07); }
+.nm-studio-section .studio-header-text h1 { color: #fff; font-size: 27px; letter-spacing: -.04em; }
+.nm-studio-section .studio-header-text p { font-size: 13px; }
+.nm-section-tool-grid { gap: 14px; }
+.nm-studio-tool-card { min-height: 245px; border-radius: 15px; background: #17171a; }
+.nm-studio-card-media { height: 150px; }
+.nm-studio-card-body { padding: 12px 13px 14px; }
+.nm-studio-card-body h3 { color: #fff; font-size: 15px; }
+.nm-studio-card-body p { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.nm-studio-card-body > span { margin-top: 4px; color: #b895ff; }
+
+@media (max-width: 1120px) {
+  .nm-wall-section.nm-tpl-page { padding-right: 28px; padding-left: 28px; }
+  .nm-tpl-page .project-card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .nm-wall-section.nm-tpl-page { padding: 28px 20px 58px; }
+  .nm-tpl-page .project-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

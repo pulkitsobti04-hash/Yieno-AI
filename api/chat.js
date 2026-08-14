@@ -78,7 +78,7 @@ export default async function handler(req, res) {
     await releaseChatQuota(userId).catch(() => {});
     const message = err.status === 429
       ? 'Chat is getting a lot of traffic right now. Please try again in a moment.'
-      : (err.message || 'Chat failed');
+      : 'Chat failed. Please try again.';
     res.write(`data: ${JSON.stringify({ error: message })}\n\n`);
   } finally {
     res.end();

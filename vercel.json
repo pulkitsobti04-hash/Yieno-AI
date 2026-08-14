@@ -5,6 +5,9 @@
   "functions": {
     "api/render-page.js": {
       "includeFiles": "{prerendered/**,index.html}"
+    },
+    "api/image.js": {
+      "maxDuration": 30
     }
   },
   "rewrites": [
