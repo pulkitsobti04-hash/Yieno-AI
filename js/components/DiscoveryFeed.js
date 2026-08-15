@@ -1305,7 +1305,7 @@ function buildAppDashboard(container) {
         <div class="nm-dashboard-section-head"><div><h2>Yieno Suite</h2><p>Everything you need to go from idea to finished media.</p></div><a href="/studio" data-view="studio">All tools ${icon('arrow-right', 15)}</a></div>
         <div class="nm-dashboard-suite-grid">
           <a href="/image" class="nm-dashboard-suite-card" data-view="image"><div><h3>Image tools</h3><p>Create, edit and refine images.</p><span>Open ${icon('arrow-right', 14)}</span></div><img src="/template-previews/art-cyberpunk-city.jpg" alt="" loading="lazy"></a>
-          <a href="/video" class="nm-dashboard-suite-card" data-view="video"><div><h3>Video tools</h3><p>Plan every scene and motion.</p><span>Open ${icon('arrow-right', 14)}</span></div><video src="/previews/cinema-camera.mp4" muted loop playsinline preload="metadata"></video></a>
+          <a href="/video" class="nm-dashboard-suite-card" data-view="video"><div><h3>Video tools</h3><p>Plan every scene and motion.</p><span>Open ${icon('arrow-right', 14)}</span></div><video src="/videos/show1/04.mp4" muted loop playsinline preload="metadata"></video></a>
           <a href="/templates" class="nm-dashboard-suite-card" data-view="templates"><div><h3>Templates</h3><p>Start from a creative direction.</p><span>Open ${icon('arrow-right', 14)}</span></div><img src="/template-previews/fashion-editorial-pose.jpg" alt="" loading="lazy"></a>
         </div>
       </section>

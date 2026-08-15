@@ -56,9 +56,9 @@ const TOOL_MEDIA = {
   textToVideo:  { treatment: 'hero', images: ['/template-previews/art-cyberpunk-city.jpg'], sample: true },
   frameToVideo: { treatment: 'duo',  images: ['/template-previews/portrait-studio-headshot.jpg', '/template-previews/portrait-golden-hour.jpg'], sample: true },
   smartShot:    { treatment: 'hero', images: ['/template-previews/thumbnail-travel-vlog.jpg'], sample: true },
-  editVideo:    { treatment: 'duo',  images: ['/previews/news.jpg', '/previews/vfx.jpg'], sample: true },
+  editVideo:    { treatment: 'duo',  images: ['/template-previews/cinematic-city-dusk.jpg', '/template-previews/cinematic-desert-hero.jpg'], sample: true },
   motionSync:   { treatment: 'hero', images: ['/template-previews/fashion-streetwear.jpg'], sample: true },
-  lipSync:      { treatment: 'hero', images: ['/previews/talking-head.jpg'], sample: true },
+  lipSync:      { treatment: 'hero', images: ['/template-previews/portrait-studio-dramatic.jpg'], sample: true },
   relight:      { treatment: 'hero', images: ['/template-previews/product-perfume-bottle.jpg'], sample: true },
 };
 const MEDIA_CLASS = { duo: ' nm-studio-card-media--duo', framed: ' nm-studio-card-media--framed', cutout: ' nm-studio-card-media--cutout' };

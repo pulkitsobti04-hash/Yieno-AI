@@ -39,9 +39,9 @@ const FIELD_ACCEPT = {
 const EXAMPLE_MEDIA = {
   frameToVideo: '/template-previews/portrait-studio-headshot.jpg',
   smartShot: '/template-previews/thumbnail-travel-vlog.jpg',
-  editVideo: '/previews/news.jpg',
+  editVideo: '/template-previews/cinematic-city-dusk.jpg',
   motionSync: '/template-previews/fashion-streetwear.jpg',
-  lipSync: '/previews/talking-head.jpg',
+  lipSync: '/template-previews/portrait-studio-dramatic.jpg',
   relight: '/template-previews/product-perfume-bottle.jpg',
   imageVariations: '/template-previews/portrait-cinematic-closeup.jpg',
   upscale: '/template-previews/product-watch-macro.jpg',

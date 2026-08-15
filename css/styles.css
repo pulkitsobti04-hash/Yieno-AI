@@ -1059,8 +1059,16 @@ body {
 }
 .btn-secondary:hover { background: rgba(255,255,255,0.1); border-color: var(--line-2); }
 .btn-icon {
+  /* Skill: every real usage of .btn-icon (see ImageStudio.js's result-card
+     actions, app.js's library download link) is a bare class="btn-icon" on
+     an <a> or <button>, never combined with .btn — so the centering had to
+     live here, not assumed from .btn's display:inline-flex. Without it, the
+     icon obeyed each element's own inline/inline-block default box model
+     and rendered off-center in its rounded square. */
+  display: inline-flex; align-items: center; justify-content: center;
   width: 36px; height: 36px; padding: 0;
   border-radius: 8px;
+  border: none; cursor: pointer; text-decoration: none;
   background: rgba(255,255,255,0.05);
   color: var(--text-muted);
   transition: all var(--transition-sm);
@@ -3258,7 +3266,12 @@ body {
 
 .image-results-area {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  /* auto-fit (not auto-fill): auto-fill keeps its unused column tracks in
+     the grid even when there's only 1-2 results, so a single image was
+     squeezed into one ~220px track while the rest of the row sat empty.
+     auto-fit collapses empty tracks, letting fewer results stretch via the
+     1fr to fill the available width instead of leaving dead space. */
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 16px;
   align-content: start;
   padding: 24px;
@@ -6775,7 +6788,7 @@ body {
 }
 @media (max-width: 400px) { .nm-img-examples-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
 
-.nm-gated-workspace { position:relative; display:grid; grid-template-columns:minmax(0,1fr) minmax(260px,.8fr); gap:16px; padding:18px; border:1px solid rgba(255,255,255,.08); border-radius:18px; background:linear-gradient(145deg, rgba(18,18,24,.98), rgba(12,12,16,.96)); box-shadow:0 16px 40px rgba(0,0,0,.2); }.nm-gated-editor { display:flex; flex-direction:column; gap:16px; }.nm-gated-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }.nm-gated-field { display:grid; gap:7px; color:var(--text-secondary); font-size:12px; font-weight:700; }.nm-gated-field-wide { grid-column:1 / -1; }.nm-gated-field textarea,.nm-gated-field select { width:100%; min-height:42px; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-elevated); color:var(--text-primary); font:inherit; resize:vertical; }.nm-gated-field textarea { min-height:98px; }.nm-gated-upload { min-height:112px; display:grid; place-content:center; justify-items:center; gap:5px; border:1px dashed var(--border-solid); border-radius:10px; color:var(--text-secondary); text-align:center; cursor:pointer; }.nm-gated-upload:hover { border-color:rgba(139,92,246,.4); color:var(--text-primary); }.nm-gated-upload input { display:none; }.nm-gated-upload small { color:var(--text-muted); font-size:10px; }.nm-gated-primary { min-height:46px; display:flex; align-items:center; justify-content:center; gap:8px; border:0; border-radius:9px; background:var(--accent); color:#fff; font:inherit; font-weight:800; cursor:pointer; }.nm-gated-primary:hover { background:var(--accent-hover); }.nm-gated-preview { min-height:300px; position:relative; overflow:hidden; display:grid; place-items:center; border-radius:11px; background:linear-gradient(135deg,#241b3e,#11121a); border:1px solid var(--border); }.nm-gated-preview img,.nm-gated-preview video { width:100%; height:100%; object-fit:cover; }.nm-gated-preview-art,.nm-gated-preview > div { display:grid; justify-items:center; gap:11px; padding:20px; text-align:center; }.nm-gated-preview-art { color:var(--accent); }.nm-gated-preview strong { color:var(--text-primary); }.nm-gated-preview small { color:var(--text-muted); }
+.nm-gated-workspace { position:relative; display:grid; grid-template-columns:minmax(0,1fr) minmax(260px,.8fr); gap:16px; padding:18px; border:1px solid rgba(255,255,255,.08); border-radius:18px; background:linear-gradient(145deg, rgba(18,18,24,.98), rgba(12,12,16,.96)); box-shadow:0 16px 40px rgba(0,0,0,.2); }.nm-gated-editor { display:flex; flex-direction:column; gap:16px; }.nm-gated-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }.nm-gated-field { display:grid; gap:7px; color:var(--text-secondary); font-size:12px; font-weight:700; }.nm-gated-field-wide { grid-column:1 / -1; }.nm-gated-field textarea,.nm-gated-field select { width:100%; min-height:42px; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-elevated); color:var(--text-primary); font:inherit; resize:vertical; }.nm-gated-field textarea { min-height:98px; }.nm-gated-upload { position:relative; min-height:112px; display:grid; place-content:center; justify-items:center; gap:5px; border:1px dashed var(--border-solid); border-radius:10px; color:var(--text-secondary); text-align:center; cursor:pointer; overflow:hidden; }.nm-gated-upload:hover { border-color:rgba(139,92,246,.4); color:var(--text-primary); }.nm-gated-upload input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }.nm-gated-upload small { color:var(--text-muted); font-size:10px; }.nm-gated-primary { min-height:46px; display:flex; align-items:center; justify-content:center; gap:8px; border:0; border-radius:9px; background:var(--accent); color:#fff; font:inherit; font-weight:800; cursor:pointer; }.nm-gated-primary:hover { background:var(--accent-hover); }.nm-gated-preview { min-height:300px; position:relative; overflow:hidden; display:grid; place-items:center; border-radius:11px; background:linear-gradient(135deg,#241b3e,#11121a); border:1px solid var(--border); }.nm-gated-preview img,.nm-gated-preview video { width:100%; height:100%; object-fit:cover; }.nm-gated-preview-art,.nm-gated-preview > div { display:grid; justify-items:center; gap:11px; padding:20px; text-align:center; }.nm-gated-preview-art { color:var(--accent); }.nm-gated-preview strong { color:var(--text-primary); }.nm-gated-preview small { color:var(--text-muted); }
 .nm-gated-tool { margin-top:20px; display:flex; flex-direction:column; gap:24px; }
 .nm-gated-how-it-works { display:flex; flex-direction:column; gap:12px; padding:18px 20px; border:1px solid var(--border); border-radius:18px; background: rgba(17,17,21,.82); }
 .nm-gated-step-row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
