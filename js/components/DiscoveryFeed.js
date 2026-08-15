@@ -20,6 +20,7 @@ import { TEMPLATES, TEMPLATE_CATEGORIES } from '../data/templates.js';
 import { FREE_TIER_LINE } from '../services/copy.js';
 import { initParticleField } from '../services/particleField.js';
 import { initCardTilt } from '../services/tilt3d.js';
+import { initHero3DCore } from '../services/threeHeroCore.js';
 
 // A small, hand-picked spread across categories — not "first N in the
 // array" — so the hero never shows five product shots in a row.
@@ -65,6 +66,9 @@ function hero() {
   heroSection.innerHTML = `
       <div class="nm-hero-glow" aria-hidden="true"></div>
       <div class="nm-hero-ambient" id="nm-hero-ambient" aria-hidden="true"></div>
+      <div class="nm-hero-3d-wrap" id="nm-hero-3d-wrap" aria-hidden="true">
+        <canvas id="nm-hero-3d-canvas"></canvas>
+      </div>
 
       <div class="nm-hero-float-glass" aria-hidden="true">
         ${HERO_FLOAT_IMAGES.map((t, i) => `
@@ -1378,6 +1382,7 @@ export function mountDiscovery(container) {
 
   // Entrance animations — kinetic hero (GSAP timeline if available, else WAAPI fallback)
   initHeroTimeline(container);
+  initHero3DCore(container);
 
   // The pinned/scrub moment (desktop + motion-enabled only) owns the how-
   // cards' entrance when it's active; otherwise fall back to the same

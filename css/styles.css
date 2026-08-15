@@ -5216,6 +5216,33 @@ body {
   background: radial-gradient(ellipse at center, rgba(139,92,246,0.15) 0%, transparent 70%);
 }
 
+/* ── 3D Neural Crystal Core (Three.js WebGL) ────────────────────────── */
+.nm-hero-3d-wrap {
+  position: absolute;
+  top: 34%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 520px;
+  height: 520px;
+  max-width: 90vw;
+  max-height: 90vw;
+  pointer-events: auto;
+  z-index: 1;
+  opacity: 0.88;
+  cursor: grab;
+}
+.nm-hero-3d-wrap:active { cursor: grabbing; }
+.nm-hero-3d-wrap canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+  filter: drop-shadow(0 0 30px rgba(139, 92, 246, 0.25));
+}
+.nm-hero-inner {
+  position: relative;
+  z-index: 3;
+}
+
 /* ── Hero badge (status dot + label) ─────────────────────────────────── */
 .nm-badge-dot {
   width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
