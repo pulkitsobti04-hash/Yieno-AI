@@ -88,17 +88,6 @@ function renderGrid(container) {
   });
 }
 
-function slidePill(container) {
-  const pill = container.querySelector('#nm-tpl-pill');
-  const active = container.querySelector('.nm-tpl-filter-tabs .nm-filter-tab.active');
-  const tabsEl = container.querySelector('.nm-tpl-filter-tabs');
-  if (!pill || !active || !tabsEl) return;
-  const tabsRect = tabsEl.getBoundingClientRect();
-  const activeRect = active.getBoundingClientRect();
-  pill.style.width = activeRect.width + 'px';
-  pill.style.transform = `translateX(${activeRect.left - tabsRect.left}px)`;
-}
-
 function useTemplate(id) {
   const tmpl = TEMPLATES.find(t => t.id === id);
   if (!tmpl) return;
@@ -178,7 +167,6 @@ function buildPage() {
           <input id="nm-tpl-search" type="search" placeholder="Search templates…" autocomplete="off" aria-label="Search templates" />
         </div>
         <div class="nm-filter-tabs nm-tpl-filter-tabs" id="nm-tpl-filter-tabs">
-          <div class="nm-filter-pill-bg" id="nm-tpl-pill" aria-hidden="true"></div>
           <button class="nm-filter-tab active" data-cat="All" type="button">All</button>
           ${TEMPLATE_CATEGORIES.map(cat => `<button class="nm-filter-tab" data-cat="${cat}" type="button">${cat}</button>`).join('')}
         </div>
@@ -199,14 +187,12 @@ export function mountTemplates(container) {
   container.classList.add('view-enter');
 
   renderGrid(container);
-  requestAnimationFrame(() => slidePill(container));
 
   container.querySelectorAll('.nm-tpl-filter-tabs .nm-filter-tab').forEach(btn => {
     btn.addEventListener('click', () => {
       if (btn.dataset.cat === activeCategory) return;
       activeCategory = btn.dataset.cat;
       container.querySelectorAll('.nm-tpl-filter-tabs .nm-filter-tab').forEach(b => b.classList.toggle('active', b === btn));
-      slidePill(container);
       renderGrid(container);
     });
   });

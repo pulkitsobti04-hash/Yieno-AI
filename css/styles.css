@@ -4565,34 +4565,49 @@ body {
    V3 — FILTER TABS
    ============================================================ */
 .nm-filter-tabs {
-  display: flex;
-  gap: 6px;
-  padding: 8px 32px 0;
-  flex-wrap: wrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+  max-width: 100%;
 }
 .nm-filter-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 7px 18px;
-  border-radius: 22px;
+  border-radius: 999px;
   font-size: 13px;
   font-weight: 500;
-  color: var(--text-muted);
+  color: rgba(255, 255, 255, 0.65);
   cursor: pointer;
-  border: 1px solid transparent;
-  background: rgba(255,255,255,0.04);
+  border: none;
+  background: transparent;
   font-family: var(--font);
   touch-action: manipulation;
-  transition: all var(--transition-sm);
+  outline: none;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   white-space: nowrap;
 }
-.nm-filter-tab:hover { color: var(--text-secondary); border-color: var(--border-solid); }
-/* Active state is carried entirely by the sliding .nm-filter-pill-bg behind
-   it (see "Sliding filter pill" below) — giving .active its own background/
-   border here would draw a second, slightly mismatched outline on top of
-   the pill's, which is exactly what produced the odd double-edged corner
-   look on the first tab. Same reasoning applies to :hover: hovering the
-   already-active tab must not re-draw its own border on top of the pill's. */
-.nm-filter-tab.active:hover { border-color: transparent; }
-.nm-filter-tab.active { color: var(--text-primary); background: transparent; }
+.nm-filter-tab:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.07);
+}
+.nm-filter-tab.active {
+  color: #0B0A0F;
+  background: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+.nm-filter-tab:focus-visible {
+  outline: none;
+}
 .nm-filter-heading { padding: 28px 32px 8px; }
 .nm-filter-heading h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; color: var(--text-primary); }
 
@@ -6145,20 +6160,7 @@ body {
   position: relative;
 }
 .nm-filter-pill-bg {
-  /* top/height match .nm-filter-tabs' own "8px 32px 0" padding exactly, so
-     this lines up with the tab row itself rather than the container's full
-     padding box (which is 8px taller — that mismatch was what made the
-     pill's rounded corners not line up with the tab's). */
-  position: absolute;
-  top: 8px;
-  left: 0;
-  height: calc(100% - 8px);
-  background: var(--accent-dim);
-  border: 1px solid var(--accent-line);
-  border-radius: 22px;
-  pointer-events: none;
-  transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1), width 0.3s cubic-bezier(0.34,1.56,0.64,1);
-  z-index: 0;
+  display: none !important;
 }
 .nm-filter-tab {
   position: relative;
