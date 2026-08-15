@@ -174,7 +174,7 @@ function suiteGrid() {
             <p>Generative camera movement and motion, on the way.</p>
           </div>
           <div class="nm-caps-visual nm-caps-visual--video">
-            <video src="/previews/cinema-camera.mp4" muted loop playsinline autoplay preload="metadata" aria-hidden="true"></video>
+            <video src="/previews/cinema-camera.mp4" poster="/template-previews/cinematic-city-dusk.jpg" muted loop playsinline autoplay preload="auto" aria-hidden="true"></video>
             <span class="nm-example-badge">Preview</span>
           </div>
         </div>
