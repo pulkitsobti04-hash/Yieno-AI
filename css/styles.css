@@ -7478,26 +7478,31 @@ body {
 .nm-deck-section { padding: 24px 40px 72px; max-width: 1160px; margin: 0 auto; }
 .nm-deck-tabs {
   position: relative;
-  display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 20px 0 28px;
-}
-/* Sliding pill indicator — positioned in JS (slideDeckPill) under whichever
-   tab is active, transitions smoothly on tab change instead of snapping. */
-.nm-deck-tab-pill {
-  position: absolute; top: 0; left: 0; height: 100%;
-  background: var(--accent-soft); border: 1px solid var(--accent-line);
-  border-radius: 999px;
-  transition: transform 0.3s cubic-bezier(0.16,1,0.3,1), width 0.3s cubic-bezier(0.16,1,0.3,1);
-  pointer-events: none; z-index: 0;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 20px 0 28px;
 }
 .nm-deck-tab {
-  position: relative; z-index: 1;
   font-size: 12.5px; font-weight: 600; color: var(--text-secondary);
-  padding: 8px 18px; border-radius: 999px; border: 1px solid transparent;
-  background: transparent; cursor: pointer;
-  transition: color 0.25s ease;
+  padding: 9px 18px; border-radius: 999px; border: 1px solid var(--line);
+  background: rgba(255,255,255,0.02); cursor: pointer;
+  outline: none;
+  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
-.nm-deck-tab:hover { color: var(--text-primary); }
-.nm-deck-tab.active { color: var(--accent); }
+.nm-deck-tab:hover {
+  color: var(--text-primary);
+  border-color: var(--line-2);
+  background: rgba(255,255,255,0.05);
+  transform: translateY(-1px);
+}
+.nm-deck-tab.active {
+  color: var(--accent);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  box-shadow: 0 0 12px rgba(139,92,246,0.18);
+}
+.nm-deck-tab:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
 .nm-deck-grid {
   display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 14px;
 }

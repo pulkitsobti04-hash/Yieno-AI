@@ -414,7 +414,6 @@ function templateDeck() {
         <h2 class="nm-features-h2 nm-mask-reveal"><span class="nm-hl"><span>Real renders,</span></span><span class="nm-hl"><span><span class="nm-hero-gradient">ready to remix.</span></span></span></h2>
       </div>
       <div class="nm-deck-tabs" id="nm-deck-tabs" role="tablist" aria-label="Template categories">
-        <div class="nm-deck-tab-pill" id="nm-deck-tab-pill" aria-hidden="true"></div>
         ${DECK_CATEGORIES.map((c, i) => `<button class="nm-deck-tab${i === 0 ? ' active' : ''}" type="button" data-cat="${c}" role="tab" aria-selected="${i === 0}">${c}</button>`).join('')}
       </div>
       <div class="nm-deck-grid" id="nm-deck-grid">
@@ -435,19 +434,6 @@ function bindDeckCardClicks(grid) {
   });
 }
 
-// Slides `#nm-deck-tab-pill` under whichever tab is active — same geometry
-// approach as TemplateLibrary.js's slidePill() for the /templates page.
-function slideDeckPill(container) {
-  const pill = container.querySelector('#nm-deck-tab-pill');
-  const active = container.querySelector('.nm-deck-tab.active');
-  const tabsEl = container.querySelector('#nm-deck-tabs');
-  if (!pill || !active || !tabsEl) return;
-  const tabsRect = tabsEl.getBoundingClientRect();
-  const activeRect = active.getBoundingClientRect();
-  pill.style.width = `${activeRect.width}px`;
-  pill.style.transform = `translateX(${activeRect.left - tabsRect.left}px)`;
-}
-
 function bindTemplateDeck(container) {
   const tabs = container.querySelectorAll('.nm-deck-tab');
   const grid = container.querySelector('#nm-deck-grid');
@@ -466,12 +452,9 @@ function bindTemplateDeck(container) {
       tabs.forEach(t => { t.classList.remove('active'); t.setAttribute('aria-selected', 'false'); });
       tab.classList.add('active');
       tab.setAttribute('aria-selected', 'true');
-      slideDeckPill(container);
       renderGrid(tab.dataset.cat);
     });
   });
-
-  requestAnimationFrame(() => slideDeckPill(container));
 
   initCardTilt(grid, '.nm-deck-card', { lift: 5 });
   bindDeckCardClicks(grid);
