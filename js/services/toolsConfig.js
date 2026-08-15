@@ -70,32 +70,32 @@ export const TOOLS = {
 
   // ---- IMAGE extras — built pages, gated until wired ---------------
   imageVariations: {
-    status: 'soon', section: 'image', view: 'image-variations', route: '/image/variations',
+    status: 'live', section: 'image', view: 'image-variations', route: '/image/variations',
     title: 'Image Variations', desc: 'Explore variations',
     icon: 'shuffle', fields: ['sourceImage'],
   },
   upscale: {
-    status: 'soon', section: 'image', view: 'image-upscale', route: '/image/upscale',
+    status: 'live', section: 'image', view: 'image-upscale', route: '/image/upscale',
     title: 'Image Upscale', desc: 'Enhance resolution & detail',
     icon: 'maximize', fields: ['sourceImage', 'scale'],
   },
   expand: {
-    status: 'soon', section: 'image', view: 'image-expand', route: '/image/expand',
+    status: 'live', section: 'image', view: 'image-expand', route: '/image/expand',
     title: 'Expand Image', desc: 'Extend the canvas',
     icon: 'expand', fields: ['sourceImage', 'aspectRatio'],
   },
   editImage: {
-    status: 'soon', section: 'image', view: 'image-edit', route: '/image/edit',
+    status: 'live', section: 'image', view: 'image-edit', route: '/image/edit',
     title: 'Edit Image', desc: 'Edit with a prompt',
     icon: 'edit-3', fields: ['sourceImage', 'prompt'],
   },
   changeBg: {
-    status: 'soon', section: 'image', view: 'image-background', route: '/image/background',
+    status: 'live', section: 'image', view: 'image-background', route: '/image/background',
     title: 'Change Background', desc: 'Swap the background',
     icon: 'refresh-cw', fields: ['sourceImage', 'prompt'],
   },
   faceSwap: {
-    status: 'soon', section: 'image', view: 'image-face-swap', route: '/image/face-swap',
+    status: 'live', section: 'image', view: 'image-face-swap', route: '/image/face-swap',
     title: 'Face Swap', desc: 'Swap faces between images',
     icon: 'users', fields: ['sourceImage', 'faceImage'],
   },
