@@ -413,8 +413,10 @@ function templateDeck() {
         <p class="nm-features-eyebrow">LIVE TEMPLATE DECK</p>
         <h2 class="nm-features-h2 nm-mask-reveal"><span class="nm-hl"><span>Real renders,</span></span><span class="nm-hl"><span><span class="nm-hero-gradient">ready to remix.</span></span></span></h2>
       </div>
-      <div class="nm-deck-tabs" id="nm-deck-tabs" role="tablist" aria-label="Template categories">
-        ${DECK_CATEGORIES.map((c, i) => `<button class="nm-deck-tab${i === 0 ? ' active' : ''}" type="button" data-cat="${c}" role="tab" aria-selected="${i === 0}">${c}</button>`).join('')}
+      <div class="nm-deck-tabs-wrap">
+        <div class="nm-deck-tabs" id="nm-deck-tabs" role="tablist" aria-label="Template categories">
+          ${DECK_CATEGORIES.map((c, i) => `<button class="nm-deck-tab${i === 0 ? ' active' : ''}" type="button" data-cat="${c}" role="tab" aria-selected="${i === 0}">${c}</button>`).join('')}
+        </div>
       </div>
       <div class="nm-deck-grid" id="nm-deck-grid">
         ${deckCardsFor('All').map(deckCard).join('')}
