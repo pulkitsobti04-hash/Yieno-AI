@@ -8855,20 +8855,35 @@ body:has(.nm-tpl-search input:hover, .nm-tpl-search input:focus, .nm-tpl-filter-
 .nm-tpl-page .nm-section-title { font-size: 30px; letter-spacing: -.045em; }
 .nm-tpl-page .nm-wall-sub { max-width: 680px; font-size: 13px; }
 .nm-tpl-toolbar {
-  align-items: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   max-width: none;
-  margin: 0 0 25px;
+  margin: 0 0 28px;
   padding: 0;
 }
-.nm-tpl-search { order: 2; max-width: 360px; }
+.nm-tpl-search {
+  order: 2;
+  width: 300px;
+  max-width: 100%;
+}
 .nm-tpl-filter-tabs {
   order: 1;
-  display: flex;
-  width: 100%;
-  max-width: none;
-  justify-content: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
   overflow-x: auto;
-  padding: 2px;
   scrollbar-width: none;
 }
 .nm-tpl-filter-tabs::-webkit-scrollbar { display: none; }
