@@ -18,6 +18,32 @@ export const CREDIT_PACKS = [
   { id: 'pro',     credits: 600, label: '₹199' },
 ];
 
+const RAZORPAY_SRC = 'https://checkout.razorpay.com/v1/checkout.js';
+
+// Loaded on-demand (not from index.html's <head>) so a purchase never has to
+// happen for most visitors to pay the parse/network cost of a third-party
+// checkout script up front. Cached across calls within the page's lifetime —
+// a second "Buy" click (or a first one after a prior successful load) never
+// re-injects the tag or re-fetches the script.
+let razorpayLoadPromise = null;
+function loadRazorpayScript() {
+  if (typeof window.Razorpay === 'function') return Promise.resolve();
+  if (razorpayLoadPromise) return razorpayLoadPromise;
+
+  razorpayLoadPromise = new Promise((resolve, reject) => {
+    const existing = document.querySelector(`script[src="${RAZORPAY_SRC}"]`);
+    const script = existing || document.createElement('script');
+    script.src = RAZORPAY_SRC;
+    script.onload = () => resolve();
+    script.onerror = () => {
+      razorpayLoadPromise = null; // allow a retry on the next "Buy" click
+      reject(new Error('checkout-load-failed'));
+    };
+    if (!existing) document.head.appendChild(script);
+  });
+  return razorpayLoadPromise;
+}
+
 async function authedFetch(path, options = {}) {
   const token = await getAccessToken();
   if (!token) throw { error: 'Sign in to buy credits.', needsAuth: true };
@@ -43,8 +69,10 @@ async function authedFetch(path, options = {}) {
  */
 export function buyCreditPack(packId, profile = {}) {
   return new Promise(async (resolve, reject) => {
-    if (typeof window.Razorpay !== 'function') {
-      reject({ error: 'Checkout could not load. Please refresh and try again.' });
+    try {
+      await loadRazorpayScript();
+    } catch {
+      reject({ error: 'Checkout could not load. Please check your connection and try again.' });
       return;
     }
 

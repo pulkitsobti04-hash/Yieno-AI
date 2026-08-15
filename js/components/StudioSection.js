@@ -27,6 +27,15 @@ const HUB_CARD_COPY = {
 // visitor may have just seen on Home.
 const STUDIO_TEASER_TEMPLATE_IDS = ['product-perfume-bottle', 'portrait-golden-hour', 'interior-cozy-cafe', 'fashion-streetwear'];
 const STUDIO_TEASER_TEMPLATES = STUDIO_TEASER_TEMPLATE_IDS.map(id => TEMPLATES.find(t => t.id === id)).filter(Boolean);
+
+// The hub's "Examples" showcase — a different 6-template spread than the
+// Templates teaser row above, so the hub page never shows the same
+// thumbnail twice. Real Cloudflare renders, same as everywhere else.
+const HUB_SHOWCASE_TEMPLATE_IDS = [
+  'art-cyberpunk-city', '3d-product-pedestal', 'cinematic-city-dusk',
+  'logo-tech-startup', 'food-pizza-overhead', 'portrait-studio-dramatic',
+];
+const HUB_SHOWCASE_TEMPLATES = HUB_SHOWCASE_TEMPLATE_IDS.map(id => TEMPLATES.find(t => t.id === id)).filter(Boolean);
 // One real, on-theme image per tool card — chosen to instantly communicate
 // what that tool does, not just "a photo": 'duo' pairs two real images side
 // by side (variations / a start→end frame / a before-after edit), 'framed'
@@ -54,7 +63,94 @@ const TOOL_MEDIA = {
 };
 const MEDIA_CLASS = { duo: ' nm-studio-card-media--duo', framed: ' nm-studio-card-media--framed', cutout: ' nm-studio-card-media--cutout' };
 
+// /image landing furnishing (below the tool grid) — three different curated
+// slices of the same 40-entry real library (see templates.js) so the page
+// doesn't look like it's repeating one small handful of images: a 12-item
+// preset row (covering every category, including the newer 3D/Cinematic
+// ones), an examples gallery spanning the full library, and an 8-item
+// templates strip drawn from the remaining spread. Some repetition across
+// the three is unavoidable with a fixed real-asset pool, but no single
+// row/grid repeats an image against itself.
+const POPULAR_STYLE_IDS = [
+  'product-sneaker-studio', 'portrait-cinematic-closeup', 'art-cyberpunk-city', 'art-anime-character',
+  '3d-product-pedestal', 'cinematic-city-dusk', 'product-perfume-bottle', 'portrait-golden-hour',
+  'food-burger-closeup', 'interior-cozy-cafe', 'fashion-editorial-pose', 'logo-tech-startup',
+];
+const IMAGE_TEMPLATES_STRIP_IDS = [
+  'portrait-studio-headshot', 'social-flatlay', 'thumbnail-tech-review', 'logo-minimal-mark',
+  'food-coffee-latte-art', 'interior-living-room', 'fashion-streetwear', 'social-quote-card',
+];
+const POPULAR_STYLES = POPULAR_STYLE_IDS.map(id => TEMPLATES.find(t => t.id === id)).filter(Boolean);
+const IMAGE_TEMPLATES_STRIP = IMAGE_TEMPLATES_STRIP_IDS.map(id => TEMPLATES.find(t => t.id === id)).filter(Boolean);
+// The examples gallery shows the entire real library (all 40) rather than a
+// smaller curated subset — with a fixed real-asset pool this size, showing
+// everything is more honest than picking a dozen and implying a bigger one
+// exists behind it.
+const EXAMPLES_GALLERY = TEMPLATES;
+
 function bind(container) { container.querySelectorAll('[data-view]').forEach(a => a.addEventListener('click', e => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); document.dispatchEvent(new CustomEvent('nav:navigate', { detail: a.dataset.view })); })); }
+
+// Preset/example/template tiles all do the same thing: send a real template
+// prompt straight into the live composer. Kept off the generic bind() above
+// (which only forwards a bare view name) since these need to carry the
+// prompt along with the navigation.
+function bindPresetTiles(container) {
+  container.querySelectorAll('[data-preset-id]').forEach(el => {
+    el.addEventListener('click', () => {
+      const tmpl = TEMPLATES.find(t => t.id === el.dataset.presetId);
+      if (!tmpl) return;
+      document.dispatchEvent(new CustomEvent('nav:navigate', { detail: { view: 'image-create', initialPrompt: tmpl.prompt } }));
+    });
+  });
+}
+
+function imagePresetsSection() {
+  return `
+    <section class="nm-img-presets-section">
+      <span class="section-eyebrow">Popular styles</span>
+      <div class="nm-studio-stub-head"><h2>Quick-start presets</h2></div>
+      <p class="nm-img-section-sub">Pick a look — it opens Create Image with the prompt ready to go.</p>
+      <div class="nm-img-presets-row">
+        ${POPULAR_STYLES.map(t => `
+          <button class="nm-img-preset-card" type="button" data-preset-id="${t.id}">
+            <img src="${t.preview}" alt="${t.title}" loading="lazy">
+            <span>${t.title}</span>
+          </button>`).join('')}
+      </div>
+    </section>`;
+}
+
+function imageExamplesSection() {
+  return `
+    <section class="nm-img-examples-section">
+      <span class="section-eyebrow">Real output</span>
+      <div class="nm-studio-stub-head"><h2>Examples from the studio</h2></div>
+      <p class="nm-img-section-sub">Every image below is a real render, not concept art. Hover for the prompt.</p>
+      <div class="nm-img-examples-grid">
+        ${EXAMPLES_GALLERY.map(t => `
+          <button class="nm-img-example-tile" type="button" data-preset-id="${t.id}" aria-label="${t.title} — use this prompt">
+            <img src="${t.preview}" alt="${t.title}" loading="lazy">
+            <span class="nm-img-example-overlay"><em>${t.prompt}</em></span>
+          </button>`).join('')}
+      </div>
+    </section>`;
+}
+
+function imageTemplatesStripSection() {
+  return `
+    <section class="nm-studio-stub-section">
+      <div class="nm-studio-stub-head">
+        <h2>Templates for images</h2>
+        <a href="/templates" data-view="templates">See all templates ${icon('arrow-right', 13)}</a>
+      </div>
+      <div class="nm-studio-stub-row">
+        ${IMAGE_TEMPLATES_STRIP.map(t => `
+          <button class="nm-studio-stub-tile nm-studio-stub-tile--clickable" type="button" data-preset-id="${t.id}" aria-label="${t.title} — use this prompt">
+            <img src="${t.preview}" alt="${t.title}" loading="lazy">
+          </button>`).join('')}
+      </div>
+    </section>`;
+}
 
 function card(tool) {
   const media = TOOL_MEDIA[tool.id];
@@ -66,7 +162,19 @@ function card(tool) {
   return `<a class="nm-studio-tool-card" href="${tool.route}" data-view="${tool.view}"><div class="nm-studio-card-media${mediaClass}">${inner}<span class="nm-studio-card-icon">${icon(tool.icon, 16)}</span>${media?.sample ? '<span class="nm-studio-sample-tag">Sample</span>' : ''}${tool.status === 'soon' ? '<span class="nm-studio-soon">Soon</span>' : ''}</div><div class="nm-studio-card-body"><h3>${tool.title}</h3><p>${tool.desc}</p><span>${tool.status === 'live' ? 'Open tool' : 'View tool'} ${icon('arrow-right', 14)}</span></div></a>`;
 }
 
-export function mountStudioSection(container, section) { const copy = COPY[section]; const tools = toolsForSection(section); container.innerHTML = `<div class="creator-wrap view-enter nm-studio-section"><header class="studio-header"><div class="studio-header-text"><span class="section-eyebrow">${section}</span><h1>${copy.title}</h1><p>${copy.sub}</p></div></header><div class="nm-section-tool-grid">${tools.map(card).join('')}</div></div>`; bind(container); animate(container.querySelectorAll('.studio-header, .nm-studio-tool-card'), { opacity: [0, 1], y: [16, 0] }, { delay: i => i * .05, duration: .36 }); }
+export function mountStudioSection(container, section) {
+  const copy = COPY[section];
+  const tools = toolsForSection(section);
+  // Only /image is furnished with the extra presets/examples/templates
+  // sections for now — this brief's scope is /image specifically, and video
+  // generation isn't wired yet so a "quick-start preset" or "try this prompt"
+  // flow there would send someone into a tool that can't act on it.
+  const extra = section === 'image' ? `${imagePresetsSection()}${imageExamplesSection()}${imageTemplatesStripSection()}` : '';
+  container.innerHTML = `<div class="creator-wrap view-enter nm-studio-section"><header class="studio-header"><div class="studio-header-text"><span class="section-eyebrow">${section}</span><h1>${copy.title}</h1><p>${copy.sub}</p></div></header><div class="nm-section-tool-grid">${tools.map(card).join('')}</div>${extra}</div>`;
+  bind(container);
+  if (section === 'image') bindPresetTiles(container);
+  animate(container.querySelectorAll('.studio-header, .nm-studio-tool-card'), { opacity: [0, 1], y: [16, 0] }, { delay: i => i * .05, duration: .36 });
+}
 export function mountStudioHub(container) {
   const sections = ['image', 'video', 'chat'];
   container.innerHTML = `
@@ -95,10 +203,21 @@ export function mountStudioHub(container) {
       </section>
 
       <section class="nm-studio-stub-section">
-        <div class="nm-studio-stub-head"><h2>Examples</h2></div>
-        <p class="nm-studio-stub-note">Real examples from the studio, coming in a later update.</p>
+        <div class="nm-studio-stub-head">
+          <h2>Examples</h2>
+          <a href="/templates" data-view="templates">See all ${icon('arrow-right', 13)}</a>
+        </div>
+        <p class="nm-img-section-sub">Real renders from the studio, not concept art. Hover for the prompt, click to try it.</p>
+        <div class="nm-img-examples-grid nm-studio-hub-showcase">
+          ${HUB_SHOWCASE_TEMPLATES.map(t => `
+            <button class="nm-img-example-tile" type="button" data-preset-id="${t.id}" aria-label="${t.title} — use this prompt">
+              <img src="${t.preview}" alt="${t.title}" loading="lazy">
+              <span class="nm-img-example-overlay"><em>${t.prompt}</em></span>
+            </button>`).join('')}
+        </div>
       </section>
     </div>`;
   bind(container);
+  bindPresetTiles(container);
   animate(container.querySelectorAll('.studio-header, .nm-studio-hub-card, .nm-studio-stub-section'), { opacity: [0, 1], y: [16, 0] }, { delay: i => i * .06, duration: .38 });
 }

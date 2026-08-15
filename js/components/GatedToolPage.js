@@ -30,22 +30,24 @@ const FIELD_ACCEPT = {
   sourceClip: 'video/*', referenceClip: 'video/*', referenceAudio: 'audio/*',
 };
 
-// One representative example per tool — real assets already used elsewhere
-// in the studio (StudioSection.js's tool-card previews), reused here so the
-// result pane never looks empty. Captioned "Example", never presented as a
-// real generation.
+// One representative example per tool — the same real asset each tool's
+// section-page card uses (see StudioSection.js's TOOL_MEDIA; duo/split cards
+// use their first image here, since this pane only ever shows one), so
+// clicking through from a /image or /video card never lands on a different,
+// unrelated preview. Captioned "Example", never presented as a real
+// generation.
 const EXAMPLE_MEDIA = {
-  frameToVideo: '/previews/vertical-film.mp4',
-  smartShot: '/previews/cinema-camera.mp4',
-  editVideo: '/previews/concert.mp4',
-  motionSync: '/previews/cinema-camera.mp4',
-  lipSync: '/previews/vertical-film.mp4',
-  relight: '/previews/concert.mp4',
-  imageVariations: '/template-previews/fashion-editorial-pose.jpg',
+  frameToVideo: '/template-previews/portrait-studio-headshot.jpg',
+  smartShot: '/template-previews/thumbnail-travel-vlog.jpg',
+  editVideo: '/previews/news.jpg',
+  motionSync: '/template-previews/fashion-streetwear.jpg',
+  lipSync: '/previews/talking-head.jpg',
+  relight: '/template-previews/product-perfume-bottle.jpg',
+  imageVariations: '/template-previews/portrait-cinematic-closeup.jpg',
   upscale: '/template-previews/product-watch-macro.jpg',
   expand: '/template-previews/interior-living-room.jpg',
-  editImage: '/template-previews/social-flatlay.jpg',
-  changeBg: '/template-previews/product-perfume-bottle.jpg',
+  editImage: '/template-previews/fashion-editorial-pose.jpg',
+  changeBg: '/template-previews/product-sneaker-studio.jpg',
   faceSwap: '/template-previews/portrait-studio-headshot.jpg',
 };
 
@@ -74,7 +76,7 @@ function previewMedia(tool) {
   if (!src) return `<div class="nm-gated-preview-art">${icon(tool.icon, 36)}</div>`;
   return src.endsWith('.mp4')
     ? `<video src="${src}" muted loop playsinline autoplay preload="metadata" disablepictureinpicture disableremoteplayback></video>`
-    : `<img src="${src}" alt="">`;
+    : `<img src="${src}" alt="${tool.title} example" loading="lazy">`;
 }
 
 /**
@@ -134,6 +136,89 @@ const SECTION_META_LINE = {
   image: 'AI image transformation',
 };
 
+const GATED_TOOL_EXAMPLES = {
+  imageVariations: [
+    { title: 'Warm portrait variation', prompt: 'Sample variation with a softer expression and brighter highlights', preview: '/template-previews/portrait-cinematic-closeup.jpg' },
+    { title: 'Editorial crop variation', prompt: 'Sample variation with a closer crop and more dramatic lighting', preview: '/template-previews/portrait-golden-hour.jpg' },
+    { title: 'Moodier palette', prompt: 'Sample variation using a darker palette and stronger contrast', preview: '/template-previews/portrait-studio-headshot.jpg' },
+  ],
+  upscale: [
+    { title: 'Low detail → crisp detail', prompt: 'Sample detail pass on a product close-up with sharper grain and micro texture', preview: '/template-previews/product-watch-macro.jpg' },
+    { title: 'Portrait cleanup', prompt: 'Sample upscale preserving skin texture while lifting definition', preview: '/template-previews/portrait-studio-headshot.jpg' },
+    { title: 'Interior detail pass', prompt: 'Sample upscale showing clearer texture on the materials and shadows', preview: '/template-previews/interior-living-room.jpg' },
+  ],
+  expand: [
+    { title: 'Living room extension', prompt: 'Sample wider composition adding new seating and extra breathing room', preview: '/template-previews/interior-living-room.jpg' },
+    { title: 'Café layout expansion', prompt: 'Sample canvas extension to reveal more of the room and natural light', preview: '/template-previews/interior-cozy-cafe.jpg' },
+    { title: 'Product scene extension', prompt: 'Sample extended frame adding negative space around the product composition', preview: '/template-previews/product-sneaker-studio.jpg' },
+  ],
+  editImage: [
+    { title: 'Background replacement', prompt: 'Sample edit switching the scene to a cleaner editorial backdrop', preview: '/template-previews/fashion-editorial-pose.jpg' },
+    { title: 'Product retouch', prompt: 'Sample retouch adding lighting polish and contrast to the subject', preview: '/template-previews/product-perfume-bottle.jpg' },
+    { title: 'Pose refinement', prompt: 'Sample edit adjusting alignment, framing, and detail in the final composition', preview: '/template-previews/fashion-streetwear.jpg' },
+  ],
+  changeBg: [
+    { title: 'Studio background swap', prompt: 'Sample background change to a soft studio backdrop with more separation', preview: '/template-previews/product-sneaker-studio.jpg' },
+    { title: 'Editorial interior background', prompt: 'Sample replacement with a warm, premium interior environment', preview: '/template-previews/interior-living-room.jpg' },
+    { title: 'Night city backdrop', prompt: 'Sample change to a cinematic urban background with neon reflections', preview: '/template-previews/art-cyberpunk-city.jpg' },
+  ],
+  faceSwap: [
+    { title: 'Headshot swap', prompt: 'Sample face swap preserving skin tone, expression, and lighting', preview: '/template-previews/portrait-studio-headshot.jpg' },
+    { title: 'Editorial face fit', prompt: 'Sample swap matching the head pose and crop to the original scene', preview: '/template-previews/portrait-cinematic-closeup.jpg' },
+    { title: 'Portrait cleanup', prompt: 'Sample face replacement with a more natural blend around the features', preview: '/template-previews/portrait-golden-hour.jpg' },
+  ],
+};
+
+const GATED_STEP_COPY = {
+  imageVariations: ['Upload the source image', 'Choose the mood or treatment', 'Review the generated variations'],
+  upscale: ['Upload the source image', 'Set the detail target', 'Download the detail-enhanced result'],
+  expand: ['Upload the source image', 'Pick the new canvas shape', 'Generate the extended composition'],
+  editImage: ['Upload the image', 'Describe the edit', 'Review and refine the results'],
+  changeBg: ['Upload the subject image', 'Describe the new background', 'Generate the new scene'],
+  faceSwap: ['Upload the source image', 'Upload the face reference', 'Swap and refine the face blend'],
+};
+
+function renderGatedExamples(tool) {
+  const items = GATED_TOOL_EXAMPLES[tool.id] || [
+    { title: 'Sample result', prompt: 'Sample output preview for this tool', preview: EXAMPLE_MEDIA[tool.id] || '/template-previews/product-sneaker-studio.jpg' },
+  ];
+
+  return `
+    <section class="nm-gated-showcase">
+      <div class="nm-studio-stub-head">
+        <h2>Examples</h2>
+      </div>
+      <div class="nm-gated-showcase-grid">
+        ${items.map(item => `
+          <div class="nm-gated-example-card">
+            <span class="nm-example-badge nm-example-badge--inline">Sample</span>
+            <img src="${item.preview}" alt="${item.title}" loading="lazy">
+            <div class="nm-gated-example-copy">
+              <strong>${item.title}</strong>
+              <span>${item.prompt}</span>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </section>`;
+}
+
+function renderHowItWorks(tool) {
+  const steps = GATED_STEP_COPY[tool.id] || ['Upload source', 'Choose a treatment', 'Generate the result'];
+  return `
+    <section class="nm-gated-how-it-works">
+      <span class="section-eyebrow">How it works</span>
+      <div class="nm-gated-step-row">
+        ${steps.map((step, index) => `
+          <div class="nm-gated-step">
+            <span>${index + 1}</span>
+            <p>${step}</p>
+          </div>
+        `).join('')}
+      </div>
+    </section>`;
+}
+
 export function mountGatedToolPage(container, tool) {
   container.innerHTML = buildToolPageShell({
     eyebrow: tool.section === 'video' ? 'Video' : 'Image',
@@ -155,9 +240,11 @@ export function mountGatedToolPage(container, tool) {
         </div>
         <div class="nm-gated-preview">
           ${previewMedia(tool)}
-          <span class="nm-example-tag">Example</span>
+          <span class="nm-example-tag">Sample</span>
         </div>
       </div>
+      ${renderHowItWorks(tool)}
+      ${renderGatedExamples(tool)}
     </section>`;
 
   bindQuietNotify(workspace, workspace.querySelector('[data-generate]'), tool);

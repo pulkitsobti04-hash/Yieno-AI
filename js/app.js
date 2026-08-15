@@ -22,7 +22,7 @@ import { mountHeader, setHeaderHeroMode } from './components/HeaderPanel.js';
 import { mountSidebar, setActiveNav }   from './components/NavigationSidebar.js';
 import {
   mountDiscovery, stopHeroParallax, stopHeroAmbientLight, stopDepthLayers, stopHowItWorksScrub,
-  stopTypewriterDemo, stopFloatCards, stopBeforeAfterDemo, stopMagneticGallery,
+  stopTypewriterDemo, stopFloatCards, stopBeforeAfterDemo, stopMagneticGallery, stopPromptStageDemo,
 } from './components/DiscoveryFeed.js';
 import { initParticleField, stopParticleField } from './services/particleField.js';
 import { mountStudioHub, mountStudioSection } from './components/StudioSection.js';
@@ -1009,7 +1009,7 @@ function renderView(view, options = {}) {
   // views it's started explicitly below, once the switch has mounted them.
   if (view !== 'discovery') {
     stopHeroParallax(); stopHeroAmbientLight(); stopDepthLayers(); stopHowItWorksScrub();
-    stopTypewriterDemo(); stopFloatCards(); stopBeforeAfterDemo(); stopMagneticGallery();
+    stopTypewriterDemo(); stopFloatCards(); stopBeforeAfterDemo(); stopMagneticGallery(); stopPromptStageDemo();
   }
   if (!LANDING_VIEWS.includes(view)) { stopParticleField(); }
   else if (view !== 'discovery') { initParticleField(); }

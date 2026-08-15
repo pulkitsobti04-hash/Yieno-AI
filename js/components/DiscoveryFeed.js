@@ -35,73 +35,68 @@ let feedEl = null;
 
 // ---------------------------------------------------------------- Hero (pitch + one CTA, no generation UI)
 
-// ── Cinematic hero backdrop: real Yieno AI renders, staggered fade-in ──
-// Reuses the .nm-hero-media-video/-tile/-placeholder classes (and their
-// existing Ken-Burns CSS animation) on <img> elements instead of <video> —
-// these are real Cloudflare template renders now, not third-party clips,
-// so there's no autoplay/staggered-network-request complexity left to
-// manage, just a lazy-loaded image with a soft fade-in per tile.
-function initHeroMediaGrid(container) {
-  const tiles = container.querySelectorAll('.nm-hero-media-tile');
+// Real style-starter phrases for the hero's quick-style chips — clicking one
+// seeds the prompt input with real, usable scaffolding text (not a fake
+// stat or invented claim), so the visitor can just finish the sentence
+// instead of writing a prompt from a blank field.
+const HERO_STYLE_CHIPS = [
+  { emoji: '📸', label: 'Photorealistic', starter: 'A photorealistic photo of ' },
+  { emoji: '🌆', label: 'Cyberpunk',       starter: 'A cyberpunk neon-lit scene of ' },
+  { emoji: '🧊', label: '3D Render',        starter: 'A 3D render of ' },
+  { emoji: '🎬', label: 'Cinematic',        starter: 'A cinematic movie-still shot of ' },
+];
 
-  tiles.forEach((tile, i) => {
-    const img = tile.querySelector('.nm-hero-media-video');
-    const placeholder = tile.querySelector('.nm-hero-media-placeholder');
-    if (!img) return;
-
-    const reveal = () => {
-      img.classList.add('playing');
-      placeholder?.classList.add('nm-hidden');
-    };
-    if (img.complete) reveal();
-    else img.addEventListener('load', reveal, { once: true });
-  });
-}
+// 5 real Cloudflare template renders as small floating glass preview cards —
+// a different spread from FEATURED_TEMPLATES/HERO_STYLE_CHIPS elsewhere on
+// the page, purely decorative (aria-hidden), never a placeholder image.
+// Split left/right (see nm-hero-float-img--1..5 in CSS) so the hero reads
+// as balanced around the centered composer instead of right-heavy.
+const HERO_FLOAT_IMAGE_IDS = [
+  'product-sneaker-studio', 'art-cyberpunk-city', 'portrait-cinematic-closeup',
+  'food-burger-closeup', 'logo-coffee-shop',
+];
+const HERO_FLOAT_IMAGES = HERO_FLOAT_IMAGE_IDS.map(id => TEMPLATES.find(t => t.id === id)).filter(Boolean);
 
 function hero() {
   const heroSection = document.createElement('section');
   heroSection.className = 'nm-hero nm-hero-cinematic';
   heroSection.id = 'nm-hero';
 
-  // 5 real Cloudflare-rendered template previews as the full-bleed cinematic
-  // backdrop — a different spread from FEATURED_TEMPLATES below so the hero
-  // doesn't show the same six thumbnails twice on one screen.
-  const HERO_BACKDROP_IDS = [
-    'art-cyberpunk-city', 'portrait-golden-hour', 'product-perfume-bottle',
-    'interior-cozy-cafe', 'fashion-streetwear',
-  ];
-  const heroClips = HERO_BACKDROP_IDS.map(id => TEMPLATES.find(t => t.id === id)).filter(Boolean);
-
   heroSection.innerHTML = `
-      <div class="nm-hero-media-grid" aria-hidden="true">
-        ${heroClips.map((c, i) => `
-          <div class="nm-hero-media-tile nm-hero-media-tile-${i}">
-            <div class="nm-hero-media-placeholder">${icon('image', 18)}</div>
-            <img class="nm-hero-media-video" src="${c.preview}" alt="" loading="lazy" />
-          </div>`).join('')}
-      </div>
-      <div class="nm-hero-scrim" aria-hidden="true"></div>
+      <div class="nm-hero-glow" aria-hidden="true"></div>
       <div class="nm-hero-ambient" id="nm-hero-ambient" aria-hidden="true"></div>
-      <div class="nm-hero-orbs" aria-hidden="true">
-        <div class="nm-orb3d nm-orb3d-a"></div>
-        <div class="nm-orb3d nm-orb3d-b"></div>
-      </div>
 
-      <div class="nm-hero-float-card nm-hero-float-card--1" aria-hidden="true">${icon('wand', 13)} Prompt → image</div>
-      <div class="nm-hero-float-card nm-hero-float-card--2" aria-hidden="true">${icon('zap', 13)} ~a few seconds</div>
-      <div class="nm-hero-float-card nm-hero-float-card--3" aria-hidden="true">${icon('credit-card', 13)} 1 credit / image</div>
-      <div class="nm-hero-float-card nm-hero-float-card--4" aria-hidden="true">${icon('message-square', 13)} Free AI chat</div>
+      <div class="nm-hero-float-glass" aria-hidden="true">
+        ${HERO_FLOAT_IMAGES.map((t, i) => `
+          <div class="nm-hero-float-img nm-hero-float-img--${i + 1}"><img src="${t.preview}" alt="" loading="lazy" /></div>`).join('')}
+      </div>
 
       <div class="nm-hero-inner">
         <div class="nm-hero-content">
-          <h1 class="nm-hero-h1 nm-hero-h1-left">
-            <span class="nm-hl"><span>Type a prompt.</span></span>
-            <span class="nm-hl"><span><span class="nm-hero-gradient">Get a finished image.</span></span></span>
+          <div class="nm-hero-badge">
+            <span class="nm-badge-dot" aria-hidden="true"></span>
+            <span>Next-Gen AI Creator Studio · ${FREE_TIER_LINE.split(',')[0]}</span>
+          </div>
+
+          <h1 class="nm-hero-h1">
+            <span class="nm-hl"><span class="nm-h1-line">Type your imagination.</span></span>
+            <span class="nm-hl"><span class="nm-h1-line nm-h1-gradient">Get studio renders in seconds.</span></span>
           </h1>
 
-          <p class="nm-hero-p">No editing skills needed.</p>
+          <p class="nm-hero-p">The all-in-one AI creative suite for creators, designers, and brands.</p>
 
-          <button class="nm-hero-cta-btn nm-magnetic" id="hero-start" type="button">Start creating</button>
+          <div class="nm-hero-composer-box" id="nm-hero-composer">
+            <div class="nm-composer-inner">
+              <input type="text" id="nm-hero-prompt-input" placeholder="Describe anything: &quot;A luxury matte black sneaker floating in neon mist&quot;…" autocomplete="off" />
+              <button id="nm-hero-generate-btn" class="nm-hero-btn-primary nm-magnetic" type="button">
+                <span>Create</span>${icon('arrow-right', 16)}
+              </button>
+            </div>
+            <div class="nm-hero-style-pills">
+              <span class="nm-pill-label">Popular styles:</span>
+              ${HERO_STYLE_CHIPS.map(c => `<button class="nm-style-chip" type="button" data-starter="${c.starter}">${c.emoji} ${c.label}</button>`).join('')}
+            </div>
+          </div>
 
           <div class="nm-trust-pills">
             <span>${icon('check', 14)} ${FREE_TIER_LINE}</span>
@@ -110,8 +105,97 @@ function hero() {
       </div>
     `;
 
-  initHeroMediaGrid(heroSection);
   return heroSection;
+}
+
+// Composer: Enter or the Create button sends whatever's typed straight into
+// the real /image composer via the same nav:navigate + initialPrompt handoff
+// every other prompt-seeding surface on this page uses (style explorer,
+// templates, quick-start presets). An empty input still opens /image —
+// this bar is a shortcut into the real tool, not a second generation engine.
+function bindHeroComposer(container) {
+  const input = container.querySelector('#nm-hero-prompt-input');
+  const generateBtn = container.querySelector('#nm-hero-generate-btn');
+  if (!input || !generateBtn) return;
+
+  const submit = () => {
+    const prompt = input.value.trim();
+    document.dispatchEvent(new CustomEvent('nav:navigate', {
+      detail: prompt ? { view: 'image-create', initialPrompt: prompt } : 'image-create',
+    }));
+  };
+  generateBtn.addEventListener('click', submit);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
+
+  // Style chips assist composing rather than navigating immediately — they
+  // seed the input with real starter text and hand focus back so the
+  // visitor can finish the sentence, then hits Create/Enter themselves.
+  container.querySelectorAll('.nm-style-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      input.value = chip.dataset.starter;
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    });
+  });
+}
+
+// ── Studio Suite Grid (Kinetix-style tech glass grid) ────────────────────
+// 4 cards covering the 4 real capabilities — Image (large, real preview,
+// live), Video (coming soon, visibly inert), Chat (free, live), Templates
+// (real library count, live). No provider/model name in the pill copy —
+// kept generic ("AI Image Engine") to match this page's existing policy of
+// never naming third-party providers.
+// NOTE: uses an `nm-caps-*` prefix — both `nm-bento-*` (a fixed 4-col/
+// 200px-row grid) and `nm-suite-*` (a 3-col "One studio" tile grid) already
+// exist in styles.css as leftover CSS from older, unrelated layouts;
+// reusing either name here would silently inherit that dead ruleset.
+function suiteGrid() {
+  const heroTmpl = TEMPLATES.find(t => t.id === 'product-sneaker-studio');
+  return `
+    <section class="nm-caps-section">
+      <div class="nm-bento-header">
+        <p class="nm-features-eyebrow">SUITE CAPABILITIES</p>
+        <h2 class="nm-features-h2 nm-mask-reveal"><span class="nm-hl"><span>Everything you need to produce</span></span><span class="nm-hl"><span><span class="nm-hero-gradient">stunning AI assets.</span></span></span></h2>
+      </div>
+      <div class="nm-caps-grid">
+        <a class="nm-caps-card nm-caps-card--large" href="/image" data-view="image">
+          <div class="nm-caps-card-content">
+            <span class="nm-caps-pill">AI IMAGE ENGINE</span>
+            <h3>Next-gen image generation</h3>
+            <p>Photorealistic images with sharp detail, lighting, and texture — a few seconds per render.</p>
+            <span class="nm-caps-link">Open Image Studio ${icon('arrow-right', 14)}</span>
+          </div>
+          ${heroTmpl ? `<div class="nm-caps-visual"><img src="${heroTmpl.preview}" alt="" loading="lazy" /></div>` : ''}
+        </a>
+        <div class="nm-caps-card nm-caps-card--medium" aria-disabled="true">
+          <div class="nm-caps-card-content">
+            <span class="nm-caps-pill nm-caps-pill--gated">COMING SOON</span>
+            <h3>Cinematic video engine</h3>
+            <p>Generative camera movement and motion, on the way.</p>
+          </div>
+          <div class="nm-caps-visual nm-caps-visual--video">
+            <video src="/videos/show1/08.mp4" muted loop playsinline preload="metadata" aria-hidden="true"></video>
+            <span class="nm-example-badge">Sample</span>
+          </div>
+        </div>
+        <a class="nm-caps-card nm-caps-card--small" href="/chat" data-view="chat">
+          <div class="nm-caps-card-content">
+            <span class="nm-caps-pill">FREE TO USE</span>
+            <h3>Yieno AI Assistant</h3>
+            <p>Refine your ideas into camera angles, lighting cues, and better prompts.</p>
+            <span class="nm-caps-link">Chat with Yieno AI ${icon('arrow-right', 14)}</span>
+          </div>
+        </a>
+        <a class="nm-caps-card nm-caps-card--small" href="/templates" data-view="templates">
+          <div class="nm-caps-card-content">
+            <span class="nm-caps-pill">${TEMPLATES.length}+ PRESETS</span>
+            <h3>Curated templates</h3>
+            <p>Product shots, portraits, social flatlays, and thumbnails — ready in one click.</p>
+            <span class="nm-caps-link">Browse templates ${icon('arrow-right', 14)}</span>
+          </div>
+        </a>
+      </div>
+    </section>`;
 }
 
 // ── Kinetic hero timeline: headline → prompt bar → chips → stats ─────────
@@ -123,18 +207,17 @@ function hero() {
 // is secondary chrome, where that risk is acceptable.
 function initHeroTimeline(container) {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // The minimal hero (see hero()) has only these four beats now — no prompt
-  // bar, tool dropdown, or live feed left to animate in.
   const targets = {
-    p:     container.querySelector('.nm-hero-p'),
-    cta:   container.querySelector('.nm-hero-cta-btn'),
-    trust: container.querySelector('.nm-trust-pills'),
+    badge:    container.querySelector('.nm-hero-badge'),
+    p:        container.querySelector('.nm-hero-p'),
+    composer: container.querySelector('.nm-hero-composer-box'),
+    trust:    container.querySelector('.nm-trust-pills'),
   };
 
   if (reduce || !window.gsap) {
     // WAAPI fallback for the rest too — same beats, no scrubbing.
     animate(
-      [targets.p, targets.cta, targets.trust].filter(Boolean),
+      [targets.badge, targets.p, targets.composer, targets.trust].filter(Boolean),
       { opacity: [0, 1], y: [18, 0] },
       { delay: stagger(0.1, { startDelay: 0.3 }), duration: 0.65, easing: [0.16, 1, 0.3, 1] }
     );
@@ -149,20 +232,21 @@ function initHeroTimeline(container) {
   const tl = gsap.timeline({
     defaults: { ease: 'expo.out' },
     onComplete: () => {
-      gsap.set([targets.p, targets.cta, targets.trust].filter(Boolean), { clearProps: 'transform' });
+      gsap.set([targets.badge, targets.p, targets.composer, targets.trust].filter(Boolean), { clearProps: 'transform' });
     },
   });
-  tl.from(targets.p,     { opacity: 0, y: 14, duration: 0.4 })
-    .from(targets.cta,   { opacity: 0, y: 20, duration: 0.45 }, '-=0.2')
-    .from(targets.trust, { opacity: 0, y: 12, duration: 0.35 }, '-=0.2');
+  tl.from(targets.badge,    { opacity: 0, y: 10, duration: 0.35 })
+    .from(targets.p,        { opacity: 0, y: 14, duration: 0.4 }, '-=0.15')
+    .from(targets.composer, { opacity: 0, y: 20, duration: 0.45 }, '-=0.2')
+    .from(targets.trust,    { opacity: 0, y: 12, duration: 0.35 }, '-=0.2');
 }
 
 
-// Two depth layers moving at different scroll speeds — the media backdrop
-// drifts down slightly slower than the page scrolls, the text content drifts
-// up slightly faster, so the hero reads as having real depth rather than
-// being one flat plane. Clamped to a small px range (not a % of scroll) so
-// it stays "subtle" and never outruns the media grid's own bounds.
+// Two depth layers moving at different scroll speeds — the floating glass
+// preview cards drift down slightly slower than the page scrolls, the text
+// content drifts up slightly faster, so the hero reads as having real depth
+// rather than being one flat plane. Clamped to a small px range (not a % of
+// scroll) so it stays "subtle".
 let _heroParallaxCleanup = null;
 
 // Exported so the router (app.js) can tear this down on every navigation
@@ -178,10 +262,10 @@ function initHeroParallax(container) {
   stopHeroParallax();
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const hero = container.querySelector('#nm-hero');
-  const mediaGrid = hero?.querySelector('.nm-hero-media-grid');
-  const orbs = hero?.querySelector('.nm-hero-orbs');
+  const floatGlass = hero?.querySelector('.nm-hero-float-glass');
+  const glow = hero?.querySelector('.nm-hero-glow');
   const content = hero?.querySelector('.nm-hero-content');
-  if (!hero || !mediaGrid) return;
+  if (!hero || !floatGlass) return;
 
   let ticking = false;
   function update() {
@@ -189,10 +273,9 @@ function initHeroParallax(container) {
     const rect = hero.getBoundingClientRect();
     if (rect.bottom < 0 || rect.top > window.innerHeight) return;
     const scrolled = Math.max(0, -rect.top);
-    const tilt = Math.min(scrolled * 0.012, 4.5).toFixed(2);
     const drift = Math.min(scrolled * 0.08, 60).toFixed(1);
-    mediaGrid.style.transform = `perspective(1200px) rotateX(${tilt}deg) translateY(${drift}px)`;
-    if (orbs) orbs.style.transform = `translateY(${Math.min(scrolled * 0.15, 90).toFixed(1)}px)`;
+    floatGlass.style.transform = `translateY(${drift}px)`;
+    if (glow) glow.style.transform = `translateY(${Math.min(scrolled * 0.15, 90).toFixed(1)}px)`;
     if (content) {
       const lift = Math.min(scrolled * 0.04, 30).toFixed(1);
       const tz = Math.min(scrolled * 0.02, 10).toFixed(1);
@@ -290,6 +373,108 @@ function initDepthLayers(container) {
     window.removeEventListener('scroll', onScroll);
     layers.forEach(el => { el.style.transform = ''; });
   };
+}
+
+// ---------------------------------------------------------------- Live Template Deck (OpenArt-style filterable gallery)
+
+// Real category tabs — all 4 exist in TEMPLATE_CATEGORIES already; "All"
+// shows a fixed curated spread (not the full 40 — this is a homepage
+// teaser, /templates is the full library) picked to avoid repeating
+// thumbnails already shown elsewhere on this page (hero, sample strip,
+// style explorer, demo).
+const DECK_CATEGORIES = ['All', 'Product', 'Portrait', 'Fashion', 'Anime'];
+const DECK_ALL_IDS = [
+  '3d-product-pedestal', 'cinematic-city-dusk', 'logo-tech-startup', 'interior-modern-kitchen',
+  'food-pizza-overhead', 'thumbnail-cooking-show', 'art-anime-character', 'product-headphones-float',
+  'portrait-studio-dramatic', 'fashion-minimal-studio',
+];
+const DECK_ALL_TEMPLATES = DECK_ALL_IDS.map(id => TEMPLATES.find(t => t.id === id)).filter(Boolean);
+
+function deckCardsFor(category) {
+  return category === 'All' ? DECK_ALL_TEMPLATES : TEMPLATES.filter(t => t.category === category);
+}
+
+// A single <button> per card (not a card + nested action button) — avoids
+// the click-bubbling double-fire a nested interactive element would cause,
+// same reasoning as the sample-strip/preset tiles elsewhere on this page.
+function deckCard(t) {
+  return `
+    <button class="nm-deck-card" type="button" data-preset-id="${t.id}" aria-label="${t.title} — use this prompt">
+      <div class="nm-deck-card-media"><img src="${t.preview}" alt="${t.title}" loading="lazy" /></div>
+      <span class="nm-deck-card-label">${t.title}</span>
+      <span class="nm-deck-card-cta">Use Template ${icon('arrow-right', 12)}</span>
+    </button>`;
+}
+
+function templateDeck() {
+  return `
+    <section class="nm-deck-section">
+      <div class="nm-bento-header">
+        <p class="nm-features-eyebrow">LIVE TEMPLATE DECK</p>
+        <h2 class="nm-features-h2 nm-mask-reveal"><span class="nm-hl"><span>Real renders,</span></span><span class="nm-hl"><span><span class="nm-hero-gradient">ready to remix.</span></span></span></h2>
+      </div>
+      <div class="nm-deck-tabs" id="nm-deck-tabs" role="tablist" aria-label="Template categories">
+        <div class="nm-deck-tab-pill" id="nm-deck-tab-pill" aria-hidden="true"></div>
+        ${DECK_CATEGORIES.map((c, i) => `<button class="nm-deck-tab${i === 0 ? ' active' : ''}" type="button" data-cat="${c}" role="tab" aria-selected="${i === 0}">${c}</button>`).join('')}
+      </div>
+      <div class="nm-deck-grid" id="nm-deck-grid">
+        ${deckCardsFor('All').map(deckCard).join('')}
+      </div>
+    </section>`;
+}
+
+function bindDeckCardClicks(grid) {
+  grid.querySelectorAll('.nm-deck-card').forEach(el => {
+    el.addEventListener('click', () => {
+      const tmpl = TEMPLATES.find(t => t.id === el.dataset.presetId);
+      if (!tmpl) return;
+      document.dispatchEvent(new CustomEvent('nav:navigate', {
+        detail: { view: 'image-create', initialPrompt: tmpl.prompt },
+      }));
+    });
+  });
+}
+
+// Slides `#nm-deck-tab-pill` under whichever tab is active — same geometry
+// approach as TemplateLibrary.js's slidePill() for the /templates page.
+function slideDeckPill(container) {
+  const pill = container.querySelector('#nm-deck-tab-pill');
+  const active = container.querySelector('.nm-deck-tab.active');
+  const tabsEl = container.querySelector('#nm-deck-tabs');
+  if (!pill || !active || !tabsEl) return;
+  const tabsRect = tabsEl.getBoundingClientRect();
+  const activeRect = active.getBoundingClientRect();
+  pill.style.width = `${activeRect.width}px`;
+  pill.style.transform = `translateX(${activeRect.left - tabsRect.left}px)`;
+}
+
+function bindTemplateDeck(container) {
+  const tabs = container.querySelectorAll('.nm-deck-tab');
+  const grid = container.querySelector('#nm-deck-grid');
+  if (!tabs.length || !grid) return;
+
+  const renderGrid = (category) => {
+    grid.innerHTML = deckCardsFor(category).map(deckCard).join('');
+    initCardTilt(grid, '.nm-deck-card', { lift: 5 });
+    bindDeckCardClicks(grid);
+    animate(grid.querySelectorAll('.nm-deck-card'), { opacity: [0, 1], y: [10, 0] }, { duration: 0.3, delay: stagger(0.03) });
+  };
+
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      if (tab.classList.contains('active')) return;
+      tabs.forEach(t => { t.classList.remove('active'); t.setAttribute('aria-selected', 'false'); });
+      tab.classList.add('active');
+      tab.setAttribute('aria-selected', 'true');
+      slideDeckPill(container);
+      renderGrid(tab.dataset.cat);
+    });
+  });
+
+  requestAnimationFrame(() => slideDeckPill(container));
+
+  initCardTilt(grid, '.nm-deck-card', { lift: 5 });
+  bindDeckCardClicks(grid);
 }
 
 // ---------------------------------------------------------------- How it works (short, 3 steps)
@@ -572,6 +757,185 @@ function initBeforeAfterDemo(container) {
   };
 }
 
+// ---------------------------------------------------------------- Interactive Prompt → Render stage
+
+// 4 real templates whose real prompt text drives the terminal panel. Picked
+// deliberately distinct from HERO_FLOAT_IMAGE_IDS/DECK_ALL_IDS/the Suite
+// Grid's sneaker visual so a visitor sees fresh renders here instead of the
+// same 3-4 images repeated down the page. No invented model/engine version
+// numbers in the terminal syntax (the real backend's actual params, e.g.
+// its step count, aren't reproduced here since they're not literally what
+// "Remix in Studio" sends — only the aspect-ratio param is shown, since
+// that's a real, user-facing composer option).
+const PROMPT_STAGE_PRESETS = [
+  { emoji: '🏜️', label: 'Cinematic Desert Scene', templateId: 'cinematic-desert-hero' },
+  { emoji: '🌅', label: 'Golden Hour Portrait', templateId: 'portrait-golden-hour' },
+  { emoji: '⌚', label: 'Luxury Watch Macro', templateId: 'product-watch-macro' },
+  { emoji: '🧥', label: 'Urban Streetwear', templateId: 'fashion-streetwear' },
+];
+const PROMPT_STAGE_TEMPLATES = PROMPT_STAGE_PRESETS
+  .map(p => ({ ...p, tmpl: TEMPLATES.find(t => t.id === p.templateId) }))
+  .filter(p => p.tmpl);
+
+function promptTerminalHTML(tmpl) {
+  return `
+    <div class="nm-prompt-terminal-line"><span class="nm-prompt-terminal-num">1</span><span class="nm-prompt-token-cmd">yieno.render</span><span class="nm-prompt-token-punct">(</span></div>
+    <div class="nm-prompt-terminal-line"><span class="nm-prompt-terminal-num">2</span><span class="nm-prompt-token-key">prompt:</span> <span class="nm-prompt-token-str">"${tmpl.prompt}"</span></div>
+    <div class="nm-prompt-terminal-line"><span class="nm-prompt-terminal-num">3</span><span class="nm-prompt-token-param">--ratio 16:9</span></div>
+    <div class="nm-prompt-terminal-line"><span class="nm-prompt-terminal-num">4</span><span class="nm-prompt-token-punct">)</span></div>`;
+}
+
+function interactivePromptStage() {
+  const first = PROMPT_STAGE_TEMPLATES[0];
+  if (!first) return '';
+  return `
+    <section class="nm-prompt-stage-section">
+      <div class="nm-bento-header">
+        <p class="nm-features-eyebrow">[ 02 // PROMPT SYNTHESIS &amp; RENDERING ]</p>
+        <h2 class="nm-features-h2 nm-mask-reveal"><span class="nm-hl"><span>From raw imagination to</span></span><span class="nm-hl"><span><span class="nm-hero-gradient">4K studio artwork.</span></span></span></h2>
+        <p class="nm-prompt-stage-sub">Drag the slider to watch natural language prompts transform into photorealistic renders.</p>
+      </div>
+
+      <div class="nm-prompt-stage" id="nm-prompt-stage">
+        <div class="nm-prompt-stage-after">
+          <img src="${first.tmpl.preview}" alt="${first.tmpl.title}" id="nm-prompt-stage-img" loading="lazy" />
+          <span class="nm-prompt-hud nm-prompt-hud--right">[ 4K STUDIO OUTPUT ]</span>
+        </div>
+        <div class="nm-prompt-stage-before" id="nm-prompt-stage-before">
+          <span class="nm-prompt-hud nm-prompt-hud--left">[ PROMPT INPUT ]</span>
+          <div class="nm-prompt-terminal" id="nm-prompt-terminal">${promptTerminalHTML(first.tmpl)}</div>
+        </div>
+        <div class="nm-prompt-stage-handle" id="nm-prompt-stage-handle" role="slider" tabindex="0" aria-label="Reveal the rendered image" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+          <span class="nm-prompt-handle-thumb"></span>
+        </div>
+      </div>
+
+      <div class="nm-prompt-presets" id="nm-prompt-presets" role="tablist" aria-label="Prompt presets">
+        ${PROMPT_STAGE_TEMPLATES.map((p, i) => `<button class="nm-prompt-preset-pill${i === 0 ? ' active' : ''}" type="button" data-id="${p.tmpl.id}" role="tab" aria-selected="${i === 0}">${p.emoji} ${p.label}</button>`).join('')}
+      </div>
+
+      <div class="nm-prompt-action-bar">
+        <p class="nm-prompt-action-snippet" id="nm-prompt-action-snippet">&ldquo;${first.tmpl.prompt}&rdquo;</p>
+        <div class="nm-prompt-action-buttons">
+          <button class="btn btn-secondary" id="nm-prompt-copy" type="button">${icon('copy', 14)} Copy Prompt</button>
+          <button class="btn btn-primary nm-magnetic" id="nm-prompt-remix" type="button" data-prompt="${first.tmpl.prompt.replace(/"/g, '&quot;')}">Remix in Studio ${icon('arrow-right', 14)}</button>
+        </div>
+      </div>
+    </section>`;
+}
+
+function bindPromptStagePresets(container) {
+  const pills = container.querySelectorAll('.nm-prompt-preset-pill');
+  const img = container.querySelector('#nm-prompt-stage-img');
+  const terminal = container.querySelector('#nm-prompt-terminal');
+  const snippet = container.querySelector('#nm-prompt-action-snippet');
+  const remixBtn = container.querySelector('#nm-prompt-remix');
+  const copyBtn = container.querySelector('#nm-prompt-copy');
+  if (!pills.length || !img) return;
+
+  pills.forEach(pill => {
+    pill.addEventListener('click', () => {
+      if (pill.classList.contains('active')) return;
+      const entry = PROMPT_STAGE_TEMPLATES.find(p => p.tmpl.id === pill.dataset.id);
+      if (!entry) return;
+
+      pills.forEach(p => { p.classList.remove('active'); p.setAttribute('aria-selected', 'false'); });
+      pill.classList.add('active');
+      pill.setAttribute('aria-selected', 'true');
+
+      // Committed the instant the pill is clicked — same reasoning as the
+      // style explorer's "Try this style": only the visual crossfade below
+      // is delayed, so clicking Remix/Copy mid-transition never sends the
+      // previous preset's prompt.
+      if (remixBtn) remixBtn.dataset.prompt = entry.tmpl.prompt;
+
+      const stage = container.querySelector('#nm-prompt-stage');
+      stage?.classList.add('nm-prompt-swap');
+      const swapIn = () => {
+        img.src = entry.tmpl.preview;
+        img.alt = entry.tmpl.title;
+        if (terminal) terminal.innerHTML = promptTerminalHTML(entry.tmpl);
+        if (snippet) snippet.textContent = `“${entry.tmpl.prompt}”`;
+        stage?.classList.remove('nm-prompt-swap');
+      };
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { swapIn(); return; }
+      setTimeout(swapIn, 220);
+    });
+  });
+
+  remixBtn?.addEventListener('click', () => {
+    document.dispatchEvent(new CustomEvent('nav:navigate', {
+      detail: { view: 'image-create', initialPrompt: remixBtn.dataset.prompt },
+    }));
+  });
+  copyBtn?.addEventListener('click', async () => {
+    const activePrompt = PROMPT_STAGE_TEMPLATES.find(p => p.tmpl.id === container.querySelector('.nm-prompt-preset-pill.active')?.dataset.id)?.tmpl.prompt;
+    if (!activePrompt) return;
+    try {
+      await navigator.clipboard.writeText(activePrompt);
+      document.dispatchEvent(new CustomEvent('toast:show', { detail: { type: 'success', title: 'Prompt copied' } }));
+    } catch {
+      document.dispatchEvent(new CustomEvent('toast:show', {
+        detail: { type: 'error', title: 'Could not copy', message: 'Select and copy the prompt text manually.' },
+      }));
+    }
+  });
+}
+
+// Same drag/touch/keyboard reveal mechanic as the (retired) before/after
+// slider — proven logic, just scoped to this section's own elements.
+let _promptStageCleanup = null;
+export function stopPromptStageDemo() {
+  if (_promptStageCleanup) { _promptStageCleanup(); _promptStageCleanup = null; }
+}
+
+function initPromptStageDemo(container) {
+  stopPromptStageDemo();
+  const stage = container.querySelector('#nm-prompt-stage');
+  const before = container.querySelector('#nm-prompt-stage-before');
+  const handle = container.querySelector('#nm-prompt-stage-handle');
+  if (!stage || !before || !handle) return;
+
+  let drag = false;
+  const set = (x) => {
+    const r = stage.getBoundingClientRect();
+    const p = Math.max(0, Math.min(1, (x - r.left) / r.width));
+    before.style.clipPath = `inset(0 ${((1 - p) * 100).toFixed(1)}% 0 0)`;
+    handle.style.left = `${(p * 100).toFixed(1)}%`;
+    handle.setAttribute('aria-valuenow', Math.round(p * 100));
+  };
+  const down = (e) => { drag = true; if (e.cancelable) e.preventDefault(); };
+  const up = () => { drag = false; };
+  const onMouseMove = (e) => { if (drag) set(e.clientX); };
+  const onTouchMove = (e) => { if (drag) set(e.touches[0].clientX); };
+  const onKeydown = (e) => {
+    const r = stage.getBoundingClientRect();
+    const current = parseFloat(handle.style.left) || 50;
+    if (e.key === 'ArrowLeft') { set(r.left + r.width * Math.max(0, current - 5) / 100); e.preventDefault(); }
+    else if (e.key === 'ArrowRight') { set(r.left + r.width * Math.min(100, current + 5) / 100); e.preventDefault(); }
+  };
+
+  handle.addEventListener('mousedown', down);
+  addEventListener('mouseup', up);
+  addEventListener('mousemove', onMouseMove);
+  handle.addEventListener('touchstart', down, { passive: false });
+  addEventListener('touchend', up);
+  addEventListener('touchmove', onTouchMove, { passive: true });
+  handle.addEventListener('keydown', onKeydown);
+
+  set(stage.getBoundingClientRect().left + stage.getBoundingClientRect().width * 0.5);
+
+  _promptStageCleanup = () => {
+    handle.removeEventListener('mousedown', down);
+    removeEventListener('mouseup', up);
+    removeEventListener('mousemove', onMouseMove);
+    handle.removeEventListener('touchstart', down);
+    removeEventListener('touchend', up);
+    removeEventListener('touchmove', onTouchMove);
+    handle.removeEventListener('keydown', onKeydown);
+  };
+}
+
 // ---------------------------------------------------------------- Glass feature cards (real facts only)
 
 // Every line here is a true, checkable product fact — no invented metrics,
@@ -728,15 +1092,12 @@ const CHAT_TEASER_EXAMPLE = {
   ai:   '1. Rembrandt lighting, single soft key light\n2. Golden hour backlight, rim glow\n3. Single candle, warm shadows, close crop',
 };
 
+// DOM order deliberately mirrors productPreview() (copy-left/visual-right):
+// visual panel first, copy second, so the two showcase sections alternate
+// left/right on the page instead of both reading the same direction.
 function chatTeaser() {
   return `
-    <section class="nm-chat-teaser-section">
-      <div class="nm-chat-teaser-copy">
-        <p class="nm-features-eyebrow">FREE, NO CREDITS NEEDED</p>
-        <h2 class="nm-features-h2">Stuck on a prompt? Just ask.</h2>
-        <p>Free AI chat, unlimited — refine a prompt, get style ideas, or just talk. No credit cost, ever.</p>
-        <a class="btn btn-outline nm-magnetic" href="/chat" data-view="chat">Try AI chat ${icon('arrow-right', 14)}</a>
-      </div>
+    <section class="nm-chat-teaser-section nm-chat-teaser-section--mirrored">
       <div class="nm-chat-teaser-panel nm-reveal">
         <div class="nm-chat-teaser-header">
           ${icon('message-square', 14)} <span>Example conversation</span>
@@ -744,6 +1105,12 @@ function chatTeaser() {
         </div>
         <div class="nm-chat-bubble nm-chat-bubble-user">${CHAT_TEASER_EXAMPLE.user}</div>
         <div class="nm-chat-bubble nm-chat-bubble-ai" id="nm-chat-teaser-ai"></div>
+      </div>
+      <div class="nm-chat-teaser-copy">
+        <p class="nm-features-eyebrow">FREE, NO CREDITS NEEDED</p>
+        <h2 class="nm-features-h2">Stuck on a prompt? Just ask.</h2>
+        <p>Free AI chat, unlimited — refine a prompt, get style ideas, or just talk. No credit cost, ever.</p>
+        <a class="btn btn-outline nm-magnetic" href="/chat" data-view="chat">Try AI chat ${icon('arrow-right', 14)}</a>
       </div>
     </section>`;
 }
@@ -837,23 +1204,28 @@ function initMagneticGallery(container) {
 
 // ---------------------------------------------------------------- Page assembly
 
-// Hero, honest glass facts, a static product preview, a compact real-sample
-// strip, a short 3-step How It Works. No generation UI, no pricing teaser,
-// no FAQ, no invented stats. Footer is global, mounted separately by app.js.
+// Hero (interactive composer), Suite Grid, Live Template Deck, How It
+// Works, honest trust strip. Footer is global, mounted separately by
+// app.js. The older typewriter demo / before-after slider / product-preview
+// mockup / style explorer / chat teaser / sample strip sections are retired
+// here — their jobs are now covered by the interactive hero composer, the
+// Suite Grid's real tool cards, and the Live Template Deck's filterable
+// real gallery, so keeping all of them too was the redundant, "templated"
+// clutter this redesign was meant to fix. Their functions/exports are left
+// in place (unused) rather than deleted, since app.js's router still
+// imports their `stopX()` cleanup exports — removing those outright is a
+// separate, riskier cleanup pass, not part of this restructure.
 function buildPage(container) {
   container.innerHTML = ''; // Clear previous content
   container.appendChild(hero()); // Append hero element
 
   const restOfThePage = document.createElement('div');
   restOfThePage.innerHTML = `
-    ${typewriterDemo()}
-    ${beforeAfterDemo()}
-    ${glassFeatures()}
-    ${productPreview()}
-    ${styleExplorer()}
-    ${chatTeaser()}
-    ${sampleStrip()}
-    ${howItWorks()}`;
+    ${suiteGrid()}
+    ${templateDeck()}
+    ${howItWorks()}
+    ${interactivePromptStage()}
+    ${glassFeatures()}`;
 
   while (restOfThePage.firstChild) {
     container.appendChild(restOfThePage.firstChild);
@@ -974,19 +1346,21 @@ export function mountDiscovery(container) {
   initDepthLayers(container);
   initParticleField();
   initCardTilt(container, '.nm-glass-card', { lift: 3 });
-  initTypewriterDemo(container);
-  initFloatCards(container);
-  initBeforeAfterDemo(container);
-  initMagneticGallery(container);
 
-  container.querySelector('#hero-start')?.addEventListener('click', () => {
-    document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'studio' }));
-  });
+  bindHeroComposer(container);
+  bindTemplateDeck(container);
+  bindPromptStagePresets(container);
+  initPromptStageDemo(container);
 
-  // "Try it" + the preview frame itself (product preview) and "Try AI chat"
-  // (chat teaser) — same left-click-only SPA intercept pattern as every
-  // other internal link on this page; ctrl/cmd/middle-click still opens the
-  // real page in a new tab.
+  // Suite Grid's video-engine preview — no `autoplay` attribute (kept out
+  // deliberately so it never blocks-render on browsers that ignore muted
+  // autoplay); played explicitly here instead, same pattern already used
+  // elsewhere in this file for background video tiles.
+  container.querySelectorAll('.nm-caps-visual--video video').forEach(video => video.play().catch(() => {}));
+
+  // Suite Grid cards + trust-strip links — same left-click-only SPA
+  // intercept pattern as every other internal link on this page; ctrl/cmd/
+  // middle-click still opens the real page in a new tab.
   container.querySelectorAll('a[data-view]').forEach(a => {
     a.addEventListener('click', (e) => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -994,9 +1368,6 @@ export function mountDiscovery(container) {
       document.dispatchEvent(new CustomEvent('nav:navigate', { detail: a.dataset.view }));
     });
   });
-
-  bindStyleExplorer(container);
-  initChatTeaserTypewriter(container);
 
   // ── Shimmer loader overlay (shown for 350ms, then fades out) ─────────
   const shimmerEl = document.createElement('div');

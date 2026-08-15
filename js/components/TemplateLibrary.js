@@ -30,6 +30,7 @@ function card(tmpl) {
   return `
     <div class="project-card nm-tpl-card" data-id="${tmpl.id}" tabindex="0" role="button" aria-label="${tmpl.title} — open template">
       <div class="project-thumb">
+        <div class="nm-tpl-thumb-placeholder">${icon('image', 20)}</div>
         <img src="${tmpl.preview}" alt="${tmpl.title}" loading="lazy" />
         <span>${tmpl.category}</span>
         <button class="nm-tpl-quick-use" type="button" data-id="${tmpl.id}">Use template</button>
@@ -58,6 +59,16 @@ function renderGrid(container) {
   grid.innerHTML = visible.map(card).join('');
   animate(grid.querySelectorAll('.nm-tpl-card'), { opacity: [0, 1], y: [10, 0] }, { duration: 0.3, delay: stagger(0.02) });
   initCardTilt(grid, '.nm-tpl-card', { lift: 5 });
+
+  grid.querySelectorAll('.project-thumb img').forEach(img => {
+    const placeholder = img.previousElementSibling;
+    const reveal = () => {
+      img.classList.add('loaded');
+      placeholder?.classList.add('nm-hidden');
+    };
+    if (img.complete && img.naturalWidth > 0) reveal();
+    else img.addEventListener('load', reveal, { once: true });
+  });
 
   grid.querySelectorAll('.nm-tpl-card').forEach(el => {
     const open = () => openModal(el.dataset.id);

@@ -34,21 +34,39 @@ const MAX_CHARS = 2000;
 // docs (see api/_lib/cloudflare.js). A fake "aspect ratio" dropdown the model
 // can't actually honor isn't something this app does anywhere else, so
 // there isn't one here either — only options that actually do something.
+// `thumb` is a real template preview standing in for the style — omitted only
+// for 'No style' (nothing to show).
 const IMAGE_STYLES = [
-  { id: '',         label: 'No style',   suffix: '' },
-  { id: 'photo',    label: 'Photo',      suffix: ', photorealistic, DSLR photo, sharp focus' },
-  { id: 'art',      label: 'Art',        suffix: ', digital painting, concept art, detailed brushwork' },
-  { id: '3d',       label: '3D',         suffix: ', 3D render, octane render, studio lighting' },
-  { id: 'anime',    label: 'Anime',      suffix: ', anime style, cel shaded, vibrant' },
-  { id: 'product',  label: 'Product',    suffix: ', studio product photography, softbox lighting, white background' },
+  { id: '',          label: 'No style',   suffix: '' },
+  { id: 'photo',     label: 'Photo',      suffix: ', photorealistic, DSLR photo, sharp focus', thumb: '/template-previews/portrait-golden-hour.jpg' },
+  { id: 'art',       label: 'Art',        suffix: ', digital painting, concept art, detailed brushwork', thumb: '/template-previews/art-watercolor-landscape.jpg' },
+  { id: '3d',        label: '3D',         suffix: ', 3D render, octane render, studio lighting', thumb: '/template-previews/3d-product-pedestal.jpg' },
+  { id: 'anime',     label: 'Anime',      suffix: ', anime style, cel shaded, vibrant', thumb: '/template-previews/art-anime-character.jpg' },
+  { id: 'product',   label: 'Product',    suffix: ', studio product photography, softbox lighting, white background', thumb: '/template-previews/product-sneaker-studio.jpg' },
+  { id: 'cinematic', label: 'Cinematic',  suffix: ', cinematic lighting, film still, dramatic composition', thumb: '/template-previews/cinematic-city-dusk.jpg' },
 ];
 const IMAGE_PROMPT_SUGGESTIONS = [
   'Cinematic product shot of a sneaker floating in mist',
   'Cyberpunk city street at night, neon reflections in rain',
   'Cozy cabin interior, warm light, snow outside the window',
   'Studio portrait, dramatic rim lighting, shallow depth of field',
+  'Minimalist logo mark, single color, clean geometric lines',
+  'Watercolor painting of hills at sunset, soft pastel tones',
+  'Gourmet burger close-up, dramatic side lighting',
+  'Anime character portrait, cel-shaded, expressive eyes',
+  'Flat lay of coffee and a notebook on a marble desk',
+  'Luxury watch macro shot, dark moody background',
 ];
 const IMAGE_ASPECT_RATIOS = ['1:1', '4:5', '16:9'];
+
+// A different, wider spread than the "start from a template" chip row above
+// (FEATURED_TEMPLATES) — this is a pure showcase strip, not another set of
+// quick-fill shortcuts, so it deliberately doesn't reuse the same six.
+const EXAMPLE_STRIP_IDS = [
+  'art-cyberpunk-city', 'product-perfume-bottle', 'portrait-studio-headshot', 'interior-cozy-cafe',
+  'food-dessert-plating', 'fashion-streetwear', 'logo-emblem-badge', 'social-story-bg',
+];
+const EXAMPLE_STRIP = EXAMPLE_STRIP_IDS.map(id => TEMPLATES.find(t => t.id === id)).filter(Boolean);
 
 let pageEl           = null;
 let imagePrompt      = '';
@@ -87,6 +105,14 @@ function buildImageMode() {
         </div>
 
         <div class="image-mode-divider"></div>
+
+        <div class="image-style-thumbs" id="image-style-thumbs" role="radiogroup" aria-label="Style">
+          ${IMAGE_STYLES.map(s => `
+            <button class="image-style-thumb${s.id === imageStyle ? ' active' : ''}" type="button" data-style="${s.id}" role="radio" aria-checked="${s.id === imageStyle}">
+              ${s.thumb ? `<img src="${s.thumb}" alt="" loading="lazy">` : `<span class="image-style-thumb-blank">${icon('wand', 15)}</span>`}
+              <em>${s.label}</em>
+            </button>`).join('')}
+        </div>
 
         <div class="field-inline">
           <label class="image-field-label">Style</label>
@@ -138,7 +164,26 @@ function buildImageMode() {
           </button>`).join('')}
         <a class="nm-hero-tpl-more" href="/templates" data-view="templates">Browse all ${icon('arrow-right', 12)}</a>
       </div>
-    </div>`;
+    </div>
+
+    <section class="image-prompt-ideas">
+      <span class="section-eyebrow">Need an idea?</span>
+      <div class="image-prompt-ideas-row prompt-chip-row">
+        ${IMAGE_PROMPT_SUGGESTIONS.map(s => `<button class="prompt-chip" type="button" data-fill-prompt="${s.replace(/"/g, '&quot;')}">${s}</button>`).join('')}
+      </div>
+    </section>
+
+    <section class="image-examples-strip">
+      <span class="section-eyebrow">Real output</span>
+      <div class="nm-studio-stub-head"><h2>What people are creating</h2></div>
+      <div class="nm-img-examples-grid">
+        ${EXAMPLE_STRIP.map(t => `
+          <button class="nm-img-example-tile" type="button" data-example-tile="${t.id}" aria-label="${t.title} — use this prompt">
+            <img src="${t.preview}" alt="${t.title}" loading="lazy">
+            <span class="nm-img-example-overlay"><em>${t.prompt}</em></span>
+          </button>`).join('')}
+      </div>
+    </section>`;
 }
 
 function bindFeaturedTemplatesStrip() {
@@ -202,12 +247,8 @@ function renderImageResults() {
       <div class="image-results-empty">
         ${icon('image', 28)}
         <p class="image-results-empty-title">Your images will appear here</p>
-        <p class="image-results-empty-caption">Or start from an idea:</p>
-        <div class="image-empty-chips">
-          ${IMAGE_PROMPT_SUGGESTIONS.map(s => `<button class="prompt-chip" data-fill-prompt="${s.replace(/"/g, '&quot;')}">${s}</button>`).join('')}
-        </div>
+        <p class="image-results-empty-caption">Need an idea? Try one of the prompts below, or pick a style.</p>
       </div>`;
-    bindEmptyChips();
     return;
   }
 
@@ -314,7 +355,14 @@ function bindImageModeEvents() {
   const ta = pageEl.querySelector('#image-prompt-input');
   ta?.addEventListener('input', () => { imagePrompt = ta.value; });
 
-  bindCustomSelect(pageEl.querySelector('#image-style-select'), (value) => { imageStyle = value; });
+  bindCustomSelect(pageEl.querySelector('#image-style-select'), (value) => {
+    imageStyle = value;
+    pageEl.querySelectorAll('.image-style-thumb').forEach(b => {
+      const active = b.dataset.style === value;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-checked', String(active));
+    });
+  });
 
   if (!customSelectGlobalBound) {
     customSelectGlobalBound = true;
@@ -341,9 +389,34 @@ function bindImageModeEvents() {
 
   pageEl.querySelector('#btn-image-generate')?.addEventListener('click', triggerImageGenerate);
   bindFeaturedTemplatesStrip();
+  bindImageStyleThumbs();
+  bindPromptIdeaChips();
+  bindExampleStripTiles();
 }
 
-function bindEmptyChips() {
+// The visual thumbnail row and the "Style" dropdown both drive the same
+// `imageStyle` state (see IMAGE_STYLES) — picking one keeps the other in
+// sync rather than leaving two controls silently disagreeing.
+function bindImageStyleThumbs() {
+  const thumbs = pageEl.querySelectorAll('.image-style-thumb');
+  thumbs.forEach(btn => {
+    btn.addEventListener('click', () => {
+      imageStyle = btn.dataset.style;
+      thumbs.forEach(b => { b.classList.toggle('active', b === btn); b.setAttribute('aria-checked', String(b === btn)); });
+
+      const style = IMAGE_STYLES.find(s => s.id === imageStyle) || IMAGE_STYLES[0];
+      const select = pageEl.querySelector('#image-style-select');
+      select?.querySelector('.custom-select-value')?.replaceChildren(document.createTextNode(style.label));
+      select?.querySelectorAll('.custom-select-option').forEach(opt => {
+        const selected = opt.dataset.value === imageStyle;
+        opt.classList.toggle('selected', selected);
+        opt.setAttribute('aria-selected', String(selected));
+      });
+    });
+  });
+}
+
+function bindPromptIdeaChips() {
   pageEl.querySelectorAll('[data-fill-prompt]').forEach(chip => {
     chip.addEventListener('click', () => {
       const ta = pageEl.querySelector('#image-prompt-input');
@@ -351,6 +424,20 @@ function bindEmptyChips() {
       ta.value = chip.dataset.fillPrompt;
       imagePrompt = ta.value;
       ta.focus();
+    });
+  });
+}
+
+function bindExampleStripTiles() {
+  pageEl.querySelectorAll('[data-example-tile]').forEach(tile => {
+    tile.addEventListener('click', () => {
+      const tmpl = EXAMPLE_STRIP.find(t => t.id === tile.dataset.exampleTile);
+      const ta = pageEl.querySelector('#image-prompt-input');
+      if (!tmpl || !ta) return;
+      ta.value = tmpl.prompt;
+      imagePrompt = ta.value;
+      ta.focus();
+      ta.setSelectionRange(ta.value.length, ta.value.length);
     });
   });
 }

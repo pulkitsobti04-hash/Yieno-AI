@@ -4,10 +4,13 @@
  */
 // js/data/templates.js — single source of truth for the /templates library.
 // Every `preview` path below is a real Cloudflare Workers AI (flux-1-schnell)
-// render of that exact `prompt` — generated once via scripts, self-hosted
-// under template-previews/ (same pattern as videos/show1/), never stock
-// photography. If a template's prompt changes, its preview must be
-// regenerated so the two never drift apart.
+// render of that exact `prompt` — generated via a direct API call using the
+// same model + request shape as api/_lib/cloudflare.js, self-hosted under
+// template-previews/ (same pattern as videos/show1/), never stock
+// photography and never a fallback substitute from a different prompt. If a
+// template's prompt changes, its preview must be regenerated so the two
+// never drift apart — a fallback-to-a-different-image scheme was tried here
+// once and removed, since it silently showed the wrong picture for a prompt.
 //
 // NOTE: the asset folder is named "template-previews", NOT "templates" —
 // this app's own SPA route lives at /templates, and Vercel's filesystem-first
@@ -16,7 +19,7 @@
 // the page in production. Never rename this folder to "templates".
 
 export const TEMPLATE_CATEGORIES = [
-  'Product', 'Portrait', 'Social', 'Thumbnail', 'Logo', 'Art', 'Interior', 'Food', 'Fashion',
+  'Product', 'Portrait', 'Social', 'Thumbnail', 'Logo', 'Art', 'Interior', 'Food', 'Fashion', 'Anime', '3D', 'Cinematic',
 ];
 
 const RAW_TEMPLATES = [
@@ -42,6 +45,20 @@ const RAW_TEMPLATES = [
     prompt: 'Macro close-up of a luxury wristwatch face, brushed steel case, sharp focus on the dial, dark moody background, product photography',
     credits: 1,
   },
+  {
+    id: 'product-headphones-float',
+    title: 'Floating Headphones',
+    category: 'Product',
+    prompt: 'Premium wireless headphones floating on a soft gradient background, dramatic studio lighting, reflective surface, product photography, high detail',
+    credits: 1,
+  },
+  {
+    id: 'product-skincare-set',
+    title: 'Skincare Set',
+    category: 'Product',
+    prompt: 'A set of minimalist skincare bottles arranged on a marble surface, soft natural light, pastel green backdrop, clean beauty product photography',
+    credits: 1,
+  },
 
   // ---- Portrait ----
   {
@@ -63,6 +80,20 @@ const RAW_TEMPLATES = [
     title: 'Golden Hour Portrait',
     category: 'Portrait',
     prompt: 'Outdoor portrait during golden hour, warm backlight, soft bokeh background, natural light photography, photorealistic',
+    credits: 1,
+  },
+  {
+    id: 'portrait-studio-dramatic',
+    title: 'Dramatic Studio Portrait',
+    category: 'Portrait',
+    prompt: 'Dramatic studio portrait with hard directional lighting, deep shadows, black background, high contrast black and white photography, photorealistic',
+    credits: 1,
+  },
+  {
+    id: 'portrait-outdoor-candid',
+    title: 'Outdoor Candid Portrait',
+    category: 'Portrait',
+    prompt: 'Candid outdoor portrait, natural window light, soft smile, blurred green foliage background, editorial lifestyle photography, photorealistic',
     credits: 1,
   },
 
@@ -104,6 +135,20 @@ const RAW_TEMPLATES = [
     prompt: 'Vibrant travel vlog thumbnail style photo of a tropical beach with turquoise water and palm trees, saturated colors, sunny, high energy',
     credits: 1,
   },
+  {
+    id: 'thumbnail-gaming-setup',
+    title: 'Gaming Setup Thumbnail',
+    category: 'Thumbnail',
+    prompt: 'A colorful RGB-lit gaming desk with dual monitors and a mechanical keyboard, purple and blue neon lighting, dark room, tech product photography',
+    credits: 1,
+  },
+  {
+    id: 'thumbnail-cooking-show',
+    title: 'Cooking Show Thumbnail',
+    category: 'Thumbnail',
+    prompt: 'Vibrant cooking show thumbnail style photo of a chef plating a colorful dish, bright studio lighting, bold saturated colors, high energy',
+    credits: 1,
+  },
 
   // ---- Logo ----
   {
@@ -118,6 +163,20 @@ const RAW_TEMPLATES = [
     title: 'Emblem Badge Logo',
     category: 'Logo',
     prompt: 'A circular emblem badge logo design, vintage line-art style, symmetrical layout, dark navy ink on cream background, vector illustration',
+    credits: 1,
+  },
+  {
+    id: 'logo-tech-startup',
+    title: 'Tech Startup Logo',
+    category: 'Logo',
+    prompt: 'A modern abstract tech startup logo mark, gradient blue to purple, geometric interlocking shapes, clean vector style, centered on white background',
+    credits: 1,
+  },
+  {
+    id: 'logo-coffee-shop',
+    title: 'Coffee Shop Logo',
+    category: 'Logo',
+    prompt: 'A rustic circular coffee shop emblem, hand-drawn coffee bean and cup illustration, warm brown ink line art, vintage badge style, decorative border, no text or letters, cream background',
     credits: 1,
   },
 
@@ -136,10 +195,12 @@ const RAW_TEMPLATES = [
     prompt: 'Digital painting of a neon-lit cyberpunk city street at night, rain-soaked pavement reflecting pink and blue neon signs, cinematic concept art',
     credits: 1,
   },
+
+  // ---- Anime ----
   {
     id: 'art-anime-character',
     title: 'Anime Character Portrait',
-    category: 'Art',
+    category: 'Anime',
     prompt: 'Anime style character portrait, soft cel-shaded lighting, expressive eyes, pastel hair, clean line art, illustration',
     credits: 1,
   },
@@ -157,6 +218,20 @@ const RAW_TEMPLATES = [
     title: 'Cozy Café Interior',
     category: 'Interior',
     prompt: 'Cozy café interior with wooden tables, hanging plants, warm pendant lighting, soft afternoon light through the window, interior photography',
+    credits: 1,
+  },
+  {
+    id: 'interior-modern-kitchen',
+    title: 'Modern Kitchen',
+    category: 'Interior',
+    prompt: 'Modern minimalist kitchen interior, white marble countertops, matte black fixtures, warm pendant lighting, architectural photography',
+    credits: 1,
+  },
+  {
+    id: 'interior-bedroom-loft',
+    title: 'Loft Bedroom',
+    category: 'Interior',
+    prompt: 'Cozy loft bedroom interior with exposed brick wall, warm string lights, soft linen bedding, large window with soft morning light, interior photography',
     credits: 1,
   },
 
@@ -182,6 +257,13 @@ const RAW_TEMPLATES = [
     prompt: 'Elegant plated chocolate dessert with a mint garnish and powdered sugar, fine dining restaurant presentation, soft studio lighting, food photography',
     credits: 1,
   },
+  {
+    id: 'food-pizza-overhead',
+    title: 'Overhead Pizza Shot',
+    category: 'Food',
+    prompt: 'Overhead shot of a fresh wood-fired pizza with melted cheese and basil, rustic wooden table, natural light, food photography, top-down view',
+    credits: 1,
+  },
 
   // ---- Fashion ----
   {
@@ -205,11 +287,52 @@ const RAW_TEMPLATES = [
     prompt: 'Flat lay of fashion accessories including sunglasses, a leather handbag, and a wristwatch, arranged on beige linen fabric, soft natural light',
     credits: 1,
   },
+  {
+    id: 'fashion-minimal-studio',
+    title: 'Minimal Studio Fashion',
+    category: 'Fashion',
+    prompt: 'Minimalist fashion photo, model in monochrome outfit against a plain pastel backdrop, soft studio lighting, clean editorial style',
+    credits: 1,
+  },
+
+  // ---- 3D ----
+  {
+    id: '3d-product-pedestal',
+    title: '3D Product Render',
+    category: '3D',
+    prompt: 'A minimalist white bottle on a floating pedestal, 3D render, soft studio lighting, octane render, clean gradient background, high detail',
+    credits: 1,
+  },
+  {
+    id: '3d-isometric-room',
+    title: 'Isometric Room Render',
+    category: '3D',
+    prompt: 'Isometric 3D render of a cozy bedroom interior, soft pastel colors, clean geometric shapes, octane render, miniature diorama style',
+    credits: 1,
+  },
+
+  // ---- Cinematic ----
+  {
+    id: 'cinematic-city-dusk',
+    title: 'City Skyline at Dusk',
+    category: 'Cinematic',
+    prompt: 'Cinematic wide shot of a city skyline at dusk, dramatic clouds, warm orange and blue tones, film grain, anamorphic lens flare, movie still',
+    credits: 1,
+  },
+  {
+    id: 'cinematic-desert-hero',
+    title: 'Desert Hero Shot',
+    category: 'Cinematic',
+    prompt: 'Cinematic wide shot of a lone figure walking across a desert at sunset, long shadow, dramatic sky, film still, epic scale, movie poster lighting',
+    credits: 1,
+  },
 ];
 
-// Every id maps to a real Cloudflare-generated render at this exact path
-// (see scripts/generate-template-previews.mjs) — deriving it here instead
-// of repeating it 24 times keeps the filename and the id impossible to drift apart.
+// Every id maps to a real Cloudflare-generated render at this exact path,
+// deriving it here instead of repeating it 40 times so the filename and the
+// id can never drift apart. No fallback/substitute image — if a preview file
+// is ever missing, that's a bug to fix, not something to paper over by
+// quietly showing a different prompt's picture.
 export const TEMPLATES = RAW_TEMPLATES.map(t => ({ ...t, preview: `/template-previews/${t.id}.jpg` }));
 
 export function getTemplate(id) {

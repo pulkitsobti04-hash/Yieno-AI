@@ -534,12 +534,22 @@ ul, ol { list-style: none; }
 /* ============================================================
    HEADER
    ============================================================ */
+body {
+  background:
+    radial-gradient(circle at top left, rgba(139,92,246,0.14), transparent 24%),
+    radial-gradient(circle at top right, rgba(168,85,247,0.10), transparent 30%),
+    linear-gradient(180deg, #09090d 0%, #0b0a0f 100%);
+}
+
 #header-root {
   position: sticky; top: 0; left: 0; right: 0;
   z-index: 100;
-  background: var(--bg-surface);
-  border-bottom: 1px solid var(--border);
-  transition: transform var(--transition-md), background var(--transition-md), border-color var(--transition-md);
+  background: rgba(10,10,12,0.52);
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 12px 30px rgba(0,0,0,0.12);
+  transition: transform var(--transition-md), background var(--transition-md), border-color var(--transition-md), box-shadow var(--transition-md);
 }
 #header-root.header-hidden { transform: translateY(-100%); }
 
@@ -572,6 +582,19 @@ ul, ol { list-style: none; }
   max-width: 1440px;
   margin: 0 auto;
   width: 100%;
+}
+
+#header-root .nm-navbar {
+  position: relative;
+}
+
+#header-root .nm-navbar::before {
+  content: "";
+  position: absolute;
+  inset: 10px 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.12), transparent);
+  pointer-events: none;
 }
 
 .nm-logo {
@@ -632,12 +655,12 @@ ul, ol { list-style: none; }
   border-radius: var(--radius-btn);
   font-size: 13.5px;
   font-weight: 600;
-  color: var(--text-secondary);
+  color: rgba(255,255,255,0.72);
   white-space: nowrap;
-  transition: color var(--transition-sm), background-color var(--transition-sm);
+  transition: color var(--transition-sm), background-color var(--transition-sm), border-color var(--transition-sm);
 }
-.nm-navbar-link:hover { color: var(--text-primary); background-color: var(--bg-elevated); }
-.nm-navbar-link.active { color: var(--accent); background-color: var(--accent-dim); }
+.nm-navbar-link:hover { color: var(--text-primary); background-color: rgba(255,255,255,0.02); }
+.nm-navbar-link.active { color: #ffffff; background-color: rgba(255,255,255,0.04); }
 @media (max-width: 900px) { .nm-navbar-links { display: none; } }
 
 .nm-nav-right {
@@ -1027,6 +1050,14 @@ ul, ol { list-style: none; }
 }
 .btn-ghost { background: rgba(255,255,255,0.04); color: var(--text-secondary); }
 .btn-ghost:hover { background: rgba(255,255,255,0.08); color: var(--text-primary); }
+/* Skill: .btn-secondary was referenced in markup (prompt-stage + template
+   library "Copy prompt" buttons) but never defined here — buttons fell back
+   to the UA default black text color, invisible on this site's dark bg. */
+.btn-secondary {
+  background: rgba(255,255,255,0.06); color: var(--text-primary);
+  border: 1px solid var(--border-solid);
+}
+.btn-secondary:hover { background: rgba(255,255,255,0.1); border-color: var(--line-2); }
 .btn-icon {
   width: 36px; height: 36px; padding: 0;
   border-radius: 8px;
@@ -3056,6 +3087,35 @@ body {
 }
 .image-mode-divider { height: 1px; background: var(--border); flex-shrink: 0; }
 
+/* Visual style picker — a quick-pick row of real thumbnails that mirrors
+   the "Style" dropdown below it (see bindImageStyleThumbs() in
+   ImageStudio.js, which keeps the two in sync in both directions). 'No
+   style' and '3D' render an icon tile instead of a photo since there's no
+   real 3D-rendered asset in this project to show honestly. */
+.image-style-thumbs { display: flex; gap: 10px; flex-wrap: wrap; }
+.image-style-thumb {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  width: 76px; padding: 0; border: 0; background: none; cursor: pointer;
+  font-family: var(--font); color: var(--text-muted);
+}
+.image-style-thumb img,
+.image-style-thumb-blank {
+  width: 76px; height: 76px; border-radius: 12px; object-fit: cover;
+  border: 2px solid transparent; outline: 1px solid var(--border);
+  outline-offset: -1px; transition: border-color .2s ease, transform .2s ease;
+}
+.image-style-thumb-blank { display: grid; place-items: center; background: var(--bg-elevated); color: var(--accent); }
+.image-style-thumb:hover img,
+.image-style-thumb:hover .image-style-thumb-blank { transform: translateY(-2px); }
+.image-style-thumb.active img,
+.image-style-thumb.active .image-style-thumb-blank { border-color: var(--accent); }
+.image-style-thumb em { font-style: normal; font-size: 11px; font-weight: 600; }
+.image-style-thumb.active em { color: var(--text-primary); }
+
+.image-prompt-ideas,
+.image-examples-strip { margin-top: 24px; }
+.image-prompt-ideas-row { margin-top: 14px; }
+
 .image-field-label-row { display: flex; align-items: baseline; justify-content: space-between; }
 .image-field-label,
 .image-field-hint {
@@ -3717,11 +3777,31 @@ body {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform var(--transition-lg);
+  opacity: 0;
+  transition: opacity 0.4s ease, transform var(--transition-lg);
+}
+
+.project-thumb img.loaded {
+  opacity: 1;
 }
 
 .project-card:hover .project-thumb img {
   transform: scale(1.05);
+}
+
+.nm-tpl-thumb-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-faint);
+  transition: opacity 0.3s ease;
+}
+
+.nm-tpl-thumb-placeholder.nm-hidden {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .project-thumb span {
@@ -4849,17 +4929,25 @@ body {
    ============================================================ */
 .nm-hero {
   position: relative;
-  min-height: 100vh;
+  min-height: 94vh;
   display: flex;
-  /* Vertical padding only — horizontal placement is now .nm-hero-inner's
-     job (see below). An earlier version of this rule tried to reproduce
-     the other sections' left/right inset with a `100vw`-based calc(), but
-     the hero renders inside #content-area, which is already narrower than
-     100vw (the nav rail sits beside it) — so that calc() overshot by the
-     rail's width and threw the hero's content out of alignment with every
-     section below it. */
-  padding: 140px 0 80px;
+  padding: 150px 0 88px;
   overflow: hidden;
+  background:
+    radial-gradient(circle at 18% 16%, rgba(255,255,255,0.12), transparent 20%),
+    radial-gradient(circle at 68% 22%, rgba(139,92,246,0.18), transparent 22%),
+    radial-gradient(circle at 82% 72%, rgba(168,85,247,0.14), transparent 24%),
+    linear-gradient(180deg, rgba(6,6,8,0.92) 0%, #060608 100%);
+}
+.nm-hero::before {
+  content: "";
+  position: absolute;
+  inset: 6% -6% auto auto;
+  width: 720px;
+  height: 720px;
+  background: radial-gradient(circle, rgba(139,92,246,0.18), transparent 60%);
+  filter: blur(40px);
+  pointer-events: none;
 }
 .nm-hero-media-grid {
   position: absolute;
@@ -4868,11 +4956,14 @@ body {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 2px;
+  transform: perspective(1600px) rotateX(4deg) scale(1.06);
 }
 .nm-hero-media-tile {
   position: relative;
   overflow: hidden;
-  background: var(--bg-elevated);
+  background: linear-gradient(180deg, rgba(17,17,22,0.9), rgba(12,12,16,0.9));
+  border: 1px solid rgba(255,255,255,0.04);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.02);
 }
 .nm-hero-media-placeholder {
   position: absolute;
@@ -4892,18 +4983,16 @@ body {
   height: 100%;
   object-fit: cover;
   opacity: 0;
-  filter: blur(1px);
+  filter: blur(1px) saturate(1.15) brightness(0.88);
   transition: opacity 0.6s ease;
   animation: nm-kenburns 26s ease-in-out infinite alternate;
 }
-/* Calmed to ~0.55 so the wall reads as atmosphere behind the scrim, not as
-   content competing with the hero copy for attention. */
-.nm-hero-media-video.playing { opacity: 0.55; }
+.nm-hero-media-video.playing { opacity: 0.46; }
 .nm-hero-media-tile-1 .nm-hero-media-video,
 .nm-hero-media-tile-3 .nm-hero-media-video { animation-duration: 32s; animation-direction: alternate-reverse; }
 @keyframes nm-kenburns {
-  from { transform: scale(1); }
-  to   { transform: scale(1.08); }
+  from { transform: scale(1) translate3d(0,0,0); }
+  to   { transform: scale(1.09) translate3d(-2%,2%,0); }
 }
 @media (prefers-reduced-motion: reduce) {
   .nm-hero-media-video { animation: none; }
@@ -4914,110 +5003,118 @@ body {
   z-index: 1;
   pointer-events: none;
   background:
-    linear-gradient(90deg, rgba(11,11,12,0.96) 0%, rgba(11,11,12,0.85) 45%, rgba(11,11,12,0.35) 75%, rgba(11,11,12,0.15) 100%),
-    linear-gradient(180deg, rgba(11,11,12,0.6) 0%, rgba(11,11,12,0.35) 30%, rgba(11,11,12,0.5) 70%, rgba(11,11,12,0.85) 100%);
+    linear-gradient(90deg, rgba(9,10,14,0.94) 0%, rgba(9,10,14,0.86) 32%, rgba(9,10,14,0.52) 58%, rgba(9,10,14,0.2) 100%),
+    linear-gradient(180deg, rgba(9,10,14,0.78) 0%, rgba(9,10,14,0.35) 22%, rgba(9,10,14,0.4) 70%, rgba(9,10,14,0.92) 100%);
 }
-
-/* max-width:1160px + padding:0 40px, same as every section below the hero —
-   but margin is 0 here, not auto (deliberately different from those
-   sections, hero-only per request). margin:0 auto centers this 1160px
-   column inside a much wider #content-area on a real desktop-width window,
-   and that auto-margin filling the leftover space is what read as a huge,
-   growing gap between the sidebar and the hero text. Left-aligning instead
-   (margin:0) keeps the gap fixed at exactly the 40px padding, regardless of
-   viewport width. Everything else in the hero (media grid, scrim, ambient
-   light, orbs, floating fact-cards) stays a direct child of .nm-hero,
-   full-bleed across the true hero width, not squeezed into this
-   constrained column. */
 .nm-hero-inner {
   position: relative;
   z-index: 2;
   flex: 1;
   min-width: 0;
-  max-width: 1160px;
-  margin: 0;
+  max-width: 1280px;
+  margin: 0 auto;
   padding: 0 40px;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
+  justify-content: center;
 }
 .nm-hero-content {
   position: relative;
-  max-width: 640px;
+  width: 100%;
+  max-width: 820px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin: 0 auto;
+  transform-style: preserve-3d;
 }
 .nm-hero-badge {
   display: flex;
   width: fit-content;
   align-items: center;
   gap: 10px;
-  color: var(--text-muted);
+  color: rgba(255,255,255,0.72);
   font-family: var(--font-mono);
   font-size: 11.5px;
-  font-weight: 500;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   margin-bottom: 22px;
 }
-.nm-hero-rule { width: 28px; height: 1px; background: var(--border-solid); flex-shrink: 0; }
-/* Bold, tight display face — no default corporate/system look. */
+.nm-hero-rule { width: 30px; height: 1px; background: rgba(255,255,255,0.2); flex-shrink: 0; }
+/* Title Case, healthy line-height, optical tracking — replaces the old
+   ultra-condensed all-caps display treatment, which squeezed the current
+   (longer) headline copy into 5 cramped wrapped lines with an orphaned
+   gradient word. Inter (loaded in index.html) for a clean geometric feel
+   distinct from the rest of the site's Space Grotesk. */
 .nm-hero-h1 {
-  font-family: var(--font-display);
-  font-size: clamp(40px, 7vw, 92px);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-size: clamp(2.5rem, 5.5vw, 4.25rem);
   font-weight: 700;
-  color: var(--text-primary);
-  line-height: 1.0;
-  letter-spacing: -0.03em;
-  margin: 0 0 20px;
+  color: #f5f5f2;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  margin: 0 0 18px;
+  text-transform: none;
+  text-wrap: balance;
 }
-.nm-hero-h1 .nm-hero-gradient {
-  font-weight: 700;
-  color: var(--accent);
-  background: var(--accent-gradient);
+.nm-h1-line { display: block; }
+.nm-h1-gradient {
+  background: linear-gradient(135deg, #FFFFFF 0%, #C4B5FD 50%, #818CF8 100%);
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 .nm-hero-p {
-  color: var(--text-secondary);
-  font-size: clamp(15px, 1.8vw, 18px);
-  line-height: 1.65;
-  margin: 0 0 32px;
-  max-width: 440px;
+  color: rgba(255,255,255,0.72);
+  font-size: clamp(17px, 1.9vw, 22px);
+  line-height: 1.55;
+  margin: 0 0 30px;
+  max-width: 540px;
+  letter-spacing: -0.015em;
 }
-.nm-hero-h1-left, .nm-hero-p { text-align: left; }
 .nm-hero-cta-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: linear-gradient(135deg, #f8f8f7 0%, #e6e7ec 100%);
+  color: #0d0e11;
   font-family: var(--font);
   font-weight: 700;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.3;
   text-align: center;
-  padding: 14px 22px;
-  border-radius: var(--radius-btn);
-  border: none;
+  padding: 17px 30px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.16);
   cursor: pointer;
   touch-action: manipulation;
   margin: 4px 0 20px;
-  transition: background var(--transition-sm), transform var(--transition-sm);
+  box-shadow: 0 14px 30px rgba(0,0,0,0.18), 0 0 0 1px rgba(255,255,255,0.04);
+  transition: transform var(--transition-sm), box-shadow var(--transition-sm), filter var(--transition-sm);
 }
-.nm-hero-cta-btn:hover { background: var(--accent-hover); transform: translateY(-1px); }
+.nm-hero-cta-btn:hover {
+  background: linear-gradient(135deg, #ffffff 0%, #f3f4f8 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 16px 34px rgba(0,0,0,0.25), 0 0 0 1px rgba(255,255,255,0.08);
+  filter: brightness(1.02);
+}
 .nm-hero-cta-btn:active { transform: translateY(0); }
-.nm-trust-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  margin-bottom: 0;
-}
+.nm-trust-pills { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 0; }
 .nm-trust-pills span {
-  color: var(--text-muted);
+  color: rgba(255,255,255,0.76);
   font-size: 12.5px;
   font-weight: 500;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.02);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+  backdrop-filter: blur(8px);
 }
 
 /* Extra bottom clearance for the fixed .nm-mob-cta bar (~80px), which shows
@@ -5040,18 +5137,30 @@ body {
 }
 
 @media (max-width: 640px) {
-  .nm-hero { padding: 120px 0 96px; align-items: flex-end; }
+  .nm-hero { padding: 110px 0 96px; align-items: flex-end; }
   .nm-hero-inner { padding: 0 20px; } /* matches every other section's ≤640px inset */
+  .nm-hero-content { width: 100%; max-width: 100%; }
+  .nm-hero-h1 {
+    font-size: clamp(2.1rem, 9vw, 3rem);
+    line-height: 1.18;
+    letter-spacing: -0.03em;
+    max-width: 100%;
+  }
+  .nm-hero-p {
+    font-size: clamp(18px, 5vw, 24px);
+    line-height: 1.45;
+    max-width: 100%;
+  }
   .nm-hero-media-grid { grid-template-columns: 1fr; }
   .nm-hero-media-tile-1, .nm-hero-media-tile-2,
   .nm-hero-media-tile-3, .nm-hero-media-tile-4 { display: none; }
   .nm-hero-cta-btn { width: 100%; }
 }
 
-/* ── Animated gradient headline word — the same violet→magenta text-fill
-   from earlier, now with a slow drifting background-position so it reads as
-   alive rather than a static two-tone print. */
-.nm-hero-h1 .nm-hero-gradient {
+/* ── Animated gradient headline line — the same violet→magenta text-fill
+   as .nm-h1-gradient above, now with a slow drifting background-position so
+   it reads as alive rather than a static two-tone print. */
+.nm-h1-gradient {
   background-size: 200% 100%;
   animation: nm-gradient-drift 6s ease-in-out infinite alternate;
 }
@@ -5071,6 +5180,94 @@ body {
 }
 .nm-hero-ambient.is-active { opacity: 1; }
 
+/* Kinetix-style top-center ambient radial glow — layers with .nm-hero's own
+   background gradients rather than replacing them. */
+.nm-hero-glow {
+  position: absolute;
+  inset: 0; z-index: 0; pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(139,92,246,0.15) 0%, transparent 70%);
+}
+
+/* ── Hero badge (status dot + label) ─────────────────────────────────── */
+.nm-badge-dot {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+  box-shadow: 0 0 8px 2px var(--accent-soft);
+  flex-shrink: 0;
+}
+
+/* ── OpenArt-style interactive prompt composer ───────────────────────── */
+.nm-hero-composer-box {
+  position: relative; z-index: 2;
+  width: 100%; max-width: 760px; margin: 28px auto 22px;
+  background: rgba(18,17,24,0.75);
+  border: 1px solid rgba(255,255,255,0.1);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border-radius: 16px; padding: 8px 8px 12px;
+  box-shadow: 0 20px 50px -10px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.15);
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+.nm-hero-composer-box:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft), 0 0 32px var(--accent-soft), inset 0 1px 0 rgba(255,255,255,0.18);
+}
+.nm-composer-inner { display: flex; align-items: center; gap: 10px; padding: 4px 6px; }
+.nm-composer-inner input {
+  flex: 1; min-width: 0;
+  background: transparent; border: none; outline: none;
+  color: var(--text-primary); font-family: inherit; font-size: 14.5px;
+  padding: 10px 10px;
+}
+.nm-composer-inner input::placeholder { color: var(--text-faint); }
+.nm-hero-btn-primary {
+  display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0;
+  background: linear-gradient(135deg, var(--accent) 0%, #6366F1 100%);
+  color: #fff; border: none; border-radius: 10px;
+  padding: 10px 20px; font-weight: 700; font-size: 13.5px; cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.nm-hero-btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px var(--accent-soft); }
+.nm-hero-style-pills {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 8px 10px 0; margin-top: 6px; border-top: 1px solid var(--line);
+  overflow-x: auto;
+}
+.nm-pill-label { font-size: 11.5px; color: var(--text-faint); flex-shrink: 0; }
+.nm-style-chip {
+  background: rgba(255,255,255,0.04); border: 1px solid var(--line); color: var(--text-secondary);
+  padding: 4px 10px; border-radius: 20px; font-size: 12px; cursor: pointer;
+  white-space: nowrap; transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.nm-style-chip:hover { background: var(--accent-soft); border-color: var(--accent-line); color: var(--text-primary); }
+@media (max-width: 640px) {
+  .nm-hero-composer-box { max-width: 100%; }
+}
+
+/* ── Floating real-template glass preview cards ──────────────────────── */
+.nm-hero-float-glass { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.nm-hero-float-img {
+  position: absolute;
+  border-radius: 16px; overflow: hidden;
+  border: 1px solid var(--line);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 14px 34px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08);
+  opacity: 0.94;
+  animation: nm-float-card 7s ease-in-out infinite;
+}
+.nm-hero-float-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.nm-hero-float-img--1 { top: 12%; right: max(40px, 7%); width: 150px; aspect-ratio: 1; animation-delay: 0s; }
+.nm-hero-float-img--2 { top: 44%; right: max(22px, 4%); width: 118px; aspect-ratio: 1; animation-delay: 1.8s; }
+.nm-hero-float-img--3 { top: 70%; right: max(56px, 9%); width: 108px; aspect-ratio: 1; animation-delay: 3.4s; }
+/* Left-side pair — mirrors the right-side three so the hero reads as
+   balanced around the centered composer instead of right-heavy. */
+.nm-hero-float-img--4 { top: 18%; left: max(36px, 6%); width: 126px; aspect-ratio: 1; animation-delay: 0.9s; }
+.nm-hero-float-img--5 { top: 62%; left: max(48px, 8%); width: 112px; aspect-ratio: 1; animation-delay: 2.6s; }
+@media (max-width: 768px) {
+  .nm-hero-float-glass { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nm-hero-float-img { animation: none; }
+}
+
 /* ── Floating glass fact cards — honest micro-copy orbiting the hero,
    never over the headline itself. Decorative: no pointer events, hidden
    below the width where they'd collide with the content column. */
@@ -5079,13 +5276,14 @@ body {
   display: flex; align-items: center; gap: 8px;
   padding: 10px 14px; border-radius: 999px;
   max-width: min(220px, 34vw);
-  background: rgba(20,18,26,0.72);
-  border: 1px solid var(--line-2);
+  background: rgba(18,17,23,0.76);
+  border: 1px solid rgba(255,255,255,0.08);
   backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.36), inset 0 1px 0 rgba(255,255,255,0.06);
   font-size: 12.5px; font-weight: 600; color: var(--text-secondary);
   white-space: nowrap;
-  opacity: 0.92;
+  opacity: 0.94;
+  transform: perspective(1200px) rotateX(8deg) rotateY(-8deg);
   animation: nm-float-card 7s ease-in-out infinite;
 }
 .nm-hero-float-card svg { color: var(--accent); flex-shrink: 0; }
@@ -5516,15 +5714,27 @@ body {
    V4 — FEATURES SECTION (Jitter-style)
    ============================================================ */
 .nm-features {
-  padding: 80px 60px;
+  padding: 88px 60px 32px;
   border-top: 1px solid rgba(255,255,255,0.04);
+  background: linear-gradient(180deg, rgba(10,10,12,0.5), rgba(10,10,12,0.02));
+  position: relative;
+}
+.nm-features::before {
+  content: "";
+  position: absolute;
+  inset: 8% auto auto 12%;
+  width: 420px;
+  height: 420px;
+  background: radial-gradient(circle, rgba(139,92,246,0.10), transparent 62%);
+  filter: blur(30px);
+  pointer-events: none;
 }
 .nm-features-header {
   text-align: center;
-  margin-bottom: 72px;
+  margin-bottom: 56px;
 }
 .nm-features-eyebrow {
-  color: var(--accent);
+  color: rgba(255,255,255,0.65);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.15em;
@@ -5533,11 +5743,12 @@ body {
   text-transform: uppercase;
 }
 .nm-features-h2 {
-  font-size: clamp(28px, 4vw, 48px);
+  font-size: clamp(30px, 4vw, 60px);
   font-weight: 700;
-  color: var(--text-primary);
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+  color: #f5f5f2;
+  letter-spacing: -0.06em;
+  line-height: 0.94;
+  text-transform: uppercase;
 }
 .nm-feature-row {
   display: flex;
@@ -5545,12 +5756,28 @@ body {
   gap: 60px;
   margin-bottom: 24px;
   padding: 40px;
-  background: var(--bg-surface);
-  border: 1px solid rgba(255,255,255,0.05);
-  border-radius: 20px;
-  transition: border-color var(--transition-md);
+  background: linear-gradient(180deg, rgba(19,18,24,0.95), rgba(12,12,17,0.94));
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 30px;
+  box-shadow: 0 22px 52px rgba(0,0,0,0.14), inset 0 1px 0 rgba(255,255,255,0.04);
+  transform: perspective(1200px) rotateX(0deg) rotateY(0deg);
+  transition: border-color var(--transition-md), transform var(--transition-md), box-shadow var(--transition-md), background var(--transition-md);
+  position: relative;
 }
-.nm-feature-row:hover { border-color: rgba(139,92,246,0.15); }
+.nm-feature-row::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgba(255,255,255,0.04), transparent 35%, transparent 70%, rgba(139,92,246,0.04));
+  pointer-events: none;
+}
+.nm-feature-row:hover {
+  border-color: rgba(255,255,255,0.14);
+  transform: perspective(1200px) translateY(-4px) rotateX(1deg);
+  box-shadow: 0 28px 64px rgba(0,0,0,0.18), inset 0 1px 0 rgba(255,255,255,0.05);
+  background: linear-gradient(180deg, rgba(22,20,28,0.96), rgba(13,13,18,0.96));
+}
 .nm-feature-row-reverse { flex-direction: row-reverse; }
 .nm-feature-text { flex: 1; }
 .nm-feature-demo { flex: 1; min-height: 320px; display: flex; align-items: stretch; align-self: stretch; }
@@ -5569,15 +5796,15 @@ body {
 .nm-feature-text h3 {
   font-size: clamp(20px, 2.5vw, 30px);
   font-weight: 700;
-  color: var(--text-primary);
+  color: #f5f5f2;
   margin: 0 0 12px;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+  letter-spacing: -0.04em;
+  line-height: 1.08;
 }
 .nm-feature-text p {
-  color: rgba(255,255,255,0.45);
+  color: rgba(255,255,255,0.58);
   font-size: 15px;
-  line-height: 1.65;
+  line-height: 1.7;
   margin: 0 0 20px;
 }
 .nm-feature-list {
@@ -6492,9 +6719,80 @@ body {
 .nm-studio-stub-tile { flex: 0 0 auto; width: 150px; height: 104px; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); background: var(--bg-elevated); }
 .nm-studio-stub-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .nm-studio-stub-note { margin: 0; padding: 22px; border: 1px dashed var(--border-solid); border-radius: 14px; color: var(--text-muted); font-size: 13px; text-align: center; }
+/* The /image landing's own templates strip reuses .nm-studio-stub-tile
+   (same visual language as the studio hub's teaser) but as a real, clickable
+   preset — this modifier resets the <button> chrome and adds a hover state,
+   since the hub's version is a plain, non-interactive <div>. */
+.nm-studio-stub-tile--clickable { padding: 0; cursor: pointer; transition: border-color .2s ease, transform .2s ease; }
+.nm-studio-stub-tile--clickable:hover { border-color: var(--accent-line); transform: translateY(-2px); }
 
-.nm-gated-tool { margin-top:20px; }.nm-gated-workspace { position:relative; display:grid; grid-template-columns:minmax(0,1fr) minmax(260px,.8fr); gap:16px; padding:18px; border:1px solid rgba(255,255,255,.08); border-radius:18px; background:linear-gradient(145deg, rgba(18,18,24,.98), rgba(12,12,16,.96)); box-shadow:0 16px 40px rgba(0,0,0,.2); }.nm-gated-editor { display:flex; flex-direction:column; gap:16px; }.nm-gated-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }.nm-gated-field { display:grid; gap:7px; color:var(--text-secondary); font-size:12px; font-weight:700; }.nm-gated-field-wide { grid-column:1 / -1; }.nm-gated-field textarea,.nm-gated-field select { width:100%; min-height:42px; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-elevated); color:var(--text-primary); font:inherit; resize:vertical; }.nm-gated-field textarea { min-height:98px; }.nm-gated-upload { min-height:112px; display:grid; place-content:center; justify-items:center; gap:5px; border:1px dashed var(--border-solid); border-radius:10px; color:var(--text-secondary); text-align:center; cursor:pointer; }.nm-gated-upload:hover { border-color:rgba(139,92,246,.4); color:var(--text-primary); }.nm-gated-upload input { display:none; }.nm-gated-upload small { color:var(--text-muted); font-size:10px; }.nm-gated-primary { min-height:46px; display:flex; align-items:center; justify-content:center; gap:8px; border:0; border-radius:9px; background:var(--accent); color:#fff; font:inherit; font-weight:800; cursor:pointer; }.nm-gated-primary:hover { background:var(--accent-hover); }.nm-gated-preview { min-height:300px; position:relative; overflow:hidden; display:grid; place-items:center; border-radius:11px; background:linear-gradient(135deg,#241b3e,#11121a); border:1px solid var(--border); }.nm-gated-preview img,.nm-gated-preview video { width:100%; height:100%; object-fit:cover; }.nm-gated-preview-art,.nm-gated-preview > div { display:grid; justify-items:center; gap:11px; padding:20px; text-align:center; }.nm-gated-preview-art { color:var(--accent); }.nm-gated-preview strong { color:var(--text-primary); }.nm-gated-preview small { color:var(--text-muted); }
-@media (max-width:900px) { .nm-tools-mega { display:none; }.nm-studio-hub-grid { grid-template-columns:1fr; }.nm-gated-workspace { grid-template-columns:1fr; }.nm-gated-preview { min-height:200px; } }
+/* /image landing furnishing: a quick-start preset row, a full real-image
+   examples gallery, and the templates strip above — see StudioSection.js. */
+.nm-img-section-sub { margin: 4px 0 0; color: var(--text-muted); font-size: 13px; }
+.nm-img-presets-section,
+.nm-img-examples-section { margin-top: 40px; }
+.nm-img-presets-section .nm-studio-stub-head,
+.nm-img-examples-section .nm-studio-stub-head { margin: 0 0 4px; }
+.nm-img-presets-row {
+  display: flex; gap: 14px; overflow-x: auto; padding-bottom: 6px; margin-top: 16px;
+}
+.nm-img-preset-card {
+  flex: 0 0 auto; width: 108px; display: flex; flex-direction: column; gap: 8px;
+  padding: 0; border: 0; background: none; cursor: pointer; font: inherit;
+  color: var(--text-secondary); text-align: left;
+}
+.nm-img-preset-card img {
+  width: 108px; height: 108px; object-fit: cover; border-radius: 14px;
+  border: 1px solid var(--border); transition: border-color .2s ease, transform .2s ease;
+}
+.nm-img-preset-card:hover img { border-color: var(--accent-line); transform: translateY(-3px); }
+.nm-img-preset-card span { font-size: 12px; font-weight: 600; line-height: 1.3; }
+
+.nm-img-examples-grid {
+  display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 10px; margin-top: 16px;
+}
+.nm-img-example-tile {
+  position: relative; padding: 0; border: 0; border-radius: 12px; overflow: hidden;
+  cursor: pointer; aspect-ratio: 1; background: var(--bg-elevated);
+}
+.nm-img-example-tile img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s ease; }
+.nm-img-example-tile:hover img { transform: scale(1.06); }
+.nm-img-example-overlay {
+  position: absolute; inset: 0; display: flex; align-items: flex-end; padding: 10px;
+  background: linear-gradient(180deg, transparent 40%, rgba(0,0,0,.82) 100%);
+  opacity: 0; transition: opacity .2s ease;
+}
+.nm-img-example-tile:hover .nm-img-example-overlay,
+.nm-img-example-tile:focus-visible .nm-img-example-overlay { opacity: 1; }
+.nm-img-example-overlay em {
+  font-style: normal; font-size: 11px; line-height: 1.35; color: #fff; text-align: left;
+}
+@media (max-width: 1199px) { .nm-img-examples-grid { grid-template-columns: repeat(4, minmax(0,1fr)); } }
+@media (max-width: 640px) {
+  .nm-img-examples-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .nm-img-preset-card, .nm-img-preset-card img { width: 88px; }
+  .nm-img-preset-card img { height: 88px; }
+}
+@media (max-width: 400px) { .nm-img-examples-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+
+.nm-gated-workspace { position:relative; display:grid; grid-template-columns:minmax(0,1fr) minmax(260px,.8fr); gap:16px; padding:18px; border:1px solid rgba(255,255,255,.08); border-radius:18px; background:linear-gradient(145deg, rgba(18,18,24,.98), rgba(12,12,16,.96)); box-shadow:0 16px 40px rgba(0,0,0,.2); }.nm-gated-editor { display:flex; flex-direction:column; gap:16px; }.nm-gated-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }.nm-gated-field { display:grid; gap:7px; color:var(--text-secondary); font-size:12px; font-weight:700; }.nm-gated-field-wide { grid-column:1 / -1; }.nm-gated-field textarea,.nm-gated-field select { width:100%; min-height:42px; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--bg-elevated); color:var(--text-primary); font:inherit; resize:vertical; }.nm-gated-field textarea { min-height:98px; }.nm-gated-upload { min-height:112px; display:grid; place-content:center; justify-items:center; gap:5px; border:1px dashed var(--border-solid); border-radius:10px; color:var(--text-secondary); text-align:center; cursor:pointer; }.nm-gated-upload:hover { border-color:rgba(139,92,246,.4); color:var(--text-primary); }.nm-gated-upload input { display:none; }.nm-gated-upload small { color:var(--text-muted); font-size:10px; }.nm-gated-primary { min-height:46px; display:flex; align-items:center; justify-content:center; gap:8px; border:0; border-radius:9px; background:var(--accent); color:#fff; font:inherit; font-weight:800; cursor:pointer; }.nm-gated-primary:hover { background:var(--accent-hover); }.nm-gated-preview { min-height:300px; position:relative; overflow:hidden; display:grid; place-items:center; border-radius:11px; background:linear-gradient(135deg,#241b3e,#11121a); border:1px solid var(--border); }.nm-gated-preview img,.nm-gated-preview video { width:100%; height:100%; object-fit:cover; }.nm-gated-preview-art,.nm-gated-preview > div { display:grid; justify-items:center; gap:11px; padding:20px; text-align:center; }.nm-gated-preview-art { color:var(--accent); }.nm-gated-preview strong { color:var(--text-primary); }.nm-gated-preview small { color:var(--text-muted); }
+.nm-gated-tool { margin-top:20px; display:flex; flex-direction:column; gap:24px; }
+.nm-gated-how-it-works { display:flex; flex-direction:column; gap:12px; padding:18px 20px; border:1px solid var(--border); border-radius:18px; background: rgba(17,17,21,.82); }
+.nm-gated-step-row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.nm-gated-step { display:flex; align-items:flex-start; gap:10px; padding:12px 14px; border-radius:12px; background: var(--bg-elevated); border:1px solid rgba(255,255,255,0.06); }
+.nm-gated-step span { display:grid; place-items:center; width:24px; height:24px; border-radius:50%; background: rgba(139,92,246,.16); color: var(--accent); font-size:11px; font-weight:800; }
+.nm-gated-step p { margin:0; color: var(--text-secondary); font-size:13px; line-height:1.5; }
+.nm-gated-showcase { display:flex; flex-direction:column; gap:14px; }
+.nm-gated-showcase-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.nm-gated-example-card { position:relative; overflow:hidden; border:1px solid var(--border); border-radius:14px; background: var(--bg-surface); }
+.nm-gated-example-card img { display:block; width:100%; height:226px; object-fit:cover; }
+.nm-gated-example-copy { display:flex; flex-direction:column; gap:4px; padding:12px 12px 14px; }
+.nm-gated-example-copy strong { font-size:13px; color: var(--text-primary); }
+.nm-gated-example-copy span { font-size:12px; color: var(--text-muted); line-height:1.45; }
+.nm-example-badge { position:absolute; top:10px; left:10px; z-index:2; padding:4px 8px; border-radius:999px; background: rgba(11,11,12,0.7); border:1px solid rgba(255,255,255,.14); color: rgba(255,255,255,.82); font-size:9px; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; }
+.nm-img-preset-card, .nm-img-example-tile { position:relative; }
+.nm-img-example-tile .nm-example-badge { top:10px; left:10px; }
+@media (max-width:900px) { .nm-tools-mega { display:none; }.nm-studio-hub-grid { grid-template-columns:1fr; }.nm-gated-workspace { grid-template-columns:1fr; }.nm-gated-preview { min-height:200px; } .nm-gated-step-row, .nm-gated-showcase-grid { grid-template-columns:1fr; } }
 @media (max-width:520px) { .nm-gated-controls { grid-template-columns:1fr; }.nm-gated-field-wide { grid-column:auto; }.nm-gated-workspace { padding:12px; }.nm-studio-stub-tile { width:120px; height:86px; } }
 
 /* Section-page tool card media: distinct visual treatments so each preview
@@ -6875,6 +7173,102 @@ body {
 }
 
 /* ════════════════════════════════════
+   INTERACTIVE PROMPT → RENDER STAGE — drag/touch/keyboard reveal, same
+   clip-path math as the (retired) before/after slider, scoped to its own
+   `nm-prompt-*` prefix (verified unused before writing this).
+   ════════════════════════════════════ */
+.nm-prompt-stage-section { padding: 24px 40px 72px; max-width: 1160px; margin: 0 auto; }
+.nm-prompt-stage-sub {
+  color: rgba(255,255,255,0.62); font-size: 14px; line-height: 1.6;
+  margin: 10px auto 0; max-width: 480px;
+}
+.nm-prompt-stage {
+  position: relative;
+  aspect-ratio: 16 / 8; max-height: 560px;
+  border-radius: 20px; overflow: hidden;
+  border: 1px solid var(--line);
+  box-shadow: 0 24px 60px rgba(0,0,0,0.35);
+  user-select: none;
+  margin-top: 12px;
+}
+.nm-prompt-stage-after, .nm-prompt-stage-before { position: absolute; inset: 0; }
+.nm-prompt-stage-after img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+  transition: opacity 0.2s ease;
+}
+.nm-prompt-stage-before {
+  background: rgba(18,16,26,0.92);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border-right: 1px solid rgba(255,255,255,0.08);
+  display: flex; align-items: center;
+  padding: 32px 44px;
+}
+.nm-prompt-swap .nm-prompt-stage-after img { opacity: 0.25; }
+.nm-prompt-terminal { font-family: var(--font-mono); font-size: 13px; line-height: 2; width: 100%; transition: opacity 0.2s ease; }
+.nm-prompt-swap .nm-prompt-terminal { opacity: 0.25; }
+.nm-prompt-terminal-line { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.nm-prompt-terminal-num { color: var(--text-faint); flex-shrink: 0; width: 14px; text-align: right; }
+.nm-prompt-token-cmd { color: var(--accent); font-weight: 700; }
+.nm-prompt-token-punct { color: var(--text-faint); }
+.nm-prompt-token-key { color: rgba(255,255,255,0.5); flex-shrink: 0; white-space: nowrap; }
+.nm-prompt-token-str { color: #7dd3fc; min-width: 0; overflow-wrap: break-word; }
+.nm-prompt-token-param { color: #c4b5fd; }
+.nm-prompt-hud {
+  position: absolute; top: 16px; z-index: 2;
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em;
+  color: var(--accent); background: rgba(11,10,15,0.75); border: 1px solid var(--accent-line);
+  border-radius: 999px; padding: 5px 11px;
+}
+.nm-prompt-hud--left { left: 16px; }
+.nm-prompt-hud--right { right: 16px; }
+.nm-prompt-stage-handle {
+  position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; z-index: 3;
+  background: linear-gradient(180deg, var(--accent), #7dd3fc);
+  box-shadow: 0 0 16px rgba(139,92,246,0.6);
+  cursor: ew-resize; touch-action: none;
+}
+.nm-prompt-handle-thumb {
+  position: absolute; top: 50%; left: 50%; width: 40px; height: 40px;
+  transform: translate(-50%,-50%); border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), #7dd3fc);
+  box-shadow: 0 0 0 6px var(--accent-soft), 0 8px 22px rgba(139,92,246,0.45);
+  display: flex; align-items: center; justify-content: center;
+  transition: transform 0.2s ease;
+}
+.nm-prompt-stage-handle:hover .nm-prompt-handle-thumb,
+.nm-prompt-stage-handle:focus-visible .nm-prompt-handle-thumb { transform: translate(-50%,-50%) scale(1.08); }
+.nm-prompt-handle-thumb::before { content: '↔'; color: #0b0a0f; font-size: 16px; font-weight: 700; }
+.nm-prompt-presets { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 24px 0 20px; }
+.nm-prompt-preset-pill {
+  font-size: 12.5px; font-weight: 600; color: var(--text-secondary);
+  padding: 9px 18px; border-radius: 999px; border: 1px solid var(--line);
+  background: transparent; cursor: pointer;
+  transition: color 0.25s ease, border-color 0.25s ease, background 0.25s ease, transform 0.2s ease;
+}
+.nm-prompt-preset-pill:hover { color: var(--text-primary); border-color: var(--line-2); transform: translateY(-1px); }
+.nm-prompt-preset-pill.active { color: var(--accent); border-color: var(--accent-line); background: var(--accent-soft); }
+.nm-prompt-action-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 20px;
+  background: rgba(255,255,255,0.03); border: 1px solid var(--line); border-radius: 16px;
+  padding: 16px 20px; flex-wrap: wrap;
+}
+.nm-prompt-action-snippet {
+  font-family: var(--font-mono); font-size: 12.5px; color: var(--text-secondary);
+  flex: 1; min-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0;
+}
+.nm-prompt-action-buttons { display: flex; gap: 10px; flex-shrink: 0; }
+@media (max-width: 900px) {
+  .nm-prompt-stage { aspect-ratio: 4 / 5; max-height: 620px; }
+  .nm-prompt-stage-before { padding: 24px; }
+  .nm-prompt-terminal { font-size: 12px; }
+}
+@media (max-width: 640px) {
+  .nm-prompt-stage-section { padding: 16px 20px 48px; }
+  .nm-prompt-action-bar { flex-direction: column; align-items: stretch; }
+  .nm-prompt-action-snippet { white-space: normal; }
+}
+
+/* ════════════════════════════════════
    GLASS FEATURE CARDS (landing) — real facts only, no invented capabilities.
    Tilt + moving-light-reflection come from tilt3d.js's initCardTilt(), the
    same utility the template grid already uses; glass surface + hover glow
@@ -6884,20 +7278,35 @@ body {
 .nm-glass-grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 14px;
+  gap: 16px;
   margin-top: 8px;
 }
 .nm-glass-card {
   position: relative;
-  background: rgba(29,26,36,0.5);
+  background: linear-gradient(180deg, rgba(23,21,30,0.9), rgba(15,14,18,0.94));
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-  border: 1px solid var(--line-2);
-  border-radius: var(--radius-card);
-  padding: 20px 16px;
-  display: flex; flex-direction: column; gap: 10px;
-  transition: border-color 0.3s ease, background 0.3s ease;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 22px;
+  padding: 22px 18px;
+  display: flex; flex-direction: column; gap: 12px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.04), 0 18px 42px rgba(0,0,0,0.12);
+  transition: border-color 0.3s ease, background 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
 }
-.nm-glass-card:hover { border-color: var(--accent-line); background: rgba(29,26,36,0.7); }
+.nm-glass-card::before {
+  content: "";
+  position: absolute;
+  inset: 1px 1px auto 1px;
+  height: 28%;
+  border-radius: 20px 20px 0 0;
+  background: linear-gradient(180deg, rgba(255,255,255,0.04), transparent);
+  pointer-events: none;
+}
+.nm-glass-card:hover {
+  border-color: rgba(255,255,255,0.14);
+  background: linear-gradient(180deg, rgba(26,24,34,0.96), rgba(16,15,20,0.98));
+  transform: translateY(-4px) rotateX(1deg);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 26px 52px rgba(0,0,0,0.18);
+}
 .nm-glass-card-icon {
   width: 32px; height: 32px; border-radius: 9px;
   display: flex; align-items: center; justify-content: center;
@@ -6915,6 +7324,199 @@ body {
 }
 
 /* ════════════════════════════════════
+   QUICK TOOL ACCESS STRIP — 3 compact cards directly below the hero.
+   ════════════════════════════════════ */
+.nm-quick-tools {
+  padding: 8px 40px 0; max-width: 1160px; margin: 0 auto;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+  position: relative; z-index: 1;
+}
+.nm-quick-tool-card {
+  position: relative;
+  display: flex; align-items: center; gap: 14px;
+  background: linear-gradient(180deg, rgba(23,21,30,0.9), rgba(15,14,18,0.94));
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 18px;
+  padding: 18px 20px;
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: border-color 0.3s ease, background 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
+}
+.nm-quick-tool-card:hover {
+  border-color: rgba(255,255,255,0.16);
+  background: linear-gradient(180deg, rgba(26,24,34,0.96), rgba(16,15,20,0.98));
+  transform: translateY(-3px);
+  box-shadow: 0 20px 44px rgba(0,0,0,0.18);
+}
+.nm-quick-tool-icon {
+  flex: 0 0 auto; width: 38px; height: 38px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--accent-soft); color: var(--accent);
+}
+.nm-quick-tool-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.nm-quick-tool-body strong { font-size: 14.5px; font-weight: 700; }
+.nm-quick-tool-body small { font-size: 12px; color: var(--text-muted); }
+.nm-quick-tool-card > svg:last-child { flex: 0 0 auto; color: var(--text-faint); transition: transform 0.25s ease; }
+.nm-quick-tool-card:hover > svg:last-child { transform: translateX(3px); color: var(--accent); }
+.nm-quick-tool-card--soon { cursor: default; opacity: 0.72; }
+.nm-quick-tool-card--soon:hover {
+  transform: none; border-color: rgba(255,255,255,0.08); box-shadow: none;
+  background: linear-gradient(180deg, rgba(23,21,30,0.9), rgba(15,14,18,0.94));
+}
+.nm-quick-tool-tag {
+  flex: 0 0 auto; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+  color: var(--text-faint);
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1);
+  padding: 3px 8px; border-radius: 999px;
+}
+@media (max-width: 768px) {
+  .nm-quick-tools { grid-template-columns: 1fr; padding: 8px 20px 0; }
+}
+
+/* ════════════════════════════════════
+   STUDIO SUITE GRID — Kinetix-style tech glass grid, 4 real capability
+   cards. Uses an `nm-caps-*` prefix — see the note in DiscoveryFeed.js's
+   suiteGrid() for why (both nm-bento-* and nm-suite-* already exist in
+   this file as leftover CSS from older, unrelated layouts).
+   ════════════════════════════════════ */
+.nm-caps-section { padding: 24px 40px 72px; max-width: 1160px; margin: 0 auto; }
+.nm-caps-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 18px;
+  margin-top: 8px;
+}
+.nm-caps-card {
+  position: relative;
+  background: rgba(18,17,24,0.7);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-radius: 20px;
+  padding: 28px;
+  overflow: hidden;
+  color: var(--text-primary);
+  text-decoration: none;
+  display: flex; flex-direction: column;
+  transition: transform 0.3s cubic-bezier(0.16,1,0.3,1), border-color 0.3s ease;
+}
+/* Specular top highlight — a soft light-catch band across the top of every
+   card, independent of the hover state, so the glass reads as lit even at
+   rest. */
+.nm-caps-card::before {
+  content: "";
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 12%, transparent 40%);
+}
+.nm-caps-card:hover { transform: translateY(-4px); border-color: rgba(139,92,246,0.4); }
+.nm-caps-card[aria-disabled="true"] { cursor: default; }
+.nm-caps-card[aria-disabled="true"]:hover { transform: none; border-color: var(--line); }
+.nm-caps-card--large { grid-column: span 8; min-height: 300px; justify-content: flex-end; }
+.nm-caps-card--medium { grid-column: span 4; min-height: 300px; justify-content: flex-end; }
+.nm-caps-card--small { grid-column: span 6; }
+.nm-caps-card-content { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 8px; }
+.nm-caps-card-content h3 { font-size: 19px; font-weight: 700; margin: 2px 0 0; letter-spacing: -0.02em; }
+.nm-caps-card-content p { font-size: 13px; color: var(--text-muted); line-height: 1.55; margin: 0; max-width: 42ch; }
+.nm-caps-pill {
+  display: inline-flex; align-items: center; gap: 6px; width: fit-content;
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--accent); background: var(--accent-soft);
+  border: 1px solid var(--accent-line); border-radius: 999px; padding: 4px 10px;
+}
+.nm-caps-pill--gated { color: var(--text-faint); background: rgba(255,255,255,0.05); border-color: var(--line); }
+/* Ambient play pulse — a small breathing dot on the gated Video pill,
+   reads as "on the way" rather than a dead/greyed-out label. */
+.nm-caps-pill--gated::before {
+  content: ""; width: 5px; height: 5px; border-radius: 50%;
+  background: var(--text-faint);
+  animation: nm-caps-pulse 2.2s ease-in-out infinite;
+}
+@keyframes nm-caps-pulse {
+  0%, 100% { opacity: 0.35; transform: scale(0.85); }
+  50%      { opacity: 1; transform: scale(1.15); }
+}
+.nm-caps-link { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--accent); margin-top: 6px; transition: gap 0.2s ease; }
+.nm-caps-card:hover .nm-caps-link { gap: 9px; }
+.nm-caps-visual { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
+.nm-caps-visual::after {
+  content: "";
+  position: absolute; inset: 0;
+  background: linear-gradient(0deg, rgba(9,9,12,0.94) 10%, rgba(9,9,12,0.55) 55%, rgba(9,9,12,0.15) 100%);
+}
+.nm-caps-visual img, .nm-caps-visual video { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.5s cubic-bezier(0.16,1,0.3,1); }
+.nm-caps-card:hover .nm-caps-visual img, .nm-caps-card:hover .nm-caps-visual video { transform: scale(1.06); }
+@media (max-width: 900px) {
+  .nm-caps-card--large, .nm-caps-card--medium, .nm-caps-card--small { grid-column: span 12; }
+  .nm-caps-card--large { min-height: 220px; }
+}
+@media (max-width: 640px) {
+  .nm-caps-section { padding: 16px 20px 48px; }
+}
+
+/* ════════════════════════════════════
+   LIVE TEMPLATE DECK — OpenArt-style filterable gallery over the real
+   template library (js/data/templates.js). Category tabs filter client-side;
+   every tile is a real Cloudflare render, "Use Template" hands its exact
+   prompt to the real /image composer.
+   ════════════════════════════════════ */
+.nm-deck-section { padding: 24px 40px 72px; max-width: 1160px; margin: 0 auto; }
+.nm-deck-tabs {
+  position: relative;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 20px 0 28px;
+}
+/* Sliding pill indicator — positioned in JS (slideDeckPill) under whichever
+   tab is active, transitions smoothly on tab change instead of snapping. */
+.nm-deck-tab-pill {
+  position: absolute; top: 0; left: 0; height: 100%;
+  background: var(--accent-soft); border: 1px solid var(--accent-line);
+  border-radius: 999px;
+  transition: transform 0.3s cubic-bezier(0.16,1,0.3,1), width 0.3s cubic-bezier(0.16,1,0.3,1);
+  pointer-events: none; z-index: 0;
+}
+.nm-deck-tab {
+  position: relative; z-index: 1;
+  font-size: 12.5px; font-weight: 600; color: var(--text-secondary);
+  padding: 8px 18px; border-radius: 999px; border: 1px solid transparent;
+  background: transparent; cursor: pointer;
+  transition: color 0.25s ease;
+}
+.nm-deck-tab:hover { color: var(--text-primary); }
+.nm-deck-tab.active { color: var(--accent); }
+.nm-deck-grid {
+  display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 14px;
+}
+.nm-deck-card {
+  position: relative; text-align: left;
+  background: var(--bg-elevated); border: 1px solid var(--line); border-radius: 14px;
+  padding: 0; overflow: hidden; cursor: pointer;
+  display: flex; flex-direction: column;
+  transition: transform 0.3s cubic-bezier(0.16,1,0.3,1), border-color 0.3s ease;
+}
+.nm-deck-card:hover {
+  transform: translateY(-4px) scale(1.03);
+  border-color: var(--accent-line);
+  box-shadow: 0 16px 36px rgba(0,0,0,0.3), 0 0 0 1px var(--accent-line);
+}
+.nm-deck-card-media { aspect-ratio: 4 / 3; overflow: hidden; }
+.nm-deck-card-media img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.35s ease; }
+.nm-deck-card:hover .nm-deck-card-media img { transform: scale(1.06); }
+.nm-deck-card-label { font-size: 12.5px; font-weight: 600; color: var(--text-primary); padding: 10px 12px 2px; }
+.nm-deck-card-cta {
+  display: flex; align-items: center; gap: 5px;
+  transition: color 0.2s ease, text-shadow 0.2s ease;
+  font-size: 11px; font-weight: 700; color: var(--accent);
+  padding: 4px 12px 12px;
+}
+.nm-deck-card:hover .nm-deck-card-cta { text-shadow: 0 0 12px var(--accent-soft); }
+@media (max-width: 1200px) { .nm-deck-grid { grid-template-columns: repeat(4, minmax(0,1fr)); } }
+@media (max-width: 900px) { .nm-deck-grid { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+@media (max-width: 640px) {
+  .nm-deck-section { padding: 16px 20px 48px; }
+  .nm-deck-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+}
+
+/* ════════════════════════════════════
    PRODUCT PREVIEW — a static, honest replica of the real /image composer
    inside a glass browser frame (not the live tool, and not interactive —
    pointer-events:none keeps it from ever reading as a broken form; the one
@@ -6928,7 +7530,7 @@ body {
   display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 48px; align-items: center;
 }
 .nm-preview-copy h2 { margin: 0 0 12px; }
-.nm-preview-copy p { color: var(--text-muted); font-size: 14px; line-height: 1.6; margin: 0 0 22px; max-width: 420px; }
+.nm-preview-copy p { color: rgba(255,255,255,0.6); font-size: 14px; line-height: 1.7; margin: 0 0 22px; max-width: 420px; }
 .nm-reveal-3d {
   opacity: 0;
   transform: perspective(1000px) rotateX(6deg) scale(0.96);
@@ -6941,11 +7543,11 @@ body {
 .nm-preview-frame {
   position: relative;
   display: block;
-  border-radius: 16px;
-  background: rgba(29,26,36,0.6);
+  border-radius: 26px;
+  background: linear-gradient(180deg, rgba(20,18,26,0.9), rgba(13,13,18,0.98));
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-  border: 1px solid var(--line-2);
-  box-shadow: 0 24px 60px rgba(0,0,0,0.4), 0 0 0 1px rgba(139,92,246,0.06);
+  border: 1px solid rgba(255,255,255,0.08);
+  box-shadow: 0 26px 64px rgba(0,0,0,0.34), 0 0 0 1px rgba(255,255,255,0.02), inset 0 1px 0 rgba(255,255,255,0.04);
   overflow: hidden;
   cursor: pointer;
   transition: border-color 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
@@ -7093,8 +7695,8 @@ body {
   display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 20px 0 28px;
 }
 .nm-style-pill {
-  font-size: 12.5px; font-weight: 600; color: var(--text-muted);
-  padding: 8px 16px; border-radius: 999px; border: 1px solid var(--border);
+  font-size: 12.5px; font-weight: 600; color: rgba(255,255,255,0.7);
+  padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.08);
   background: transparent; cursor: pointer;
   transition: color 0.25s ease, border-color 0.25s ease, background 0.25s ease, transform 0.2s ease;
 }
@@ -7104,9 +7706,11 @@ body {
 }
 .nm-style-stage {
   display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center;
-  background: rgba(29,26,36,0.4);
-  border: 1px solid var(--line-2); border-radius: 20px; padding: 28px;
+  background: linear-gradient(180deg, rgba(17,17,22,0.92), rgba(11,11,15,0.98));
+  border: 1px solid rgba(255,255,255,0.08); border-radius: 28px; padding: 28px;
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 22px 52px rgba(0,0,0,0.18), inset 0 1px 0 rgba(255,255,255,0.04);
+  transform: perspective(1200px) rotateX(1deg);
 }
 .nm-style-stage-image {
   position: relative; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden;
@@ -7123,9 +7727,9 @@ body {
   padding: 5px 11px; border-radius: 999px;
   background: rgba(11,10,15,0.75); border: 1px solid var(--accent-line); color: var(--accent);
 }
-.nm-style-stage-info h3 { font-size: 22px; font-weight: 700; margin: 0 0 10px; color: var(--text-primary); }
+.nm-style-stage-info h3 { font-size: 22px; font-weight: 700; margin: 0 0 10px; color: #f5f5f2; letter-spacing: -0.04em; }
 .nm-style-stage-info p {
-  font-size: 13.5px; color: var(--text-muted); line-height: 1.6; margin: 0 0 22px; max-width: 380px;
+  font-size: 13.5px; color: rgba(255,255,255,0.64); line-height: 1.7; margin: 0 0 22px; max-width: 380px;
 }
 @media (max-width: 780px) {
   .nm-style-section { padding: 16px 20px 56px; }
@@ -7153,13 +7757,18 @@ body {
   padding: 24px 40px 72px; max-width: 1160px; margin: 0 auto;
   display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 48px; align-items: center;
 }
+/* Mirrors productPreview()'s copy-left/visual-right ratio in reverse, since
+   its DOM order is visual-first/copy-second — keeps the two showcase
+   sections reading as a deliberate left/right alternation. */
+.nm-chat-teaser-section--mirrored { grid-template-columns: 1.1fr 0.9fr; }
 .nm-chat-teaser-copy h2 { margin: 0 0 12px; }
-.nm-chat-teaser-copy p { color: var(--text-muted); font-size: 14px; line-height: 1.6; margin: 0 0 22px; max-width: 400px; }
+.nm-chat-teaser-copy p { color: rgba(255,255,255,0.62); font-size: 14px; line-height: 1.7; margin: 0 0 22px; max-width: 400px; }
 .nm-chat-teaser-panel {
-  background: rgba(29,26,36,0.55);
+  background: linear-gradient(180deg, rgba(20,18,25,0.92), rgba(12,12,16,0.97));
   backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-  border: 1px solid var(--line-2); border-radius: 18px; padding: 20px;
-  box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+  border: 1px solid rgba(255,255,255,0.08); border-radius: 24px; padding: 20px;
+  box-shadow: 0 22px 52px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.04);
+  transform: perspective(1200px) rotateX(2deg);
 }
 .nm-chat-teaser-header {
   display: flex; align-items: center; gap: 8px; margin-bottom: 16px;
