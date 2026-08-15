@@ -150,7 +150,7 @@ function bindHeroComposer(container) {
 // exist in styles.css as leftover CSS from older, unrelated layouts;
 // reusing either name here would silently inherit that dead ruleset.
 function suiteGrid() {
-  const heroTmpl = TEMPLATES.find(t => t.id === 'product-sneaker-studio');
+  const heroTmpl = TEMPLATES.find(t => t.id === 'cinematic-city-dusk') || TEMPLATES[0];
   return `
     <section class="nm-caps-section">
       <div class="nm-bento-header">
