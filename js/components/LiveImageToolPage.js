@@ -15,6 +15,20 @@ export function mountLiveImageToolPage(container, tool) {
 
   const getSelectedFile = () => sourceInput?.files?.[0] ?? null;
 
+  sourceInput?.addEventListener('change', () => {
+    const file = getSelectedFile();
+    if (file) {
+      const url = URL.createObjectURL(file);
+      const label = sourceInput.parentElement?.querySelector('strong');
+      if (label) label.textContent = file.name;
+      preview.innerHTML = `
+        <div style="position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px">
+          <img src="${url}" alt="Source preview" style="max-width:100%;max-height:80%;object-fit:contain;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.4)">
+          <span style="font-size:12px;color:var(--text-secondary);font-family:var(--font-mono)">Ready for ${tool.title} · Click Generate</span>
+        </div>`;
+    }
+  });
+
   button.addEventListener('click', async () => {
     const file = getSelectedFile();
     if (!file) {

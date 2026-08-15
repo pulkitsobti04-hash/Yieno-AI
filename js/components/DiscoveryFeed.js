@@ -174,8 +174,8 @@ function suiteGrid() {
             <p>Generative camera movement and motion, on the way.</p>
           </div>
           <div class="nm-caps-visual nm-caps-visual--video">
-            <video src="/videos/show1/08.mp4" muted loop playsinline preload="metadata" aria-hidden="true"></video>
-            <span class="nm-example-badge">Sample</span>
+            <video src="/previews/cinema-camera.mp4" muted loop playsinline autoplay preload="metadata" aria-hidden="true"></video>
+            <span class="nm-example-badge">Preview</span>
           </div>
         </div>
         <a class="nm-caps-card nm-caps-card--small" href="/chat" data-view="chat">
@@ -1356,7 +1356,14 @@ export function mountDiscovery(container) {
   // deliberately so it never blocks-render on browsers that ignore muted
   // autoplay); played explicitly here instead, same pattern already used
   // elsewhere in this file for background video tiles.
-  container.querySelectorAll('.nm-caps-visual--video video').forEach(video => video.play().catch(() => {}));
+  container.querySelectorAll('.nm-caps-visual--video video').forEach(video => {
+    video.muted = true;
+    video.playsInline = true;
+    video.setAttribute('muted', '');
+    video.setAttribute('playsinline', '');
+    const p = video.play();
+    if (p !== undefined) p.catch(() => {});
+  });
 
   // Suite Grid cards + trust-strip links — same left-click-only SPA
   // intercept pattern as every other internal link on this page; ctrl/cmd/

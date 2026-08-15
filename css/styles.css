@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Yieno AI Platform — Proprietary Source Code
  * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
@@ -7455,10 +7455,12 @@ body {
 .nm-caps-visual::after {
   content: "";
   position: absolute; inset: 0;
-  background: linear-gradient(0deg, rgba(9,9,12,0.94) 10%, rgba(9,9,12,0.55) 55%, rgba(9,9,12,0.15) 100%);
+  background: linear-gradient(0deg, rgba(9,9,12,0.92) 10%, rgba(9,9,12,0.4) 60%, rgba(9,9,12,0.05) 100%);
+  pointer-events: none;
 }
-.nm-caps-visual img, .nm-caps-visual video { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.5s cubic-bezier(0.16,1,0.3,1); }
-.nm-caps-card:hover .nm-caps-visual img, .nm-caps-card:hover .nm-caps-visual video { transform: scale(1.06); }
+.nm-caps-visual img, .nm-caps-visual video { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.5s cubic-bezier(0.16,1,0.3,1), opacity 0.3s ease; }
+.nm-caps-visual video { opacity: 0.75; }
+.nm-caps-card:hover .nm-caps-visual img, .nm-caps-card:hover .nm-caps-visual video { transform: scale(1.06); opacity: 1; }
 @media (max-width: 900px) {
   .nm-caps-card--large, .nm-caps-card--medium, .nm-caps-card--small { grid-column: span 12; }
   .nm-caps-card--large { min-height: 220px; }

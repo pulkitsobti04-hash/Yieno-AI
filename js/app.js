@@ -442,8 +442,12 @@ function buildLibraryPage(state) {
                 ${cfg.label}
               </div>
               <div class="nm-library-actions">
-                ${item.output_url ? `<a class="btn-icon" href="${item.output_url}" download title="Download" aria-label="Download">${icon('upload', 14)}</a>` : ''}
-                <button class="btn-icon nm-library-regen" title="Regenerate" aria-label="Regenerate">${icon('zap', 14)}</button>
+                ${item.output_url ? `
+                  <a class="btn-icon" href="${item.output_url}" download="yieno-${item.id}.png" title="Download" aria-label="Download">${icon('download', 14)}</a>
+                  <button class="btn-icon nm-library-tool-btn" data-tool-view="image-upscale" title="Upscale with AI" aria-label="Upscale">${icon('maximize', 14)}</button>
+                  <button class="btn-icon nm-library-tool-btn" data-tool-view="image-variations" title="Create Variations" aria-label="Variations">${icon('shuffle', 14)}</button>
+                ` : ''}
+                <button class="btn-icon nm-library-regen" title="Remix prompt in studio" aria-label="Remix prompt">${icon('zap', 14)}</button>
                 <button class="btn-icon nm-library-delete" title="Delete" aria-label="Delete" style="color:var(--red)">${icon('x', 14)}</button>
               </div>
             </div>`;
@@ -479,6 +483,12 @@ function bindLibraryEvents(target) {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
       navigate(a.dataset.view);
+    });
+  });
+  target.querySelectorAll('.nm-library-tool-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const toolView = btn.dataset.toolView;
+      if (toolView) navigate(toolView);
     });
   });
   target.querySelectorAll('.nm-library-regen').forEach(btn => {
