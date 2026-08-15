@@ -24,8 +24,8 @@ import { initCardTilt } from '../services/tilt3d.js';
 // A small, hand-picked spread across categories — not "first N in the
 // array" — so the hero never shows five product shots in a row.
 const FEATURED_TEMPLATE_IDS = [
-  'product-sneaker-studio', 'portrait-cinematic-closeup', 'social-flatlay',
-  'art-cyberpunk-city', 'food-burger-closeup', 'fashion-editorial-pose',
+  'interior-bedroom-loft', 'food-dessert-plating', 'thumbnail-gaming-setup',
+  'portrait-outdoor-candid', 'fashion-streetwear', 'product-watch-macro',
 ];
 const FEATURED_TEMPLATES = FEATURED_TEMPLATE_IDS
   .map(id => TEMPLATES.find(t => t.id === id))
@@ -150,7 +150,7 @@ function bindHeroComposer(container) {
 // exist in styles.css as leftover CSS from older, unrelated layouts;
 // reusing either name here would silently inherit that dead ruleset.
 function suiteGrid() {
-  const heroTmpl = TEMPLATES.find(t => t.id === 'cinematic-city-dusk') || TEMPLATES[0];
+  const heroTmpl = TEMPLATES.find(t => t.id === 'cinematic-desert-hero') || TEMPLATES[0];
   return `
     <section class="nm-caps-section">
       <div class="nm-bento-header">
@@ -385,7 +385,7 @@ function initDepthLayers(container) {
 const DECK_CATEGORIES = ['All', 'Product', 'Portrait', 'Fashion', 'Anime'];
 const DECK_ALL_IDS = [
   '3d-product-pedestal', 'cinematic-city-dusk', 'logo-tech-startup', 'interior-modern-kitchen',
-  'food-pizza-overhead', 'thumbnail-cooking-show', 'art-anime-character', 'product-headphones-float',
+  'food-pizza-overhead', 'thumbnail-cooking-show', 'product-perfume-bottle', 'portrait-golden-hour',
   'portrait-studio-dramatic', 'fashion-minimal-studio',
 ];
 const DECK_ALL_TEMPLATES = DECK_ALL_IDS.map(id => TEMPLATES.find(t => t.id === id)).filter(Boolean);
@@ -768,10 +768,10 @@ function initBeforeAfterDemo(container) {
 // "Remix in Studio" sends — only the aspect-ratio param is shown, since
 // that's a real, user-facing composer option).
 const PROMPT_STAGE_PRESETS = [
-  { emoji: '🏜️', label: 'Cinematic Desert Scene', templateId: 'cinematic-desert-hero' },
-  { emoji: '🌅', label: 'Golden Hour Portrait', templateId: 'portrait-golden-hour' },
-  { emoji: '⌚', label: 'Luxury Watch Macro', templateId: 'product-watch-macro' },
-  { emoji: '🧥', label: 'Urban Streetwear', templateId: 'fashion-streetwear' },
+  { emoji: '👗', label: 'Fashion Editorial', templateId: 'fashion-editorial-pose' },
+  { emoji: '🎧', label: 'Floating Headphones', templateId: 'product-headphones-float' },
+  { emoji: '🧊', label: 'Isometric 3D Room', templateId: '3d-isometric-room' },
+  { emoji: '🎨', label: 'Anime Character Art', templateId: 'art-anime-character' },
 ];
 const PROMPT_STAGE_TEMPLATES = PROMPT_STAGE_PRESETS
   .map(p => ({ ...p, tmpl: TEMPLATES.find(t => t.id === p.templateId) }))
