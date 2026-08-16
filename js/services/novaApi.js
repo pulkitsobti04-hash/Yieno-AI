@@ -50,7 +50,11 @@ export async function transformImage(tool, imageB64, prompt = '', options = {}) 
     method: 'POST',
     body: JSON.stringify({ tool, imageB64, prompt, strength: options?.strength }),
   });
-  return { imageUrl: data.imageUrl };
+  // usedFallback: true means the source image couldn't be edited (Cloudflare
+  // img2img failed) and this is a fresh text-to-image render instead — the
+  // subject was NOT preserved. Callers must tell the user, not present it
+  // as if their photo had been edited.
+  return { imageUrl: data.imageUrl, usedFallback: !!data.usedFallback };
 }
 
 /**

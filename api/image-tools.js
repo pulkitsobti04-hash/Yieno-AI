@@ -6,7 +6,7 @@ import { applyCors } from './_lib/cors.js';
 import { resolveIdentity } from './_lib/identify.js';
 import { moderatePrompt } from './_lib/moderate.js';
 import { deductCredits, refundCredits, reserveImageQuota, releaseImageQuota } from './_lib/credits.js';
-import { transformImage } from './_lib/cloudflare.js';
+import { transformImage, inpaintBackground } from './_lib/cloudflare.js';
 import { expandEditPrompt } from './_lib/groq.js';
 import { uploadBuffer, generationKey } from './_lib/storage.js';
 import { getSupabase } from './_lib/supabase.js';
@@ -67,7 +67,18 @@ export default async function handler(req, res) {
   }).select('id').single();
 
   try {
-    const out = await transformImage(checked.prompt, imageB64, { strength: selectedStrength });
+    // changeBg gets true subject preservation via masked inpainting (only
+    // the background pixels are regenerated); every other tool still uses
+    // whole-canvas img2img, since a fixed center-subject mask only makes
+    // sense for "keep the subject, replace what's around them". Note:
+    // inpainting strength governs how fully the MASKED (background) area
+    // is repainted, not subject fidelity — that's now the mask's job — so
+    // the client's "Subject Preservation" slider (tuned for img2img, where
+    // low strength = less whole-canvas change) is intentionally not passed
+    // through here; a low value would just leave the new background weak.
+    const out = tool === 'changeBg'
+      ? await inpaintBackground(checked.prompt, imageB64)
+      : await transformImage(checked.prompt, imageB64, { strength: selectedStrength });
     const url = await uploadBuffer(Buffer.from(out.base64, 'base64'), generationKey(identity.userId, 'image', 'png'), out.mimeType);
     await db.from('generations').update({ status: 'complete', output_url: url }).eq('id', row?.id);
     if (out.usedFallback) {

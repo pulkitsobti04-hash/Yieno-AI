@@ -112,6 +112,14 @@ export function mountLiveImageToolPage(container, tool) {
           </div>
         </div>
 
+        ${tool.id === 'changeBg' ? `
+        <div class="field-inline" style="margin-top: 14px;">
+          <div class="image-field-label-row">
+            <label class="image-field-label">Subject Preservation</label>
+            <span class="image-field-hint">Automatic</span>
+          </div>
+          <p class="image-field-note">This tool masks your subject and only repaints the background, so it's locked in automatically — no intensity to tune.</p>
+        </div>` : `
         <div class="field-inline" style="margin-top: 14px;">
           <div class="image-field-label-row">
             <label class="image-field-label">Subject Preservation</label>
@@ -122,7 +130,7 @@ export function mountLiveImageToolPage(container, tool) {
             <button class="count-btn count-btn--wide" data-strength="0.36" type="button">Balanced</button>
             <button class="count-btn count-btn--wide" data-strength="0.52" type="button">Creative</button>
           </div>
-        </div>
+        </div>`}
 
         <div class="image-mode-divider"></div>
 

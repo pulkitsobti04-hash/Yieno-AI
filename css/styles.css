@@ -3150,6 +3150,7 @@ body {
 }
 .image-field-label { font-size: 10.5px; font-weight: 600; color: var(--text-muted); }
 .image-field-hint { font-size: 10.5px; color: var(--text-faint); }
+.image-field-note { margin: 6px 0 0; font-size: 12px; line-height: 1.5; color: var(--text-faint); }
 
 .image-prompt-field { display: flex; flex-direction: column; gap: 8px; }
 .image-prompt-field .prompt-textarea {
@@ -3488,6 +3489,11 @@ body {
   letter-spacing: 0.04em;
   pointer-events: none;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+.image-result-badge--warn {
+  background: rgba(120, 53, 15, 0.88);
+  border-color: rgba(251, 191, 36, 0.4);
+  color: #fbbf24;
 }
 .image-result-skeleton {
   width: 100%;
