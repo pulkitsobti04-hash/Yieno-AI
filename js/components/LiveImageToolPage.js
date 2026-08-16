@@ -153,6 +153,41 @@ export function mountLiveImageToolPage(container, tool) {
   const resultView = root.querySelector('#transform-result-view');
   const resultsArea = root.querySelector('#transform-results-area');
 
+  function prepareImageBase64(fileOrBlob) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const url = URL.createObjectURL(fileOrBlob);
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const maxDim = 512;
+        let w = img.naturalWidth || img.width;
+        let h = img.naturalHeight || img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) {
+            h = Math.round((h * maxDim) / w);
+            w = maxDim;
+          } else {
+            w = Math.round((w * maxDim) / h);
+            h = maxDim;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        const b64 = dataUrl.split(',')[1];
+        resolve({ b64, previewUrl: dataUrl });
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('Failed to load image'));
+      };
+      img.src = url;
+    });
+  }
+
   function setSourceImage(url, base64) {
     currentSourceUrl = url;
     currentSourceB64 = base64;
@@ -174,30 +209,27 @@ export function mountLiveImageToolPage(container, tool) {
     try {
       const res = await fetch(url);
       const blob = await res.blob();
-      const reader = new FileReader();
-      reader.onload = () => {
-        const b64 = String(reader.result).split(',')[1];
-        setSourceImage(url, b64);
-        if (suggestedPrompt && !promptInput.value.trim()) {
-          promptInput.value = suggestedPrompt;
-        }
-      };
-      reader.readAsDataURL(blob);
+      const { b64, previewUrl } = await prepareImageBase64(blob);
+      setSourceImage(previewUrl, b64);
+      if (suggestedPrompt && !promptInput.value.trim()) {
+        promptInput.value = suggestedPrompt;
+      }
     } catch (e) {
       console.warn('Preset load failed:', e);
     }
   }
 
-  fileInput.addEventListener('change', () => {
+  fileInput.addEventListener('change', async () => {
     const file = fileInput.files?.[0];
     if (!file) return;
-    const url = URL.createObjectURL(file);
-    const reader = new FileReader();
-    reader.onload = () => {
-      const b64 = String(reader.result).split(',')[1];
-      setSourceImage(url, b64);
-    };
-    reader.readAsDataURL(file);
+    try {
+      const { b64, previewUrl } = await prepareImageBase64(file);
+      setSourceImage(previewUrl, b64);
+    } catch (err) {
+      document.dispatchEvent(new CustomEvent('toast:show', {
+        detail: { type: 'error', title: 'Image error', message: 'Could not process uploaded image format.' }
+      }));
+    }
   });
 
   removeBtn.addEventListener('click', (e) => {
