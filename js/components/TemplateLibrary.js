@@ -170,29 +170,41 @@ function closeModal() {
   document.removeEventListener('keydown', onEscape);
 }
 
+function getCategoryCount(cat) {
+  if (cat === 'All') return TEMPLATES.length;
+  return TEMPLATES.filter(t => t.category === cat).length;
+}
+
 function buildPage() {
   return `
     <section class="nm-wall-section nm-tpl-page">
       <div class="nm-wall-header">
-        <p class="nm-eyebrow">TEMPLATES</p>
+        <p class="nm-eyebrow">CREATIVE TEMPLATES</p>
         <h1 class="nm-section-title">Never start from a blank prompt</h1>
-        <p class="nm-wall-sub">${TEMPLATES.length} ready-to-use prompts, each with a real generated preview — pick one, tweak it, generate.</p>
+        <p class="nm-wall-sub">${TEMPLATES.length} ready-to-use prompts, each with a real generated preview — pick one, tweak it, and create.</p>
       </div>
 
       <div class="nm-tpl-toolbar">
+        <div class="nm-filter-tabs nm-tpl-filter-tabs" id="nm-tpl-filter-tabs">
+          <button class="nm-filter-tab active" data-cat="All" type="button">
+            All <span class="nm-filter-tab-count">${TEMPLATES.length}</span>
+          </button>
+          ${TEMPLATE_CATEGORIES.map(cat => `
+            <button class="nm-filter-tab" data-cat="${cat}" type="button">
+              ${cat} <span class="nm-filter-tab-count">${getCategoryCount(cat)}</span>
+            </button>`).join('')}
+        </div>
+
         <div class="nm-tpl-search">
           ${icon('search', 15)}
-          <input id="nm-tpl-search" type="search" placeholder="Search templates…" autocomplete="off" aria-label="Search templates" />
-        </div>
-        <div class="nm-filter-tabs nm-tpl-filter-tabs" id="nm-tpl-filter-tabs">
-          <button class="nm-filter-tab active" data-cat="All" type="button">All</button>
-          ${TEMPLATE_CATEGORIES.map(cat => `<button class="nm-filter-tab" data-cat="${cat}" type="button">${cat}</button>`).join('')}
+          <input id="nm-tpl-search" type="search" placeholder="Search 40+ curated templates…" autocomplete="off" aria-label="Search templates" />
+          <button type="button" class="nm-tpl-search-clear" id="btn-tpl-search-clear" title="Clear search" style="display:none">${icon('x', 13)}</button>
         </div>
       </div>
 
       <div class="project-card-grid nm-tpl-grid" id="nm-tpl-grid"></div>
       <div class="nm-tpl-empty" id="nm-tpl-empty" hidden>
-        <p>No templates match your search — try a different word or category.</p>
+        <p>No templates match your search &ldquo;<span id="nm-tpl-empty-query"></span>&rdquo; — try a different term or category.</p>
       </div>
     </section>`;
 }
@@ -216,8 +228,21 @@ export function mountTemplates(container) {
   });
 
   const searchInput = container.querySelector('#nm-tpl-search');
+  const searchClear = container.querySelector('#btn-tpl-search-clear');
+  const emptyQuery = container.querySelector('#nm-tpl-empty-query');
+
   searchInput?.addEventListener('input', () => {
     searchQuery = searchInput.value.trim();
+    if (searchClear) searchClear.style.display = searchQuery ? 'flex' : 'none';
+    if (emptyQuery) emptyQuery.textContent = searchQuery;
     renderGrid(container);
+  });
+
+  searchClear?.addEventListener('click', () => {
+    if (searchInput) searchInput.value = '';
+    searchQuery = '';
+    searchClear.style.display = 'none';
+    renderGrid(container);
+    searchInput?.focus();
   });
 }

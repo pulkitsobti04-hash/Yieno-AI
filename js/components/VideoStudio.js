@@ -50,6 +50,15 @@ function liveGate() {
   return isLive('textToVideo');
 }
 
+const VIDEO_PROMPT_SUGGESTIONS = [
+  'Cinematic drone hyperlapse over Tokyo at night, glowing neon traffic ribbons, 4k',
+  'Slow motion close-up of water splashing on glowing hot lava rock, macro lens',
+  'FPV drone racing through a lush misty redwood forest at sunrise, cinematic lighting',
+  'Futuristic cybernetic spacecraft entering hyperspace, star streaks and particle nebula',
+  'A lone traveler walking across a windswept sand dune in the Sahara, golden hour',
+  'Hyperrealistic fashion model walking a futuristic neon runway in Paris, 8k film still',
+];
+
 function buildLeftPanel(disabled) {
   return `
     <div class="creator-panel creator-prompt-panel" id="left-panel">
@@ -58,22 +67,26 @@ function buildLeftPanel(disabled) {
           <div class="panel-title">Your prompt</div>
           <p class="panel-subtitle">Describe the scene, motion, and mood.</p>
         </div>
+        <button type="button" class="btn-prompt-magic" id="btn-video-surprise-prompt" title="Randomize a cinematic video prompt">
+          ${icon('sparkles', 12)} Surprise me
+        </button>
       </div>
 
       <textarea
         class="prompt-textarea"
         id="video-prompt-input"
-        placeholder="A cinematic drone shot over a neon-lit city at night…"
+        placeholder="A cinematic drone shot over a neon-lit city at night… (Press Ctrl+Enter to generate)"
         maxlength="2000"
       >${videoPrompt}</textarea>
 
       <div class="prompt-toolbar">
+        <span class="image-keyboard-badge">⌘/Ctrl + ↵</span>
         <span class="char-count" id="video-char-count">0 / 2000</span>
       </div>
 
       <button class="btn btn-primary btn-full btn-lg" id="btn-video-generate" type="button" style="margin-top:4px">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-        Generate
+        Generate Video
       </button>
       ${disabled ? quietNotifyBlock() : ''}
     </div>`;
@@ -156,7 +169,27 @@ function buildWorkspace() {
         ${buildRightPanel(disabled)}
       </div>
     </div>
-    ${buildProgressPanel()}`;
+    ${buildProgressPanel()}
+    
+    <div class="studio-inspiration-section">
+      <div class="studio-inspiration-header">
+        <div>
+          <span class="studio-inspiration-eyebrow">CINEMATIC INSPIRATION</span>
+          <h2 class="studio-inspiration-title">Video Scene Prompts</h2>
+        </div>
+      </div>
+      <div class="studio-prompt-cards-grid">
+        ${VIDEO_PROMPT_SUGGESTIONS.map(text => `
+          <button class="studio-prompt-card" type="button" data-fill-video-prompt="${text.replace(/"/g, '&quot;')}">
+            <div class="studio-prompt-card-top">
+              <span class="studio-prompt-card-badge">${icon('video', 12)} Motion</span>
+              <span class="studio-prompt-card-arrow">${icon('arrow-up-right', 13)}</span>
+            </div>
+            <p class="studio-prompt-card-text">&ldquo;${text}&rdquo;</p>
+          </button>
+        `).join('')}
+      </div>
+    </div>`;
 }
 
 function updateCharCount() {
@@ -181,7 +214,7 @@ function setGenerateButtonState(state) {
     btn.classList.remove('is-charging');
     btn.innerHTML = `
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-      ${state === 'again' ? 'Generate again' : 'Generate'}`;
+      ${state === 'again' ? 'Generate again' : 'Generate Video'}`;
   }
 }
 
@@ -261,6 +294,38 @@ async function triggerVideoGenerate() {
 function bindWorkspace() {
   const ta = pageEl.querySelector('#video-prompt-input');
   ta?.addEventListener('input', () => { videoPrompt = ta.value; updateCharCount(); });
+
+  ta?.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      const generateBtn = pageEl.querySelector('#btn-video-generate');
+      generateBtn?.click();
+    }
+  });
+
+  pageEl.querySelector('#btn-video-surprise-prompt')?.addEventListener('click', () => {
+    const chosen = VIDEO_PROMPT_SUGGESTIONS[Math.floor(Math.random() * VIDEO_PROMPT_SUGGESTIONS.length)];
+    if (ta) {
+      ta.value = chosen;
+      videoPrompt = chosen;
+      updateCharCount();
+      ta.focus();
+      animate(ta, { scale: [0.98, 1] }, { duration: 0.2 });
+    }
+  });
+
+  pageEl.querySelectorAll('[data-fill-video-prompt]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const prompt = btn.dataset.fillVideoPrompt;
+      if (ta && prompt) {
+        ta.value = prompt;
+        videoPrompt = prompt;
+        updateCharCount();
+        ta.focus();
+        animate(ta, { scale: [0.98, 1] }, { duration: 0.2 });
+      }
+    });
+  });
 
   const generateBtn = pageEl.querySelector('#btn-video-generate');
   if (liveGate()) {
