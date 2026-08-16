@@ -3,59 +3,287 @@
  * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
 import { transformImage } from '../services/novaApi.js';
-import { buildToolPageShell } from './ToolPageShell.js';
+import { buildToolPageShell, bindToolPageBack } from './ToolPageShell.js';
+import { icon } from '../services/icons.js';
+import { refreshCredits } from './HeaderPanel.js';
+
+const SAMPLE_PRESETS = [
+  { id: 'perfume', label: 'Luxury Perfume', src: '/template-previews/product-perfume-bottle.jpg', prompt: 'Gold rim lighting, dramatic black pedestal reflections' },
+  { id: 'portrait', label: 'Studio Portrait', src: '/template-previews/portrait-studio-headshot.jpg', prompt: 'Cinematic 85mm portrait, warm golden hour tones' },
+  { id: 'sneaker', label: 'Sneaker', src: '/template-previews/product-sneaker-studio.jpg', prompt: 'Pastel studio lighting, soft shadows, floating angle' },
+  { id: 'watch', label: 'Macro Watch', src: '/template-previews/product-watch-macro.jpg', prompt: 'Brushed steel texture, high clarity macro view' },
+  { id: 'interior', label: 'Living Room', src: '/template-previews/interior-living-room.jpg', prompt: 'Sunlit modern minimalist loft architecture' },
+];
+
+const TOOL_CONFIGS = {
+  imageVariations: {
+    title: 'Image Variations',
+    tagline: 'Create aesthetic, faithful variations of any source image.',
+    placeholder: 'Optional creative direction (e.g. "Add vibrant neon hues and volumetric fog")',
+    defaultPrompt: 'Create a stunning creative variation preserving core composition',
+  },
+  upscale: {
+    title: 'Image Upscale',
+    tagline: 'Enhance clarity, edge sharpness, and micro-details.',
+    placeholder: 'Optional enhancement focus (e.g. "Sharpen eye reflections, fabric textures")',
+    defaultPrompt: 'Ultra high-definition remaster with enhanced micro-details and textures',
+  },
+  expand: {
+    title: 'Expand Image',
+    tagline: 'Outpaint and extend your canvas into wider aspect ratios seamlessly.',
+    placeholder: 'Describe extended scene surroundings (e.g. "Lush garden and mountains in background")',
+    defaultPrompt: 'Extend the environment naturally with seamless panoramic lighting',
+  },
+  editImage: {
+    title: 'Edit Image',
+    tagline: 'Modify elements, colors, and styling using targeted text prompts.',
+    placeholder: 'Describe your edit (e.g. "Change the jacket color to emerald velvet, add golden sunset lighting")',
+    defaultPrompt: 'Edit the scene with cinematic precision',
+  },
+  changeBg: {
+    title: 'Change Background',
+    tagline: 'Isolate the foreground subject and generate an entirely new environment.',
+    placeholder: 'Describe the new backdrop (e.g. "Tokyo cyberpunk street at night with neon puddles")',
+    defaultPrompt: 'Place subject on a clean luxury studio background with dramatic rim lighting',
+  },
+  faceSwap: {
+    title: 'Face Swap',
+    tagline: 'Transform face features and style using AI reference blending.',
+    placeholder: 'Describe styling or face lighting adjustments',
+    defaultPrompt: 'Seamless facial identity refinement and photorealistic blending',
+  },
+};
+
 export function mountLiveImageToolPage(container, tool) {
-  container.innerHTML = buildToolPageShell({ eyebrow: 'Image', title: `${tool.title}.`, sub: tool.desc + '.', metaLine: 'AI image transformation · PNG output', bodyId: 'mode-workspace' });
+  const config = TOOL_CONFIGS[tool.id] || {
+    title: tool.title,
+    tagline: tool.desc,
+    placeholder: 'Describe your transformation…',
+    defaultPrompt: `AI transformation for ${tool.title}`,
+  };
+
+  container.innerHTML = buildToolPageShell({
+    eyebrow: 'Image Studio',
+    title: `${config.title}.`,
+    sub: `${config.tagline}`,
+    metaLine: 'AI image transformation · Instant rendering · PNG output',
+    bodyId: 'mode-workspace',
+  });
+  bindToolPageBack(container, 'image');
+
   const root = container.querySelector('#mode-workspace');
-  root.innerHTML = `<div class="nm-gated-workspace"><div class="nm-gated-editor"><label class="nm-gated-upload" for="image-source-input"><input id="image-source-input" type="file" accept="image/*" required><strong>Upload source image</strong><small>PNG, JPG, or WebP</small></label>${tool.id === 'faceSwap' ? '<label class="nm-gated-upload" for="image-face-input"><input id="image-face-input" type="file" accept="image/*"><strong>Upload face reference</strong><small>Used as an additional visual reference</small></label>' : ''}<label class="nm-gated-field"><span>Instruction</span><textarea placeholder="Describe the change (optional for variations and upscale)"></textarea></label><button class="nm-gated-primary">Generate · 1 credit</button></div><div class="nm-gated-preview"><div><strong>Your result will appear here</strong><small>Upload an image and generate a real transformation.</small></div></div></div>`;
-  const sourceInput = root.querySelector('#image-source-input');
-  const faceInput = root.querySelector('#image-face-input');
-  const button = root.querySelector('button');
-  const preview = root.querySelector('.nm-gated-preview');
+  let currentSourceB64 = null;
+  let currentSourceUrl = null;
+  let currentResultUrl = null;
+  let isProcessing = false;
 
-  const getSelectedFile = () => sourceInput?.files?.[0] ?? null;
+  root.innerHTML = `
+    <div class="image-mode-wrap">
+      <div class="image-mode-controls nm-panel">
+        <div class="image-field-label-row">
+          <label class="image-field-label">1. Choose Source Image</label>
+          <span class="image-field-hint">PNG, JPG, WebP</span>
+        </div>
 
-  sourceInput?.addEventListener('change', () => {
-    const file = getSelectedFile();
-    if (file) {
-      const url = URL.createObjectURL(file);
-      const label = sourceInput.parentElement?.querySelector('strong');
-      if (label) label.textContent = file.name;
-      preview.innerHTML = `
-        <div style="position:relative;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px">
-          <img src="${url}" alt="Source preview" style="max-width:100%;max-height:80%;object-fit:contain;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.4)">
-          <span style="font-size:12px;color:var(--text-secondary);font-family:var(--font-mono)">Ready for ${tool.title} · Click Generate</span>
-        </div>`;
+        <div class="live-tool-upload-box" id="drop-zone">
+          <input type="file" id="source-file-input" accept="image/*" class="live-tool-file-input">
+          <div class="live-tool-upload-content" id="upload-content">
+            <div class="live-tool-upload-icon">${icon('upload-cloud', 24)}</div>
+            <p class="live-tool-upload-title">Click to upload or drag & drop</p>
+            <p class="live-tool-upload-sub">Max size 10MB · Best with high-res photos</p>
+          </div>
+          <div class="live-tool-preview-thumb" id="source-thumb" style="display:none">
+            <img id="source-thumb-img" src="" alt="Source preview">
+            <button type="button" class="live-tool-remove-btn" id="btn-remove-source" title="Remove image">${icon('x', 14)}</button>
+          </div>
+        </div>
+
+        <div class="field-inline">
+          <div class="image-field-label-row">
+            <label class="image-field-label">Or try a sample preset</label>
+          </div>
+          <div class="live-tool-presets-row">
+            ${SAMPLE_PRESETS.map(p => `
+              <button type="button" class="live-tool-preset-btn" data-preset-id="${p.id}" data-preset-src="${p.src}" data-preset-prompt="${p.prompt.replace(/"/g, '&quot;')}">
+                <img src="${p.src}" alt="${p.label}" loading="lazy">
+                <span>${p.label}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="image-mode-divider"></div>
+
+        <div class="image-prompt-field">
+          <div class="image-field-label-row">
+            <label class="image-field-label">2. Transformation Instruction</label>
+            <span class="image-field-hint">1 credit</span>
+          </div>
+          <textarea class="prompt-textarea" id="transform-prompt-input" placeholder="${config.placeholder}" rows="3"></textarea>
+        </div>
+
+        <div class="image-mode-actions" style="margin-top: 16px;">
+          <button class="nm-generate" id="btn-transform-generate">
+            <span class="nm-surge" aria-hidden="true"></span>
+            ${icon('zap', 16)} Transform Image — 1 credit
+          </button>
+          <a class="image-template-link" href="/image" data-view="image">← All Image tools</a>
+        </div>
+      </div>
+
+      <div class="image-results-area nm-panel" id="transform-results-area">
+        <div class="image-results-empty" id="transform-empty-view">
+          <div class="image-results-empty-icon">${icon(tool.icon || 'image', 28)}</div>
+          <p class="image-results-empty-title">Ready for ${config.title}</p>
+          <p class="image-results-empty-caption">Upload an image or pick a sample preset on the left to start.</p>
+        </div>
+        <div class="live-tool-result-display" id="transform-result-view" style="display:none"></div>
+      </div>
+    </div>`;
+
+  const fileInput = root.querySelector('#source-file-input');
+  const dropZone = root.querySelector('#drop-zone');
+  const uploadContent = root.querySelector('#upload-content');
+  const thumbWrap = root.querySelector('#source-thumb');
+  const thumbImg = root.querySelector('#source-thumb-img');
+  const removeBtn = root.querySelector('#btn-remove-source');
+  const promptInput = root.querySelector('#transform-prompt-input');
+  const generateBtn = root.querySelector('#btn-transform-generate');
+  const emptyView = root.querySelector('#transform-empty-view');
+  const resultView = root.querySelector('#transform-result-view');
+  const resultsArea = root.querySelector('#transform-results-area');
+
+  function setSourceImage(url, base64) {
+    currentSourceUrl = url;
+    currentSourceB64 = base64;
+    thumbImg.src = url;
+    uploadContent.style.display = 'none';
+    thumbWrap.style.display = 'block';
+  }
+
+  function clearSourceImage() {
+    currentSourceUrl = null;
+    currentSourceB64 = null;
+    fileInput.value = '';
+    thumbImg.src = '';
+    thumbWrap.style.display = 'none';
+    uploadContent.style.display = 'flex';
+  }
+
+  async function loadPresetImage(url, suggestedPrompt) {
+    try {
+      const res = await fetch(url);
+      const blob = await res.blob();
+      const reader = new FileReader();
+      reader.onload = () => {
+        const b64 = String(reader.result).split(',')[1];
+        setSourceImage(url, b64);
+        if (suggestedPrompt && !promptInput.value.trim()) {
+          promptInput.value = suggestedPrompt;
+        }
+      };
+      reader.readAsDataURL(blob);
+    } catch (e) {
+      console.warn('Preset load failed:', e);
     }
+  }
+
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const b64 = String(reader.result).split(',')[1];
+      setSourceImage(url, b64);
+    };
+    reader.readAsDataURL(file);
   });
 
-  button.addEventListener('click', async () => {
-    const file = getSelectedFile();
-    if (!file) {
-      document.dispatchEvent(new CustomEvent('toast:show', { detail: { type: 'error', title: 'No image selected', message: 'Please upload a source image before generating.' } }));
-      sourceInput?.click();
+  removeBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    clearSourceImage();
+  });
+
+  root.querySelectorAll('.live-tool-preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const src = btn.dataset.presetSrc;
+      const p = btn.dataset.presetPrompt;
+      loadPresetImage(src, p);
+    });
+  });
+
+  generateBtn.addEventListener('click', async () => {
+    if (isProcessing) return;
+
+    if (!currentSourceB64) {
+      document.dispatchEvent(new CustomEvent('toast:show', {
+        detail: {
+          type: 'error',
+          title: 'Source image required',
+          message: 'Please upload an image or click a sample preset to proceed.',
+        },
+      }));
+      fileInput.click();
       return;
     }
 
-    button.disabled = true;
-    button.textContent = 'Generating…';
+    isProcessing = true;
+    generateBtn.disabled = true;
+    generateBtn.innerHTML = `
+      <svg class="spin-anim" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+      Processing ${config.title}…`;
+
+    emptyView.style.display = 'none';
+    resultView.style.display = 'flex';
+    resultView.innerHTML = `
+      <div class="image-result-card image-result-skeleton nm-shimmer" style="width: 320px; aspect-ratio: 1/1; border-radius: 14px;"></div>
+    `;
 
     try {
-      const data = await new Promise((ok, bad) => {
-        const r = new FileReader();
-        r.onload = () => ok(String(r.result).split(',')[1]);
-        r.onerror = bad;
-        r.readAsDataURL(file);
+      const userPrompt = promptInput.value.trim() || config.defaultPrompt;
+      const { imageUrl } = await transformImage(tool.id, currentSourceB64, userPrompt);
+      currentResultUrl = imageUrl;
+
+      resultView.innerHTML = `
+        <div class="image-result-card" style="max-width: 420px; width: 100%;">
+          <div class="image-result-media-wrap">
+            <img src="${imageUrl}" alt="${config.title} result" loading="lazy">
+            <div class="image-result-badge">${config.title}</div>
+          </div>
+          <div class="image-result-actions">
+            <a href="${imageUrl}" download="yieno-${tool.id}-${Date.now()}.png" target="_blank" rel="noopener noreferrer" class="btn-icon" title="Download" aria-label="Download">${icon('download', 15)}</a>
+            <button class="btn-icon" id="btn-retransform" title="Regenerate" aria-label="Regenerate">${icon('refresh-cw', 15)}</button>
+          </div>
+          <p class="image-result-prompt">${userPrompt}</p>
+        </div>`;
+
+      resultView.querySelector('#btn-retransform')?.addEventListener('click', () => {
+        generateBtn.click();
       });
 
-      const { imageUrl } = await transformImage(tool.id, data, root.querySelector('textarea').value.trim());
-      preview.innerHTML = `<img src="${imageUrl}" alt="Generated ${tool.title}" style="width:100%;height:100%;object-fit:cover;border-radius:11px">`;
-    } catch (e) {
-      button.disabled = false;
-      button.textContent = 'Generate · 1 credit';
-      document.dispatchEvent(new CustomEvent('toast:show',{detail:{type:'error',title:'Transformation failed',message:e?.error || 'Please try again.'}}));
+      document.dispatchEvent(new CustomEvent('toast:show', {
+        detail: {
+          type: 'success',
+          title: `${config.title} complete!`,
+          message: 'Your image has been generated successfully.',
+        },
+      }));
+    } catch (err) {
+      emptyView.style.display = 'flex';
+      resultView.style.display = 'none';
+      document.dispatchEvent(new CustomEvent('toast:show', {
+        detail: {
+          type: 'error',
+          title: 'Transformation failed',
+          message: err?.error || 'Could not process image. Please try again.',
+        },
+      }));
+    } finally {
+      isProcessing = false;
+      generateBtn.disabled = false;
+      generateBtn.innerHTML = `<span class="nm-surge" aria-hidden="true"></span>${icon('zap', 16)} Transform Image — 1 credit`;
+      refreshCredits();
     }
   });
-
-  container.querySelector('#btn-back-discovery')?.addEventListener('click', () => document.dispatchEvent(new CustomEvent('nav:navigate',{detail:'image'})));
 }
