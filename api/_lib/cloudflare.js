@@ -66,37 +66,55 @@ export async function generateImage(prompt) {
 }
 
 /** Generates a real source-image transformation using Workers AI img2img with FLUX fallback. */
-export async function transformImage(prompt, imageB64, { strength = 0.55, width = 1024, height = 1024 } = {}) {
+export async function transformImage(prompt, imageB64, { strength = 0.5, width = 512, height = 512 } = {}) {
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
   const token = process.env.CLOUDFLARE_API_TOKEN;
   if (!accountId || !token) throw new Error('Cloudflare is not configured');
 
+  const cleanB64 = imageB64.includes(',') ? imageB64.split(',')[1] : imageB64;
+  const safeStrength = Math.min(Math.max(Number(strength) || 0.5, 0.2), 0.75);
+
   try {
-    const buffer = Buffer.from(imageB64, 'base64');
-    const imageArray = Array.from(new Uint8Array(buffer));
     const model = '@cf/runwayml/stable-diffusion-v1-5-img2img';
     const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt, image: imageArray, strength, num_steps: 20 }),
-      signal: AbortSignal.timeout(25000),
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        prompt,
+        image_b64: cleanB64,
+        strength: safeStrength,
+        num_steps: 20,
+        guidance: 7.5,
+      }),
+      signal: AbortSignal.timeout(30000),
     });
 
     if (res.ok) {
       const type = res.headers.get('content-type') || '';
       if (type.includes('application/json')) {
         const data = await res.json();
-        const image = data?.result?.image || data?.result;
-        if (image && typeof image === 'string') return { base64: image, mimeType: 'image/png' };
+        const img = data?.result?.image || data?.result;
+        if (img && typeof img === 'string') {
+          return { base64: img, mimeType: 'image/png' };
+        }
       } else {
         const ab = await res.arrayBuffer();
         if (ab.byteLength > 100) {
-          return { base64: Buffer.from(ab).toString('base64'), mimeType: type.startsWith('image/') ? type : 'image/png' };
+          return {
+            base64: Buffer.from(ab).toString('base64'),
+            mimeType: type.startsWith('image/') ? type : 'image/png',
+          };
         }
       }
+    } else {
+      const errText = await res.text().catch(() => '');
+      console.warn('[Cloudflare img2img returned non-200]:', res.status, errText);
     }
   } catch (err) {
-    console.warn('[Cloudflare img2img fallback to FLUX]:', err?.message);
+    console.warn('[Cloudflare img2img exception]:', err?.message);
   }
 
   // Fallback to FLUX-1-schnell
