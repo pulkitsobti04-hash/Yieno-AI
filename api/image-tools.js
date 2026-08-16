@@ -12,12 +12,12 @@ import { uploadBuffer, generationKey } from './_lib/storage.js';
 import { getSupabase } from './_lib/supabase.js';
 
 const TOOL_CONFIG = {
-  imageVariations: { defaultPrompt: 'Creative aesthetic variation preserving core composition and subject', suffix: 'highly detailed, artistic, masterpiece', strength: 0.5 },
-  upscale:         { defaultPrompt: 'Ultra high definition remaster, enhance resolution and fine details', suffix: 'crystal clear sharpness, 8k, photorealistic', strength: 0.22 },
-  expand:          { defaultPrompt: 'Seamless environmental expansion beyond canvas edges', suffix: 'wide angle perspective, consistent lighting, 8k', strength: 0.55 },
-  editImage:       { defaultPrompt: 'Refined image edit according to requested changes', suffix: 'high quality, seamless blend, photorealistic, 8k', strength: 0.45 },
-  changeBg:        { defaultPrompt: 'Keep the foreground subject intact and replace background', suffix: 'clean subject isolation, new background environment, realistic lighting, 8k', strength: 0.48 },
-  faceSwap:        { defaultPrompt: 'Face feature refinement and photorealistic portrait blending', suffix: 'realistic skin texture, detailed eyes, 8k portrait', strength: 0.45 },
+  imageVariations: { defaultPrompt: 'Creative aesthetic variation preserving core composition and subject', suffix: 'highly detailed, artistic, masterpiece', strength: 0.4 },
+  upscale:         { defaultPrompt: 'Ultra high definition remaster, enhance resolution and fine details', suffix: 'crystal clear sharpness, 8k, photorealistic', strength: 0.18 },
+  expand:          { defaultPrompt: 'Seamless environmental expansion beyond canvas edges', suffix: 'wide angle perspective, consistent lighting, 8k', strength: 0.45 },
+  editImage:       { defaultPrompt: 'Refined image edit according to requested changes', suffix: 'high quality, seamless blend, photorealistic, 8k', strength: 0.32 },
+  changeBg:        { defaultPrompt: 'Keep the exact foreground subject intact and replace background', suffix: 'precise subject preservation, new background environment, realistic lighting, 8k', strength: 0.28 },
+  faceSwap:        { defaultPrompt: 'Face feature refinement and photorealistic portrait blending', suffix: 'realistic skin texture, detailed eyes, 8k portrait', strength: 0.35 },
 };
 
 export default async function handler(req, res) {
@@ -27,11 +27,15 @@ export default async function handler(req, res) {
   const identity = await resolveIdentity(req);
   if (!identity) return res.status(401).json({ error: 'Sign in to transform images.' });
 
-  const { tool, imageB64, prompt = '' } = req.body || {};
+  const { tool, imageB64, prompt = '', strength } = req.body || {};
   const cfg = TOOL_CONFIG[tool];
   if (!cfg || !imageB64 || typeof imageB64 !== 'string') {
     return res.status(400).json({ error: 'A valid tool and source image are required.' });
   }
+
+  const selectedStrength = strength
+    ? Math.min(Math.max(Number(strength), 0.15), 0.75)
+    : cfg.strength;
 
   let enrichedPrompt = prompt.trim();
   if (enrichedPrompt) {
@@ -63,7 +67,7 @@ export default async function handler(req, res) {
   }).select('id').single();
 
   try {
-    const out = await transformImage(checked.prompt, imageB64, { strength: cfg.strength });
+    const out = await transformImage(checked.prompt, imageB64, { strength: selectedStrength });
     const url = await uploadBuffer(Buffer.from(out.base64, 'base64'), generationKey(identity.userId, 'image', 'png'), out.mimeType);
     await db.from('generations').update({ status: 'complete', output_url: url }).eq('id', row?.id);
     return res.status(200).json({ imageUrl: url, credits_deducted: charge.amount });

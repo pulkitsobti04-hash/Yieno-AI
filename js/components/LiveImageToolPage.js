@@ -112,6 +112,18 @@ export function mountLiveImageToolPage(container, tool) {
           </div>
         </div>
 
+        <div class="field-inline" style="margin-top: 14px;">
+          <div class="image-field-label-row">
+            <label class="image-field-label">Subject Preservation</label>
+            <span class="image-field-hint">Control edit intensity</span>
+          </div>
+          <div class="count-picker count-picker--full" id="strength-picker">
+            <button class="count-btn count-btn--wide active" data-strength="0.24" type="button">🔒 Lock Subject</button>
+            <button class="count-btn count-btn--wide" data-strength="0.36" type="button">Balanced</button>
+            <button class="count-btn count-btn--wide" data-strength="0.52" type="button">Creative</button>
+          </div>
+        </div>
+
         <div class="image-mode-divider"></div>
 
         <div class="image-prompt-field">
@@ -152,6 +164,15 @@ export function mountLiveImageToolPage(container, tool) {
   const emptyView = root.querySelector('#transform-empty-view');
   const resultView = root.querySelector('#transform-result-view');
   const resultsArea = root.querySelector('#transform-results-area');
+
+  let selectedStrength = 0.24;
+  root.querySelectorAll('#strength-picker button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      root.querySelectorAll('#strength-picker button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedStrength = parseFloat(btn.dataset.strength) || 0.24;
+    });
+  });
 
   function prepareImageBase64(fileOrBlob) {
     return new Promise((resolve, reject) => {
@@ -274,7 +295,7 @@ export function mountLiveImageToolPage(container, tool) {
 
     try {
       const userPrompt = promptInput.value.trim() || config.defaultPrompt;
-      const { imageUrl } = await transformImage(tool.id, currentSourceB64, userPrompt);
+      const { imageUrl } = await transformImage(tool.id, currentSourceB64, userPrompt, { strength: selectedStrength });
       currentResultUrl = imageUrl;
 
       resultView.innerHTML = `

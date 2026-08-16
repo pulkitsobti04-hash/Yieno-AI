@@ -45,8 +45,11 @@ export async function generateImage(prompt) {
   return { imageUrl: data.imageUrl };
 }
 
-export async function transformImage(tool, imageB64, prompt = '') {
-  const data = await apiFetch('/api/image-tools', { method: 'POST', body: JSON.stringify({ tool, imageB64, prompt }) });
+export async function transformImage(tool, imageB64, prompt = '', options = {}) {
+  const data = await apiFetch('/api/image-tools', {
+    method: 'POST',
+    body: JSON.stringify({ tool, imageB64, prompt, strength: options?.strength }),
+  });
   return { imageUrl: data.imageUrl };
 }
 
