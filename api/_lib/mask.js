@@ -2,21 +2,18 @@
  * Yieno AI Platform — Proprietary Source Code
  * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
-// api/_lib/mask.js — builds a grayscale PNG inpainting mask with zero
-// dependencies (Node's built-in zlib only — no canvas/sharp, which are
-// awkward to run as native binaries on Vercel's serverless Node runtime).
-//
-// Workers AI has no segmentation model, so there's no way to auto-detect
-// where the actual subject is in an uploaded photo. This uses a heuristic
-// instead: a soft-edged ellipse covering the frame's center — a reasonable
+// api/_lib/mask.js — heuristic "where's the subject" mask for Change
+// Background. Workers AI has no segmentation model, so there's no way to
+// auto-detect where the real subject is in an uploaded photo. This uses a
+// soft-edged ellipse covering the frame's center instead — a reasonable
 // approximation for the single-centered-subject photos (portraits, product
-// shots, movie posters) the Change Background tool is built for. It will
-// mis-mask off-center or multi-subject photos; that's a known limitation of
-// not having real segmentation available, not something to paper over.
+// shots, movie posters) the tool targets. It will mis-mask off-center or
+// multi-subject photos; that's a known limitation of not having real
+// segmentation available, not something to paper over.
 //
-// Mask convention (runwayml/stable-diffusion-inpainting, which Workers AI's
-// @cf/runwayml/stable-diffusion-v1-5-inpainting wraps): 255 (white) = area
-// the model is free to repaint, 0 (black) = area to leave untouched.
+// Geometry was tuned empirically against Cloudflare's live inpainting
+// endpoint: an earlier version covered ~90% of the frame height, which left
+// almost no real background outside the "subject" region to ever change.
 import zlib from 'zlib';
 
 const CRC_TABLE = (() => {
@@ -74,39 +71,55 @@ function encodeGrayscalePng(width, height, pixels) {
 }
 
 /**
- * Builds a base64 grayscale PNG mask: black center ellipse (keep/subject),
- * white everywhere else (repaint/background). `feather` softens the edge
- * over N pixels so the seam blends instead of leaving a hard ring.
+ * Per-pixel "is this the subject" value at (x, y): 255 at the ellipse
+ * center, feathering down to 0 at/beyond its edge. Shared by both the
+ * grayscale-mask and alpha-buffer builders below so their geometry can
+ * never drift apart.
+ */
+function subjectValue(x, y, width, height, feather) {
+  const cx = width / 2;
+  const cy = height * 0.52; // slightly below center: more headroom above than below
+  const rx = width * 0.22;
+  const ry = height * 0.3;
+  const dx = (x - cx) / rx;
+  const dy = (y - cy) / ry;
+  const dist = Math.sqrt(dx * dx + dy * dy);
+  if (dist > 1) return 0;
+  const edgeDist = (1 - dist) * Math.min(rx, ry);
+  return edgeDist >= feather ? 255 : Math.round(255 * (edgeDist / feather));
+}
+
+/**
+ * Builds a base64 grayscale PNG mask for SD-inpainting-style APIs: black
+ * center ellipse (keep/subject), white everywhere else (repaint/background).
  */
 export function buildCenterSubjectMaskBase64(size = 512, { feather = 24 } = {}) {
   const width = size, height = size;
-  const pixels = Buffer.alloc(width * height, 255); // default: repaint everywhere
-
-  // Ellipse sized to cover a typical centered subject: fairly wide, tall
-  // enough to include head-to-waist framing, sitting slightly above center
-  // (most portrait/product photos have more headroom below than above).
-  const cx = width / 2;
-  const cy = height * 0.52;
-  const rx = width * 0.34;
-  const ry = height * 0.46;
-
+  const pixels = Buffer.alloc(width * height);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      // Normalized elliptical distance: 0 at center, 1 at the ellipse edge.
-      const dx = (x - cx) / rx;
-      const dy = (y - cy) / ry;
-      const dist = Math.sqrt(dx * dx + dy * dy);
-      let value;
-      if (dist <= 1) {
-        // Inside the ellipse: black (keep), feathering to white near the edge.
-        const edgeDist = (1 - dist) * Math.min(rx, ry);
-        value = edgeDist >= feather ? 0 : Math.round(255 * (1 - edgeDist / feather));
-      } else {
-        value = 255;
-      }
-      pixels[y * width + x] = value;
+      pixels[y * width + x] = 255 - subjectValue(x, y, width, height, feather);
     }
   }
-
   return encodeGrayscalePng(width, height, pixels).toString('base64');
+}
+
+/**
+ * Builds a raw single-channel alpha buffer (length width*height, one byte
+ * per pixel) at arbitrary — not necessarily square — dimensions: 255
+ * (opaque) over the subject, 0 (transparent) over the background. Meant to
+ * be fed to sharp as a raw alpha channel via `.joinChannel()` so the
+ * original subject pixels show through a composite and the background
+ * pixels are transparent, letting a separately generated background show
+ * through instead.
+ */
+export function buildCenterSubjectAlphaRaw(width, height, { feather } = {}) {
+  const f = feather ?? Math.round(Math.min(width, height) * 0.05);
+  const pixels = Buffer.alloc(width * height);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      pixels[y * width + x] = subjectValue(x, y, width, height, f);
+    }
+  }
+  return pixels;
 }
