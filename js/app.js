@@ -56,32 +56,89 @@ function buildPricingPage(account = {}) {
 
   const FAQS = [
     {
-      q: 'What happens when my free credits run out?',
-      a: '20 free image credits reset every day at midnight UTC. Need more the same day? Buy a one-time credit pack below — it stacks on top of your daily free credits and never expires.',
+      q: 'What happens when my daily free credits run out?',
+      a: '20 free image credits reset automatically every single day at midnight UTC. Need more credits the same day? Buy a one-time pack below — it stacks instantly onto your balance and never expires.',
     },
     {
-      q: 'Is this a subscription?',
-      a: 'No. There is no recurring charge. Credit packs are one-time purchases — pay once, use the credits whenever you like, forever.',
+      q: 'Is this a monthly or annual subscription?',
+      a: 'No! There are zero recurring subscription charges or hidden burn rates. All packs are strictly one-time payments: pay once, use credits whenever you like, with lifetime validity.',
     },
     {
-      q: 'What about video?',
-      a: "Video generation is built but not turned on yet — see the homepage for the “Coming soon” notice. Nothing here is charged for video because nothing video-related is for sale yet.",
+      q: 'What payment methods are supported?',
+      a: 'We support all major payment methods via secure Razorpay checkout: UPI (GPay, PhonePe, Paytm), Credit/Debit Cards (Visa, Mastercard, RuPay), NetBanking, and Wallets.',
     },
     {
-      q: 'Is there a free trial?',
-      a: 'The Free plan includes 20 image credits every day, forever — no credit card required.',
+      q: 'Can I use credits across all tools?',
+      a: 'Yes! Your credits work seamlessly across Image Studio (1 credit/render), Change Background, Image Variations, Expand Canvas, and Upscaling.',
+    },
+    {
+      q: 'What about Video Generation?',
+      a: 'Video generation is currently in Beta. You will not be charged any credits for video tools until the neural video engine is officially out of beta.',
     },
   ];
 
-  const packsHtml = CREDIT_PACKS.map(pack => `
-    <div class="pricing-card${pack.id === 'starter' ? ' popular' : ''}">
-      <div class="pricing-card-top">
-        <div class="pricing-tier-name">${pack.credits} CREDITS</div>
-        <div class="pricing-price"><span class="pricing-amount">${pack.label}</span></div>
-        <div class="pricing-credits">≈ ${pack.credits} images · never expires</div>
-      </div>
-      <button class="btn btn-primary btn-full pricing-cta-btn nm-magnetic" data-pack="${pack.id}" style="margin-top:auto">Buy</button>
-    </div>`).join('');
+  const PACK_DETAILS = {
+    starter: {
+      name: 'Starter Pack',
+      tag: 'Pay As You Go',
+      perCredit: '₹0.49 / render',
+      features: ['100 High-Res Renders', 'Instant Generation Queue', 'Commercial License Rights', 'Never Expires'],
+      cta: 'Buy 100 Credits',
+    },
+    plus: {
+      name: 'Plus Pack',
+      tag: '🔥 Most Popular · Save 20%',
+      perCredit: '₹0.39 / render',
+      features: ['250 High-Res Renders', 'Turbo Fast-Track Queue', 'Commercial License Rights', 'Full Resolution Upscales', 'Never Expires'],
+      cta: 'Buy 250 Credits',
+    },
+    pro: {
+      name: 'Pro Studio Pack',
+      tag: '⚡ Best Value · Save 33%',
+      perCredit: '₹0.33 / render',
+      features: ['600 High-Res Renders', 'Priority Dedicated Inference', 'Commercial License Rights', 'Unlimited Inpainting & Variations', 'Never Expires'],
+      cta: 'Buy 600 Credits',
+    },
+  };
+
+  const packsHtml = CREDIT_PACKS.map(pack => {
+    const detail = PACK_DETAILS[pack.id] || {
+      name: `${pack.credits} Credits`,
+      tag: 'One-Time Pack',
+      perCredit: '',
+      features: [`${pack.credits} Renders`, 'Commercial Use', 'Never Expires'],
+      cta: `Buy ${pack.credits} Credits`,
+    };
+    const isPopular = pack.id === 'plus';
+
+    return `
+      <div class="pricing-card${isPopular ? ' popular' : ''}">
+        ${isPopular ? `<span class="pricing-card-badge">${detail.tag}</span>` : `<span class="pricing-card-tag">${detail.tag}</span>`}
+        <div class="pricing-card-header">
+          <h3 class="pricing-tier-title">${detail.name}</h3>
+          <div class="pricing-price-wrap">
+            <span class="pricing-currency">₹</span>
+            <span class="pricing-amount">${pack.label.replace('₹', '')}</span>
+            <span class="pricing-period">one-time</span>
+          </div>
+          <div class="pricing-unit-rate">${detail.perCredit}</div>
+        </div>
+
+        <div class="pricing-divider"></div>
+
+        <ul class="pricing-feature-list">
+          ${detail.features.map(f => `
+            <li>
+              <span class="pricing-check-icon">${icon('check', 13)}</span>
+              <span>${f}</span>
+            </li>`).join('')}
+        </ul>
+
+        <button class="btn ${isPopular ? 'btn-primary' : 'btn-secondary'} btn-full pricing-cta-btn nm-magnetic" data-pack="${pack.id}">
+          ${icon('zap', 14)} ${detail.cta} — ${pack.label}
+        </button>
+      </div>`;
+  }).join('');
 
   const faqHtml = FAQS.map((faq, i) => `
     <div class="faq-item" id="faq-${i}">
@@ -93,50 +150,88 @@ function buildPricingPage(account = {}) {
     </div>`).join('');
 
   const balanceHtml = account.credits !== undefined ? `
-    <div class="pricing-balance-strip">
-      <span>You're on <strong>${plan.toUpperCase()}</strong></span>
-      <span>·</span>
-      <span>${account.credits} / 20 free credits today</span>
+    <div class="pricing-balance-pill">
+      <span class="balance-dot"></span>
+      <span>Current Balance: <strong>${account.credits} / ${account.max || 20} Free Credits Today</strong> (Resets Daily)</span>
     </div>` : '';
 
   return `
     <div class="pricing-wrap view-enter">
-      <section class="pricing-hero glass">
-        <span class="section-eyebrow">Plans &amp; Credits</span>
-        <h1>Honest pricing. No hidden burn rate.</h1>
-        <p>20 free image credits every day, forever. Need more right now? Buy a one-time pack — no subscription, never expires.</p>
+      <header class="pricing-hero">
+        <div class="pricing-hero-badge">
+          ${icon('sparkles', 13)} TRANSPARENT ONE-TIME CREDITS
+        </div>
+        <h1 class="pricing-hero-title">Honest Pricing. Zero Subscription Traps.</h1>
+        <p class="pricing-hero-sub">
+          Enjoy 20 free image renders every single day. When you need high volume, buy credit packs that stack instantly and never expire.
+        </p>
         ${balanceHtml}
-      </section>
+      </header>
 
-      <div class="credit-costs premium-section">
-        <div class="credit-costs-title">Free, every day</div>
-        <div class="credit-cost-grid">
-          <div class="credit-cost-item">
-            <div class="credit-cost-icon">${icon('image', 20)}</div>
-            <div>
-              <div class="credit-cost-label">1 Image generation</div>
-              <div class="credit-cost-value">1 Credit</div>
-            </div>
+      <!-- Trust Pillars Strip -->
+      <div class="pricing-trust-strip">
+        <div class="pricing-trust-card">
+          <div class="pricing-trust-icon">${icon('infinity', 18)}</div>
+          <div>
+            <h4>Lifetime Validity</h4>
+            <p>Credits never expire or decay.</p>
           </div>
-          <div class="credit-cost-item">
-            <div class="credit-cost-icon">${icon('message-square', 20)}</div>
-            <div>
-              <div class="credit-cost-label">AI Chat</div>
-              <div class="credit-cost-value">Free</div>
-            </div>
+        </div>
+        <div class="pricing-trust-card">
+          <div class="pricing-trust-icon">${icon('zap', 18)}</div>
+          <div>
+            <h4>Instant Activation</h4>
+            <p>Ready to create immediately.</p>
+          </div>
+        </div>
+        <div class="pricing-trust-card">
+          <div class="pricing-trust-icon">${icon('shield-check', 18)}</div>
+          <div>
+            <h4>Secure Checkout</h4>
+            <p>UPI, Cards & NetBanking via Razorpay.</p>
           </div>
         </div>
       </div>
 
+      <!-- Pricing Packs Grid -->
       <div class="pricing-grid">${packsHtml}</div>
 
-      <div class="faq-section premium-section">
-        <div class="auto-section-header">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-          Frequently Asked Questions
+      <!-- Free Plan Value Callout -->
+      <div class="pricing-free-callout">
+        <div class="pricing-free-inner">
+          <div class="pricing-free-left">
+            <span class="pricing-free-badge">ALWAYS FREE</span>
+            <h3>20 Free Generations Every Day</h3>
+            <p>No credit card required. Reset automatically at 00:00 UTC every day. Free unlimited AI Chat copilot.</p>
+          </div>
+          <a class="btn btn-primary" href="/studio" data-view="studio">
+            ${icon('sparkles', 14)} Start Creating For Free
+          </a>
         </div>
-        <div class="faq-list">${faqHtml}</div>
       </div>
+
+      <!-- FAQ Section -->
+      <section class="pricing-faq-section">
+        <div class="pricing-faq-header">
+          <span class="pricing-faq-badge">${icon('help-circle', 13)} COMMON QUESTIONS</span>
+          <h2 class="pricing-faq-title">Frequently Asked Questions</h2>
+          <p class="pricing-faq-sub">Everything you need to know about credits, payments, and generation limits.</p>
+        </div>
+        <div class="pricing-faq-list">
+          ${FAQS.map((faq, i) => `
+            <div class="pricing-faq-card" id="faq-${i}">
+              <button class="pricing-faq-trigger" data-faq="${i}" type="button" aria-expanded="false">
+                <span class="pricing-faq-question">${faq.q}</span>
+                <span class="pricing-faq-icon-box">
+                  ${icon('chevron-down', 15)}
+                </span>
+              </button>
+              <div class="pricing-faq-answer" id="faq-ans-${i}" hidden>
+                <p>${faq.a}</p>
+              </div>
+            </div>`).join('')}
+        </div>
+      </section>
     </div>`;
 }
 
@@ -175,14 +270,17 @@ function bindPricingEvents(container) {
   });
 
   // FAQ accordion
-  container.querySelectorAll('.faq-q').forEach(btn => {
+  container.querySelectorAll('.pricing-faq-trigger').forEach(btn => {
     btn.addEventListener('click', () => {
       const idx = btn.dataset.faq;
+      const card = btn.closest('.pricing-faq-card');
       const ans = container.querySelector(`#faq-ans-${idx}`);
-      const icon = btn.querySelector('.faq-icon');
-      const isOpen = ans.style.display !== 'none';
-      ans.style.display = isOpen ? 'none' : 'block';
-      if (icon) icon.style.transform = isOpen ? '' : 'rotate(180deg)';
+      if (!ans || !card) return;
+
+      const isOpen = !ans.hidden;
+      ans.hidden = isOpen;
+      btn.setAttribute('aria-expanded', String(!isOpen));
+      card.classList.toggle('is-open', !isOpen);
     });
   });
 }

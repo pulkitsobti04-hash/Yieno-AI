@@ -154,17 +154,26 @@ function buildCreditsPopover() {
 // not a duplicate of every route in the app.
 function buildNavbarLinks(activeView) {
   return `
-    <div class="nm-navbar-links">
-      <div class="nm-tools-menu" id="nm-tools-menu">
-        <button class="nm-navbar-link nm-tools-trigger" type="button" aria-haspopup="true" aria-expanded="false">Create ${icon('chevron-down', 13)}</button>
+    <div class="nm-nav-links">
+      <a class="nm-navbar-link${activeView === 'discovery' ? ' active' : ''}" href="/" data-view="discovery">Explore</a>
+      <div class="nm-nav-dropdown-wrap nm-tools-menu" id="nm-tools-menu">
+        <a class="nm-navbar-link nm-tools-trigger${['image', 'video', 'chat', 'studio'].includes(activeView) ? ' active' : ''}" href="${viewToPath('studio')}" data-view="studio" aria-haspopup="menu" aria-expanded="false">
+          Studio ${icon('chevron-down', 13)}
+        </a>
         <div class="nm-tools-mega" role="menu">
           ${CREATE_SECTIONS.map(s => `
-            <a class="nm-tools-item" href="${viewToPath(s.view)}" data-view="${s.view}" role="menuitem">${icon(s.icon, 16)}<span><strong>${s.title}</strong><small>${s.desc}</small></span>${s.soon ? '<em>Soon</em>' : ''}</a>`).join('')}
-          <a class="nm-tools-mega-footer" href="${viewToPath('studio')}" data-view="studio" role="menuitem">Open Studio ${icon('arrow-right', 13)}</a>
+            <a class="nm-tools-item" href="${viewToPath(s.view)}" data-view="${s.view}" role="menuitem">
+              <span class="nm-tools-item-icon">${icon(s.icon, 16)}</span>
+              <span><strong>${s.title} Studio</strong><small>${s.desc}</small></span>
+              ${s.soon ? '<em>Beta</em>' : '<span class="nm-tools-live-dot"></span>'}
+            </a>`).join('')}
+          <a class="nm-tools-mega-footer" href="${viewToPath('studio')}" data-view="studio" role="menuitem">
+            All-in-One Studio Hub ${icon('arrow-right', 13)}
+          </a>
         </div>
       </div>
-      <a class="nm-navbar-link" href="${viewToPath('studio')}" data-view="studio">Studio</a>
       <a class="nm-navbar-link${activeView === 'templates' ? ' active' : ''}" href="${viewToPath('templates')}" data-view="templates">Templates</a>
+      <a class="nm-navbar-link${activeView === 'library' ? ' active' : ''}" href="${viewToPath('library')}" data-view="library">Library</a>
       <a class="nm-navbar-link${activeView === 'pricing' ? ' active' : ''}" href="${viewToPath('pricing')}" data-view="pricing">Pricing</a>
     </div>`;
 }

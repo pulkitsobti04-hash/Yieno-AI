@@ -404,9 +404,18 @@ function deckCardsFor(category) {
 function deckCard(t) {
   return `
     <button class="nm-deck-card" type="button" data-preset-id="${t.id}" aria-label="${t.title} — use this prompt">
-      <div class="nm-deck-card-media"><img src="${t.preview}" alt="${t.title}" loading="lazy" /></div>
-      <span class="nm-deck-card-label">${t.title}</span>
-      <span class="nm-deck-card-cta">Use Template ${icon('arrow-right', 12)}</span>
+      <div class="nm-deck-card-media">
+        <img src="${t.preview}" alt="${t.title}" loading="lazy" />
+        <span class="nm-deck-cat-badge">${t.category}</span>
+        <div class="nm-deck-card-overlay">
+          <p class="nm-deck-prompt-snip">${t.prompt}</p>
+          <span class="nm-deck-card-cta">${icon('zap', 12)} Remix in Studio</span>
+        </div>
+      </div>
+      <div class="nm-deck-card-footer">
+        <span class="nm-deck-card-label">${t.title}</span>
+        <span class="nm-deck-credit-pill">${icon('zap', 10)} 1 credit</span>
+      </div>
     </button>`;
 }
 

@@ -32,15 +32,22 @@ function card(tmpl) {
       <div class="project-thumb">
         <div class="nm-tpl-thumb-placeholder">${icon('image', 20)}</div>
         <img src="${tmpl.preview}" alt="${tmpl.title}" loading="lazy" />
-        <span>${tmpl.category}</span>
+        <span class="nm-tpl-cat-badge">${tmpl.category}</span>
+        <span class="nm-tpl-cost-badge">${icon('zap', 11)} ${tmpl.credits} credit${tmpl.credits === 1 ? '' : 's'}</span>
         <div class="nm-tpl-hover-actions">
-          <button class="nm-tpl-quick-use" type="button" data-id="${tmpl.id}">Use template</button>
-          <button class="nm-tpl-quick-copy btn-icon" type="button" data-copy-prompt="${tmpl.prompt.replace(/"/g, '&quot;')}" title="Copy prompt">${icon('copy', 14)}</button>
+          <button class="nm-tpl-quick-use btn-primary" type="button" data-id="${tmpl.id}">
+            ${icon('sparkles', 12)} Use template
+          </button>
+          <button class="nm-tpl-quick-copy btn-icon" type="button" data-copy-prompt="${tmpl.prompt.replace(/"/g, '&quot;')}" title="Copy prompt">
+            ${icon('copy', 14)}
+          </button>
         </div>
       </div>
       <div class="project-card-body">
-        <h3>${tmpl.title}</h3>
-        <div class="nm-tpl-meta">${icon('zap', 12)} ${tmpl.credits} credit${tmpl.credits === 1 ? '' : 's'}</div>
+        <div class="nm-tpl-card-top">
+          <h3>${tmpl.title}</h3>
+        </div>
+        <p class="nm-tpl-card-prompt-snip">${tmpl.prompt}</p>
       </div>
     </div>`;
 }
