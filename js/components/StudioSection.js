@@ -218,11 +218,110 @@ function card(tool) {
     </a>`;
 }
 
+const VIDEO_CAMERA_PRESETS = [
+  { id: 'fpv-drone', title: 'FPV Drone Dive', prompt: 'Cinematic FPV drone diving through futuristic skyscrapers at dusk, neon lighting, sweeping motion blur, 4k 60fps', desc: 'Sweeping high-speed aerial descent', icon: 'navigation' },
+  { id: 'smooth-pan', title: 'Horizontal Pan', prompt: 'Slow cinematic horizontal pan across a tranquil mountain lake at sunrise, mist rising from water, 8k film still', desc: 'Smooth tripod horizontal pan', icon: 'move' },
+  { id: 'dolly-zoom', title: 'Dolly Zoom In', prompt: 'Dramatic dolly zoom in on a cyberpunk character standing in rainy alley, glowing neon reflections, anamorphic lens', desc: 'Dramatic focal zoom into subject', icon: 'maximize-2' },
+  { id: 'hyperlapse', title: 'Night Hyperlapse', prompt: 'High speed hyperlapse over Tokyo highway junction at midnight, light trails, vibrant cityscape reflections', desc: 'Volumetric motion blur & light trails', icon: 'zap' },
+  { id: 'slowmo', title: '120fps Slow Motion', prompt: 'Macro slow motion 120fps of a single water droplet hitting illuminated liquid crystal, fluid ripples, pristine lighting', desc: 'Fluid macro physics capture', icon: 'activity' },
+  { id: 'orbital', title: '360° Orbital Path', prompt: 'Seamless 360 degree orbital camera sweep around luxury sports car in dark studio, dramatic rim highlights', desc: 'Smooth rotational subject orbit', icon: 'rotate-cw' },
+];
+
+const VIDEO_SAMPLE_SHOWCASE = [
+  { id: 'show-1', video: '/videos/show1/01.mp4', title: 'Cinematic City Flight', prompt: 'Cinematic drone hyperlapse over Tokyo at night, glowing neon traffic ribbons, 4k', dur: '5s · 1080p' },
+  { id: 'show-2', video: '/videos/show1/04.mp4', title: 'Fluid Particle Splash', prompt: 'Slow motion close-up of water splashing on glowing hot lava rock, macro lens', dur: '5s · 1080p' },
+  { id: 'show-3', video: '/videos/show1/09.mp4', title: 'Misty Redwood Forest', prompt: 'FPV drone racing through a lush misty redwood forest at sunrise, cinematic lighting', dur: '5s · 1080p' },
+  { id: 'show-4', video: '/videos/show1/13.mp4', title: 'Hyperdrive Warp', prompt: 'Futuristic cybernetic spacecraft entering hyperspace, star streaks and particle nebula', dur: '5s · 1080p' },
+];
+
+function videoCameraPresetsSection() {
+  return `
+    <section class="nm-video-presets-section">
+      <div class="nm-studio-stub-head">
+        <div>
+          <span class="section-eyebrow">CAMERA PHYSICS</span>
+          <h2>Directed Camera Movements</h2>
+        </div>
+        <a href="/video/text" data-view="video-text">Open Video Studio ${icon('arrow-right', 13)}</a>
+      </div>
+      <p class="nm-img-section-sub">Select a camera movement preset to open Text to Video with dynamic motion physics pre-configured.</p>
+      <div class="nm-video-camera-grid">
+        ${VIDEO_CAMERA_PRESETS.map(c => `
+          <button class="nm-video-camera-card" type="button" data-video-prompt="${c.prompt.replace(/"/g, '&quot;')}" title="${c.title}">
+            <div class="nm-video-camera-top">
+              <span class="nm-video-camera-icon">${icon(c.icon, 16)}</span>
+              <span class="nm-video-camera-tag">Preset</span>
+            </div>
+            <h3>${c.title}</h3>
+            <p>${c.desc}</p>
+            <span class="nm-video-camera-action">${icon('zap', 12)} Direct Scene</span>
+          </button>`).join('')}
+      </div>
+    </section>`;
+}
+
+function videoShowcaseSection() {
+  return `
+    <section class="nm-video-showcase-section">
+      <div class="nm-studio-stub-head">
+        <div>
+          <span class="section-eyebrow">CINEMA SHOWCASE</span>
+          <h2>Sample Neural Video Generations</h2>
+        </div>
+        <a href="/video/text" data-view="video-text">Create custom video ${icon('arrow-right', 13)}</a>
+      </div>
+      <p class="nm-img-section-sub">Real sample video clips rendered with temporal neural consistency. Hover to play preview.</p>
+      <div class="nm-video-showcase-grid">
+        ${VIDEO_SAMPLE_SHOWCASE.map(s => `
+          <div class="nm-video-showcase-card">
+            <div class="nm-video-showcase-media">
+              <video src="${s.video}" muted loop playsinline preload="metadata"></video>
+              <span class="nm-video-showcase-badge">${s.dur}</span>
+            </div>
+            <div class="nm-video-showcase-info">
+              <h4>${s.title}</h4>
+              <p>${s.prompt}</p>
+              <button class="btn btn-secondary btn-sm" type="button" data-video-prompt="${s.prompt.replace(/"/g, '&quot;')}">
+                ${icon('zap', 12)} Use this prompt
+              </button>
+            </div>
+          </div>`).join('')}
+      </div>
+    </section>`;
+}
+
+function bindVideoTiles(container) {
+  container.querySelectorAll('[data-video-prompt]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const prompt = btn.dataset.videoPrompt;
+      document.dispatchEvent(new CustomEvent('nav:navigate', {
+        detail: { view: 'video-text', prompt }
+      }));
+    });
+  });
+
+  container.querySelectorAll('.nm-video-showcase-media video').forEach(v => {
+    v.closest('.nm-video-showcase-card')?.addEventListener('mouseenter', () => {
+      v.play().catch(() => {});
+    });
+    v.closest('.nm-video-showcase-card')?.addEventListener('mouseleave', () => {
+      v.pause();
+    });
+  });
+}
+
 export function mountStudioSection(container, section) {
   const copy = COPY[section];
   const tools = toolsForSection(section);
   const isImage = section === 'image';
-  const extra = isImage ? `${imagePresetsSection()}${imageTemplatesStripSection()}${imageExamplesSection()}` : '';
+  const isVideo = section === 'video';
+
+  let extra = '';
+  if (isImage) {
+    extra = `${imagePresetsSection()}${imageTemplatesStripSection()}${imageExamplesSection()}`;
+  } else if (isVideo) {
+    extra = `${videoCameraPresetsSection()}${videoShowcaseSection()}`;
+  }
 
   container.innerHTML = `
     <div class="creator-wrap view-enter nm-studio-section">
@@ -234,15 +333,19 @@ export function mountStudioSection(container, section) {
           <h1 class="studio-section-hero-title">${copy.title}</h1>
           <p class="studio-section-hero-sub">${copy.sub}</p>
         </div>
-        ${isImage ? `
         <div class="studio-section-hero-actions">
-          <a class="btn btn-primary btn-md" href="/image/create" data-view="image-create">
-            ${icon('zap', 14)} Open Image Studio
-          </a>
-          <a class="btn btn-secondary btn-md" href="/templates" data-view="templates">
-            ${icon('layers', 14)} Browse Templates
-          </a>
-        </div>` : ''}
+          ${isImage ? `
+            <a class="btn btn-primary btn-md" href="/image/create" data-view="image-create">
+              ${icon('zap', 14)} Open Image Studio
+            </a>
+            <a class="btn btn-secondary btn-md" href="/templates" data-view="templates">
+              ${icon('layers', 14)} Browse Templates
+            </a>` : ''}
+          ${isVideo ? `
+            <a class="btn btn-primary btn-md" href="/video/text" data-view="video-text">
+              ${icon('video', 14)} Open Video Studio
+            </a>` : ''}
+        </div>
       </header>
 
       <div class="nm-section-tool-grid">${tools.map(card).join('')}</div>
@@ -251,7 +354,8 @@ export function mountStudioSection(container, section) {
 
   bind(container);
   if (isImage) bindPresetTiles(container);
-  animate(container.querySelectorAll('.studio-section-hero, .nm-studio-tool-card, .nm-img-presets-section, .nm-studio-stub-section, .nm-img-examples-section'), { opacity: [0, 1], y: [16, 0] }, { delay: i => i * .04, duration: .35 });
+  if (isVideo) bindVideoTiles(container);
+  animate(container.querySelectorAll('.studio-section-hero, .nm-studio-tool-card, .nm-img-presets-section, .nm-video-presets-section, .nm-video-showcase-section'), { opacity: [0, 1], y: [16, 0] }, { delay: i => i * .04, duration: .35 });
 }
 const FEATURED_STUDIO_TOOLS = [
   { id: 'createImage', title: 'Create Image', desc: 'Generate high-res imagery from text prompts', icon: 'image', route: '/image/create', view: 'image-create', status: 'live' },
