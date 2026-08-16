@@ -358,8 +358,20 @@ ul, ol { list-style: none; }
    ============================================================ */
 #nm-app-shell {
   display: flex;
-  align-items: flex-start;
-  min-height: 0;
+  align-items: stretch;
+  min-height: calc(100vh - var(--navbar-h));
+  position: relative;
+}
+
+#sidebar-root {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  flex-shrink: 0;
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border);
+  position: relative;
+  z-index: 40;
 }
 
 /* Marketing views (home, pricing, templates landing, legal/info pages) get
@@ -367,6 +379,7 @@ ul, ol { list-style: none; }
    MARKETING_VIEWS, synchronously so there's no flash on load. #content-area
    is flex:1 in the row above, so hiding the rail here is the only rule
    needed for it to reclaim the full width. */
+#nm-app-shell.nm-layout-marketing #sidebar-root,
 #nm-app-shell.nm-layout-marketing .nm-rail {
   display: none;
 }
@@ -381,8 +394,8 @@ ul, ol { list-style: none; }
   flex-direction: column;
   gap: 4px;
   padding: 20px 12px;
-  background: var(--bg-surface);
-  border-right: 1px solid var(--border);
+  background: transparent;
+  border-right: none;
   overflow: hidden;
   transition: width var(--transition-md);
   z-index: 40;
