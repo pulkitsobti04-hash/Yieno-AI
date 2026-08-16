@@ -374,8 +374,155 @@ const LIBRARY_STATUS_CONFIG = {
   failed:   { label: 'Failed',    color: 'var(--red)',       bg: 'var(--red-dim)',        pulse: false },
 };
 
+let currentLibraryGenerations = [];
+let libraryDetailModalEl = null;
+
+function closeLibraryDetailModal() {
+  if (!libraryDetailModalEl) return;
+  libraryDetailModalEl.remove();
+  libraryDetailModalEl = null;
+  document.removeEventListener('keydown', onLibraryModalEscape);
+}
+
+function onLibraryModalEscape(e) {
+  if (e.key === 'Escape') closeLibraryDetailModal();
+}
+
+function openLibraryDetailModal(item, target) {
+  closeLibraryDetailModal();
+  const cfg = LIBRARY_STATUS_CONFIG[item.status] ?? LIBRARY_STATUS_CONFIG.pending;
+  const dateFormatted = new Date(item.created_at).toLocaleString(undefined, {
+    month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit'
+  });
+
+  const modal = document.createElement('div');
+  modal.className = 'nm-credits-modal-backdrop nm-library-modal-backdrop';
+  modal.innerHTML = `
+    <div class="nm-credits-modal nm-library-detail-modal" role="dialog" aria-modal="true" aria-label="Generation details">
+      <button class="nm-credits-modal-close" id="btn-lib-modal-close" type="button" aria-label="Close">${icon('x', 15)}</button>
+      
+      <div class="nm-lib-modal-layout">
+        <div class="nm-lib-modal-visual">
+          ${item.status === 'complete' && item.output_url
+            ? (item.type === 'video'
+                ? `<video src="${item.output_url}" controls autoplay loop playsinline></video>`
+                : `<img src="${item.output_url}" alt="${(item.prompt || '').replace(/"/g, '&quot;')}" />`)
+            : `<div class="nm-lib-modal-empty-visual">${icon(cfg.pulse ? 'zap' : 'alert-triangle', 48)}<p>Generation ${cfg.label}</p></div>`
+          }
+        </div>
+
+        <div class="nm-lib-modal-sidebar">
+          <div class="nm-lib-modal-head">
+            <div class="nm-lib-modal-badges">
+              <span class="nm-lib-type-pill">${item.type || 'image'}</span>
+              <span class="nm-lib-status-pill" style="color:${cfg.color};background:${cfg.bg}">
+                ${cfg.pulse ? '<span class="status-pulse"></span>' : ''} ${cfg.label}
+              </span>
+            </div>
+            <span class="nm-lib-modal-date">${dateFormatted}</span>
+          </div>
+
+          <div class="nm-lib-block">
+            <span class="nm-lib-block-label">Prompt</span>
+            <div class="nm-lib-prompt-panel">
+              <p class="nm-lib-prompt-content">${item.prompt || '(No prompt specified)'}</p>
+              ${item.prompt ? `
+                <button type="button" class="btn-icon nm-lib-prompt-copy-btn" id="btn-lib-copy-prompt" title="Copy prompt">
+                  ${icon('copy', 13)} <span>Copy prompt</span>
+                </button>
+              ` : ''}
+            </div>
+          </div>
+
+          <div class="nm-lib-block">
+            <span class="nm-lib-block-label">Generation Details</span>
+            <div class="nm-lib-meta-table">
+              <div class="nm-lib-meta-cell">
+                <span class="nm-lib-meta-k">Credits Spent</span>
+                <span class="nm-lib-meta-v">${item.credits_spent || 1} credit${(item.credits_spent || 1) === 1 ? '' : 's'}</span>
+              </div>
+              <div class="nm-lib-meta-cell">
+                <span class="nm-lib-meta-k">Output Format</span>
+                <span class="nm-lib-meta-v">${item.type === 'video' ? 'MP4 Video' : 'PNG Image'}</span>
+              </div>
+              <div class="nm-lib-meta-cell">
+                <span class="nm-lib-meta-k">Resolution</span>
+                <span class="nm-lib-meta-v">${item.type === 'video' ? '720p HD' : '1024 × 1024'}</span>
+              </div>
+              <div class="nm-lib-meta-cell">
+                <span class="nm-lib-meta-k">Generation ID</span>
+                <span class="nm-lib-meta-v nm-mono">#${String(item.id).slice(0, 8)}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="nm-lib-modal-bottom-actions">
+            ${item.output_url ? `
+              <a href="${item.output_url}" download="yieno-${item.id}.${item.type === 'video' ? 'mp4' : 'png'}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="flex:1">
+                ${icon('download', 15)} Download HD
+              </a>
+            ` : ''}
+            <button type="button" class="btn btn-secondary" id="btn-lib-modal-remix" style="flex:1">
+              ${icon('zap', 15)} Remix in Studio
+            </button>
+            <button type="button" class="btn-icon" id="btn-lib-modal-delete" title="Delete generation" aria-label="Delete" style="color:var(--red);border:1px solid rgba(255,255,255,0.1);padding:0 12px;height:40px;border-radius:8px">
+              ${icon('trash-2', 15)}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+  libraryDetailModalEl = modal;
+  document.addEventListener('keydown', onLibraryModalEscape);
+
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) closeLibraryDetailModal();
+  });
+  modal.querySelector('#btn-lib-modal-close')?.addEventListener('click', closeLibraryDetailModal);
+
+  modal.querySelector('#btn-lib-copy-prompt')?.addEventListener('click', async () => {
+    if (!item.prompt) return;
+    try {
+      await navigator.clipboard.writeText(item.prompt);
+      showToast({ type: 'success', title: 'Prompt copied to clipboard!' });
+    } catch {
+      // Ignore
+    }
+  });
+
+  modal.querySelector('#btn-lib-modal-remix')?.addEventListener('click', () => {
+    closeLibraryDetailModal();
+    navigate({ view: 'image-create', initialPrompt: item.prompt || '' });
+  });
+
+  modal.querySelector('#btn-lib-modal-delete')?.addEventListener('click', async () => {
+    if (!confirm('Are you sure you want to delete this generation from your library?')) return;
+    const btn = modal.querySelector('#btn-lib-modal-delete');
+    if (btn) btn.disabled = true;
+    try {
+      await deleteGeneration(item.id);
+      closeLibraryDetailModal();
+      showToast({ type: 'success', title: 'Generation deleted' });
+      // remove from current card list
+      const card = target.querySelector(`.library-card[data-id="${item.id}"]`);
+      card?.remove();
+      currentLibraryGenerations = currentLibraryGenerations.filter(g => String(g.id) !== String(item.id));
+      if (!target.querySelector('.library-card')) {
+        renderView('library');
+      }
+    } catch (err) {
+      if (btn) btn.disabled = false;
+      showToast({ type: 'error', title: 'Could not delete', message: 'Please try again.' });
+    }
+  });
+}
+
 function buildLibraryPage(state) {
   // state: null (not signed in) | 'loading' | 'error' | array of generations (possibly empty)
+  currentLibraryGenerations = Array.isArray(state) ? state : [];
   let body;
   if (state === null) {
     body = `
@@ -387,13 +534,13 @@ function buildLibraryPage(state) {
       </div>`;
   } else if (state === 'loading') {
     body = `
-      <div class="project-rows">
-        ${Array(4).fill(`
-          <div class="project-row glass">
-            <div class="project-row-thumb nm-shimmer"></div>
-            <div class="project-row-info">
-              <div class="nm-shimmer-line" style="height:14px;width:70%"></div>
-              <div class="nm-shimmer-line nm-shimmer-line--short" style="height:11px;margin-top:8px"></div>
+      <div class="library-grid">
+        ${Array(8).fill(`
+          <div class="library-card glass">
+            <div class="library-card-media-wrap nm-shimmer"></div>
+            <div class="library-card-footer">
+              <div class="nm-shimmer-line" style="height:14px;width:80%"></div>
+              <div class="nm-shimmer-line nm-shimmer-line--short" style="height:11px;margin-top:6px;width:40%"></div>
             </div>
           </div>`).join('')}
       </div>`;
@@ -418,7 +565,7 @@ function buildLibraryPage(state) {
       </div>`;
   } else {
     body = `
-      <div class="project-rows">
+      <div class="library-grid">
         ${state.map(item => {
           const cfg = LIBRARY_STATUS_CONFIG[item.status] ?? LIBRARY_STATUS_CONFIG.pending;
           const date = new Date(item.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
@@ -426,29 +573,34 @@ function buildLibraryPage(state) {
             ? (item.type === 'video'
                 ? `<video src="${item.output_url}" muted loop playsinline preload="metadata"></video>`
                 : `<img src="${item.output_url}" alt="${(item.prompt || '').slice(0, 80)}" loading="lazy" />`)
-            : `<div class="nm-library-thumb-empty" aria-hidden="true">${icon(cfg.pulse ? 'zap' : 'alert-triangle', 22)}</div>`;
+            : `<div class="nm-library-thumb-empty" aria-hidden="true">${icon(cfg.pulse ? 'zap' : 'alert-triangle', 28)}</div>`;
           return `
-            <div class="project-row glass" data-id="${item.id}">
-              <div class="project-row-thumb">
+            <div class="library-card glass" data-id="${item.id}" tabindex="0" role="button" aria-label="Open details for generation ${item.id}">
+              <div class="library-card-media-wrap">
                 ${media}
-                <span class="project-row-type">${item.type}</span>
+                <div class="library-card-badges">
+                  <span class="library-card-type">${item.type}</span>
+                  <span class="library-card-status" style="color:${cfg.color};background:${cfg.bg}">
+                    ${cfg.pulse ? '<span class="status-pulse"></span>' : ''}
+                    ${cfg.label}
+                  </span>
+                </div>
+                <div class="library-card-overlay">
+                  <p class="library-card-overlay-prompt">${item.prompt || '(no prompt)'}</p>
+                  <div class="library-card-overlay-actions">
+                    <span class="btn-icon library-overlay-btn" title="View details">${icon('maximize-2', 15)}</span>
+                    ${item.output_url ? `<a class="btn-icon library-overlay-btn" href="${item.output_url}" download="yieno-${item.id}.png" title="Download" onclick="event.stopPropagation()">${icon('download', 15)}</a>` : ''}
+                    <button class="btn-icon library-overlay-btn nm-lib-card-remix" data-id="${item.id}" title="Remix in Studio" onclick="event.stopPropagation()">${icon('zap', 15)}</button>
+                  </div>
+                </div>
               </div>
-              <div class="project-row-info">
-                <h3 title="${(item.prompt || '').replace(/"/g, '&quot;')}">${item.prompt || '(no prompt)'}</h3>
-                <p>${item.credits_spent} cr &middot; ${date}</p>
-              </div>
-              <div class="project-row-status" style="color:${cfg.color};background:${cfg.bg}">
-                ${cfg.pulse ? '<span class="status-pulse"></span>' : ''}
-                ${cfg.label}
-              </div>
-              <div class="nm-library-actions">
-                ${item.output_url ? `
-                  <a class="btn-icon" href="${item.output_url}" download="yieno-${item.id}.png" title="Download" aria-label="Download">${icon('download', 14)}</a>
-                  <button class="btn-icon nm-library-tool-btn" data-tool-view="image-upscale" title="Upscale with AI" aria-label="Upscale">${icon('maximize', 14)}</button>
-                  <button class="btn-icon nm-library-tool-btn" data-tool-view="image-variations" title="Create Variations" aria-label="Variations">${icon('shuffle', 14)}</button>
-                ` : ''}
-                <button class="btn-icon nm-library-regen" title="Remix prompt in studio" aria-label="Remix prompt">${icon('zap', 14)}</button>
-                <button class="btn-icon nm-library-delete" title="Delete" aria-label="Delete" style="color:var(--red)">${icon('x', 14)}</button>
+              <div class="library-card-footer">
+                <h3 class="library-card-title" title="${(item.prompt || '').replace(/"/g, '&quot;')}">${item.prompt || '(no prompt)'}</h3>
+                <div class="library-card-meta">
+                  <span>${item.credits_spent} cr</span>
+                  <span>&middot;</span>
+                  <span>${date}</span>
+                </div>
               </div>
             </div>`;
         }).join('')}
@@ -485,35 +637,34 @@ function bindLibraryEvents(target) {
       navigate(a.dataset.view);
     });
   });
-  target.querySelectorAll('.nm-library-tool-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const toolView = btn.dataset.toolView;
-      if (toolView) navigate(toolView);
+
+  // Clicking a square card opens the full details modal
+  target.querySelectorAll('.library-card').forEach(card => {
+    const open = () => {
+      const id = card.dataset.id;
+      const item = currentLibraryGenerations.find(g => String(g.id) === String(id));
+      if (item) openLibraryDetailModal(item, target);
+    };
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('.nm-lib-card-remix') || e.target.closest('a')) return;
+      open();
+    });
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        open();
+      }
     });
   });
-  target.querySelectorAll('.nm-library-regen').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const row = btn.closest('.project-row');
-      const prompt = row?.querySelector('.project-row-info h3')?.title;
-      navigate({ view: 'image-create', initialPrompt: prompt || '' });
-    });
-  });
-  target.querySelectorAll('.nm-library-delete').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      const row = btn.closest('.project-row');
-      const id = row?.dataset.id;
-      if (!id) return;
-      const prevOpacity = row.style.opacity;
-      row.style.opacity = '0.4';
-      btn.disabled = true;
-      try {
-        await deleteGeneration(id);
-        row.remove();
-        if (!target.querySelector('.project-row')) renderView('library'); // fall back to the empty state
-      } catch (err) {
-        row.style.opacity = prevOpacity;
-        btn.disabled = false;
-        showToast({ type: 'error', title: 'Could not delete', message: 'Please try again.' });
+
+  // Quick remix on card hover overlay
+  target.querySelectorAll('.nm-lib-card-remix').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = btn.dataset.id;
+      const item = currentLibraryGenerations.find(g => String(g.id) === String(id));
+      if (item?.prompt) {
+        navigate({ view: 'image-create', initialPrompt: item.prompt });
       }
     });
   });
