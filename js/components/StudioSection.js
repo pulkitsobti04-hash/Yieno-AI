@@ -395,12 +395,12 @@ const STUDIO_SUITES = [
     id: 'chat',
     route: '/chat',
     view: 'chat',
-    tag: 'Unlimited · Free',
+    tag: 'Prompt Copilot · Live',
     isLive: true,
-    title: 'AI Assistant',
-    desc: 'Collaborate with an intelligent prompt engineer to brainstorm concepts, craft high-performing prompts, and format briefs.',
+    title: 'AI Prompt Copilot',
+    desc: 'Collaborate with an intelligent prompt engineer to brainstorm concepts, craft high-performing prompts, and format film-grade briefs.',
     images: ['/template-previews/logo-tech-startup.jpg'],
-    action: 'Start AI Chat',
+    action: 'Open AI Copilot',
   },
 ];
 
