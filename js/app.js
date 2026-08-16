@@ -202,7 +202,7 @@ function buildPricingPage(account = {}) {
           <div class="pricing-free-left">
             <span class="pricing-free-badge">ALWAYS FREE</span>
             <h3>20 Free Generations Every Day</h3>
-            <p>No credit card required. 20 generations reset automatically at 00:00 UTC every day. Intelligent AI Prompt Copilot included.</p>
+            <p>No credit card required. 20 generations reset automatically at 00:00 UTC every day. Full Yieno AI Assistant suite included.</p>
           </div>
           <a class="btn btn-primary" href="/studio" data-view="studio">
             ${icon('sparkles', 14)} Start Creating For Free

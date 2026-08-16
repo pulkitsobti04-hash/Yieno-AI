@@ -944,7 +944,7 @@ const GLASS_FACTS = [
   { icon: 'dollar-sign',      text: 'Real cost shown before you generate' },
   { icon: 'gift',              text: '20 free credits daily' },
   { icon: 'zap',                text: 'Fast AI image generation' },
-  { icon: 'message-square',   text: 'AI Prompt Copilot' },
+  { icon: 'message-square',   text: 'Yieno AI Assistant' },
   { icon: 'video',              text: 'Video — coming soon' },
 ];
 
@@ -1099,16 +1099,16 @@ function chatTeaser() {
       <div class="nm-chat-teaser-panel nm-reveal">
         <div class="nm-chat-teaser-header">
           ${icon('message-square', 14)} <span>Example conversation</span>
-          <span class="nm-pill-neutral">AI Copilot</span>
+          <span class="nm-pill-neutral">Yieno AI</span>
         </div>
         <div class="nm-chat-bubble nm-chat-bubble-user">${CHAT_TEASER_EXAMPLE.user}</div>
         <div class="nm-chat-bubble nm-chat-bubble-ai" id="nm-chat-teaser-ai"></div>
       </div>
       <div class="nm-chat-teaser-copy">
-        <p class="nm-features-eyebrow">CREATIVE AI COPILOT</p>
+        <p class="nm-features-eyebrow">YIENO AI ASSISTANT</p>
         <h2 class="nm-features-h2">Stuck on a prompt? Just ask.</h2>
-        <p>Intelligent AI Copilot — refine complex prompts, ideate aesthetics, and engineer film-grade directions effortlessly.</p>
-        <a class="btn btn-outline nm-magnetic" href="/chat" data-view="chat">Open AI Copilot ${icon('arrow-right', 14)}</a>
+        <p>Intelligent Yieno AI — refine complex prompts, ideate aesthetics, and engineer film-grade directions effortlessly.</p>
+        <a class="btn btn-outline nm-magnetic" href="/chat" data-view="chat">Open Yieno AI ${icon('arrow-right', 14)}</a>
       </div>
     </section>`;
 }

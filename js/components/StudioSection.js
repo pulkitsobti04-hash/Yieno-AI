@@ -19,7 +19,7 @@ const COPY = {
     sub: 'Plan scenes, camera movement, and neural video generation with temporal consistency.',
   },
   chat: {
-    eyebrow: 'CREATIVE COPILOT',
+    eyebrow: 'YIENO AI ASSISTANT',
     title: 'AI Assistant & Prompt Engineer',
     sub: 'Your always-on creative collaborator for prompt engineering, brainstorming, and design briefs.',
   },
@@ -31,7 +31,7 @@ const COPY = {
 const HUB_CARD_COPY = {
   image: 'Create & refine images',
   video: 'AI video tools',
-  chat: 'AI assistant — free',
+  chat: 'Yieno AI Assistant',
 };
 
 // A different spread than the home page's featured templates, purely so the
@@ -365,7 +365,7 @@ const FEATURED_STUDIO_TOOLS = [
   { id: 'expand', title: 'Expand Canvas', desc: 'Outpaint and extend aspect ratios smoothly', icon: 'expand', route: '/image/expand', view: 'image-expand', status: 'live' },
   { id: 'faceSwap', title: 'Face Swap', desc: 'Seamless identity blending and photorealism', icon: 'users', route: '/image/face-swap', view: 'image-face-swap', status: 'live' },
   { id: 'textToVideo', title: 'Text to Video', desc: 'Generate cinematic motion clips from text', icon: 'video', route: '/video/text', view: 'video-text', status: 'soon' },
-  { id: 'aiChat', title: 'AI Assistant', desc: 'Collaborate with intelligent prompt copilot', icon: 'message-square', route: '/chat', view: 'chat', status: 'live' },
+  { id: 'aiChat', title: 'AI Assistant', desc: 'Collaborate with intelligent Yieno AI', icon: 'message-square', route: '/chat', view: 'chat', status: 'live' },
 ];
 
 const STUDIO_SUITES = [
@@ -395,12 +395,12 @@ const STUDIO_SUITES = [
     id: 'chat',
     route: '/chat',
     view: 'chat',
-    tag: 'Prompt Copilot · Live',
+    tag: 'Yieno AI · Live',
     isLive: true,
-    title: 'AI Prompt Copilot',
+    title: 'Yieno AI Assistant',
     desc: 'Collaborate with an intelligent prompt engineer to brainstorm concepts, craft high-performing prompts, and format film-grade briefs.',
     images: ['/template-previews/logo-tech-startup.jpg'],
-    action: 'Open AI Copilot',
+    action: 'Open Yieno AI',
   },
 ];
 
@@ -419,7 +419,7 @@ export function mountStudioHub(container) {
           <span class="studio-hub-stat-pill">${icon('image', 13)} 7 Image Tools</span>
           <span class="studio-hub-stat-pill">${icon('video', 13)} 7 Video Tools</span>
           <span class="studio-hub-stat-pill">${icon('layers', 13)} 40+ Templates</span>
-          <span class="studio-hub-stat-pill">${icon('message-square', 13)} AI Prompt Copilot</span>
+          <span class="studio-hub-stat-pill">${icon('message-square', 13)} Yieno AI Assistant</span>
         </div>
       </header>
 
