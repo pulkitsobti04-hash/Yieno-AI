@@ -2,8 +2,7 @@
  * Yieno AI Platform — Proprietary Source Code
  * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
-// js/components/ChatPanel.js — Yieno AI assistant chat, streamed from
-// /api/chat (Groq). Vanilla JS, no framework.
+// js/components/ChatPanel.js — Yieno AI assistant chat, streamed from /api/chat (Groq).
 import { streamChat } from '../services/novaApi.js';
 
 let history = []; // [{role, content}]
@@ -22,6 +21,40 @@ function escapeHtml(str) {
   const div = document.createElement('div');
   div.textContent = str;
   return div.innerHTML;
+}
+
+function formatMarkdown(text) {
+  if (!text) return '';
+  let html = escapeHtml(text);
+
+  // Format code blocks ```code```
+  html = html.replace(/```(?:[a-zA-Z]*\n)?([\s\S]*?)```/g, (_, code) => {
+    return `<div class="chat-code-block"><pre><code>${code.trim()}</code></pre></div>`;
+  });
+
+  // Format inline code `code`
+  html = html.replace(/`([^`]+)`/g, '<code class="chat-inline-code">$1</code>');
+
+  // Format bold **text**
+  html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
+  // Format blockquotes / prompts
+  html = html.replace(/^>\s+(.*)$/gm, '<blockquote class="chat-quote">$1</blockquote>');
+
+  // Format bullet items
+  html = html.replace(/^[•\-\*]\s+(.*)$/gm, '<li class="chat-list-item">$1</li>');
+  html = html.replace(/((?:<li class="chat-list-item">.*?<\/li>\s*)+)/g, '<ul class="chat-list">$1</ul>');
+
+  // Format paragraphs
+  const paragraphs = html.split(/\n\n+/);
+  return paragraphs.map(p => {
+    const trimmed = p.trim();
+    if (!trimmed) return '';
+    if (trimmed.startsWith('<ul') || trimmed.startsWith('<div class="chat-code-block"') || trimmed.startsWith('<blockquote')) {
+      return trimmed;
+    }
+    return `<p class="chat-p">${trimmed.replace(/\n/g, '<br>')}</p>`;
+  }).join('');
 }
 
 function buildPage() {
@@ -47,7 +80,7 @@ function buildPage() {
 function appendMessage(window_, role, text) {
   const el = document.createElement('div');
   el.className = `nm-chat-msg nm-chat-msg--${role}`;
-  el.innerHTML = `<div class="nm-chat-bubble">${escapeHtml(text)}</div>`;
+  el.innerHTML = `<div class="nm-chat-bubble">${role === 'user' ? escapeHtml(text) : formatMarkdown(text)}</div>`;
   window_.appendChild(el);
   window_.scrollTop = window_.scrollHeight;
   return el.querySelector('.nm-chat-bubble');
@@ -104,13 +137,13 @@ function bindEvents(container) {
     try {
       await streamChat(history, (token) => {
         reply += token;
-        bubble.textContent = reply;
+        bubble.innerHTML = formatMarkdown(reply);
         window_.scrollTop = window_.scrollHeight;
       }, controller.signal);
       history.push({ role: 'assistant', content: reply });
     } catch (err) {
       if (err?.name === 'AbortError') {
-        bubble.textContent = reply || '(stopped)';
+        bubble.innerHTML = formatMarkdown(reply || '(stopped)');
         if (reply) history.push({ role: 'assistant', content: reply });
       } else if (err?.needsAuth) {
         bubble.closest('.nm-chat-msg')?.remove();
@@ -135,6 +168,6 @@ export function mountChat(container) {
   const window_ = container.querySelector('#nm-chat-window');
   history.forEach(m => appendMessage(window_, m.role, m.content));
   if (!history.length) {
-    appendMessage(window_, 'assistant', "Hi! I'm the Yieno AI assistant. Ask me anything about the platform, or paste a rough idea and I'll help turn it into a great prompt.");
+    appendMessage(window_, 'assistant', "Hi! I'm your Yieno AI assistant. Ask me anything about creating images, videos, voiceovers, or improving your prompts!");
   }
 }
