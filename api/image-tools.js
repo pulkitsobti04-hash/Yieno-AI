@@ -68,25 +68,28 @@ export default async function handler(req, res) {
   }).select('id').single();
 
   try {
-    // changeBg: direct testing against Cloudflare's live API found both
-    // diffusion-based approaches unreliable on this account — img2img
-    // 429s with "capacity temporarily exceeded" consistently, and the
-    // inpainting model barely applies realistic partial masks (a full-frame
-    // mask regenerates completely; a "keep subject, repaint background"
-    // mask produced almost no visible change). compositeChangeBackground()
-    // sidesteps both: it renders the new background with reliable FLUX
-    // text-to-image, then pastes the ORIGINAL subject pixels on top via
-    // sharp using the heuristic mask as an alpha channel — deterministic,
-    // no model involved for the subject-preservation half at all. Falls
-    // back to inpaintBackground()'s existing chain only if that itself
-    // throws (e.g. sharp can't decode the upload).
+    // changeBg: inpaintBackground() (Workers AI's real image+mask inpainting
+    // model) is the primary path — it edits the actual uploaded photo,
+    // rather than generating a look-alike. It throws instead of silently
+    // degrading, so on any failure this falls back to
+    // compositeChangeBackground() (FLUX generates a fresh background, the
+    // original subject is pasted on top deterministically via sharp — still
+    // guarantees the subject, just via compositing instead of AI editing),
+    // and only as a last resort to plain transformImage()'s img2img→FLUX
+    // chain, which is tagged usedFallback since it may not preserve the
+    // subject at all.
     let out;
     if (tool === 'changeBg') {
       try {
-        out = await compositeChangeBackground(checked.prompt, imageB64);
-      } catch (compositeErr) {
-        console.warn('[image-tools:changeBg] composite pipeline failed, falling back —', compositeErr.message);
         out = await inpaintBackground(checked.prompt, imageB64);
+      } catch (inpaintErr) {
+        console.warn('[image-tools:changeBg] inpainting failed, falling back to composite —', inpaintErr.message);
+        try {
+          out = await compositeChangeBackground(checked.prompt, imageB64);
+        } catch (compositeErr) {
+          console.warn('[image-tools:changeBg] composite also failed, falling back to plain generation —', compositeErr.message);
+          out = await transformImage(checked.prompt, imageB64, { strength: 0.28 });
+        }
       }
     } else {
       out = await transformImage(checked.prompt, imageB64, { strength: selectedStrength });

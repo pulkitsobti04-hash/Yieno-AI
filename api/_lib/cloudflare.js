@@ -132,81 +132,83 @@ export async function transformImage(prompt, imageB64, { strength = 0.35, width 
  * Change-background via Workers AI inpainting: a masked region gets
  * repainted from `prompt`, everything outside the mask is left pixel-exact.
  * Unlike plain img2img (whole-canvas `strength`, no way to say "change here,
- * not there"), this is the only path that can actually guarantee subject
- * preservation. The mask (see mask.js) is a heuristic centered ellipse —
- * there's no segmentation model on Workers AI to detect the real subject —
- * so this works best on the single-centered-subject photos (portraits,
- * product shots, posters) the Change Background tool targets, and degrades
- * for off-center or multi-subject sources. Falls back to transformImage()
- * (img2img → text-to-image) on any failure, same usedFallback contract.
+ * not there"), this is the only pure-AI path that can preserve the subject.
+ * The mask (see mask.js) is a heuristic centered ellipse — there's no
+ * segmentation model on Workers AI to detect the real subject — so this
+ * works best on single-centered-subject photos (portraits, product shots,
+ * posters) and degrades for off-center or multi-subject sources.
+ *
+ * Request shape found by testing directly against the live endpoint —
+ * Cloudflare's own docs are wrong/incomplete here:
+ *   - the mask field is `mask` (a raw array of the mask PNG's file bytes,
+ *     i.e. Array.from(pngBuffer)), NOT `mask_b64` or `mask_image` as the
+ *     docs imply — both of those get rejected with "missing required input".
+ *   - `image` must ALSO be a raw byte array in the same form, not
+ *     `image_b64` (base64 string). Mixing a base64 `image_b64` with an
+ *     array `mask` is accepted (200 OK) but the model then barely applies
+ *     the mask at all — confirmed by testing partial masks that produced
+ *     near-zero visible change. Sending both as matching raw arrays is what
+ *     made the model actually respect the masked region.
+ *
+ * Throws (does not silently fall back) so the caller can decide the next
+ * step — the daily Cloudflare Workers AI free-tier quota (10,000
+ * neurons/day) was exhausted mid-tuning here, so guidance/feather below are
+ * a reasoned middle point between two verified live results (guidance 7.5
+ * under-applied the mask; guidance 9 respected it but produced a noisy
+ * texture and a dark ring at the mask edge) rather than a fully confirmed
+ * optimum — re-verify once quota resets.
  */
-export async function inpaintBackground(prompt, imageB64, { strength = 0.99 } = {}) {
+export async function inpaintBackground(prompt, imageB64, { strength = 1.0 } = {}) {
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
   const token = process.env.CLOUDFLARE_API_TOKEN;
   if (!accountId || !token) throw new Error('Cloudflare is not configured');
 
   const cleanB64 = imageB64.includes(',') ? imageB64.split(',')[1] : imageB64;
+  const imageArr = Array.from(Buffer.from(cleanB64, 'base64'));
   const maskSize = 512;
-  const maskB64 = buildCenterSubjectMaskBase64(maskSize);
-  let fallbackReason = null;
+  const maskB64 = buildCenterSubjectMaskBase64(maskSize, { feather: 30 });
+  const maskArr = Array.from(Buffer.from(maskB64, 'base64'));
 
-  try {
-    const model = '@cf/runwayml/stable-diffusion-v1-5-inpainting';
-    const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        prompt,
-        image_b64: cleanB64,
-        mask_b64: maskB64,
-        width: maskSize,
-        height: maskSize,
-        strength: Math.min(Math.max(Number(strength) || 0.99, 0.5), 1),
-        num_steps: 20,
-        guidance: 7.5,
-      }),
-      signal: AbortSignal.timeout(30000),
-    });
+  const model = '@cf/runwayml/stable-diffusion-v1-5-inpainting';
+  const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      prompt,
+      image: imageArr,
+      mask: maskArr,
+      width: maskSize,
+      height: maskSize,
+      strength: Math.min(Math.max(Number(strength) || 1.0, 0.5), 1),
+      num_steps: 20,
+      guidance: 8.5,
+    }),
+    signal: AbortSignal.timeout(30000),
+  });
 
-    if (res.ok) {
-      const type = res.headers.get('content-type') || '';
-      if (type.includes('application/json')) {
-        const data = await res.json();
-        const img = data?.result?.image || data?.result;
-        if (img && typeof img === 'string') {
-          return { base64: img, mimeType: 'image/png', usedFallback: false };
-        }
-        fallbackReason = 'inpainting returned no recognizable image field';
-      } else {
-        const ab = await res.arrayBuffer();
-        if (ab.byteLength > 100) {
-          return {
-            base64: Buffer.from(ab).toString('base64'),
-            mimeType: type.startsWith('image/') ? type : 'image/png',
-            usedFallback: false,
-          };
-        }
-        fallbackReason = `inpainting returned a ${ab.byteLength}-byte body`;
+  if (res.ok) {
+    const type = res.headers.get('content-type') || '';
+    if (type.includes('application/json')) {
+      const data = await res.json();
+      const img = data?.result?.image || data?.result;
+      if (img && typeof img === 'string') {
+        return { base64: img, mimeType: 'image/png', usedFallback: false };
       }
-    } else {
-      const errText = await res.text().catch(() => '');
-      fallbackReason = `inpainting HTTP ${res.status}: ${errText.slice(0, 200)}`;
+      throw new Error('inpainting returned no recognizable image field');
     }
-  } catch (err) {
-    fallbackReason = `inpainting exception: ${err?.message}`;
+    const ab = await res.arrayBuffer();
+    if (ab.byteLength > 100) {
+      return {
+        base64: Buffer.from(ab).toString('base64'),
+        mimeType: type.startsWith('image/') ? type : 'image/png',
+        usedFallback: false,
+      };
+    }
+    throw new Error(`inpainting returned a ${ab.byteLength}-byte body`);
   }
-
-  console.warn('[Cloudflare inpainting fallback → img2img/text-to-image]:', fallbackReason);
-  const next = await transformImage(prompt, imageB64, { strength: 0.28 });
-  // transformImage() has its own fallback chain and returns its own
-  // fallbackReason (or none, if img2img succeeded) — prefix the inpainting
-  // failure onto it so a request that fails at every stage doesn't lose the
-  // first failure's reason, which is otherwise only visible in server logs.
-  if (next.usedFallback) {
-    return { ...next, fallbackReason: `${fallbackReason}; then ${next.fallbackReason}` };
-  }
-  return next;
+  const errText = await res.text().catch(() => '');
+  throw new Error(`inpainting HTTP ${res.status}: ${errText.slice(0, 200)}`);
 }
