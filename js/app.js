@@ -25,7 +25,6 @@ import {
   stopTypewriterDemo, stopFloatCards, stopBeforeAfterDemo, stopMagneticGallery, stopPromptStageDemo,
 } from './components/DiscoveryFeed.js';
 import { initParticleField, stopParticleField } from './services/particleField.js';
-import { init3DCursor } from './services/threeCursor.js';
 import { mountStudioHub, mountStudioSection } from './components/StudioSection.js';
 import { mountImageStudio }             from './components/ImageStudio.js';
 import { mountGatedToolPage }           from './components/GatedToolPage.js';
@@ -1299,7 +1298,67 @@ function navigate(detail, { skipHistory = false } = {}) {
 // ---------------------------------------------------------------- App init
 
 function initCursor() {
-  init3DCursor();
+  if (window.matchMedia('(hover: none), (prefers-reduced-motion: reduce)').matches) return;
+  const dot  = document.getElementById('nm-cursor-dot');
+  const ring = document.getElementById('nm-cursor-ring');
+  if (!dot || !ring) return;
+
+  dot.style.opacity = '0';
+  ring.style.opacity = '0';
+  let mx = 0, my = 0, rx = 0, ry = 0, started = false;
+
+  window.addEventListener('mousemove', (e) => {
+    mx = e.clientX;
+    my = e.clientY;
+    dot.style.left = `${mx}px`;
+    dot.style.top  = `${my}px`;
+    if (!started) {
+      started = true;
+      rx = mx;
+      ry = my;
+      dot.style.opacity = '1';
+      ring.style.opacity = '1';
+    }
+  }, { passive: true });
+
+  window.addEventListener('mousedown', () => {
+    document.body.classList.add('nm-clicking');
+  });
+
+  window.addEventListener('mouseup', () => {
+    document.body.classList.remove('nm-clicking');
+  });
+
+  document.addEventListener('mouseleave', () => {
+    dot.style.opacity = '0';
+    ring.style.opacity = '0';
+  });
+
+  document.addEventListener('mouseenter', () => {
+    if (started) {
+      dot.style.opacity = '1';
+      ring.style.opacity = '1';
+    }
+  });
+
+  function loop() {
+    if (started) {
+      rx += (mx - rx) * 0.2;
+      ry += (my - ry) * 0.2;
+      ring.style.left = `${rx}px`;
+      ring.style.top  = `${ry}px`;
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  document.addEventListener('mouseover', (e) => {
+    if (e.target?.closest?.('button, a, input, textarea, select, [role=button], [role=tab], .nm-card, .nm-deck-card, .nm-tool-card, .nm-prompt-preset-pill, .aspect-chip, .count-btn')) {
+      document.body.classList.add('nm-hovering');
+    } else {
+      document.body.classList.remove('nm-hovering');
+    }
+  }, { passive: true });
 }
 
 // Magnetic CTAs — any element marked .nm-magnetic pulls toward the cursor
