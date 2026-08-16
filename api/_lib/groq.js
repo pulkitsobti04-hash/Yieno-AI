@@ -117,3 +117,59 @@ export async function expandEditPrompt(instruction, toolName) {
   return instruction;
 }
 
+/**
+ * Master visual prompt enhancer for FLUX-1-schnell & Diffusion models.
+ * Expands basic user prompts into cinema-grade, highly detailed, photorealistic prompts.
+ */
+export async function enhanceGenerationPrompt(userPrompt, style = 'Photo') {
+  const key = process.env.GROQ_API_KEY;
+  if (!key || !userPrompt || !userPrompt.trim()) return userPrompt;
+
+  // Preserve user-crafted long prompts (>220 chars)
+  if (userPrompt.trim().length > 220) return userPrompt;
+
+  try {
+    const res = await fetch(GROQ_URL, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${key}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: CHAT_MODEL,
+        max_tokens: 90,
+        temperature: 0.35,
+        messages: [
+          {
+            role: 'system',
+            content: `You are an expert AI prompt engineer for FLUX-1-schnell and photorealistic diffusion models.
+Your job is to expand the user's idea into a single, masterfully detailed visual prompt.
+Rules:
+1. Preserve 100% of the user's core subject, characters, action, and scene.
+2. Enrich with cinematic lighting, volumetric atmosphere, exact color grading, camera lens depth, and intricate surface textures.
+3. Match the visual aesthetic: ${style}.
+4. Output ONLY the raw enhanced prompt string in one sentence (max 40 words). No conversational text, no quotes.`,
+          },
+          {
+            role: 'user',
+            content: `Prompt: "${userPrompt}". Master visual prompt:`,
+          },
+        ],
+      }),
+      signal: AbortSignal.timeout(3500),
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      const enhanced = data?.choices?.[0]?.message?.content?.trim();
+      if (enhanced && enhanced.length > 10) {
+        return enhanced.replace(/^["']|["']$/g, '');
+      }
+    }
+  } catch {
+    // Fallback to original prompt
+  }
+  return userPrompt;
+}
+
+

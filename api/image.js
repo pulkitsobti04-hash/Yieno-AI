@@ -10,6 +10,7 @@ import { resolveIdentity } from './_lib/identify.js';
 import { moderatePrompt } from './_lib/moderate.js';
 import { deductCredits, refundCredits, reserveImageQuota, releaseImageQuota } from './_lib/credits.js';
 import { generateImage } from './_lib/cloudflare.js';
+import { enhanceGenerationPrompt } from './_lib/groq.js';
 import { uploadBuffer, generationKey } from './_lib/storage.js';
 import { getSupabase } from './_lib/supabase.js';
 
@@ -46,9 +47,6 @@ export default async function handler(req, res) {
     return;
   }
   if (quota.result === 'GLOBAL_CAP') {
-    // Never take money for capacity that can't be delivered — this is a
-    // demand-driven, resets-daily limit, not a broken feature, so the
-    // message says so rather than reading like an outage.
     res.status(503).json({ error: 'High demand right now — capacity resets at midnight UTC. Please try again shortly.' });
     return;
   }
@@ -67,17 +65,19 @@ export default async function handler(req, res) {
     return;
   }
 
+  const enhancedPrompt = await enhanceGenerationPrompt(prompt, req.body?.style || 'Photo');
+
   const supabase = getSupabase();
   const { data: pendingRow } = await supabase.from('generations').insert({
     user_id: userId,
     type: 'image',
     status: 'pending',
-    prompt,
+    prompt: enhancedPrompt,
     credits_spent: deducted.amount,
   }).select('id').single();
 
   try {
-    const { base64, mimeType } = await generateImage(prompt);
+    const { base64, mimeType } = await generateImage(enhancedPrompt, { steps: 8 });
     const buffer = Buffer.from(base64, 'base64');
     const ext = mimeType.includes('jpeg') ? 'jpg' : mimeType.split('/')[1] || 'png';
     const key = generationKey(userId, 'image', ext);

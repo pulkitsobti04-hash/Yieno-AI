@@ -2,15 +2,7 @@
  * Yieno AI Platform — Proprietary Source Code
  * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
-// api/_lib/cloudflare.js — text-to-image via Cloudflare Workers AI (free
-// tier: 10,000 neurons/day, resets midnight UTC).
-//
-// Model id + input/output schema confirmed live against
-// developers.cloudflare.com/workers-ai/models/flux-1-schnell/ at build time:
-//   input:  { prompt: string (1-2048 chars), steps?: integer (default 4, max 8) }
-//   output (REST /ai/run/ endpoint): { success, result: { image: <base64> }, errors, messages }
-// FLUX-class models return base64 JSON (not raw bytes) via this endpoint,
-// but the response is still parsed defensively below in case that changes.
+// api/_lib/cloudflare.js — text-to-image via Cloudflare Workers AI (FLUX-1-schnell & SD 1.5)
 const MODEL_ID = '@cf/black-forest-labs/flux-1-schnell';
 
 function apiUrl(accountId) {
@@ -20,21 +12,22 @@ function apiUrl(accountId) {
 /**
  * Generate an image. Returns { base64, mimeType }.
  */
-export async function generateImage(prompt) {
+export async function generateImage(prompt, { steps = 8 } = {}) {
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
   const token = process.env.CLOUDFLARE_API_TOKEN;
   if (!accountId || !token) {
     throw new Error('Cloudflare is not configured (CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN missing)');
   }
 
+  const numSteps = Math.min(Math.max(Number(steps) || 8, 4), 8);
   const res = await fetch(apiUrl(accountId), {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ prompt, steps: 4 }),
-    signal: AbortSignal.timeout(30000),
+    body: JSON.stringify({ prompt, steps: numSteps }),
+    signal: AbortSignal.timeout(35000),
   });
 
   const contentType = res.headers.get('content-type') || '';
@@ -47,10 +40,6 @@ export async function generateImage(prompt) {
     throw new Error(`Cloudflare image API error ${res.status}`);
   }
 
-  // Expected shape for flux-1-schnell: JSON with result.image (base64). Some
-  // Workers AI models instead return raw image bytes with an image/*
-  // content-type — handled here too since the shape isn't guaranteed to stay
-  // the same if the model is swapped later.
   if (contentType.includes('application/json')) {
     const data = await res.json();
     if (!data.success || !data.result?.image) {
@@ -66,13 +55,13 @@ export async function generateImage(prompt) {
 }
 
 /** Generates a real source-image transformation using Workers AI img2img with FLUX fallback. */
-export async function transformImage(prompt, imageB64, { strength = 0.5, width = 512, height = 512 } = {}) {
+export async function transformImage(prompt, imageB64, { strength = 0.35, width = 512, height = 512 } = {}) {
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
   const token = process.env.CLOUDFLARE_API_TOKEN;
   if (!accountId || !token) throw new Error('Cloudflare is not configured');
 
   const cleanB64 = imageB64.includes(',') ? imageB64.split(',')[1] : imageB64;
-  const safeStrength = Math.min(Math.max(Number(strength) || 0.5, 0.2), 0.75);
+  const safeStrength = Math.min(Math.max(Number(strength) || 0.35, 0.15), 0.75);
 
   try {
     const model = '@cf/runwayml/stable-diffusion-v1-5-img2img';
@@ -86,8 +75,8 @@ export async function transformImage(prompt, imageB64, { strength = 0.5, width =
         prompt,
         image_b64: cleanB64,
         strength: safeStrength,
-        num_steps: 20,
-        guidance: 7.5,
+        num_steps: 25,
+        guidance: 8.0,
       }),
       signal: AbortSignal.timeout(30000),
     });
@@ -111,12 +100,12 @@ export async function transformImage(prompt, imageB64, { strength = 0.5, width =
       }
     } else {
       const errText = await res.text().catch(() => '');
-      console.warn('[Cloudflare img2img returned non-200]:', res.status, errText);
+      console.warn('[Cloudflare img2img non-200]:', res.status, errText);
     }
   } catch (err) {
     console.warn('[Cloudflare img2img exception]:', err?.message);
   }
 
   // Fallback to FLUX-1-schnell
-  return generateImage(prompt);
+  return generateImage(prompt, { steps: 8 });
 }
