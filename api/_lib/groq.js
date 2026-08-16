@@ -91,16 +91,21 @@ export async function expandEditPrompt(instruction, toolName) {
       },
       body: JSON.stringify({
         model: CHAT_MODEL,
-        max_tokens: 70,
+        max_tokens: 80,
         temperature: 0.3,
         messages: [
           {
             role: 'system',
-            content: 'You convert image editing commands into a concise, vivid visual description of the final image. Describe the subject, new background, lighting, and colors. Output ONLY the visual prompt string (1 sentence, max 30 words). Never output conversational text.',
+            content: `You are an expert AI visual prompt translator for image generation models.
+The user is giving an image editing or background replacement command.
+Your task: Convert their command into a rich, cinema-grade visual scene description of the final image.
+- If the user specifies a subject or character (e.g. "Doctor Doom", "perfume bottle", "sneaker"), preserve and highlight that subject.
+- Translate conversational phrases (e.g. "keep look of this image same but change background to red") into: "The subject isolated with sharp clarity, positioned against an intense crimson red background with dramatic red rim lighting and volumetric atmosphere, 8k resolution".
+- Output ONLY the visual description string in 1 sentence. No quotes, no conversational text.`,
           },
           {
             role: 'user',
-            content: `Tool: ${toolName}. Instruction: "${instruction}". Visual description:`,
+            content: `Tool: ${toolName}. User command: "${instruction}". Visual description:`,
           },
         ],
       }),
