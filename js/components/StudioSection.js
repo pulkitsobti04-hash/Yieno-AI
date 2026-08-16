@@ -154,28 +154,26 @@ function imageTemplatesStripSection() {
 
 function card(tool) {
   const media = TOOL_MEDIA[tool.id];
-  const alt = `${tool.title} example`;
+  const alt = `${tool.title} preview`;
   const inner = media?.images.length
     ? media.images.map(src => `<img src="${src}" alt="${alt}" loading="lazy">`).join('')
-    : `<div class="nm-studio-card-art">${icon(tool.icon, 28)}</div>`;
+    : `<div class="nm-studio-card-art">${icon(tool.icon, 32)}</div>`;
   const mediaClass = MEDIA_CLASS[media?.treatment] || '';
   const isLive = tool.status === 'live';
 
   return `
-    <a class="nm-studio-tool-card glass" href="${tool.route}" data-view="${tool.view}">
+    <a class="nm-studio-tool-card" href="${tool.route}" data-view="${tool.view}">
       <div class="nm-studio-card-media${mediaClass}">
         ${inner}
         <div class="nm-studio-card-badges">
-          <span class="nm-studio-card-icon">${icon(tool.icon, 15)}</span>
+          <span class="nm-studio-card-icon-pill">${icon(tool.icon, 14)}</span>
           ${isLive 
             ? '<span class="nm-studio-live-tag">Live</span>' 
-            : '<span class="nm-studio-soon">Soon</span>'}
+            : '<span class="nm-studio-soon-tag">Soon</span>'}
         </div>
       </div>
       <div class="nm-studio-card-body">
-        <div class="nm-studio-card-title-row">
-          <h3>${tool.title}</h3>
-        </div>
+        <h3>${tool.title}</h3>
         <p>${tool.desc}</p>
         <span class="nm-studio-card-link">${isLive ? 'Launch studio' : 'Preview tool'} ${icon('arrow-right', 13)}</span>
       </div>
