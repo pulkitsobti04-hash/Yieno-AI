@@ -249,8 +249,9 @@ function renderImageResults() {
   if (!area) return;
 
   if (imageGenerating) {
+    const ratioCss = imageAspect.replace(':', ' / ');
     area.innerHTML = Array.from({ length: imageCount }).map(() =>
-      '<div class="image-result-card image-result-skeleton nm-shimmer"></div>'
+      `<div class="image-result-card image-result-skeleton nm-shimmer" style="aspect-ratio: ${ratioCss};"></div>`
     ).join('');
     return;
   }
@@ -265,16 +266,23 @@ function renderImageResults() {
     return;
   }
 
-  area.innerHTML = imageResults.map((r, i) => `
-    <div class="image-result-card">
-      <img src="${r.url}" alt="${r.prompt.replace(/"/g, '&quot;')}" loading="lazy" />
-      <div class="image-result-actions">
-        <a href="${r.url}" download target="_blank" rel="noopener noreferrer" class="btn-icon" title="Download" aria-label="Download">${icon('download', 15)}</a>
-        <button class="btn-icon" data-regen-index="${i}" title="Regenerate" aria-label="Regenerate">${icon('refresh-cw', 15)}</button>
-        <button class="btn-icon" data-copy-index="${i}" title="Copy prompt" aria-label="Copy prompt">${icon('copy', 15)}</button>
-      </div>
-      <p class="image-result-prompt">${r.prompt}</p>
-    </div>`).join('');
+  area.innerHTML = imageResults.map((r, i) => {
+    const itemAspect = r.aspect || '1:1';
+    const ratioCss = itemAspect.replace(':', ' / ');
+    return `
+      <div class="image-result-card image-result--${itemAspect.replace(':', '-')}" style="--item-aspect: ${ratioCss};">
+        <div class="image-result-media-wrap" style="aspect-ratio: ${ratioCss};">
+          <img src="${r.url}" alt="${r.prompt.replace(/"/g, '&quot;')}" loading="lazy" style="aspect-ratio: ${ratioCss};" />
+          <div class="image-result-badge">${itemAspect}</div>
+        </div>
+        <div class="image-result-actions">
+          <a href="${r.url}" download="yieno-${itemAspect.replace(':', '-')}-${Date.now()}.png" target="_blank" rel="noopener noreferrer" class="btn-icon" title="Download" aria-label="Download">${icon('download', 15)}</a>
+          <button class="btn-icon" data-regen-index="${i}" title="Regenerate" aria-label="Regenerate">${icon('refresh-cw', 15)}</button>
+          <button class="btn-icon" data-copy-index="${i}" title="Copy prompt" aria-label="Copy prompt">${icon('copy', 15)}</button>
+        </div>
+        <p class="image-result-prompt">${r.prompt}</p>
+      </div>`;
+  }).join('');
   bindResultActions();
 }
 
@@ -290,6 +298,7 @@ async function triggerImageGenerate() {
   const styleSuffix = IMAGE_STYLES.find(s => s.id === imageStyle)?.suffix || '';
   const aspectSuffix = IMAGE_ASPECT_RATIOS.find(r => r.id === imageAspect)?.suffix || '';
   const finalPrompt = prompt + styleSuffix + aspectSuffix;
+  const currentAspect = imageAspect;
 
   const results = [];
   try {
@@ -297,7 +306,7 @@ async function triggerImageGenerate() {
       try {
         const res = await generateImage(finalPrompt);
         if (res && res.imageUrl) {
-          results.push({ url: res.imageUrl, prompt });
+          results.push({ url: res.imageUrl, prompt, aspect: currentAspect });
         }
       } catch (genErr) {
         console.error(`Generation attempt ${i + 1} error:`, genErr);
@@ -314,8 +323,8 @@ async function triggerImageGenerate() {
           type: 'success',
           title: results.length === 1 ? 'Image ready!' : `${results.length} images ready!`,
           message: results.length < imageCount
-            ? `${results.length}/${imageCount} generated — remaining refunded`
-            : `${results.length} credit${results.length > 1 ? 's' : ''} used`,
+            ? `${results.length}/${imageCount} generated (${currentAspect}) — remaining refunded`
+            : `${results.length} credit${results.length > 1 ? 's' : ''} used (${currentAspect})`,
         },
       }));
     } else {
@@ -500,7 +509,7 @@ function bindResultActions() {
       renderImageResults();
       try {
         const { imageUrl } = await generateImage(item.prompt);
-        imageResults = [{ url: imageUrl, prompt: item.prompt }, ...imageResults].slice(0, 12);
+        imageResults = [{ url: imageUrl, prompt: item.prompt, aspect: item.aspect || imageAspect }, ...imageResults].slice(0, 24);
       } catch (err) {
         if (err?.needsAuth) {
           document.dispatchEvent(new CustomEvent('auth:open'));
