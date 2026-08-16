@@ -193,39 +193,150 @@ export function mountStudioSection(container, section) {
   if (section === 'image') bindPresetTiles(container);
   animate(container.querySelectorAll('.studio-header, .nm-studio-tool-card'), { opacity: [0, 1], y: [16, 0] }, { delay: i => i * .05, duration: .36 });
 }
+const FEATURED_STUDIO_TOOLS = [
+  { id: 'createImage', title: 'Create Image', desc: 'Generate high-res imagery from text prompts', icon: 'image', route: '/image/create', view: 'image-create', status: 'live' },
+  { id: 'changeBg', title: 'Change Background', desc: 'Isolate foreground and repaint backdrops', icon: 'refresh-cw', route: '/image/background', view: 'image-background', status: 'live' },
+  { id: 'imageVariations', title: 'Image Variations', desc: 'Generate creative variations preserving subject', icon: 'shuffle', route: '/image/variations', view: 'image-variations', status: 'live' },
+  { id: 'upscale', title: 'Image Upscale', desc: 'Enhance micro-textures, sharpness & detail', icon: 'maximize', route: '/image/upscale', view: 'image-upscale', status: 'live' },
+  { id: 'expand', title: 'Expand Canvas', desc: 'Outpaint and extend aspect ratios smoothly', icon: 'expand', route: '/image/expand', view: 'image-expand', status: 'live' },
+  { id: 'faceSwap', title: 'Face Swap', desc: 'Seamless identity blending and photorealism', icon: 'users', route: '/image/face-swap', view: 'image-face-swap', status: 'live' },
+  { id: 'textToVideo', title: 'Text to Video', desc: 'Generate cinematic motion clips from text', icon: 'video', route: '/video/text', view: 'video-text', status: 'soon' },
+  { id: 'aiChat', title: 'AI Assistant', desc: 'Collaborate with intelligent prompt copilot', icon: 'message-square', route: '/chat', view: 'chat', status: 'live' },
+];
+
+const STUDIO_SUITES = [
+  {
+    id: 'image',
+    route: '/image',
+    view: 'image',
+    tag: '7 Tools · Live',
+    isLive: true,
+    title: 'Image Studio',
+    desc: 'Generate photorealistic imagery, isolate subjects, change backgrounds, create variations, and upscale to ultra-HD.',
+    images: ['/template-previews/product-perfume-bottle.jpg', '/template-previews/art-cyberpunk-city.jpg', '/template-previews/portrait-golden-hour.jpg'],
+    action: 'Open Image Studio',
+  },
+  {
+    id: 'video',
+    route: '/video',
+    view: 'video',
+    tag: '7 Tools · In Beta',
+    isLive: false,
+    title: 'Video Studio',
+    desc: 'Transform text and image keyframes into fluid video scenes, camera motion, and cinematic sequences.',
+    images: ['/template-previews/cinematic-city-dusk.jpg', '/template-previews/fashion-streetwear.jpg', '/template-previews/thumbnail-travel-vlog.jpg'],
+    action: 'Explore Video Studio',
+  },
+  {
+    id: 'chat',
+    route: '/chat',
+    view: 'chat',
+    tag: 'Unlimited · Free',
+    isLive: true,
+    title: 'AI Assistant',
+    desc: 'Collaborate with an intelligent prompt engineer to brainstorm concepts, craft high-performing prompts, and format briefs.',
+    images: ['/template-previews/logo-tech-startup.jpg'],
+    action: 'Start AI Chat',
+  },
+];
+
 export function mountStudioHub(container) {
-  const sections = ['image', 'video', 'chat'];
   container.innerHTML = `
-    <div class="creator-wrap view-enter nm-studio-section">
-      <header class="studio-header">
-        <div class="studio-header-text">
-          <span class="section-eyebrow">Studio</span>
-          <h1>What do you want to create?</h1>
-          <p>Explore every image, video, and chat tool in the Yieno studio.</p>
+    <div class="creator-wrap view-enter nm-studio-section studio-hub-page">
+      <header class="studio-hub-header">
+        <div class="studio-hub-hero-badge">
+          ${icon('sparkles', 13)} ALL-IN-ONE CREATIVE STUDIO
+        </div>
+        <h1 class="studio-hub-title">Next-Gen AI Creation Suite</h1>
+        <p class="studio-hub-sub">
+          Generate photorealistic artwork, manipulate backgrounds with subject locks, create cinematic video motion, and collaborate with AI in one seamless workspace.
+        </p>
+        <div class="studio-hub-stats-row">
+          <span class="studio-hub-stat-pill">${icon('image', 13)} 7 Image Tools</span>
+          <span class="studio-hub-stat-pill">${icon('video', 13)} 7 Video Tools</span>
+          <span class="studio-hub-stat-pill">${icon('layers', 13)} 40+ Templates</span>
+          <span class="studio-hub-stat-pill">${icon('message-square', 13)} Free AI Chat</span>
         </div>
       </header>
 
-      <div class="nm-studio-hub-grid">${sections.map(section => {
-        const count = toolsForSection(section).length;
-        const ico = section === 'chat' ? 'message-square' : section;
-        const soon = section === 'video';
-        return `<a class="nm-studio-hub-card" href="/${section}" data-view="${section}">${icon(ico, 24)}<span class="nm-studio-hub-card-meta">${count} tool${count === 1 ? '' : 's'}${soon ? '<em>Soon</em>' : ''}</span><h2>${section}</h2><p>${HUB_CARD_COPY[section]}</p>${icon('arrow-right', 16)}</a>`;
-      }).join('')}</div>
+      <!-- 3 Major Studio Suite Cards -->
+      <div class="studio-suites-grid">
+        ${STUDIO_SUITES.map(suite => `
+          <a class="studio-suite-card" href="${suite.route}" data-view="${suite.view}">
+            <div class="studio-suite-media">
+              <div class="studio-suite-collage">
+                ${suite.images.map(img => `<img src="${img}" alt="${suite.title}" loading="lazy" />`).join('')}
+              </div>
+              <span class="studio-suite-badge${suite.isLive ? ' studio-suite-badge--live' : ''}">${suite.tag}</span>
+            </div>
+            <div class="studio-suite-body">
+              <h2>${suite.title}</h2>
+              <p>${suite.desc}</p>
+              <span class="studio-suite-link">${suite.action} ${icon('arrow-right', 14)}</span>
+            </div>
+          </a>
+        `).join('')}
+      </div>
 
-      <section class="nm-studio-stub-section">
+      <!-- Quick Direct Tool Launcher -->
+      <section class="studio-launcher-section">
         <div class="nm-studio-stub-head">
-          <h2>Templates</h2>
-          <a href="/templates" data-view="templates">Browse all ${icon('arrow-right', 13)}</a>
+          <div>
+            <span class="section-eyebrow">QUICK LAUNCH</span>
+            <h2>Direct Tool Shortcuts</h2>
+          </div>
+          <a href="/image" data-view="image">View all image tools ${icon('arrow-right', 13)}</a>
         </div>
-        <div class="nm-studio-stub-row">${STUDIO_TEASER_TEMPLATES.map(t => `<div class="nm-studio-stub-tile"><img src="${t.preview}" alt="${t.title}" loading="lazy"></div>`).join('')}</div>
+        <div class="studio-launcher-grid">
+          ${FEATURED_STUDIO_TOOLS.map(tool => `
+            <a class="studio-launcher-card" href="${tool.route}" data-view="${tool.view}">
+              <div class="studio-launcher-top">
+                <span class="studio-launcher-icon">${icon(tool.icon, 16)}</span>
+                <span class="studio-launcher-tag${tool.status === 'live' ? ' studio-launcher-tag--live' : ''}">${tool.status === 'live' ? 'Live' : 'Soon'}</span>
+              </div>
+              <h3>${tool.title}</h3>
+              <p>${tool.desc}</p>
+              <span class="studio-launcher-action">Launch ${icon('arrow-up-right', 13)}</span>
+            </a>
+          `).join('')}
+        </div>
       </section>
 
+      <!-- Templates Teaser -->
       <section class="nm-studio-stub-section">
         <div class="nm-studio-stub-head">
-          <h2>Examples</h2>
-          <a href="/templates" data-view="templates">See all ${icon('arrow-right', 13)}</a>
+          <div>
+            <span class="section-eyebrow">READY-TO-USE PRESETS</span>
+            <h2>Starter Templates</h2>
+          </div>
+          <a href="/templates" data-view="templates">Browse all 40+ templates ${icon('arrow-right', 13)}</a>
         </div>
-        <p class="nm-img-section-sub">Real renders from the studio, not concept art. Hover for the prompt, click to try it.</p>
+        <div class="studio-hub-templates-rail">
+          ${STUDIO_TEASER_TEMPLATES.map(t => `
+            <button class="studio-template-card" type="button" data-preset-id="${t.id}" title="${t.title}">
+              <div class="studio-template-thumb">
+                <img src="${t.preview}" alt="${t.title}" loading="lazy" />
+                <span class="studio-template-tag">${t.category}</span>
+              </div>
+              <div class="studio-template-info">
+                <span class="studio-template-name">${t.title}</span>
+                <span class="studio-template-action">${icon('zap', 12)} Use prompt</span>
+              </div>
+            </button>
+          `).join('')}
+        </div>
+      </section>
+
+      <!-- Real Renders Showcase -->
+      <section class="nm-studio-stub-section">
+        <div class="nm-studio-stub-head">
+          <div>
+            <span class="section-eyebrow">COMMUNITY SPOTLIGHT</span>
+            <h2>Real Renders From the Studio</h2>
+          </div>
+          <a href="/templates" data-view="templates">See full gallery ${icon('arrow-right', 13)}</a>
+        </div>
+        <p class="nm-img-section-sub">Every image below is a real render from the studio. Hover to preview prompt, click to create.</p>
         <div class="nm-img-examples-grid nm-studio-hub-showcase">
           ${HUB_SHOWCASE_TEMPLATES.map(t => `
             <button class="nm-img-example-tile" type="button" data-preset-id="${t.id}" aria-label="${t.title} — use this prompt">
@@ -237,5 +348,5 @@ export function mountStudioHub(container) {
     </div>`;
   bind(container);
   bindPresetTiles(container);
-  animate(container.querySelectorAll('.studio-header, .nm-studio-hub-card, .nm-studio-stub-section'), { opacity: [0, 1], y: [16, 0] }, { delay: i => i * .06, duration: .38 });
+  animate(container.querySelectorAll('.studio-hub-header, .studio-suite-card, .studio-launcher-card, .nm-studio-stub-section'), { opacity: [0, 1], y: [16, 0] }, { delay: i => i * .04, duration: .36 });
 }
