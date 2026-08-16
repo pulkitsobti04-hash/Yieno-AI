@@ -33,11 +33,14 @@ function card(tmpl) {
         <div class="nm-tpl-thumb-placeholder">${icon('image', 20)}</div>
         <img src="${tmpl.preview}" alt="${tmpl.title}" loading="lazy" />
         <span>${tmpl.category}</span>
-        <button class="nm-tpl-quick-use" type="button" data-id="${tmpl.id}">Use template</button>
+        <div class="nm-tpl-hover-actions">
+          <button class="nm-tpl-quick-use" type="button" data-id="${tmpl.id}">Use template</button>
+          <button class="nm-tpl-quick-copy btn-icon" type="button" data-copy-prompt="${tmpl.prompt.replace(/"/g, '&quot;')}" title="Copy prompt">${icon('copy', 14)}</button>
+        </div>
       </div>
       <div class="project-card-body">
         <h3>${tmpl.title}</h3>
-        <div class="nm-tpl-meta">${tmpl.credits} credit${tmpl.credits === 1 ? '' : 's'}</div>
+        <div class="nm-tpl-meta">${icon('zap', 12)} ${tmpl.credits} credit${tmpl.credits === 1 ? '' : 's'}</div>
       </div>
     </div>`;
 }
@@ -84,6 +87,21 @@ function renderGrid(container) {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       useTemplate(btn.dataset.id);
+    });
+  });
+  grid.querySelectorAll('.nm-tpl-quick-copy').forEach(btn => {
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const prompt = btn.dataset.copyPrompt;
+      if (!prompt) return;
+      try {
+        await navigator.clipboard.writeText(prompt);
+        document.dispatchEvent(new CustomEvent('toast:show', {
+          detail: { type: 'success', title: 'Prompt copied to clipboard!' },
+        }));
+      } catch {
+        // Ignore
+      }
     });
   });
 }

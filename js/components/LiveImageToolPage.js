@@ -134,12 +134,15 @@ export function mountLiveImageToolPage(container, tool) {
 
         <div class="image-mode-divider"></div>
 
-        <div class="image-prompt-field">
+          <div class="image-prompt-field">
           <div class="image-field-label-row">
             <label class="image-field-label">2. Transformation Instruction</label>
-            <span class="image-field-hint">1 credit</span>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span class="image-keyboard-badge" title="Press Ctrl+Enter or Cmd+Enter to transform">⌘/Ctrl + ↵</span>
+              <span class="image-field-hint">1 credit</span>
+            </div>
           </div>
-          <textarea class="prompt-textarea" id="transform-prompt-input" placeholder="${config.placeholder}" rows="3"></textarea>
+          <textarea class="prompt-textarea" id="transform-prompt-input" placeholder="${config.placeholder} (Press Ctrl+Enter to transform)" rows="3"></textarea>
         </div>
 
         <div class="image-mode-actions" style="margin-top: 16px;">
@@ -274,6 +277,13 @@ export function mountLiveImageToolPage(container, tool) {
     });
   });
 
+  promptInput.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      generateBtn.click();
+    }
+  });
+
   generateBtn.addEventListener('click', async () => {
     if (isProcessing) return;
 
@@ -315,6 +325,7 @@ export function mountLiveImageToolPage(container, tool) {
           <div class="image-result-actions">
             <a href="${imageUrl}" download="yieno-${tool.id}-${Date.now()}.png" target="_blank" rel="noopener noreferrer" class="btn-icon" title="Download" aria-label="Download">${icon('download', 15)}</a>
             <button class="btn-icon" id="btn-retransform" title="Regenerate" aria-label="Regenerate">${icon('refresh-cw', 15)}</button>
+            <button class="btn-icon" id="btn-copy-tool-prompt" title="Copy prompt" aria-label="Copy prompt">${icon('copy', 15)}</button>
           </div>
           <p class="image-result-prompt">${userPrompt}</p>
           ${usedFallback && fallbackReason ? `<p class="image-field-note" style="padding: 0 12px 12px;">Why: ${fallbackReason.replace(/</g, '&lt;')}</p>` : ''}
@@ -322,6 +333,17 @@ export function mountLiveImageToolPage(container, tool) {
 
       resultView.querySelector('#btn-retransform')?.addEventListener('click', () => {
         generateBtn.click();
+      });
+
+      resultView.querySelector('#btn-copy-tool-prompt')?.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(userPrompt);
+          document.dispatchEvent(new CustomEvent('toast:show', {
+            detail: { type: 'success', title: 'Prompt copied to clipboard!' }
+          }));
+        } catch {
+          // Ignore
+        }
       });
 
       // usedFallback means Cloudflare's img2img/inpainting call failed and

@@ -1204,6 +1204,84 @@ function initMagneticGallery(container) {
 // in place (unused) rather than deleted, since app.js's router still
 // imports their `stopX()` cleanup exports — removing those outright is a
 // separate, riskier cleanup pass, not part of this restructure.
+function faqSection() {
+  const faqs = [
+    {
+      q: 'How does image generation work on Yieno AI?',
+      a: 'Yieno AI connects directly to state-of-the-art FLUX.1 [schnell] and neural rendering engines with automated prompt enhancement, producing 8K-quality, photorealistic imagery in seconds.',
+    },
+    {
+      q: 'Do I own the commercial rights to my generated assets?',
+      a: 'Yes! All images, videos, and outputs created in your Yieno AI studio are 100% yours with full commercial usage rights for social media, marketing, and client projects.',
+    },
+    {
+      q: 'How do credits and the free tier work?',
+      a: 'Every user gets daily free credits that reset automatically every 24 hours at midnight UTC. You can also purchase lifetime credit packs with zero expiration dates.',
+    },
+    {
+      q: 'Can I transform and edit my existing photos?',
+      a: 'Yes, our Image Studio includes dedicated tools to Change Background, generate Variations, Upscale resolution, and apply Targeted Edits while locking in your subject.',
+    },
+    {
+      q: 'What formats and aspect ratios are supported?',
+      a: 'You can export in PNG, JPG, and WebP across all major aspect ratios including 1:1 (Square), 9:16 (Stories/Reels/TikTok), 16:9 (YouTube/Cinema), 4:5 (Instagram), and 3:4 (Pinterest).',
+    },
+  ];
+
+  return `
+    <section class="nm-faq-section">
+      <div class="nm-bento-header">
+        <p class="nm-features-eyebrow">FREQUENTLY ASKED QUESTIONS</p>
+        <h2 class="nm-features-h2 nm-mask-reveal">
+          <span class="nm-hl"><span>Everything you need to know</span></span>
+          <span class="nm-hl"><span><span class="nm-hero-gradient">about Yieno AI.</span></span></span>
+        </h2>
+      </div>
+      <div class="nm-faq-accordion" id="nm-faq-accordion">
+        ${faqs.map((faq, i) => `
+          <div class="nm-faq-item${i === 0 ? ' open' : ''}" data-faq-index="${i}">
+            <button class="nm-faq-question" type="button" aria-expanded="${i === 0 ? 'true' : 'false'}">
+              <span>${faq.q}</span>
+              <span class="nm-faq-chevron">${icon('chevron-down', 16)}</span>
+            </button>
+            <div class="nm-faq-answer" ${i === 0 ? '' : 'hidden'}>
+              <p>${faq.a}</p>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </section>`;
+}
+
+function bindFaqAccordion(container) {
+  container.querySelectorAll('#nm-faq-accordion .nm-faq-question').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const item = btn.closest('.nm-faq-item');
+      const answer = item.querySelector('.nm-faq-answer');
+      const isOpen = item.classList.contains('open');
+
+      container.querySelectorAll('#nm-faq-accordion .nm-faq-item').forEach(other => {
+        if (other !== item) {
+          other.classList.remove('open');
+          other.querySelector('.nm-faq-question')?.setAttribute('aria-expanded', 'false');
+          const otherAns = other.querySelector('.nm-faq-answer');
+          if (otherAns) otherAns.hidden = true;
+        }
+      });
+
+      if (isOpen) {
+        item.classList.remove('open');
+        btn.setAttribute('aria-expanded', 'false');
+        if (answer) answer.hidden = true;
+      } else {
+        item.classList.add('open');
+        btn.setAttribute('aria-expanded', 'true');
+        if (answer) answer.hidden = false;
+      }
+    });
+  });
+}
+
 function buildPage(container) {
   container.innerHTML = ''; // Clear previous content
   container.appendChild(hero()); // Append hero element
@@ -1214,7 +1292,8 @@ function buildPage(container) {
     ${templateDeck()}
     ${howItWorks()}
     ${interactivePromptStage()}
-    ${glassFeatures()}`;
+    ${glassFeatures()}
+    ${faqSection()}`;
 
   while (restOfThePage.firstChild) {
     container.appendChild(restOfThePage.firstChild);
@@ -1340,6 +1419,7 @@ export function mountDiscovery(container) {
   bindTemplateDeck(container);
   bindPromptStagePresets(container);
   initPromptStageDemo(container);
+  bindFaqAccordion(container);
 
   // Suite Grid's video-engine preview — no `autoplay` attribute (kept out
   // deliberately so it never blocks-render on browsers that ignore muted

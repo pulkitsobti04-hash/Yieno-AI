@@ -101,10 +101,18 @@ function buildImageMode() {
       <div class="image-mode-controls nm-panel">
         <div class="image-prompt-field">
           <div class="image-field-label-row">
-            <label class="image-field-label">Your prompt</label>
-            <span class="image-field-hint" id="image-cost-hint">${imageCostHint()}</span>
+            <div class="image-field-label-left" style="display: flex; align-items: center; gap: 8px;">
+              <label class="image-field-label">Your prompt</label>
+              <button type="button" class="btn-prompt-magic" id="btn-surprise-prompt" title="Randomize a creative prompt">
+                ${icon('sparkles', 12)} Surprise me
+              </button>
+            </div>
+            <div class="image-field-label-right" style="display: flex; align-items: center; gap: 8px;">
+              <span class="image-keyboard-badge" title="Press Ctrl+Enter or Cmd+Enter to generate">⌘/Ctrl + ↵</span>
+              <span class="image-field-hint" id="image-cost-hint">${imageCostHint()}</span>
+            </div>
           </div>
-          <textarea class="prompt-textarea" id="image-prompt-input" placeholder="Describe the image you want…" maxlength="${MAX_CHARS}">${imagePrompt}</textarea>
+          <textarea class="prompt-textarea" id="image-prompt-input" placeholder="Describe the image you want… (Press Ctrl+Enter to generate)" maxlength="${MAX_CHARS}">${imagePrompt}</textarea>
         </div>
 
         <div class="image-mode-divider"></div>
@@ -387,6 +395,34 @@ function closeAllCustomSelects() {
 function bindImageModeEvents() {
   const ta = pageEl.querySelector('#image-prompt-input');
   ta?.addEventListener('input', () => { imagePrompt = ta.value; });
+
+  ta?.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      triggerImageGenerate();
+    }
+  });
+
+  pageEl.querySelector('#btn-surprise-prompt')?.addEventListener('click', () => {
+    const pool = [
+      ...IMAGE_PROMPT_SUGGESTIONS,
+      'Cinematic anime warrior standing at the edge of a rain-soaked neon skyscraper, 8k',
+      'High-end perfume bottle resting on black volcanic stone, red liquid reflections, studio rim light',
+      'Ultra-realistic portrait of an astronaut floating above Earth, reflective gold visor, sunrise glow',
+      'Cozy coffee shop in Tokyo during autumn, warm ambient fairy lights, bokeh, cinematic depth',
+      'Futuristic hypercar racing along a seaside cliff road at sunset, motion blur, golden hour reflections',
+      'Minimalist 3D isometric room with plants, pastel palette, octane render, soft clay textures',
+      'Dramatic macro shot of a mechanical watch movement, tourbillon gears, titanium finish',
+      'Epic fantasy castle carved into a snow-covered mountain peak, aurora borealis in starry night sky',
+    ];
+    const chosen = pool[Math.floor(Math.random() * pool.length)];
+    if (ta) {
+      ta.value = chosen;
+      imagePrompt = chosen;
+      ta.focus();
+      animate(ta, { scale: [0.98, 1] }, { duration: 0.2 });
+    }
+  });
 
   bindCustomSelect(pageEl.querySelector('#image-style-select'), (value) => {
     imageStyle = value;
