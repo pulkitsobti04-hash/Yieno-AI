@@ -27,7 +27,7 @@ export const TOOLS = {
   },
   aiChat: {
     status: 'live', section: 'chat', view: 'chat', route: '/chat',
-    title: 'AI Chat', desc: 'Refine prompts, get ideas — free',
+    title: 'AI Chat', desc: 'Refine prompts & engineer ideas',
     icon: 'message-square', fields: ['message'],
   },
 

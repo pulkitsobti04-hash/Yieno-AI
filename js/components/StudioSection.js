@@ -419,7 +419,7 @@ export function mountStudioHub(container) {
           <span class="studio-hub-stat-pill">${icon('image', 13)} 7 Image Tools</span>
           <span class="studio-hub-stat-pill">${icon('video', 13)} 7 Video Tools</span>
           <span class="studio-hub-stat-pill">${icon('layers', 13)} 40+ Templates</span>
-          <span class="studio-hub-stat-pill">${icon('message-square', 13)} Free AI Chat</span>
+          <span class="studio-hub-stat-pill">${icon('message-square', 13)} AI Prompt Copilot</span>
         </div>
       </header>
 
