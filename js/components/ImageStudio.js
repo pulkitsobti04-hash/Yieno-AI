@@ -46,16 +46,16 @@ const IMAGE_STYLES = [
   { id: 'cinematic', label: 'Cinematic',  suffix: ', cinematic lighting, film still, dramatic composition', thumb: '/template-previews/cinematic-city-dusk.jpg' },
 ];
 const IMAGE_PROMPT_SUGGESTIONS = [
-  'Cinematic product shot of a sneaker floating in mist',
-  'Cyberpunk city street at night, neon reflections in rain',
-  'Cozy cabin interior, warm light, snow outside the window',
-  'Studio portrait, dramatic rim lighting, shallow depth of field',
-  'Minimalist logo mark, single color, clean geometric lines',
-  'Watercolor painting of hills at sunset, soft pastel tones',
-  'Gourmet burger close-up, dramatic side lighting',
-  'Anime character portrait, cel-shaded, expressive eyes',
-  'Flat lay of coffee and a notebook on a marble desk',
-  'Luxury watch macro shot, dark moody background',
+  { tag: 'Product', icon: 'package', text: 'Cinematic product shot of a sneaker floating in mist, neon studio rim light' },
+  { tag: 'Cyberpunk', icon: 'zap', text: 'Cyberpunk city street at night, neon reflections in rain, cinematic composition' },
+  { tag: 'Architecture', icon: 'home', text: 'Cozy cabin interior with fireplace, warm ambient glow, snow falling outside' },
+  { tag: 'Portrait', icon: 'user', text: 'Studio portrait, dramatic rim lighting, shallow depth of field, 85mm lens' },
+  { tag: 'Branding', icon: 'feather', text: 'Minimalist logo mark, single color, clean geometric lines, premium vector feel' },
+  { tag: 'Art', icon: 'image', text: 'Watercolor painting of rolling hills at golden hour, soft pastel tones and texture' },
+  { tag: 'Culinary', icon: 'coffee', text: 'Gourmet artisan burger close-up, melting cheese, dramatic side lighting' },
+  { tag: 'Anime', icon: 'sparkles', text: 'Anime character portrait, cel-shaded, expressive eyes, vibrant background' },
+  { tag: 'Aesthetic', icon: 'layout', text: 'Flat lay of coffee cup and leather notebook on a white marble desk' },
+  { tag: 'Luxury', icon: 'watch', text: 'Luxury chronograph watch macro shot, dark moody background, sapphire reflection' },
 ];
 const IMAGE_ASPECT_RATIOS = [
   { id: '1:1',  label: '1:1',  name: 'Square',         platform: 'Post / Feed',  suffix: ', 1:1 square ratio, centered composition' },
@@ -175,28 +175,59 @@ function buildImageMode() {
 
       <div class="image-results-area nm-panel" id="image-results-area"></div>
     </div>
-    <div class="nm-hero-templates" style="max-width:none;margin-top:16px">
-      <span class="nm-hero-templates-label">Or start from a template:</span>
-      <div class="nm-hero-templates-row">
+    <div class="studio-inspiration-section">
+      <div class="studio-inspiration-header">
+        <div>
+          <span class="studio-inspiration-eyebrow">CREATIVE INSPIRATION</span>
+          <h2 class="studio-inspiration-title">Starter Templates & Visual Prompts</h2>
+        </div>
+        <a class="studio-browse-all-link" href="/templates" data-view="templates">
+          Explore all templates ${icon('arrow-right', 13)}
+        </a>
+      </div>
+
+      <!-- Quick Template Rail -->
+      <div class="studio-template-rail">
         ${FEATURED_TEMPLATES.map(t => `
-          <button class="nm-hero-tpl-chip" type="button" data-featured-tpl="${t.id}" title="${t.title}">
-            <img src="${t.preview}" alt="" loading="lazy" />
-            <span>${t.title}</span>
-          </button>`).join('')}
-        <a class="nm-hero-tpl-more" href="/templates" data-view="templates">Browse all ${icon('arrow-right', 12)}</a>
+          <button class="studio-template-card" type="button" data-featured-tpl="${t.id}" title="${t.title}">
+            <div class="studio-template-thumb">
+              <img src="${t.preview}" alt="${t.title}" loading="lazy" />
+              <span class="studio-template-tag">${t.category}</span>
+            </div>
+            <div class="studio-template-info">
+              <span class="studio-template-name">${t.title}</span>
+              <span class="studio-template-action">${icon('plus', 12)} Use prompt</span>
+            </div>
+          </button>
+        `).join('')}
+      </div>
+
+      <!-- Curated Prompt Cards Grid -->
+      <div class="studio-prompt-grid-wrap">
+        <div class="studio-prompt-grid-header">
+          <span class="studio-prompt-grid-label">${icon('sparkles', 13)} Quick prompt starters (click to insert)</span>
+        </div>
+        <div class="studio-prompt-cards-grid">
+          ${IMAGE_PROMPT_SUGGESTIONS.map(s => `
+            <button class="studio-prompt-card" type="button" data-fill-prompt="${s.text.replace(/"/g, '&quot;')}">
+              <div class="studio-prompt-card-top">
+                <span class="studio-prompt-card-badge">${icon(s.icon || 'sparkles', 12)} ${s.tag}</span>
+                <span class="studio-prompt-card-arrow">${icon('arrow-up-right', 13)}</span>
+              </div>
+              <p class="studio-prompt-card-text">&ldquo;${s.text}&rdquo;</p>
+            </button>
+          `).join('')}
+        </div>
       </div>
     </div>
 
-    <section class="image-prompt-ideas">
-      <span class="section-eyebrow">Need an idea?</span>
-      <div class="image-prompt-ideas-row prompt-chip-row">
-        ${IMAGE_PROMPT_SUGGESTIONS.map(s => `<button class="prompt-chip" type="button" data-fill-prompt="${s.replace(/"/g, '&quot;')}">${s}</button>`).join('')}
-      </div>
-    </section>
-
     <section class="image-examples-strip">
-      <span class="section-eyebrow">Real output</span>
-      <div class="nm-studio-stub-head"><h2>What people are creating</h2></div>
+      <div class="studio-inspiration-header" style="margin-bottom:16px">
+        <div>
+          <span class="studio-inspiration-eyebrow">COMMUNITY SPOTLIGHT</span>
+          <h2 class="studio-inspiration-title">What creators are generating</h2>
+        </div>
+      </div>
       <div class="nm-img-examples-grid">
         ${EXAMPLE_STRIP.map(t => `
           <button class="nm-img-example-tile" type="button" data-example-tile="${t.id}" aria-label="${t.title} — use this prompt">
