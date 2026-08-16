@@ -57,7 +57,14 @@ const IMAGE_PROMPT_SUGGESTIONS = [
   'Flat lay of coffee and a notebook on a marble desk',
   'Luxury watch macro shot, dark moody background',
 ];
-const IMAGE_ASPECT_RATIOS = ['1:1', '4:5', '16:9'];
+const IMAGE_ASPECT_RATIOS = [
+  { id: '1:1',  label: '1:1',  name: 'Square',         platform: 'Post / Feed',  suffix: ', 1:1 square ratio, centered composition' },
+  { id: '9:16', label: '9:16', name: 'Stories & Reels', platform: 'Reels / Shorts', suffix: ', vertical portrait orientation, 9:16 aspect ratio, full height composition' },
+  { id: '16:9', label: '16:9', name: 'Landscape',      platform: 'YouTube / Web', suffix: ', wide landscape orientation, 16:9 aspect ratio, widescreen cinematic shot' },
+  { id: '4:5',  label: '4:5',  name: 'Portrait',       platform: 'Instagram',     suffix: ', 4:5 vertical portrait composition, instagram feed framed' },
+  { id: '3:4',  label: '3:4',  name: 'Vertical',       platform: 'Pinterest',     suffix: ', 3:4 portrait orientation, aesthetic vertical framing' },
+  { id: '21:9', label: '21:9', name: 'Cinematic',      platform: 'Ultrawide',     suffix: ', 21:9 ultra-widescreen cinematic panoramic ratio, anamorphic lens shot' },
+];
 
 // A different, wider spread than the "start from a template" chip row above
 // (FEATURED_TEMPLATES) — this is a pure showcase strip, not another set of
@@ -72,10 +79,6 @@ let pageEl           = null;
 let imagePrompt      = '';
 let imageStyle       = '';
 let imageCount       = 1;
-// UI state only — Cloudflare's flux-1-schnell backend (see api/_lib/cloudflare.js)
-// only accepts { prompt, steps }, no size/ratio param, so this isn't sent to
-// generateImage() yet. Tracked now so the control is real/interactive and
-// ready to wire once backend support for it exists.
 let imageAspect      = '1:1';
 let imageGenerating  = false;
 let imageResults     = []; // [{ url, prompt }]
@@ -83,8 +86,8 @@ let customSelectGlobalBound = false;
 
 function imageCostLabel() {
   return imageCount > 1
-    ? `Generate ${imageCount} — ${imageCount} credits`
-    : `Generate — 1 credit`;
+    ? ` Generate ${imageCount} — ${imageCount} credits`
+    : ` Generate — 1 credit`;
 }
 
 function imageCostHint() {
@@ -127,18 +130,28 @@ function buildImageMode() {
           </div>
         </div>
 
-        <div class="image-mode-options">
-          <div class="field-inline">
-            <label class="image-field-label">Aspect</label>
-            <div class="count-picker" id="aspect-picker">
-              ${IMAGE_ASPECT_RATIOS.map(r => `<button class="count-btn count-btn--wide${r === imageAspect ? ' active' : ''}" data-aspect="${r}" type="button">${r}</button>`).join('')}
-            </div>
+        <div class="field-inline" style="margin-top: 14px;">
+          <div class="image-field-label-row">
+            <label class="image-field-label">Aspect Ratio</label>
+            <span class="image-field-hint">Optimized for social platforms</span>
           </div>
-          <div class="field-inline">
-            <label class="image-field-label">Images</label>
-            <div class="count-picker" id="count-picker">
-              ${[1, 2, 4].map(n => `<button class="count-btn${n === imageCount ? ' active' : ''}" data-count="${n}" type="button">${n}</button>`).join('')}
-            </div>
+          <div class="aspect-picker-grid" id="aspect-picker" role="radiogroup" aria-label="Aspect ratio">
+            ${IMAGE_ASPECT_RATIOS.map(r => `
+              <button class="aspect-chip${r.id === imageAspect ? ' active' : ''}" data-aspect="${r.id}" type="button" role="radio" aria-checked="${r.id === imageAspect}">
+                <div class="aspect-chip-box aspect-box--${r.id.replace(':', '-')}"></div>
+                <span class="aspect-chip-ratio">${r.label}</span>
+                <span class="aspect-chip-sub">${r.platform}</span>
+              </button>`).join('')}
+          </div>
+        </div>
+
+        <div class="field-inline" style="margin-top: 14px;">
+          <div class="image-field-label-row">
+            <label class="image-field-label">Number of Images</label>
+            <span class="image-field-hint" id="image-batch-hint">${imageCount} render${imageCount > 1 ? 's' : ''}</span>
+          </div>
+          <div class="count-picker count-picker--full" id="count-picker">
+            ${[1, 2, 4].map(n => `<button class="count-btn count-btn--wide${n === imageCount ? ' active' : ''}" data-count="${n}" type="button">${n} Image${n > 1 ? 's' : ''}</button>`).join('')}
           </div>
         </div>
 
@@ -275,27 +288,38 @@ async function triggerImageGenerate() {
   renderImageResults();
 
   const styleSuffix = IMAGE_STYLES.find(s => s.id === imageStyle)?.suffix || '';
-  const finalPrompt = prompt + styleSuffix;
+  const aspectSuffix = IMAGE_ASPECT_RATIOS.find(r => r.id === imageAspect)?.suffix || '';
+  const finalPrompt = prompt + styleSuffix + aspectSuffix;
 
+  const results = [];
   try {
-    const settled = await Promise.allSettled(
-      Array.from({ length: imageCount }, () => generateImage(finalPrompt))
-    );
-    const succeeded = settled.filter(s => s.status === 'fulfilled').map(s => s.value);
-    imageResults = [...succeeded.map(s => ({ url: s.imageUrl, prompt })), ...imageResults].slice(0, 12);
+    for (let i = 0; i < imageCount; i++) {
+      try {
+        const res = await generateImage(finalPrompt);
+        if (res && res.imageUrl) {
+          results.push({ url: res.imageUrl, prompt });
+        }
+      } catch (genErr) {
+        console.error(`Generation attempt ${i + 1} error:`, genErr);
+        if (genErr?.needsAuth || genErr?.status === 402) {
+          throw genErr; // propagate immediately
+        }
+      }
+    }
 
-    if (succeeded.length) {
+    if (results.length > 0) {
+      imageResults = [...results, ...imageResults].slice(0, 24);
       document.dispatchEvent(new CustomEvent('toast:show', {
         detail: {
-          type: 'success', title: 'Image ready!',
-          message: succeeded.length < imageCount
-            ? `${succeeded.length}/${imageCount} generated — the rest failed and were refunded`
-            : `${succeeded.length} credit${succeeded.length > 1 ? 's' : ''} used`,
+          type: 'success',
+          title: results.length === 1 ? 'Image ready!' : `${results.length} images ready!`,
+          message: results.length < imageCount
+            ? `${results.length}/${imageCount} generated — remaining refunded`
+            : `${results.length} credit${results.length > 1 ? 's' : ''} used`,
         },
       }));
-    }
-    if (!succeeded.length) {
-      throw settled.find(s => s.status === 'rejected')?.reason;
+    } else {
+      throw new Error('Image generation failed. Credits were refunded.');
     }
   } catch (err) {
     if (err?.needsAuth) {
@@ -304,7 +328,7 @@ async function triggerImageGenerate() {
       showOutOfCreditsModal();
     } else {
       document.dispatchEvent(new CustomEvent('toast:show', {
-        detail: { type: 'error', title: 'Generation failed', message: err?.error || 'Something went wrong. Credits were refunded.' },
+        detail: { type: 'error', title: 'Generation failed', message: err?.error || err?.message || 'Something went wrong. Credits were refunded.' },
       }));
     }
   } finally {
@@ -377,13 +401,19 @@ function bindImageModeEvents() {
       setImageButtonState('idle');
       const hint = pageEl.querySelector('#image-cost-hint');
       if (hint) hint.textContent = imageCostHint();
+      const batchHint = pageEl.querySelector('#image-batch-hint');
+      if (batchHint) batchHint.textContent = `${imageCount} render${imageCount > 1 ? 's' : ''}`;
     });
   });
 
-  pageEl.querySelectorAll('#aspect-picker .count-btn').forEach(btn => {
+  pageEl.querySelectorAll('#aspect-picker .aspect-chip').forEach(btn => {
     btn.addEventListener('click', () => {
       imageAspect = btn.dataset.aspect;
-      pageEl.querySelectorAll('#aspect-picker .count-btn').forEach(b => b.classList.toggle('active', b === btn));
+      pageEl.querySelectorAll('#aspect-picker .aspect-chip').forEach(b => {
+        const active = b === btn;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-checked', String(active));
+      });
     });
   });
 

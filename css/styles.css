@@ -3152,24 +3152,100 @@ body {
    full-width row above so it never crowds a third uneven column in here. */
 .image-mode-options { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .field-inline { display: flex; flex-direction: column; gap: 8px; }
+
+/* ── Aspect Ratio Grid & Social Badges ──────────────────────────────── */
+.aspect-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+@media (max-width: 480px) {
+  .aspect-picker-grid { grid-template-columns: repeat(2, 1fr); }
+}
+.aspect-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px 6px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+  outline: none;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  text-align: center;
+}
+.aspect-chip:hover {
+  border-color: var(--accent-line);
+  background: rgba(139, 92, 246, 0.06);
+  transform: translateY(-2px);
+}
+.aspect-chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 4px 18px rgba(139, 92, 246, 0.35);
+}
+.aspect-chip-box {
+  border: 1.5px solid rgba(255, 255, 255, 0.5);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  margin-bottom: 2px;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+.aspect-chip.active .aspect-chip-box {
+  border-color: #ffffff;
+  background: rgba(255, 255, 255, 0.3);
+}
+.aspect-box--1-1  { width: 18px; height: 18px; }
+.aspect-box--9-16 { width: 12px; height: 21px; }
+.aspect-box--16-9 { width: 22px; height: 12px; }
+.aspect-box--4-5  { width: 15px; height: 19px; }
+.aspect-box--3-4  { width: 14px; height: 19px; }
+.aspect-box--21-9 { width: 24px; height: 10px; }
+
+.aspect-chip-ratio {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1;
+}
+.aspect-chip.active .aspect-chip-ratio {
+  color: #ffffff;
+}
+.aspect-chip-sub {
+  font-size: 9.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  line-height: 1;
+  white-space: nowrap;
+}
+.aspect-chip.active .aspect-chip-sub {
+  color: rgba(255, 255, 255, 0.88);
+}
+
 .count-picker { display: flex; gap: 6px; }
+.count-picker--full { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .count-btn {
-  width: 44px; height: 44px;
-  border-radius: 8px;
-  border: 1px solid var(--border-solid);
-  background: transparent;
+  height: 42px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
   color: var(--text-secondary);
   font-family: var(--font);
   font-weight: 600;
+  font-size: 13px;
   cursor: pointer;
-  transition: all var(--transition-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.count-btn:hover { border-color: var(--accent); color: var(--text-primary); transform: translateY(-1px); }
-.count-btn.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-/* Aspect labels ("1:1", "4:5", "16:9") are wider than a single digit —
-   these flex to fill the row evenly instead of a fixed 44px square. */
+.count-btn:hover { border-color: var(--accent-line); color: var(--text-primary); transform: translateY(-1px); }
+.count-btn.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); box-shadow: 0 4px 18px rgba(139, 92, 246, 0.35); }
 .count-btn--wide { width: auto; flex: 1; padding: 0 8px; font-size: 12.5px; }
-#aspect-picker { width: 100%; }
 
 /* Themed dropdown replacing the browser-drawn <select> */
 .custom-select { position: relative; width: 100%; min-width: 160px; }
@@ -8144,6 +8220,15 @@ body {
    transform on mousemove; this transition is what turns those raw stepped
    deltas into a smooth pull-and-release rather than a jittery snap. */
 .nm-magnetic { transition: transform 0.25s cubic-bezier(0.16,1,0.3,1); }
+
+#nm-cursor-3d-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 99999;
+}
 
 #nm-cursor-dot, #nm-cursor-ring {
   display: none;
