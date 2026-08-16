@@ -317,18 +317,40 @@ export function mountLiveImageToolPage(container, tool) {
       currentResultUrl = imageUrl;
 
       resultView.innerHTML = `
-        <div class="image-result-card" style="max-width: 420px; width: 100%;">
-          <div class="image-result-media-wrap">
-            <img src="${imageUrl}" alt="${config.title} result" loading="lazy">
-            <div class="image-result-badge${usedFallback ? ' image-result-badge--warn' : ''}">${usedFallback ? 'Fresh generation (not your photo)' : config.title}</div>
+        <div class="live-tool-result-card">
+          <div class="live-tool-comparison-strip">
+            <div class="live-tool-compare-pane">
+              <span class="live-tool-compare-tag">Source Image</span>
+              <img src="${currentSourceUrl}" alt="Original source" loading="lazy" />
+            </div>
+            <div class="live-tool-compare-divider">${icon('arrow-right', 15)}</div>
+            <div class="live-tool-compare-pane">
+              <span class="live-tool-compare-tag live-tool-compare-tag--result">${usedFallback ? 'Output (Fallback)' : config.title}</span>
+              <img src="${imageUrl}" alt="${config.title} result" loading="lazy" />
+            </div>
           </div>
-          <div class="image-result-actions">
-            <a href="${imageUrl}" download="yieno-${tool.id}-${Date.now()}.png" target="_blank" rel="noopener noreferrer" class="btn-icon" title="Download" aria-label="Download">${icon('download', 15)}</a>
-            <button class="btn-icon" id="btn-retransform" title="Regenerate" aria-label="Regenerate">${icon('refresh-cw', 15)}</button>
-            <button class="btn-icon" id="btn-copy-tool-prompt" title="Copy prompt" aria-label="Copy prompt">${icon('copy', 15)}</button>
+
+          ${usedFallback ? `
+            <div class="live-tool-honesty-tag">
+              ${icon('alert-circle', 14)}
+              <span>Fresh generation (not your photo) · Preserved composition & style</span>
+            </div>` : ''}
+
+          <div class="live-tool-result-meta-row">
+            <p class="live-tool-prompt-quote">&ldquo;${userPrompt}&rdquo;</p>
+            <div class="live-tool-result-actions">
+              <a href="${imageUrl}" download="yieno-${tool.id}-${Date.now()}.png" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
+                ${icon('download', 14)} Download HD
+              </a>
+              <button class="btn btn-secondary btn-sm" id="btn-retransform">
+                ${icon('refresh-cw', 14)} Retry
+              </button>
+              <button class="btn btn-ghost btn-sm" id="btn-copy-tool-prompt" title="Copy prompt">
+                ${icon('copy', 14)} Copy Prompt
+              </button>
+            </div>
           </div>
-          <p class="image-result-prompt">${userPrompt}</p>
-          ${usedFallback && fallbackReason ? `<p class="image-field-note" style="padding: 0 12px 12px;">Why: ${fallbackReason.replace(/</g, '&lt;')}</p>` : ''}
+          ${usedFallback && fallbackReason ? `<p class="image-field-note" style="padding: 0 16px 12px; margin: 0;">Status note: ${fallbackReason.replace(/</g, '&lt;')}</p>` : ''}
         </div>`;
 
       resultView.querySelector('#btn-retransform')?.addEventListener('click', () => {
