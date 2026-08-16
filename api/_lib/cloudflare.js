@@ -200,5 +200,13 @@ export async function inpaintBackground(prompt, imageB64, { strength = 0.99 } = 
   }
 
   console.warn('[Cloudflare inpainting fallback → img2img/text-to-image]:', fallbackReason);
-  return transformImage(prompt, imageB64, { strength: 0.28 });
+  const next = await transformImage(prompt, imageB64, { strength: 0.28 });
+  // transformImage() has its own fallback chain and returns its own
+  // fallbackReason (or none, if img2img succeeded) — prefix the inpainting
+  // failure onto it so a request that fails at every stage doesn't lose the
+  // first failure's reason, which is otherwise only visible in server logs.
+  if (next.usedFallback) {
+    return { ...next, fallbackReason: `${fallbackReason}; then ${next.fallbackReason}` };
+  }
+  return next;
 }

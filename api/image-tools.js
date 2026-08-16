@@ -84,7 +84,15 @@ export default async function handler(req, res) {
     if (out.usedFallback) {
       console.warn(`[image-tools:${tool}] served a text-to-image fallback instead of an edit —`, out.fallbackReason);
     }
-    return res.status(200).json({ imageUrl: url, credits_deducted: charge.amount, usedFallback: !!out.usedFallback });
+    // fallbackReason is only present (and only matters) when usedFallback is
+    // true — surfaced to the client so the actual Cloudflare HTTP status/
+    // error text is visible without needing Vercel dashboard log access.
+    return res.status(200).json({
+      imageUrl: url,
+      credits_deducted: charge.amount,
+      usedFallback: !!out.usedFallback,
+      fallbackReason: out.usedFallback ? out.fallbackReason : null,
+    });
   } catch (err) {
     await refundCredits(identity.userId, charge.amount, row?.id ?? null);
     await releaseImageQuota(identity.userId);

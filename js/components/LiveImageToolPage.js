@@ -303,7 +303,7 @@ export function mountLiveImageToolPage(container, tool) {
 
     try {
       const userPrompt = promptInput.value.trim() || config.defaultPrompt;
-      const { imageUrl, usedFallback } = await transformImage(tool.id, currentSourceB64, userPrompt, { strength: selectedStrength });
+      const { imageUrl, usedFallback, fallbackReason } = await transformImage(tool.id, currentSourceB64, userPrompt, { strength: selectedStrength });
       currentResultUrl = imageUrl;
 
       resultView.innerHTML = `
@@ -317,17 +317,22 @@ export function mountLiveImageToolPage(container, tool) {
             <button class="btn-icon" id="btn-retransform" title="Regenerate" aria-label="Regenerate">${icon('refresh-cw', 15)}</button>
           </div>
           <p class="image-result-prompt">${userPrompt}</p>
+          ${usedFallback && fallbackReason ? `<p class="image-field-note" style="padding: 0 12px 12px;">Why: ${fallbackReason.replace(/</g, '&lt;')}</p>` : ''}
         </div>`;
 
       resultView.querySelector('#btn-retransform')?.addEventListener('click', () => {
         generateBtn.click();
       });
 
-      // usedFallback means Cloudflare's img2img call failed and this is a
-      // plain text-to-image render instead — it never saw the source photo,
-      // so it will not match it. Telling the user this plainly (instead of
-      // a generic success toast) is the whole point of this flag existing.
+      // usedFallback means Cloudflare's img2img/inpainting call failed and
+      // this is a plain text-to-image render instead — it never saw the
+      // source photo, so it will not match it. Telling the user this
+      // plainly (instead of a generic success toast) is the whole point of
+      // this flag existing. fallbackReason (the real HTTP status/error) is
+      // logged AND printed on the result card itself, so it's visible in a
+      // screenshot without needing browser devtools or dashboard access.
       if (usedFallback) {
+        if (fallbackReason) console.warn('[Change Background fallback reason]', fallbackReason);
         document.dispatchEvent(new CustomEvent('toast:show', {
           detail: {
             type: 'warning',
