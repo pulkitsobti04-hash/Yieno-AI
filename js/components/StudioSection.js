@@ -8,9 +8,21 @@ import { toolsForSection } from '../services/toolsConfig.js';
 import { TEMPLATES } from '../data/templates.js';
 
 const COPY = {
-  image: { title: 'Image tools.', sub: 'Create, refine, and transform images in one studio.' },
-  video: { title: 'Video tools.', sub: 'Plan every scene, motion, and finishing touch.' },
-  chat: { title: 'AI Chat.', sub: 'Your always-on creative collaborator.' },
+  image: {
+    eyebrow: 'GENERATIVE IMAGE SUITE',
+    title: 'Precision AI Image Tools',
+    sub: 'Synthesize photorealistic imagery from text, isolate and replace backgrounds, generate variations, and upscale fine details with precision.',
+  },
+  video: {
+    eyebrow: 'CINEMATIC VIDEO SUITE',
+    title: 'Cinematic AI Video Tools',
+    sub: 'Plan scenes, camera movement, and neural video generation with temporal consistency.',
+  },
+  chat: {
+    eyebrow: 'CREATIVE COPILOT',
+    title: 'AI Assistant & Prompt Engineer',
+    sub: 'Your always-on creative collaborator for prompt engineering, brainstorming, and design briefs.',
+  },
 };
 
 // Separate from COPY above (which also feeds each section page's own header
@@ -107,30 +119,22 @@ function bindPresetTiles(container) {
 function imagePresetsSection() {
   return `
     <section class="nm-img-presets-section">
-      <span class="section-eyebrow">Popular styles</span>
-      <div class="nm-studio-stub-head"><h2>Quick-start presets</h2></div>
-      <p class="nm-img-section-sub">Pick a look — it opens Create Image with the prompt ready to go.</p>
+      <div class="nm-studio-stub-head">
+        <div>
+          <span class="section-eyebrow">AESTHETIC STYLES</span>
+          <h2>Quick-Start Style Presets</h2>
+        </div>
+        <a href="/image/create" data-view="image-create">Open Studio ${icon('arrow-right', 13)}</a>
+      </div>
+      <p class="nm-img-section-sub">Select any visual aesthetic to launch the studio with that style preset configured.</p>
       <div class="nm-img-presets-row">
         ${POPULAR_STYLES.map(t => `
-          <button class="nm-img-preset-card" type="button" data-preset-id="${t.id}">
-            <img src="${t.preview}" alt="${t.title}" loading="lazy">
-            <span>${t.title}</span>
-          </button>`).join('')}
-      </div>
-    </section>`;
-}
-
-function imageExamplesSection() {
-  return `
-    <section class="nm-img-examples-section">
-      <span class="section-eyebrow">Real output</span>
-      <div class="nm-studio-stub-head"><h2>Examples from the studio</h2></div>
-      <p class="nm-img-section-sub">Every image below is a real render, not concept art. Hover for the prompt.</p>
-      <div class="nm-img-examples-grid">
-        ${EXAMPLES_GALLERY.map(t => `
-          <button class="nm-img-example-tile" type="button" data-preset-id="${t.id}" aria-label="${t.title} — use this prompt">
-            <img src="${t.preview}" alt="${t.title}" loading="lazy">
-            <span class="nm-img-example-overlay"><em>${t.prompt}</em></span>
+          <button class="nm-img-preset-card" type="button" data-preset-id="${t.id}" title="${t.title}">
+            <div class="nm-img-preset-thumb">
+              <img src="${t.preview}" alt="${t.title}" loading="lazy">
+              <span class="nm-img-preset-tag">${t.category}</span>
+            </div>
+            <span class="nm-img-preset-title">${t.title}</span>
           </button>`).join('')}
       </div>
     </section>`;
@@ -140,13 +144,47 @@ function imageTemplatesStripSection() {
   return `
     <section class="nm-studio-stub-section">
       <div class="nm-studio-stub-head">
-        <h2>Templates for images</h2>
-        <a href="/templates" data-view="templates">See all templates ${icon('arrow-right', 13)}</a>
+        <div>
+          <span class="section-eyebrow">PROMPT TEMPLATES</span>
+          <h2>Ready-to-Use Image Templates</h2>
+        </div>
+        <a href="/templates" data-view="templates">Browse all 40+ templates ${icon('arrow-right', 13)}</a>
       </div>
-      <div class="nm-studio-stub-row">
+      <div class="studio-template-rail">
         ${IMAGE_TEMPLATES_STRIP.map(t => `
-          <button class="nm-studio-stub-tile nm-studio-stub-tile--clickable" type="button" data-preset-id="${t.id}" aria-label="${t.title} — use this prompt">
+          <button class="studio-template-card" type="button" data-preset-id="${t.id}" title="${t.title}">
+            <div class="studio-template-thumb">
+              <img src="${t.preview}" alt="${t.title}" loading="lazy" />
+              <span class="studio-template-tag">${t.category}</span>
+            </div>
+            <div class="studio-template-info">
+              <span class="studio-template-name">${t.title}</span>
+              <span class="studio-template-action">${icon('zap', 12)} Use prompt</span>
+            </div>
+          </button>`).join('')}
+      </div>
+    </section>`;
+}
+
+function imageExamplesSection() {
+  return `
+    <section class="nm-img-examples-section">
+      <div class="nm-studio-stub-head">
+        <div>
+          <span class="section-eyebrow">COMMUNITY SPOTLIGHT</span>
+          <h2>Real Output From Image Studio</h2>
+        </div>
+        <a href="/templates" data-view="templates">Explore full gallery ${icon('arrow-right', 13)}</a>
+      </div>
+      <p class="nm-img-section-sub">Every image below is a real render generated in our studio. Hover to see the prompt, click to create.</p>
+      <div class="nm-img-examples-grid">
+        ${EXAMPLES_GALLERY.map(t => `
+          <button class="nm-img-example-tile" type="button" data-preset-id="${t.id}" aria-label="${t.title} — use this prompt">
             <img src="${t.preview}" alt="${t.title}" loading="lazy">
+            <span class="nm-img-example-overlay">
+              <em>${t.prompt}</em>
+              <span class="nm-img-example-action">${icon('zap', 11)} Try Prompt</span>
+            </span>
           </button>`).join('')}
       </div>
     </section>`;
@@ -183,15 +221,37 @@ function card(tool) {
 export function mountStudioSection(container, section) {
   const copy = COPY[section];
   const tools = toolsForSection(section);
-  // Only /image is furnished with the extra presets/examples/templates
-  // sections for now — this brief's scope is /image specifically, and video
-  // generation isn't wired yet so a "quick-start preset" or "try this prompt"
-  // flow there would send someone into a tool that can't act on it.
-  const extra = section === 'image' ? `${imagePresetsSection()}${imageExamplesSection()}${imageTemplatesStripSection()}` : '';
-  container.innerHTML = `<div class="creator-wrap view-enter nm-studio-section"><header class="studio-header"><div class="studio-header-text"><span class="section-eyebrow">${section}</span><h1>${copy.title}</h1><p>${copy.sub}</p></div></header><div class="nm-section-tool-grid">${tools.map(card).join('')}</div>${extra}</div>`;
+  const isImage = section === 'image';
+  const extra = isImage ? `${imagePresetsSection()}${imageTemplatesStripSection()}${imageExamplesSection()}` : '';
+
+  container.innerHTML = `
+    <div class="creator-wrap view-enter nm-studio-section">
+      <header class="studio-section-hero">
+        <div class="studio-section-hero-content">
+          <div class="studio-section-hero-badge">
+            ${icon('sparkles', 13)} ${copy.eyebrow}
+          </div>
+          <h1 class="studio-section-hero-title">${copy.title}</h1>
+          <p class="studio-section-hero-sub">${copy.sub}</p>
+        </div>
+        ${isImage ? `
+        <div class="studio-section-hero-actions">
+          <a class="btn btn-primary btn-md" href="/image/create" data-view="image-create">
+            ${icon('zap', 14)} Open Image Studio
+          </a>
+          <a class="btn btn-secondary btn-md" href="/templates" data-view="templates">
+            ${icon('layers', 14)} Browse Templates
+          </a>
+        </div>` : ''}
+      </header>
+
+      <div class="nm-section-tool-grid">${tools.map(card).join('')}</div>
+      ${extra}
+    </div>`;
+
   bind(container);
-  if (section === 'image') bindPresetTiles(container);
-  animate(container.querySelectorAll('.studio-header, .nm-studio-tool-card'), { opacity: [0, 1], y: [16, 0] }, { delay: i => i * .05, duration: .36 });
+  if (isImage) bindPresetTiles(container);
+  animate(container.querySelectorAll('.studio-section-hero, .nm-studio-tool-card, .nm-img-presets-section, .nm-studio-stub-section, .nm-img-examples-section'), { opacity: [0, 1], y: [16, 0] }, { delay: i => i * .04, duration: .35 });
 }
 const FEATURED_STUDIO_TOOLS = [
   { id: 'createImage', title: 'Create Image', desc: 'Generate high-res imagery from text prompts', icon: 'image', route: '/image/create', view: 'image-create', status: 'live' },
