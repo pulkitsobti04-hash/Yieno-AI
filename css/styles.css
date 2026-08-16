@@ -3362,25 +3362,37 @@ body {
   flex-wrap: wrap;
   gap: 20px;
   justify-content: center;
-  align-items: flex-start;
-  align-content: flex-start;
-  padding: 24px;
-  min-height: 480px;
+  align-items: center;
+  align-content: center;
+  padding: 32px 24px;
+  min-height: 520px;
+  height: 100%;
+  position: relative;
   overflow-y: auto;
 }
-/* Empty state (no results yet) */
+/* When image results exist, align to top */
+.image-results-area:has(.image-result-card) {
+  align-items: flex-start;
+  align-content: flex-start;
+}
+/* Empty state: perfectly centered vertically and horizontally */
 .image-results-area:has(.image-results-empty) {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 48px 24px;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  padding: 48px 24px !important;
+  height: 100% !important;
+  min-height: 100% !important;
 }
 .image-results-empty {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  text-align: center;
+  margin: auto;
   max-width: 380px;
   width: 100%;
 }
@@ -3402,6 +3414,7 @@ body {
   font-weight: 700;
   color: var(--text-primary);
   margin-top: 4px;
+  text-align: center;
 }
 .image-results-empty-caption {
   margin-top: 6px;
