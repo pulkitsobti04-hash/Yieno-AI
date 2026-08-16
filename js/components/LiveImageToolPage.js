@@ -295,14 +295,14 @@ export function mountLiveImageToolPage(container, tool) {
 
     try {
       const userPrompt = promptInput.value.trim() || config.defaultPrompt;
-      const { imageUrl } = await transformImage(tool.id, currentSourceB64, userPrompt, { strength: selectedStrength });
+      const { imageUrl, usedFallback } = await transformImage(tool.id, currentSourceB64, userPrompt, { strength: selectedStrength });
       currentResultUrl = imageUrl;
 
       resultView.innerHTML = `
         <div class="image-result-card" style="max-width: 420px; width: 100%;">
           <div class="image-result-media-wrap">
             <img src="${imageUrl}" alt="${config.title} result" loading="lazy">
-            <div class="image-result-badge">${config.title}</div>
+            <div class="image-result-badge${usedFallback ? ' image-result-badge--warn' : ''}">${usedFallback ? 'Fresh generation (not your photo)' : config.title}</div>
           </div>
           <div class="image-result-actions">
             <a href="${imageUrl}" download="yieno-${tool.id}-${Date.now()}.png" target="_blank" rel="noopener noreferrer" class="btn-icon" title="Download" aria-label="Download">${icon('download', 15)}</a>
@@ -315,13 +315,28 @@ export function mountLiveImageToolPage(container, tool) {
         generateBtn.click();
       });
 
-      document.dispatchEvent(new CustomEvent('toast:show', {
-        detail: {
-          type: 'success',
-          title: `${config.title} complete!`,
-          message: 'Your image has been generated successfully.',
-        },
-      }));
+      // usedFallback means Cloudflare's img2img call failed and this is a
+      // plain text-to-image render instead — it never saw the source photo,
+      // so it will not match it. Telling the user this plainly (instead of
+      // a generic success toast) is the whole point of this flag existing.
+      if (usedFallback) {
+        document.dispatchEvent(new CustomEvent('toast:show', {
+          detail: {
+            type: 'warning',
+            title: "Couldn't edit your photo",
+            message: 'The edit engine was unavailable, so this is a fresh AI image from your prompt — it will not match your original. Try again in a moment.',
+            duration: 7000,
+          },
+        }));
+      } else {
+        document.dispatchEvent(new CustomEvent('toast:show', {
+          detail: {
+            type: 'success',
+            title: `${config.title} complete!`,
+            message: 'Your image has been generated successfully.',
+          },
+        }));
+      }
     } catch (err) {
       emptyView.style.display = 'flex';
       resultView.style.display = 'none';

@@ -70,7 +70,10 @@ export default async function handler(req, res) {
     const out = await transformImage(checked.prompt, imageB64, { strength: selectedStrength });
     const url = await uploadBuffer(Buffer.from(out.base64, 'base64'), generationKey(identity.userId, 'image', 'png'), out.mimeType);
     await db.from('generations').update({ status: 'complete', output_url: url }).eq('id', row?.id);
-    return res.status(200).json({ imageUrl: url, credits_deducted: charge.amount });
+    if (out.usedFallback) {
+      console.warn(`[image-tools:${tool}] served a text-to-image fallback instead of an edit —`, out.fallbackReason);
+    }
+    return res.status(200).json({ imageUrl: url, credits_deducted: charge.amount, usedFallback: !!out.usedFallback });
   } catch (err) {
     await refundCredits(identity.userId, charge.amount, row?.id ?? null);
     await releaseImageQuota(identity.userId);

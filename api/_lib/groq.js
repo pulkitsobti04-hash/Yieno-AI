@@ -5,8 +5,7 @@
 // api/_lib/groq.js — chat completions via Groq's OpenAI-compatible API.
 // Model list confirmed via console.groq.com/docs/models at build time.
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
-// Cheapest/fastest current general-purpose chat model per Groq's pricing.
-const CHAT_MODEL = process.env.GROQ_CHAT_MODEL || 'openai/gpt-oss-120b';
+const CHAT_MODEL = process.env.GROQ_CHAT_MODEL || 'llama-3.3-70b-versatile';
 
 const SYSTEM_PROMPT = `You are the Yieno AI assistant. You help users get the
 most out of Yieno AI's creation studio (video, image, voice, automation)

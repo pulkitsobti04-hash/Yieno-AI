@@ -54,7 +54,14 @@ export async function generateImage(prompt, { steps = 8 } = {}) {
   return { base64, mimeType };
 }
 
-/** Generates a real source-image transformation using Workers AI img2img with FLUX fallback. */
+/**
+ * Generates a real source-image transformation using Workers AI img2img,
+ * falling back to FLUX-1-schnell text-to-image if img2img fails or returns
+ * an unrecognized shape. That fallback never sees `imageB64` — it's a
+ * fresh render from the prompt text alone, so it will NOT preserve the
+ * subject. Callers must check `usedFallback` and tell the user, rather
+ * than presenting the result as if their source image had been edited.
+ */
 export async function transformImage(prompt, imageB64, { strength = 0.35, width = 512, height = 512 } = {}) {
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
   const token = process.env.CLOUDFLARE_API_TOKEN;
@@ -62,6 +69,7 @@ export async function transformImage(prompt, imageB64, { strength = 0.35, width 
 
   const cleanB64 = imageB64.includes(',') ? imageB64.split(',')[1] : imageB64;
   const safeStrength = Math.min(Math.max(Number(strength) || 0.35, 0.15), 0.75);
+  let fallbackReason = null;
 
   try {
     const model = '@cf/runwayml/stable-diffusion-v1-5-img2img';
@@ -75,8 +83,8 @@ export async function transformImage(prompt, imageB64, { strength = 0.35, width 
         prompt,
         image_b64: cleanB64,
         strength: safeStrength,
-        num_steps: 25,
-        guidance: 8.0,
+        num_steps: 20,
+        guidance: 7.5,
       }),
       signal: AbortSignal.timeout(30000),
     });
@@ -87,25 +95,33 @@ export async function transformImage(prompt, imageB64, { strength = 0.35, width 
         const data = await res.json();
         const img = data?.result?.image || data?.result;
         if (img && typeof img === 'string') {
-          return { base64: img, mimeType: 'image/png' };
+          return { base64: img, mimeType: 'image/png', usedFallback: false };
         }
+        fallbackReason = 'img2img returned no recognizable image field';
       } else {
         const ab = await res.arrayBuffer();
         if (ab.byteLength > 100) {
           return {
             base64: Buffer.from(ab).toString('base64'),
             mimeType: type.startsWith('image/') ? type : 'image/png',
+            usedFallback: false,
           };
         }
+        fallbackReason = `img2img returned a ${ab.byteLength}-byte body`;
       }
     } else {
       const errText = await res.text().catch(() => '');
-      console.warn('[Cloudflare img2img non-200]:', res.status, errText);
+      fallbackReason = `img2img HTTP ${res.status}: ${errText.slice(0, 200)}`;
     }
   } catch (err) {
-    console.warn('[Cloudflare img2img exception]:', err?.message);
+    fallbackReason = `img2img exception: ${err?.message}`;
   }
 
-  // Fallback to FLUX-1-schnell
-  return generateImage(prompt, { steps: 8 });
+  // Every path above either returned already or fell through to here with
+  // fallbackReason set — log it so a run of these in Vercel's function logs
+  // makes it obvious whether img2img is working at all, not just that some
+  // requests happened to look a bit off.
+  console.warn('[Cloudflare img2img fallback → text-to-image]:', fallbackReason);
+  const flux = await generateImage(prompt, { steps: 8 });
+  return { ...flux, usedFallback: true, fallbackReason };
 }
