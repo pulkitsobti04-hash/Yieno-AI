@@ -8222,15 +8222,7 @@ body {
 .nm-magnetic { transition: transform 0.25s cubic-bezier(0.16,1,0.3,1); }
 
 #nm-cursor-dot, #nm-cursor-ring {
-  display: block;
-  position: fixed;
-  top: 0; left: 0;
-  z-index: 99999;
-  pointer-events: none;
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-  opacity: 0;
-  will-change: left, top;
+  display: none !important;
 }
 
 /* Electric cursor trail: above content but never interactive. */
@@ -8239,38 +8231,6 @@ body {
   inset: 0;
   z-index: 60;
   pointer-events: none;
-}
-#nm-cursor-dot {
-  width: 6px;
-  height: 6px;
-  background: #8B5CF6;
-  box-shadow: 0 0 8px rgba(139, 92, 246, 0.8);
-  transition: opacity 0.2s ease, width 0.2s ease, height 0.2s ease, background-color 0.2s ease;
-}
-#nm-cursor-ring {
-  width: 30px;
-  height: 30px;
-  border: 1.5px solid rgba(139, 92, 246, 0.45);
-  background: transparent;
-  transition: opacity 0.2s ease, width 0.2s cubic-bezier(0.16, 1, 0.3, 1), height 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease, border-color 0.2s ease;
-}
-body.nm-hovering #nm-cursor-dot {
-  width: 8px;
-  height: 8px;
-  background: #ffffff;
-  box-shadow: 0 0 10px #ffffff;
-}
-body.nm-hovering #nm-cursor-ring {
-  width: 46px;
-  height: 46px;
-  border-color: rgba(139, 92, 246, 0.85);
-  background: rgba(139, 92, 246, 0.1);
-}
-body.nm-clicking #nm-cursor-ring {
-  width: 20px;
-  height: 20px;
-  border-color: #8B5CF6;
-  background: rgba(139, 92, 246, 0.25);
 }
 @media (hover: none) {
   #nm-cursor-dot, #nm-cursor-ring, #nm-trail { display: none !important; }
