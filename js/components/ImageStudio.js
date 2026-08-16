@@ -259,16 +259,10 @@ function renderImageResults() {
   if (!imageResults.length) {
     area.innerHTML = `
       <div class="image-results-empty">
-        <div class="image-results-empty-icon">${icon('image', 32)}</div>
+        <div class="image-results-empty-icon">${icon('image', 28)}</div>
         <p class="image-results-empty-title">Your images will appear here</p>
-        <p class="image-results-empty-caption">Pick an aspect ratio & style, or try an idea:</p>
-        <div class="image-empty-chips">
-          ${IMAGE_PROMPT_SUGGESTIONS.slice(0, 4).map(s => `
-            <button class="prompt-chip" type="button" data-fill-prompt="${s.replace(/"/g, '&quot;')}">${s}</button>
-          `).join('')}
-        </div>
+        <p class="image-results-empty-caption">Pick a style & aspect ratio, then click Generate to create.</p>
       </div>`;
-    bindPromptIdeaChips();
     return;
   }
 
