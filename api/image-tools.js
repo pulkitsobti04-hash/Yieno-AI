@@ -7,6 +7,7 @@ import { resolveIdentity } from './_lib/identify.js';
 import { moderatePrompt } from './_lib/moderate.js';
 import { deductCredits, refundCredits, reserveImageQuota, releaseImageQuota } from './_lib/credits.js';
 import { transformImage } from './_lib/cloudflare.js';
+import { expandEditPrompt } from './_lib/groq.js';
 import { uploadBuffer, generationKey } from './_lib/storage.js';
 import { getSupabase } from './_lib/supabase.js';
 
@@ -32,7 +33,14 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'A valid tool and source image are required.' });
   }
 
-  const rawPrompt = prompt.trim() ? `${prompt.trim()}, ${cfg.suffix}` : `${cfg.defaultPrompt}, ${cfg.suffix}`;
+  let enrichedPrompt = prompt.trim();
+  if (enrichedPrompt) {
+    enrichedPrompt = await expandEditPrompt(enrichedPrompt, cfg.defaultPrompt);
+  } else {
+    enrichedPrompt = cfg.defaultPrompt;
+  }
+
+  const rawPrompt = `${enrichedPrompt}, ${cfg.suffix}`;
   const checked = moderatePrompt(rawPrompt);
   if (!checked.ok) return res.status(400).json({ error: checked.error });
 

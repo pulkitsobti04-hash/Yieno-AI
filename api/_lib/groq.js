@@ -71,3 +71,49 @@ export async function streamChat(messages, onChunk) {
     }
   }
 }
+
+/**
+ * Expands a short user edit instruction (e.g. "change to red") into a rich visual prompt for diffusion.
+ */
+export async function expandEditPrompt(instruction, toolName) {
+  const key = process.env.GROQ_API_KEY;
+  if (!key || !instruction || !instruction.trim()) return instruction;
+
+  try {
+    const res = await fetch(GROQ_URL, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${key}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: CHAT_MODEL,
+        max_tokens: 70,
+        temperature: 0.3,
+        messages: [
+          {
+            role: 'system',
+            content: 'You convert image editing commands into a concise, vivid visual description of the final image. Describe the subject, new background, lighting, and colors. Output ONLY the visual prompt string (1 sentence, max 30 words). Never output conversational text.',
+          },
+          {
+            role: 'user',
+            content: `Tool: ${toolName}. Instruction: "${instruction}". Visual description:`,
+          },
+        ],
+      }),
+      signal: AbortSignal.timeout(4000),
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      const text = data?.choices?.[0]?.message?.content?.trim();
+      if (text && text.length > 5) {
+        return text.replace(/^["']|["']$/g, '');
+      }
+    }
+  } catch {
+    // Fallback to raw instruction
+  }
+  return instruction;
+}
+
