@@ -94,6 +94,16 @@ function imageCostHint() {
   return imageCount > 1 ? `${imageCount} credits` : '1 credit';
 }
 
+const STYLE_MODIFIERS = [
+  { label: '📸 8K Photoreal', snippet: ', 8k resolution, ultra-detailed, photorealistic, cinematic lighting, sharp focus' },
+  { label: '🎬 Cinematic 35mm', snippet: ', shot on 35mm film, anamorphic lens, shallow depth of field, color graded' },
+  { label: '🌆 Cyberpunk', snippet: ', futuristic cyberpunk aesthetics, neon glow, reflective surfaces, atmospheric fog' },
+  { label: '✨ Studio Portrait', snippet: ', professional studio portrait, 85mm portrait lens, soft rim lighting, natural skin texture' },
+  { label: '👟 Product Hero', snippet: ', commercial studio product photography, clean backdrop, sharp reflections, high contrast' },
+  { label: '🎨 Anime Cel', snippet: ', anime key visual style, cel-shaded, expressive character design, dynamic lighting' },
+  { label: '💎 3D Octane', snippet: ', 3D octane render, raytracing reflections, subsurface scattering, dramatic studio lighting' },
+];
+
 function buildImageMode() {
   const activeStyle = IMAGE_STYLES.find(s => s.id === imageStyle) || IMAGE_STYLES[0];
   return `
@@ -113,6 +123,15 @@ function buildImageMode() {
             </div>
           </div>
           <textarea class="prompt-textarea" id="image-prompt-input" placeholder="Describe the image you want… (Press Ctrl+Enter to generate)" maxlength="${MAX_CHARS}">${imagePrompt}</textarea>
+          
+          <!-- Quick Aesthetic Modifiers Rail -->
+          <div class="prompt-modifier-rail">
+            ${STYLE_MODIFIERS.map(m => `
+              <button type="button" class="prompt-modifier-chip" data-append-modifier="${m.snippet.replace(/"/g, '&quot;')}">
+                ${m.label}
+              </button>
+            `).join('')}
+          </div>
         </div>
 
         <div class="image-mode-divider"></div>

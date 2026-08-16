@@ -10634,3 +10634,67 @@ body:has(.nm-tpl-search input:hover, .nm-tpl-search input:focus, .nm-tpl-filter-
   gap: 14px;
   margin-top: 16px;
 }
+
+/* ============================================================
+   CREATOR CONSOLE PROMPT MODIFIERS & VIEWFINDER
+   ============================================================ */
+.prompt-modifier-rail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  margin-top: 4px;
+  scrollbar-width: none;
+}
+.prompt-modifier-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.prompt-modifier-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.prompt-modifier-chip:hover {
+  background: rgba(139, 92, 246, 0.15);
+  border-color: rgba(139, 92, 246, 0.4);
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+/* Synthesis Viewfinder Crosshairs */
+.image-results-viewfinder {
+  position: relative;
+  width: 80px;
+  height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+.vf-corner {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-color: rgba(139, 92, 246, 0.5);
+  border-style: solid;
+}
+.vf-tl { top: 0; left: 0; border-width: 2px 0 0 2px; }
+.vf-tr { top: 0; right: 0; border-width: 2px 2px 0 0; }
+.vf-bl { bottom: 0; left: 0; border-width: 0 0 2px 2px; }
+.vf-br { bottom: 0; right: 0; border-width: 0 2px 2px 0; }
+

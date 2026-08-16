@@ -59,6 +59,15 @@ const VIDEO_PROMPT_SUGGESTIONS = [
   'Hyperrealistic fashion model walking a futuristic neon runway in Paris, 8k film still',
 ];
 
+const CAMERA_MOVEMENTS = [
+  { label: '🚁 FPV Drone', snippet: ', dynamic FPV drone sweeping through scene, smooth cinematic gimbal' },
+  { label: '🎥 Pan Right', snippet: ', slow cinematic horizontal pan from left to right' },
+  { label: '🔍 Zoom In', snippet: ', continuous slow dramatic zoom into focal subject, 35mm lens' },
+  { label: '⚡ Hyperlapse', snippet: ', high-speed motion blur hyperlapse, volumetric lighting changes' },
+  { label: '🌊 120fps Slow-Mo', snippet: ', ultra slow motion 120fps capture, fluid particle motion' },
+  { label: '📐 Orbit 360', snippet: ', seamless 360 degree orbital camera sweep around central subject' },
+];
+
 function buildLeftPanel(disabled) {
   return `
     <div class="creator-panel creator-prompt-panel" id="left-panel">
@@ -78,6 +87,15 @@ function buildLeftPanel(disabled) {
         placeholder="A cinematic drone shot over a neon-lit city at night… (Press Ctrl+Enter to generate)"
         maxlength="2000"
       >${videoPrompt}</textarea>
+
+      <!-- Quick Camera Movement Chips -->
+      <div class="prompt-modifier-rail">
+        ${CAMERA_MOVEMENTS.map(m => `
+          <button type="button" class="prompt-modifier-chip" data-append-camera="${m.snippet.replace(/"/g, '&quot;')}">
+            ${m.label}
+          </button>
+        `).join('')}
+      </div>
 
       <div class="prompt-toolbar">
         <span class="image-keyboard-badge">⌘/Ctrl + ↵</span>
@@ -126,22 +144,17 @@ function buildRightPanel(disabled) {
 
       <div class="param-section">
         <div class="param-label">Duration</div>
-        <div class="slider-wrap">
-          <div class="slider-label-row">
-            <span class="slider-label">Video length</span>
-            <span class="slider-value" id="dur-value">${videoDuration}s</span>
-          </div>
-          <input class="range-input" type="range" id="dur-slider" min="5" max="10" step="5" value="${videoDuration}" />
-          <div class="slider-steps">
-            <span class="slider-step">5s</span>
-            <span class="slider-step">10s</span>
-          </div>
+        <div class="count-picker count-picker--full" id="video-dur-picker">
+          <button class="count-btn count-btn--wide${videoDuration === 5 ? ' active' : ''}" data-dur="5" type="button">5s Standard</button>
+          <button class="count-btn count-btn--wide${videoDuration === 10 ? ' active' : ''}" data-dur="10" type="button">10s Extended (Pro)</button>
         </div>
       </div>
 
       <div class="credit-estimate-card">
-        <div class="estimate-label">Estimated Cost</div>
-        <div class="estimate-row"><span>Video</span><strong>${VIDEO_COST} credits</strong></div>
+        <div class="estimate-label">Render Specifications</div>
+        <div class="estimate-row"><span>Resolution</span><strong>1080p Full HD</strong></div>
+        <div class="estimate-row"><span>Framerate</span><strong>24 FPS Cinema</strong></div>
+        <div class="estimate-row"><span>Cost</span><strong>${VIDEO_COST} credits</strong></div>
       </div>
     </div>`;
 }
@@ -343,11 +356,25 @@ function bindWorkspace() {
     });
   });
 
-  const slider = pageEl.querySelector('#dur-slider');
-  const durVal = pageEl.querySelector('#dur-value');
-  slider?.addEventListener('input', () => {
-    videoDuration = parseInt(slider.value, 10);
-    if (durVal) durVal.textContent = `${videoDuration}s`;
+  pageEl.querySelectorAll('[data-append-camera]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const snippet = btn.dataset.appendCamera;
+      if (!ta || !snippet) return;
+      if (!ta.value.includes(snippet.trim())) {
+        ta.value = (ta.value.trim() + snippet).trim();
+        videoPrompt = ta.value;
+        updateCharCount();
+        ta.focus();
+        animate(ta, { scale: [0.99, 1] }, { duration: 0.18 });
+      }
+    });
+  });
+
+  pageEl.querySelectorAll('#video-dur-picker .count-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      videoDuration = parseInt(btn.dataset.dur, 10);
+      pageEl.querySelectorAll('#video-dur-picker .count-btn').forEach(b => b.classList.toggle('active', b === btn));
+    });
   });
 }
 
