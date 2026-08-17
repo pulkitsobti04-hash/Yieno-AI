@@ -181,6 +181,15 @@ export async function transformImage(prompt, imageB64, { strength = 0.35, width 
  * under-applied the mask; guidance 9 respected it but produced a noisy
  * texture and a dark ring at the mask edge) rather than a fully confirmed
  * optimum — re-verify once quota resets.
+ *
+ * negative_prompt below fixes a real failure mode found live: without it,
+ * this SD1.5 checkpoint sometimes ignores the requested color/theme
+ * entirely and fills the masked region with an ornate decorative
+ * border/mandala pattern instead — confirmed reproduced, then confirmed
+ * fixed by excluding exactly those terms. No fixed seed is set, so output
+ * still varies run to run (sometimes the requested color applies strongly,
+ * sometimes subtly) — that's inherent model randomness, not something this
+ * negative_prompt addresses.
  */
 export async function inpaintBackground(prompt, imageB64, { strength = 1.0 } = {}) {
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
@@ -196,6 +205,7 @@ export async function inpaintBackground(prompt, imageB64, { strength = 1.0 } = {
   const model = '@cf/runwayml/stable-diffusion-v1-5-inpainting';
   const res = await postWorkersAI(apiUrl(accountId, model), token, {
     prompt,
+    negative_prompt: 'pattern, ornate, decorative border, frame, mandala, tribal design, maze, text, logo, symbols, intricate linework',
     image: imageArr,
     mask: maskArr,
     width: maskSize,
