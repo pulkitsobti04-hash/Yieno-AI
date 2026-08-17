@@ -475,7 +475,7 @@ async function triggerImageGenerate() {
   try {
     for (let i = 0; i < imageCount; i++) {
       try {
-        const res = await generateImage(finalPrompt);
+        const res = await generateImage(finalPrompt, { aspectRatio: currentAspect, style: imageStyle });
         if (res && res.imageUrl) {
           results.push({ url: res.imageUrl, prompt, aspect: currentAspect });
         }

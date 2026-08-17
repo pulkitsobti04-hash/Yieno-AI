@@ -1,14 +1,14 @@
 /**
  * Yieno AI Platform — Proprietary Source Code
- * Copyright © 2025 Yieno AI. All Rights Reserved.
+ * Copyright © 2025-2026 Yieno AI. All Rights Reserved.
  */
-// api/image.js — POST { prompt } → generates an image via Cloudflare
-// Workers AI (free tier) and returns a stored, permanent URL. Vercel
-// serverless (Node). Requires a signed-in user (see api/_lib/identify.js).
+// api/image.js — POST { prompt, aspectRatio, resolution } → generates an image via Kie.ai
+// (Flux 2 Pro) with Cloudflare Workers AI fallback and returns stored image URL.
 import { applyCors } from './_lib/cors.js';
 import { resolveIdentity } from './_lib/identify.js';
 import { moderatePrompt } from './_lib/moderate.js';
 import { deductCredits, refundCredits, reserveImageQuota, releaseImageQuota } from './_lib/credits.js';
+import { generateKieImage } from './_lib/kie.js';
 import { generateImage } from './_lib/cloudflare.js';
 import { enhanceGenerationPrompt } from './_lib/groq.js';
 import { uploadBuffer, generationKey } from './_lib/storage.js';
@@ -77,11 +77,23 @@ export default async function handler(req, res) {
   }).select('id').single();
 
   try {
-    const { base64, mimeType } = await generateImage(enhancedPrompt, { steps: 8 });
-    const buffer = Buffer.from(base64, 'base64');
-    const ext = mimeType.includes('jpeg') ? 'jpg' : mimeType.split('/')[1] || 'png';
-    const key = generationKey(userId, 'image', ext);
-    const url = await uploadBuffer(buffer, key, mimeType);
+    let url = null;
+    try {
+      const kieResult = await generateKieImage({
+        prompt: enhancedPrompt,
+        aspectRatio: req.body?.aspect_ratio || req.body?.aspectRatio || '1:1',
+        resolution: req.body?.resolution || '1K',
+        model: req.body?.model || 'flux-2/pro-text-to-image',
+      });
+      url = kieResult.imageUrl;
+    } catch (kieErr) {
+      console.warn('Kie.ai image generation fallback to Cloudflare:', kieErr.message);
+      const { base64, mimeType } = await generateImage(enhancedPrompt, { steps: 8 });
+      const buffer = Buffer.from(base64, 'base64');
+      const ext = mimeType.includes('jpeg') ? 'jpg' : mimeType.split('/')[1] || 'png';
+      const key = generationKey(userId, 'image', ext);
+      url = await uploadBuffer(buffer, key, mimeType);
+    }
 
     await supabase.from('generations')
       .update({ status: 'complete', output_url: url })

@@ -34,15 +34,20 @@ async function apiFetch(path, options = {}) {
 }
 
 /**
- * Generates an image via /api/image. Resolves synchronously (no polling).
- * @returns {Promise<{ imageUrl: string }>}
+ * Generates an image via /api/image (Kie.ai Flux 2 Pro / Cloudflare fallback).
+ * @returns {Promise<{ imageUrl: string, credits_deducted?: number }>}
  */
-export async function generateImage(prompt) {
+export async function generateImage(prompt, options = {}) {
   const data = await apiFetch('/api/image', {
     method: 'POST',
-    body: JSON.stringify({ prompt }),
+    body: JSON.stringify({
+      prompt,
+      aspect_ratio: options?.aspectRatio || options?.aspect_ratio || '1:1',
+      style: options?.style || 'Photo',
+      resolution: options?.resolution || '1K',
+    }),
   });
-  return { imageUrl: data.imageUrl };
+  return { imageUrl: data.imageUrl, credits_deducted: data.credits_deducted, near_capacity: data.near_capacity };
 }
 
 export async function transformImage(tool, imageB64, prompt = '', options = {}) {
