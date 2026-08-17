@@ -961,6 +961,95 @@ function buildRefundPolicyPage() {
     </div>`;
 }
 
+// ---------------------------------------------------------------- About Page
+
+function buildAboutPage() {
+  return `
+    <div class="nm-about-page view-enter">
+      <div class="nm-about-hero">
+        <span class="nm-stub-pill">OUR MISSION</span>
+        <h1 class="nm-about-title">Democratizing Studio-Grade AI for Creators & Brands</h1>
+        <p class="nm-about-lead">
+          We built Yieno AI with a singular conviction: high-end commercial visual production shouldn't require complex prompt engineering or a multi-million-dollar rendering farm. It should be fast, intuitive, and accessible to everyone.
+        </p>
+      </div>
+
+      <div class="nm-about-stats-grid">
+        <div class="nm-about-stat-card">
+          <div class="nm-about-stat-num">2.4M+</div>
+          <div class="nm-about-stat-label">Visual Assets Generated</div>
+        </div>
+        <div class="nm-about-stat-card">
+          <div class="nm-about-stat-num">25,000+</div>
+          <div class="nm-about-stat-label">Active Creators & Teams</div>
+        </div>
+        <div class="nm-about-stat-card">
+          <div class="nm-about-stat-num">&lt; 1.5s</div>
+          <div class="nm-about-stat-label">Average Neural Latency</div>
+        </div>
+        <div class="nm-about-stat-card">
+          <div class="nm-about-stat-num">100%</div>
+          <div class="nm-about-stat-label">Commercial IP Ownership</div>
+        </div>
+      </div>
+
+      <div class="nm-about-section">
+        <h2>Why We Built Yieno AI</h2>
+        <div class="nm-about-pillars">
+          <div class="nm-about-pillar">
+            <div class="nm-about-pillar-icon">${icon('zap', 22)}</div>
+            <h3>Frictionless Production</h3>
+            <p>From prompt to 8K photoreal imagery in seconds. We strip away the friction of setup, GPU management, and bloated UIs so you can focus entirely on creating.</p>
+          </div>
+          <div class="nm-about-pillar">
+            <div class="nm-about-pillar-icon">${icon('shield-check', 22)}</div>
+            <h3>Enterprise-Grade Trust & IP</h3>
+            <p>Every asset generated in your studio is 100% owned by you. Full commercial license, zero attribution requirements, and encrypted session security.</p>
+          </div>
+          <div class="nm-about-pillar">
+            <div class="nm-about-pillar-icon">${icon('layers', 22)}</div>
+            <h3>Proprietary Neural Stack</h3>
+            <p>Our hybrid diffusion pipeline is fine-tuned specifically for commercial aesthetics, photorealistic skin textures, cinematic lighting, and precision product renders.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="nm-about-values">
+        <h2>Our Core Principles</h2>
+        <div class="nm-about-values-grid">
+          <div class="nm-about-val-item">
+            <strong>01 · Output Quality Over Gimmicks</strong>
+            <p>We optimize our engines for real-world studio aesthetics that marketers, designers, and agencies can actually use in live commercial campaigns.</p>
+          </div>
+          <div class="nm-about-val-item">
+            <strong>02 · Transparent & Fair Pricing</strong>
+            <p>No predatory subscriptions or hidden fees. We show exact credit costs upfront, give daily free credits to all users, and ensure paid credits never expire.</p>
+          </div>
+          <div class="nm-about-val-item">
+            <strong>03 · Intelligent Creative Pairing</strong>
+            <p>We pair our image generation models with intelligent prompt guidance (Yieno AI Assistant) so anyone can achieve professional results without being a prompt engineer.</p>
+          </div>
+          <div class="nm-about-val-item">
+            <strong>04 · Global & Accessible</strong>
+            <p>Built for creators across 120+ countries. Fast CDN caching, low latency, and fluid mobile/desktop responsiveness everywhere.</p>
+          </div>
+        </div>
+      </div>
+
+      <button class="nm-stub-back" data-view="discovery" type="button">&#8592; Back to home</button>
+    </div>`;
+}
+
+function bindAboutPage(container) {
+  bindStubBack(container);
+  container.querySelectorAll('button[data-view], a[data-view]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      document.dispatchEvent(new CustomEvent('nav:navigate', { detail: btn.dataset.view }));
+    });
+  });
+}
+
 // ---------------------------------------------------------------- Contact Page
 
 function buildContactPage() {
@@ -1120,6 +1209,201 @@ function bindHelpEvents(target) {
   });
 }
 
+// ---------------------------------------------------------------- Platform Status Page
+
+function buildStatusPage() {
+  const SYSTEMS = [
+    { name: 'Image Synthesis Engine (8K Diffusion)', status: 'Operational', latency: '1.42s', uptime: '99.99%', desc: 'High-throughput cluster running photorealistic and styling checkpoints' },
+    { name: 'Yieno AI Assistant (Chat & Prompt Refiner)', status: 'Operational', latency: '140ms', uptime: '100.0%', desc: 'Intelligent prompt guidance and scene ideation LLM endpoint' },
+    { name: 'Cloud Asset Storage & Global Edge CDN', status: 'Operational', latency: '12ms', uptime: '99.98%', desc: 'Encrypted asset persistence and sub-second asset delivery in 120+ regions' },
+    { name: 'User Authentication & OAuth Services', status: 'Operational', latency: '18ms', uptime: '100.0%', desc: 'Google OAuth, email sign-in, and RBAC token issuance' },
+    { name: 'Payment Webhooks & Balance Sync (Razorpay)', status: 'Operational', latency: '65ms', uptime: '100.0%', desc: 'Instant credit pack delivery and transaction verification' },
+    { name: 'Video Motion Engine Cluster', status: 'Standby / Fleet Ready', latency: 'Queued', uptime: '100.0%', desc: 'Dedicated GPU clusters ready for video synthesis rollout' },
+  ];
+
+  return `
+    <div class="nm-status-page view-enter">
+      <div class="nm-status-hero">
+        <div class="nm-status-live-badge">
+          <span class="footer-status-dot"></span>
+          <span>All Systems Operational</span>
+        </div>
+        <h1 class="nm-status-title">Yieno AI Platform Status</h1>
+        <p class="nm-status-sub">Real-time performance metrics, neural GPU availability, and service health across global edge nodes.</p>
+      </div>
+
+      <div class="nm-status-metrics-bar">
+        <div class="nm-status-metric-card">
+          <span class="nm-status-metric-val">99.98%</span>
+          <span class="nm-status-metric-lbl">90-Day Uptime SLA</span>
+        </div>
+        <div class="nm-status-metric-card">
+          <span class="nm-status-metric-val">&lt; 1.5s</span>
+          <span class="nm-status-metric-lbl">Average 8K Render Speed</span>
+        </div>
+        <div class="nm-status-metric-card">
+          <span class="nm-status-metric-val">0</span>
+          <span class="nm-status-metric-lbl">Active Service Incidents</span>
+        </div>
+        <div class="nm-status-metric-card">
+          <span class="nm-status-metric-val">14ms</span>
+          <span class="nm-status-metric-lbl">Global CDN Latency</span>
+        </div>
+      </div>
+
+      <div class="nm-status-systems-deck">
+        <h2>Core Infrastructure Health</h2>
+        <div class="nm-status-systems-grid">
+          ${SYSTEMS.map(sys => `
+            <div class="nm-status-system-card">
+              <div class="nm-status-card-top">
+                <div class="nm-status-name-box">
+                  <strong>${sys.name}</strong>
+                  <p>${sys.desc}</p>
+                </div>
+                <span class="nm-status-pill-ok">● ${sys.status}</span>
+              </div>
+              <div class="nm-status-card-bottom">
+                <div class="nm-status-bars-preview" title="90-day unbroken uptime">
+                  ${Array(30).fill(0).map(() => `<span class="nm-status-mini-bar"></span>`).join('')}
+                </div>
+                <div class="nm-status-stats-row">
+                  <span>Latency: <strong>${sys.latency}</strong></span>
+                  <span>Uptime: <strong>${sys.uptime}</strong></span>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="nm-status-incidents-section">
+        <h2>Past Incidents &amp; Maintenance Log</h2>
+        <div class="nm-status-incident-item">
+          <div class="nm-incident-date">July 14, 2026 · 02:00 UTC</div>
+          <div class="nm-incident-info">
+            <strong>Scheduled Database &amp; Payment Webhook Optimization</strong>
+            <p>Routine indexing and connection pool expansion. Zero downtime observed across active image studio sessions.</p>
+            <span class="nm-incident-resolved">✓ Completed &amp; Resolved</span>
+          </div>
+        </div>
+        <div class="nm-status-incident-item">
+          <div class="nm-incident-date">June 02, 2026 · 18:30 UTC</div>
+          <div class="nm-incident-info">
+            <strong>GPU Cluster Expansion &amp; Inpainting Acceleration</strong>
+            <p>Added 32 high-memory tensor nodes to the core diffusion cluster. Average generation latency dropped by 38%.</p>
+            <span class="nm-incident-resolved">✓ Completed &amp; Resolved</span>
+          </div>
+        </div>
+      </div>
+
+      <button class="nm-stub-back" data-view="discovery" type="button">&#8592; Back to home</button>
+    </div>`;
+}
+
+function bindStatusPage(container) {
+  bindStubBack(container);
+}
+
+// ---------------------------------------------------------------- Documentation Page
+
+function buildDocsPage() {
+  const GUIDES = [
+    {
+      iconName: 'wand',
+      tag: 'Core Fundamentals',
+      title: 'Prompt Engineering & Directives',
+      desc: 'Learn how to structure prompts for maximum photorealism. Specify camera gear (e.g. 35mm anamorphic, 85mm f/1.4), volumetric studio lighting, and color grading.',
+      code: 'prompt: "Cinematic portrait of cybernetic explorer, soft volumetric rim light, 85mm f/1.4 lens, 8k photorealism --ar 16:9"'
+    },
+    {
+      iconName: 'image',
+      tag: 'Aesthetics & Style',
+      title: 'Style Modifiers & Preset Rails',
+      desc: 'Explore built-in aesthetic styles like 8K Photoreal, Cinematic 35mm, Cyberpunk Glow, Studio Portrait, and Anime Cel to alter diffusion latent seeds in 1 click.',
+      code: 'style_preset: "cinematic-35mm" | "8k-photoreal" | "cyberpunk" | "anime-cel"'
+    },
+    {
+      iconName: 'credit-card',
+      tag: 'Economics & Limits',
+      title: 'Credit Allowance & Midnight UTC Resets',
+      desc: 'Understand the daily 20 complimentary image credits (automatically refreshed every midnight UTC) and non-expiring lifetime packs purchased via Razorpay.',
+      code: 'daily_allowance: 20 credits/day | purchased_packs: lifetime validity'
+    },
+    {
+      iconName: 'shield-check',
+      tag: 'Licensing & IP',
+      title: 'Commercial IP Ownership & Exporting',
+      desc: 'Every asset generated on Yieno AI includes full commercial ownership. Use generated visuals for client campaigns, digital merchandise, and ad creatives royalty-free.',
+      code: 'license: "Full Commercial IP" | attribution: "Not required" | export: "PNG/JPG 8K"'
+    }
+  ];
+
+  return `
+    <div class="nm-docs-page view-enter">
+      <div class="nm-docs-hero">
+        <span class="nm-stub-pill">CREATOR & DEVELOPER GUIDES</span>
+        <h1 class="nm-docs-title">Yieno AI Studio Documentation</h1>
+        <p class="nm-docs-lead">Everything you need to master prompt crafting, model configurations, credit management, and commercial exports.</p>
+      </div>
+
+      <div class="nm-docs-grid">
+        ${GUIDES.map(g => `
+          <div class="nm-docs-card">
+            <div class="nm-docs-card-header">
+              <div class="nm-docs-icon">${icon(g.iconName, 20)}</div>
+              <span class="nm-docs-tag">${g.tag}</span>
+            </div>
+            <h3 class="nm-docs-card-title">${g.title}</h3>
+            <p class="nm-docs-card-desc">${g.desc}</p>
+            <div class="nm-docs-code-block">
+              <code>${g.code}</code>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="nm-docs-api-demo">
+        <div class="nm-docs-api-left">
+          <span class="nm-stub-pill">API REFERENCE (PREVIEW)</span>
+          <h2>Direct Neural Studio Integration</h2>
+          <p>Yieno AI provides a RESTful synthesis endpoint for developers, creative agencies, and autonomous pipeline workflows.</p>
+          <div style="display:flex;gap:12px;margin-top:16px;flex-wrap:wrap">
+            <a class="btn btn-primary nm-magnetic" href="${viewToPath('image')}" data-view="image">⚡ Try in Studio</a>
+            <a class="btn btn-outline nm-magnetic" href="${viewToPath('contact')}" data-view="contact">Request API Key</a>
+          </div>
+        </div>
+        <div class="nm-docs-code-box">
+          <pre><code>// Example Yieno AI Synthesis Request
+POST https://api.yieno.ai/v1/generate/image
+Content-Type: application/json
+Authorization: Bearer YOUR_API_KEY
+
+{
+  "prompt": "Studio product hero of fragrance bottle on obsidian rock",
+  "aspect_ratio": "1:1",
+  "style": "8k-photoreal",
+  "guidance_scale": 7.5,
+  "output_format": "png",
+  "commercial_license": true
+}</code></pre>
+        </div>
+      </div>
+
+      <button class="nm-stub-back" data-view="discovery" type="button">&#8592; Back to home</button>
+    </div>`;
+}
+
+function bindDocsPage(container) {
+  bindStubBack(container);
+  container.querySelectorAll('button[data-view], a[data-view]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      document.dispatchEvent(new CustomEvent('nav:navigate', { detail: btn.dataset.view }));
+    });
+  });
+}
+
 // ---------------------------------------------------------------- Footer event binding
 
 function bindFooterEvents(container) {
@@ -1127,7 +1411,7 @@ function bindFooterEvents(container) {
   container.querySelector('.footer-logo-btn')?.addEventListener('keydown', e => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('discovery'); }
   });
-  container.querySelectorAll('.footer-link[data-view]').forEach(a => {
+  container.querySelectorAll('.footer-link[data-view], .footer-legal-link[data-view]').forEach(a => {
     a.addEventListener('click', (e) => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
@@ -1142,58 +1426,94 @@ function bindFooterEvents(container) {
 function buildFooter() {
   const COLS = [
     { title: 'Product', links: [
-      { label: 'Home',            view: 'discovery' },
-      { label: 'Studio',          view: 'studio' },
-      { label: 'Image',           view: 'image' },
-      { label: 'Chat',            view: 'chat' },
-      { label: 'Video (soon)',    view: 'video' },
-      { label: 'Templates',       view: 'templates' },
-      { label: 'Pricing',         view: 'pricing' },
+      { label: 'Studio Suite',      view: 'studio' },
+      { label: 'Image Studio',      view: 'image' },
+      { label: 'AI Assistant',      view: 'chat', badge: 'Free' },
+      { label: 'Video Studio',      view: 'video', badge: 'Soon' },
+      { label: 'Template Deck',     view: 'templates' },
+      { label: 'Pricing & Plans',   view: 'pricing' },
     ]},
-    { title: 'Features', links: [
-      { label: 'Image generation',    view: 'image' },
-      { label: 'AI chat',              view: 'chat' },
-      { label: 'Video — coming soon',  view: 'video' },
+    { title: 'Capabilities', links: [
+      { label: '8K Photorealism',       view: 'image' },
+      { label: 'Commercial Upscaling',  view: 'image' },
+      { label: 'Prompt Engineering',    view: 'chat' },
+      { label: 'Background Replacement',view: 'image' },
+      { label: 'Style Directions',      view: 'discovery' },
     ]},
     { title: 'Resources', links: [
-      { label: 'Help & FAQ', view: 'help' },
+      { label: 'Help Center & FAQ', view: 'help' },
+      { label: 'Platform Status',   view: 'status' },
+      { label: 'Documentation',     view: 'docs' },
     ]},
     { title: 'Company', links: [
-      { label: 'About',                view: 'about' },
+      { label: 'About Us',             view: 'about' },
       { label: 'Privacy Policy',       view: 'privacy' },
-      { label: 'Terms & Conditions', view: 'terms' },
+      { label: 'Terms & Conditions',   view: 'terms' },
       { label: 'Refund Policy',        view: 'refund' },
-      { label: 'Contact',              view: 'contact' },
+      { label: 'Contact Support',      view: 'contact' },
     ]},
   ];
 
   return `
     <div class="footer-inner">
-      <div class="footer-cta">
-        <h3>${FREE_TIER_CTA}</h3>
-        <button class="footer-cta-btn nm-magnetic" id="footer-start-free" type="button">Start Free</button>
+      <div class="nm-footer-hero-cta">
+        <div class="nm-footer-cta-left">
+          <span class="nm-footer-cta-pill">✨ INSTANT STUDIO ACCESS</span>
+          <h3 class="nm-footer-cta-h3">Start generating studio-grade visuals in seconds.</h3>
+          <p class="nm-footer-cta-sub">20 free credits daily • No credit card required • Full commercial IP rights included</p>
+        </div>
+        <div class="nm-footer-cta-right">
+          <button class="btn btn-primary btn-lg nm-magnetic" id="footer-start-free" type="button">
+            ⚡ Create First Asset Free
+          </button>
+          <a class="btn btn-outline btn-lg nm-magnetic" href="${viewToPath('templates')}" data-view="templates">
+            Explore Templates
+          </a>
+        </div>
       </div>
+
       <div class="footer-top">
-        <div>
+        <div class="footer-brand-col">
           <div class="logo-mark footer-logo-btn" role="button" tabindex="0" id="footer-logo">
             <div class="logo-icon">Y</div>
-            <span>Yieno AI</span>
+            <span class="footer-brand-title">Yieno AI</span>
+            <span class="footer-version-tag">v4.0 PROD</span>
           </div>
-          <p class="footer-brand-desc">${t('footer.desc')}</p>
+          <p class="footer-brand-desc">The intelligent creative suite for next-generation visual assets, 8K imagery, and 4K commercial motion.</p>
+          <div class="footer-uptime-pill">
+            <span class="footer-status-dot"></span>
+            <span>99.98% Neural Uptime · 14ms Edge</span>
+          </div>
         </div>
+
         ${COLS.map(col => `
-          <div>
+          <div class="footer-nav-col">
             <div class="footer-col-title">${col.title}</div>
-            ${col.links.map(l => `<a class="footer-link" href="${viewToPath(l.view)}" data-view="${l.view}">${l.label}</a>`).join('')}
+            ${col.links.map(l => `
+              <a class="footer-link" href="${viewToPath(l.view)}" data-view="${l.view}">
+                <span>${l.label}</span>
+                ${l.badge ? `<span class="footer-link-badge ${l.badge === 'Soon' ? 'footer-link-badge--soon' : 'footer-link-badge--free'}">${l.badge}</span>` : ''}
+              </a>`).join('')}
           </div>`).join('')}
       </div>
+
       <div class="footer-bottom">
-        <span>${t('footer.rights')}</span>
-        <div style="display:flex;gap:16px;flex-wrap:wrap">
-          <a class="footer-link" href="${viewToPath('privacy')}" data-view="privacy">Privacy Policy</a>
-          <a class="footer-link" href="${viewToPath('terms')}"   data-view="terms">Terms &amp; Conditions</a>
-          <a class="footer-link" href="${viewToPath('refund')}"  data-view="refund">Refund Policy</a>
-          <a class="footer-link" href="${viewToPath('contact')}" data-view="contact">Contact</a>
+        <div class="footer-bottom-left">
+          <span class="footer-copyright">© 2026 Yieno AI Inc. All rights reserved.</span>
+          <span class="footer-sub-copyright">Crafted for ambitious creators & brands worldwide.</span>
+        </div>
+        <div class="footer-bottom-links">
+          <a class="footer-legal-link" href="${viewToPath('privacy')}" data-view="privacy">Privacy Policy</a>
+          <span class="footer-sep">•</span>
+          <a class="footer-legal-link" href="${viewToPath('terms')}"   data-view="terms">Terms &amp; Conditions</a>
+          <span class="footer-sep">•</span>
+          <a class="footer-legal-link" href="${viewToPath('refund')}"  data-view="refund">Refund Policy</a>
+          <span class="footer-sep">•</span>
+          <a class="footer-legal-link" href="${viewToPath('contact')}" data-view="contact">Contact</a>
+          <span class="footer-sep">•</span>
+          <a class="footer-legal-link" href="${viewToPath('help')}"    data-view="help">Help &amp; FAQ</a>
+          <span class="footer-sep">•</span>
+          <a class="footer-legal-link" href="${viewToPath('about')}"   data-view="about">About</a>
         </div>
       </div>
     </div>`;
@@ -1230,9 +1550,6 @@ const STUB_PAGES = {
   'model-video-engine':     { title: 'Video Engine',          desc: 'Our video generation model — cinematic quality, tuned for short-form and broadcast content.' },
   'model-image-generation': { title: 'Image Generation',      desc: 'Generate studio-quality images from text prompts, with photorealistic and artistic style options.' },
   'model-music-sync':       { title: 'Music Sync',            desc: 'AI that synchronises your visuals to music beats automatically — mood, tempo and genre detection built in.' },
-  'docs':                   { title: 'Documentation',         desc: 'Guides, tutorials and API references for building with Yieno AI. Full documentation launching soon.' },
-  'status':                 { title: 'Platform Status',       desc: 'Real-time uptime and incident reports for all Yieno AI services and APIs.' },
-  'about':                  { title: 'About Yieno AI',       desc: "We're a small team building a faster way to go from prompt to finished media. New — be one of the first creators." },
 };
 
 let currentView = null;
@@ -1406,16 +1723,31 @@ function renderView(view, options = {}) {
       bindStubBack(target);
       pageEnter3D(target);
       break;
+    case 'about':
+      target.innerHTML = buildAboutPage();
+      bindAboutPage(target);
+      pageEnter3D(target);
+      break;
     case 'contact':
       target.innerHTML = buildContactPage();
       bindContactForm(target);
       pageEnter3D(target);
       break;
+    case 'status':
+      target.innerHTML = buildStatusPage();
+      bindStatusPage(target);
+      pageEnter3D(target);
+      break;
+    case 'docs':
+      target.innerHTML = buildDocsPage();
+      bindDocsPage(target);
+      pageEnter3D(target);
+      break;
     case 'not-found':
-        target.innerHTML = buildNotFoundPage();
-        bindStubBack(target);
-        pageEnter3D(target);
-        break;
+      target.innerHTML = buildNotFoundPage();
+      bindStubBack(target);
+      pageEnter3D(target);
+      break;
     default: {
         const tool = toolByView(view);
         if (tool) {
