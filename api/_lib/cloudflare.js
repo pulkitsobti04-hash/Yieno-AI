@@ -7,8 +7,48 @@ import { buildCenterSubjectMaskBase64 } from './mask.js';
 
 const MODEL_ID = '@cf/black-forest-labs/flux-1-schnell';
 
-function apiUrl(accountId) {
-  return `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${MODEL_ID}`;
+function apiUrl(accountId, model = MODEL_ID) {
+  return `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`;
+}
+
+/**
+ * POSTs to a Workers AI model, retrying once on HTTP 429 error code 3040
+ * ("Capacity temporarily exceeded") — live testing found this clears up
+ * within seconds under real load for FLUX (confirmed: attempt 1-3 all
+ * 429'd, attempt 4 succeeded), so giving up on the first 429 leaves working
+ * capacity on the table. Error code 4006 ("daily free allocation used up")
+ * is NOT retried — that only clears at the next UTC day.
+ *
+ * Deliberately just ONE retry with a short delay, not several: changeBg's
+ * fallback chain can call up to 4 different models in sequence
+ * (inpainting → composite's FLUX call → img2img → img2img's own FLUX
+ * fallback), all inside one 30s Vercel function — a live test with 2
+ * retries at 4s each burned 26s on img2img's retries alone before it even
+ * reached the FLUX fallback. A bounded single retry trades a bit of
+ * recovery odds for not timing out the whole request instead.
+ */
+async function postWorkersAI(url, token, body, { timeoutMs = 30000, retries = 1, retryDelayMs = 2000 } = {}) {
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (res.status === 429 && attempt < retries) {
+      const ct = res.headers.get('content-type') || '';
+      let code = null;
+      if (ct.includes('application/json')) {
+        const data = await res.clone().json().catch(() => ({}));
+        code = data?.errors?.[0]?.code;
+      }
+      if (code === 3040) {
+        await new Promise(r => setTimeout(r, retryDelayMs));
+        continue;
+      }
+    }
+    return res;
+  }
 }
 
 /**
@@ -22,15 +62,7 @@ export async function generateImage(prompt, { steps = 8 } = {}) {
   }
 
   const numSteps = Math.min(Math.max(Number(steps) || 8, 4), 8);
-  const res = await fetch(apiUrl(accountId), {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ prompt, steps: numSteps }),
-    signal: AbortSignal.timeout(35000),
-  });
+  const res = await postWorkersAI(apiUrl(accountId), token, { prompt, steps: numSteps }, { timeoutMs: 35000 });
 
   const contentType = res.headers.get('content-type') || '';
 
@@ -75,20 +107,12 @@ export async function transformImage(prompt, imageB64, { strength = 0.35, width 
 
   try {
     const model = '@cf/runwayml/stable-diffusion-v1-5-img2img';
-    const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        prompt,
-        image_b64: cleanB64,
-        strength: safeStrength,
-        num_steps: 20,
-        guidance: 7.5,
-      }),
-      signal: AbortSignal.timeout(30000),
+    const res = await postWorkersAI(apiUrl(accountId, model), token, {
+      prompt,
+      image_b64: cleanB64,
+      strength: safeStrength,
+      num_steps: 20,
+      guidance: 7.5,
     });
 
     if (res.ok) {
@@ -170,23 +194,15 @@ export async function inpaintBackground(prompt, imageB64, { strength = 1.0 } = {
   const maskArr = Array.from(Buffer.from(maskB64, 'base64'));
 
   const model = '@cf/runwayml/stable-diffusion-v1-5-inpainting';
-  const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/run/${model}`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      prompt,
-      image: imageArr,
-      mask: maskArr,
-      width: maskSize,
-      height: maskSize,
-      strength: Math.min(Math.max(Number(strength) || 1.0, 0.5), 1),
-      num_steps: 20,
-      guidance: 8.5,
-    }),
-    signal: AbortSignal.timeout(30000),
+  const res = await postWorkersAI(apiUrl(accountId, model), token, {
+    prompt,
+    image: imageArr,
+    mask: maskArr,
+    width: maskSize,
+    height: maskSize,
+    strength: Math.min(Math.max(Number(strength) || 1.0, 0.5), 1),
+    num_steps: 20,
+    guidance: 8.5,
   });
 
   if (res.ok) {
