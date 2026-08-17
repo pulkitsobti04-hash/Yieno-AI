@@ -636,6 +636,72 @@ function bindImageModeEvents() {
   bindImageStyleThumbs();
   bindPromptIdeaChips();
   bindExampleStripTiles();
+  bindPromptModifiers();
+  bindHorizontalScrollRails();
+}
+
+function bindPromptModifiers() {
+  pageEl.querySelectorAll('[data-append-modifier]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      const ta = pageEl.querySelector('#image-prompt-input');
+      if (!ta) return;
+      const snippet = btn.dataset.appendModifier;
+      if (!snippet) return;
+
+      const current = ta.value.trim();
+      if (!current) {
+        ta.value = snippet.replace(/^,\s*/, '');
+      } else if (!current.includes(snippet.trim())) {
+        ta.value = current + snippet;
+      }
+      imagePrompt = ta.value;
+      ta.focus();
+      ta.setSelectionRange(ta.value.length, ta.value.length);
+
+      btn.classList.add('active');
+      setTimeout(() => btn.classList.remove('active'), 500);
+
+      document.dispatchEvent(new CustomEvent('toast:show', {
+        detail: { type: 'success', title: 'Modifier added', message: snippet.replace(/^,\s*/, '') },
+      }));
+    });
+  });
+}
+
+function bindHorizontalScrollRails() {
+  const rail = pageEl?.querySelector('.prompt-modifier-rail');
+  if (!rail) return;
+
+  // Mouse wheel horizontal scroll
+  rail.addEventListener('wheel', (e) => {
+    if (e.deltaY !== 0) {
+      e.preventDefault();
+      rail.scrollLeft += e.deltaY;
+    }
+  }, { passive: false });
+
+  // Click & drag scroll
+  let isDown = false;
+  let startX;
+  let scrollLeft;
+  let hasMoved = false;
+
+  rail.addEventListener('mousedown', (e) => {
+    isDown = true;
+    hasMoved = false;
+    startX = e.pageX - rail.offsetLeft;
+    scrollLeft = rail.scrollLeft;
+  });
+  rail.addEventListener('mouseleave', () => { isDown = false; });
+  rail.addEventListener('mouseup', () => { isDown = false; });
+  rail.addEventListener('mousemove', (e) => {
+    if (!isDown) return;
+    const x = e.pageX - rail.offsetLeft;
+    const walk = (x - startX) * 1.5;
+    if (Math.abs(walk) > 3) hasMoved = true;
+    rail.scrollLeft = scrollLeft - walk;
+  });
 }
 
 // The visual thumbnail row and the "Style" dropdown both drive the same
