@@ -79,21 +79,21 @@ function hero() {
         <div class="nm-hero-content">
           <div class="nm-hero-badge">
             <span class="nm-badge-dot" aria-hidden="true"></span>
-            <span>Next-Gen AI Creator Studio · ${FREE_TIER_LINE.split(',')[0]}</span>
+            <span>Over 25,000+ assets generated today · 20 Daily Free</span>
           </div>
 
           <h1 class="nm-hero-h1">
-            <span class="nm-hl"><span class="nm-h1-line">Type your imagination.</span></span>
-            <span class="nm-hl"><span class="nm-h1-line nm-h1-gradient">Get studio renders in seconds.</span></span>
+            <span class="nm-hl"><span class="nm-h1-line">Generate Studio-Grade</span></span>
+            <span class="nm-hl"><span class="nm-h1-line nm-h1-gradient">Visuals in Seconds</span></span>
           </h1>
 
-          <p class="nm-hero-p">The all-in-one AI creative suite for creators, designers, and brands.</p>
+          <p class="nm-hero-p">Turn prompts and raw footage into photorealistic imagery, product renders, and 4K video clips ready for commercial use.</p>
 
           <div class="nm-hero-composer-box" id="nm-hero-composer">
             <div class="nm-composer-inner">
               <input type="text" id="nm-hero-prompt-input" placeholder="Describe anything: &quot;A luxury matte black sneaker floating in neon mist&quot;…" autocomplete="off" />
               <button id="nm-hero-generate-btn" class="nm-hero-btn-primary nm-magnetic" type="button">
-                <span>Create</span>${icon('arrow-right', 16)}
+                <span>⚡ Create First Asset Free</span>${icon('arrow-right', 16)}
               </button>
             </div>
             <div class="nm-hero-style-pills">
@@ -103,13 +103,39 @@ function hero() {
           </div>
 
           <div class="nm-trust-pills">
-            <span>${icon('check', 14)} ${FREE_TIER_LINE}</span>
+            <span>${icon('check', 14)} 20 free credits daily • No card required • Resets at 00:00 UTC</span>
           </div>
         </div>
       </div>
     `;
 
   return heroSection;
+}
+
+// ---------------------------------------------------------------- Live Community Marquee
+
+function communityMarquee() {
+  const ITEMS = [
+    { prompt: 'Matte black luxury sneaker on neon pedestal', tag: 'Product Ad · 4K', img: '/template-previews/product-sneaker-studio.jpg' },
+    { prompt: 'Cyberpunk Tokyo street in cinematic rain', tag: 'Cinematic 35mm', img: '/template-previews/art-cyberpunk-city.jpg' },
+    { prompt: 'Golden hour studio portrait 85mm bokeh', tag: 'Studio Portrait', img: '/template-previews/portrait-golden-hour.jpg' },
+    { prompt: 'Minimalist glass perfume bottle floating in mist', tag: 'Luxury Brand', img: '/template-previews/product-perfume-bottle.jpg' },
+    { prompt: 'Artisan gourmet burger commercial closeup', tag: 'Culinary Ad', img: '/template-previews/food-burger-closeup.jpg' },
+    { prompt: 'Futuristic architectural villa at dusk', tag: 'Architectural 3D', img: '/template-previews/cinematic-city-dusk.jpg' },
+  ];
+  const doubleItems = [...ITEMS, ...ITEMS];
+  return `
+    <div class="nm-community-marquee-wrap" aria-label="Live Community Generations">
+      <div class="nm-marquee-track">
+        ${doubleItems.map(item => `
+          <div class="nm-marquee-card">
+            <img class="nm-marquee-thumb" src="${item.img}" alt="" loading="lazy" />
+            <span class="nm-marquee-prompt">"${item.prompt}"</span>
+            <span class="nm-marquee-badge">● ${item.tag}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>`;
 }
 
 // Composer: Enter or the Create button sends whatever's typed straight into
@@ -1297,10 +1323,11 @@ function buildPage(container) {
 
   const restOfThePage = document.createElement('div');
   restOfThePage.innerHTML = `
+    ${communityMarquee()}
+    ${interactivePromptStage()}
     ${suiteGrid()}
     ${templateDeck()}
     ${howItWorks()}
-    ${interactivePromptStage()}
     ${glassFeatures()}
     ${faqSection()}`;
 

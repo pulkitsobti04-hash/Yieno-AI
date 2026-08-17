@@ -302,25 +302,137 @@ function ensureSpinKeyframes() {
   }
 }
 
-function renderImageResults() {
+const DASHBOARD_STARTERS = [
+  { id: '1', title: 'Cyberpunk Cyberware', tag: 'Sci-Fi', prompt: 'Cyberpunk cyberware character portrait, neon glow, reflective chrome, 8k', img: '/template-previews/art-cyberpunk-city.jpg' },
+  { id: '2', title: 'Studio Product Shot', tag: 'E-Commerce', prompt: 'Matte black luxury sneaker floating on pedestal, studio rim lighting, 4k', img: '/template-previews/product-sneaker-studio.jpg' },
+  { id: '3', title: 'Cinematic Drone Pan', tag: 'Cinematic', prompt: 'Cinematic mountain landscape at golden hour, misty valley, 35mm film', img: '/template-previews/cinematic-city-dusk.jpg' },
+];
+
+let synthesisTimer = null;
+let synthesisSeconds = 0;
+
+function startSynthesisTimer() {
+  stopSynthesisTimer();
+  synthesisSeconds = 0;
+  synthesisTimer = setInterval(() => {
+    if (!imageGenerating) {
+      stopSynthesisTimer();
+      return;
+    }
+    synthesisSeconds++;
+    updateSynthesisHud();
+  }, 1000);
+}
+
+function stopSynthesisTimer() {
+  if (synthesisTimer) {
+    clearInterval(synthesisTimer);
+    synthesisTimer = null;
+  }
+}
+
+function updateSynthesisHud() {
+  const hud = pageEl?.querySelector('#nm-synthesis-hud');
+  if (!hud) return;
+
+  const titleEl = hud.querySelector('.nm-synthesis-title');
+  const subEl = hud.querySelector('.nm-synthesis-sub');
+  const elapsedEl = hud.querySelector('.nm-synthesis-elapsed');
+  const warnEl = hud.querySelector('.nm-synthesis-warning-wrap');
+
+  if (synthesisSeconds < 6) {
+    if (titleEl) titleEl.textContent = 'Synthesizing prompt tokens...';
+    if (subEl) subEl.textContent = 'Analyzing syntax and preparing latent diffusion grid...';
+  } else if (synthesisSeconds <= 15) {
+    if (titleEl) titleEl.textContent = 'Rendering high-resolution details...';
+    if (subEl) subEl.textContent = 'Applying neural texture synthesis and studio lighting passes...';
+  } else {
+    if (titleEl) titleEl.textContent = 'Finalizing output tensors...';
+    if (subEl) subEl.textContent = 'Final post-processing and packaging image buffer...';
+    if (warnEl && !warnEl.innerHTML) {
+      warnEl.innerHTML = `
+        <div class="nm-synthesis-warning">
+          <span>⚠️ Server load is high. Still processing your render.</span>
+          <button type="button" class="nm-synthesis-cancel-btn" id="btn-cancel-synthesis">Cancel & try again</button>
+        </div>`;
+      warnEl.querySelector('#btn-cancel-synthesis')?.addEventListener('click', () => {
+        imageGenerating = false;
+        stopSynthesisTimer();
+        setImageButtonState('idle');
+        renderImageResults();
+      });
+    }
+  }
+
+  if (elapsedEl) {
+    elapsedEl.textContent = `${synthesisSeconds}s elapsed`;
+  }
+}
+
+function renderImageResults(errorState = null) {
   const area = pageEl?.querySelector('#image-results-area');
   if (!area) return;
 
   if (imageGenerating) {
-    const ratioCss = imageAspect.replace(':', ' / ');
-    area.innerHTML = Array.from({ length: imageCount }).map(() =>
-      `<div class="image-result-card image-result-skeleton nm-shimmer" style="aspect-ratio: ${ratioCss};"></div>`
-    ).join('');
+    area.innerHTML = `
+      <div class="nm-synthesis-hud" id="nm-synthesis-hud">
+        <div class="nm-synthesis-scanline" aria-hidden="true"></div>
+        <div class="nm-synthesis-radar" aria-hidden="true"></div>
+        <h3 class="nm-synthesis-title">Synthesizing prompt tokens...</h3>
+        <p class="nm-synthesis-sub">Analyzing syntax and preparing latent diffusion grid...</p>
+        <span class="nm-synthesis-elapsed">0s elapsed</span>
+        <div class="nm-synthesis-stepper" style="margin-top:16px">
+          <span class="nm-synthesis-step-pill active">${icon('zap', 11)} 1/3 Prompt Optimization</span>
+          <span class="nm-synthesis-step-pill active">${icon('cpu', 11)} 2/3 Latent Diffusion</span>
+          <span class="nm-synthesis-step-pill active">${icon('sparkles', 11)} 3/3 High-Res Detail Pass</span>
+        </div>
+        <div class="nm-synthesis-warning-wrap"></div>
+      </div>`;
+    return;
+  }
+
+  if (errorState) {
+    area.innerHTML = `
+      <div class="nm-error-recovery-box">
+        <h4>Synthesis Interrupted</h4>
+        <p>${errorState.message || 'The network connection was momentarily interrupted. Your credits were not deducted.'}</p>
+        <button class="nm-retry-btn" type="button" id="btn-image-retry">
+          ${icon('zap', 13)} Retry Generation
+        </button>
+      </div>`;
+    area.querySelector('#btn-image-retry')?.addEventListener('click', triggerImageGenerate);
     return;
   }
 
   if (!imageResults.length) {
     area.innerHTML = `
-      <div class="image-results-empty">
-        <div class="image-results-empty-icon">${icon('image', 28)}</div>
-        <p class="image-results-empty-title">Your images will appear here</p>
-        <p class="image-results-empty-caption">Pick a style & aspect ratio, then click Generate to create.</p>
+      <div class="nm-empty-dashboard-wrap">
+        <h3 class="nm-empty-dashboard-title">No creations yet</h3>
+        <p class="nm-empty-dashboard-sub">Select a community preset below to run your first render instantly:</p>
+        <div class="nm-starter-presets-grid">
+          ${DASHBOARD_STARTERS.map(preset => `
+            <div class="nm-starter-preset-card" data-starter-prompt="${preset.prompt.replace(/"/g, '&quot;')}">
+              <img class="nm-starter-preset-thumb" src="${preset.img}" alt="${preset.title}" loading="lazy" />
+              <div class="nm-starter-preset-info">
+                <span class="nm-starter-preset-tag">${preset.tag}</span>
+                <span class="nm-starter-preset-name">${preset.title}</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
       </div>`;
+
+    area.querySelectorAll('.nm-starter-preset-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const p = card.dataset.starterPrompt;
+        const ta = pageEl?.querySelector('#image-prompt-input');
+        if (ta && p) {
+          ta.value = p;
+          imagePrompt = p;
+          triggerImageGenerate();
+        }
+      });
+    });
     return;
   }
 
@@ -352,6 +464,7 @@ async function triggerImageGenerate() {
   imageGenerating = true;
   setImageButtonState('generating');
   renderImageResults();
+  startSynthesisTimer();
 
   const styleSuffix = IMAGE_STYLES.find(s => s.id === imageStyle)?.suffix || '';
   const aspectSuffix = IMAGE_ASPECT_RATIOS.find(r => r.id === imageAspect)?.suffix || '';
@@ -397,11 +510,17 @@ async function triggerImageGenerate() {
       document.dispatchEvent(new CustomEvent('toast:show', {
         detail: { type: 'error', title: 'Generation failed', message: err?.error || err?.message || 'Something went wrong. Credits were refunded.' },
       }));
+      renderImageResults({ message: err?.error || err?.message || 'Generation timed out. Please try again.' });
+      return;
     }
   } finally {
     imageGenerating = false;
+    stopSynthesisTimer();
     setImageButtonState('idle');
-    renderImageResults();
+    const area = pageEl?.querySelector('#image-results-area');
+    if (!area?.querySelector('.nm-error-recovery-box')) {
+      renderImageResults();
+    }
     refreshCredits();
   }
 }

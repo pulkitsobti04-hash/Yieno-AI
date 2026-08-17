@@ -133,11 +133,11 @@ function buildCreditsPopoverInner() {
   }).join('');
 
   const resetLine = account.plan === 'free'
-    ? '<div class="nm-credits-pop-reset">Image credits reset daily at midnight UTC</div>'
-    : '<div class="nm-credits-pop-reset">Rolls over month to month</div>';
+    ? '<div class="nm-credits-pop-reset">Resets daily at 00:00 UTC • Full commercial license included • No card required</div>'
+    : '<div class="nm-credits-pop-reset">Rolls over month to month • Full commercial license included</div>';
 
   return `
-    <div class="nm-credits-pop-plan">${account.plan.toUpperCase()} plan</div>
+    <div class="nm-credits-pop-plan">${account.plan.toUpperCase()} PLAN · ${creditsRemaining()} / ${account.max} CREDITS</div>
     <div class="nm-credits-pop-divider"></div>
     ${rateRows}
     ${resetLine}`;
