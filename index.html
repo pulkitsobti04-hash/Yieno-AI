@@ -18,7 +18,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="description" content="Yieno AI — The all-in-one AI creative studio. Generate photorealistic images, upscale, edit, transform, and craft prompts with Yieno AI." />
   <title>Yieno AI — Next-Gen AI Creator Studio</title>
   <link rel="canonical" href="https://yieno-ai.vercel.app/" />
@@ -121,15 +121,20 @@
     <button class="nm-mob-cta-btn" id="nm-mob-cta-btn" type="button">Start Free</button>
   </div>
 
-  <script type="module" src="/js/app.js?v=20260817_2105"></script>
+  <script type="module" src="/js/app.js?v=20260819_1730"></script>
   <script type="module">
-    // Wire mobile CTA → auth view after app is ready
-    document.addEventListener('auth:success', () => {
-      const btn = document.getElementById('nm-mob-cta-btn');
-      btn?.addEventListener('click', () => {
-        document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'studio' }));
+    const btn = document.getElementById('nm-mob-cta-btn');
+    if (btn) {
+      let isAuthed = false;
+      document.addEventListener('auth:success', () => { isAuthed = true; });
+      btn.addEventListener('click', () => {
+        if (isAuthed) {
+          document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'image-create' }));
+        } else {
+          document.dispatchEvent(new CustomEvent('auth:open'));
+        }
       });
-    });
+    }
   </script>
 </body>
 </html>

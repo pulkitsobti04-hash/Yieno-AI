@@ -85,7 +85,23 @@ export default async function handler(req, res) {
         resolution: req.body?.resolution || '1K',
         model: req.body?.model || 'flux-2/pro-text-to-image',
       });
-      url = kieResult.imageUrl;
+      if (kieResult?.imageUrl) {
+        try {
+          const imgRes = await fetch(kieResult.imageUrl);
+          if (imgRes.ok) {
+            const arrBuf = await imgRes.arrayBuffer();
+            const buffer = Buffer.from(arrBuf);
+            const contentType = imgRes.headers.get('content-type') || 'image/png';
+            const ext = contentType.includes('jpeg') || contentType.includes('jpg') ? 'jpg' : 'png';
+            const key = generationKey(userId, 'image', ext);
+            url = await uploadBuffer(buffer, key, contentType);
+          } else {
+            url = kieResult.imageUrl;
+          }
+        } catch {
+          url = kieResult.imageUrl;
+        }
+      }
     } catch (kieErr) {
       console.warn('Kie.ai image generation fallback to Cloudflare:', kieErr.message);
       const { base64, mimeType } = await generateImage(enhancedPrompt, { steps: 8 });

@@ -6,7 +6,7 @@
 // Not a substitute for a real moderation model, but catches empty/oversized/
 // obviously-abusive prompts cheaply before we spend money on generation.
 
-const MAX_PROMPT_LEN = 800;
+const MAX_PROMPT_LEN = 2000;
 
 // Deliberately narrow — real-world abuse (CSAM, non-consensual sexual content
 // of real people, etc.) needs a proper moderation API; this is a cheap first
