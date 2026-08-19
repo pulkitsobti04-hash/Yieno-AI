@@ -6,6 +6,7 @@ import { animate } from '../motion.js';
 import { icon } from '../services/icons.js';
 import { toolsForSection } from '../services/toolsConfig.js';
 import { TEMPLATES } from '../data/templates.js';
+import { SHOWCASE_VIDEOS } from '../data/showcaseVideos.js';
 
 const COPY = {
   image: {
@@ -65,13 +66,13 @@ const TOOL_MEDIA = {
   changeBg:        { treatment: 'cutout', images: ['/template-previews/product-sneaker-studio.jpg'] },
   faceSwap:        { treatment: 'hero',   images: ['/template-previews/portrait-studio-headshot.jpg'] },
 
-  textToVideo:  { treatment: 'hero', images: ['/template-previews/art-cyberpunk-city.jpg'], sample: true },
-  frameToVideo: { treatment: 'duo',  images: ['/template-previews/portrait-studio-headshot.jpg', '/template-previews/portrait-golden-hour.jpg'], sample: true },
-  smartShot:    { treatment: 'hero', images: ['/template-previews/thumbnail-travel-vlog.jpg'], sample: true },
-  editVideo:    { treatment: 'duo',  images: ['/template-previews/cinematic-city-dusk.jpg', '/template-previews/cinematic-desert-hero.jpg'], sample: true },
-  motionSync:   { treatment: 'hero', images: ['/template-previews/fashion-streetwear.jpg'], sample: true },
-  lipSync:      { treatment: 'hero', images: ['/template-previews/portrait-studio-dramatic.jpg'], sample: true },
-  relight:      { treatment: 'hero', images: ['/template-previews/product-perfume-bottle.jpg'], sample: true },
+  textToVideo:  { treatment: 'video', video: '/videos/showcase/video_01_tokyo_drone.mp4', model: 'Kling 2.6 Pro' },
+  frameToVideo: { treatment: 'video', video: '/videos/showcase/video_03_cyberpunk_portrait.mp4', model: 'Motion Director' },
+  smartShot:    { treatment: 'video', video: '/videos/showcase/video_08_hypercar_drift.mp4', model: 'Smart Cine 4K' },
+  editVideo:    { treatment: 'video', video: '/videos/showcase/video_09_anime_samurai.mp4', model: 'Neural Inpaint' },
+  motionSync:   { treatment: 'video', video: '/videos/showcase/video_07_alpine_villa.mp4', model: 'SeedDance 2.0' },
+  lipSync:      { treatment: 'video', video: '/videos/showcase/video_05_paris_runway.mp4', model: 'AudioSync Pro' },
+  relight:      { treatment: 'video', video: '/videos/showcase/video_02_sneaker_orbit.mp4', model: 'Volumetric Light' },
 };
 const MEDIA_CLASS = { duo: ' nm-studio-card-media--duo', framed: ' nm-studio-card-media--framed', cutout: ' nm-studio-card-media--cutout' };
 
@@ -193,27 +194,57 @@ function imageExamplesSection() {
 function card(tool) {
   const media = TOOL_MEDIA[tool.id];
   const alt = `${tool.title} preview`;
-  const inner = media?.images.length
-    ? media.images.map(src => `<img src="${src}" alt="${alt}" loading="lazy">`).join('')
-    : `<div class="nm-studio-card-art">${icon(tool.icon, 32)}</div>`;
+  
+  let inner = '';
+  if (media?.treatment === 'video' && media.video) {
+    inner = `
+      <video src="${media.video}" muted loop playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover"></video>
+      <div class="nm-studio-card-badges">
+        <span class="nm-studio-card-icon-pill">${icon(tool.icon, 14)}</span>
+        <span class="nm-studio-live-tag" style="background:rgba(139,92,246,0.3);border:1px solid rgba(139,92,246,0.5);color:#c4b5fd">
+          ${media.model || '1080p HD'}
+        </span>
+      </div>`;
+  } else if (media?.treatment === 'duo') {
+    inner = `
+      <img src="${media.images[0]}" alt="${alt}" loading="lazy">
+      <img src="${media.images[1]}" alt="${alt}" loading="lazy">
+      <div class="nm-studio-card-badges">
+        <span class="nm-studio-card-icon-pill">${icon(tool.icon, 14)}</span>
+        <span class="nm-studio-live-tag">Live</span>
+      </div>`;
+  } else if (media?.images?.length) {
+    inner = `
+      <img src="${media.images[0]}" alt="${alt}" loading="lazy">
+      <div class="nm-studio-card-badges">
+        <span class="nm-studio-card-icon-pill">${icon(tool.icon, 14)}</span>
+        <span class="nm-studio-live-tag">Live</span>
+      </div>`;
+  } else {
+    inner = `
+      <div class="nm-studio-card-art">${icon(tool.icon, 32)}</div>
+      <div class="nm-studio-card-badges">
+        <span class="nm-studio-card-icon-pill">${icon(tool.icon, 14)}</span>
+        <span class="nm-studio-live-tag">Live</span>
+      </div>`;
+  }
+
   const mediaClass = MEDIA_CLASS[media?.treatment] || '';
-  const isLive = tool.status === 'live';
 
   return `
     <a class="nm-studio-tool-card" href="${tool.route}" data-view="${tool.view}">
       <div class="nm-studio-card-media${mediaClass}">
         ${inner}
-        <div class="nm-studio-card-badges">
-          <span class="nm-studio-card-icon-pill">${icon(tool.icon, 14)}</span>
-          ${isLive 
-            ? '<span class="nm-studio-live-tag">Live</span>' 
-            : '<span class="nm-studio-soon-tag">Soon</span>'}
-        </div>
       </div>
       <div class="nm-studio-card-body">
-        <h3>${tool.title}</h3>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+          <h3 style="margin:0;font-size:16px;font-weight:700">${tool.title}</h3>
+          <span style="font-size:11px;font-weight:700;color:var(--accent);background:rgba(139,92,246,0.15);border:1px solid rgba(139,92,246,0.3);padding:2px 8px;border-radius:6px;display:inline-flex;align-items:center;gap:3px">
+            ${icon('zap', 11)} ${tool.credits || 1} credit${(tool.credits || 1) === 1 ? '' : 's'}
+          </span>
+        </div>
         <p>${tool.desc}</p>
-        <span class="nm-studio-card-link">${isLive ? 'Launch studio' : 'Preview tool'} ${icon('arrow-right', 13)}</span>
+        <span class="nm-studio-card-link">Launch studio ${icon('arrow-right', 13)}</span>
       </div>
     </a>`;
 }
@@ -266,23 +297,23 @@ function videoShowcaseSection() {
       <div class="nm-studio-stub-head">
         <div>
           <span class="section-eyebrow">CINEMA SHOWCASE</span>
-          <h2>Sample Neural Video Generations</h2>
+          <h2>AI Video Showcase & Prompts</h2>
         </div>
-        <a href="/video/text" data-view="video-text">Create custom video ${icon('arrow-right', 13)}</a>
+        <a href="/templates" data-view="video-templates">Explore all 11+ video templates ${icon('arrow-right', 13)}</a>
       </div>
-      <p class="nm-img-section-sub">Real sample video clips rendered with temporal neural consistency. Hover to play preview.</p>
+      <p class="nm-img-section-sub">Real 1080p clips generated in Yieno AI Video Studio. Hover to play preview.</p>
       <div class="nm-video-showcase-grid">
-        ${VIDEO_SAMPLE_SHOWCASE.map(s => `
+        ${SHOWCASE_VIDEOS.map(s => `
           <div class="nm-video-showcase-card">
             <div class="nm-video-showcase-media">
-              <video src="${s.video}" muted loop playsinline preload="metadata"></video>
-              <span class="nm-video-showcase-badge">${s.dur}</span>
+              <video src="${s.videoUrl}" muted loop playsinline preload="metadata"></video>
+              <span class="nm-video-showcase-badge">${s.duration}s · ${s.aspectRatio}</span>
             </div>
             <div class="nm-video-showcase-info">
               <h4>${s.title}</h4>
-              <p>${s.prompt}</p>
-              <button class="btn btn-secondary btn-sm" type="button" data-video-prompt="${s.prompt.replace(/"/g, '&quot;')}">
-                ${icon('zap', 12)} Use this prompt
+              <p>&ldquo;${s.prompt}&rdquo;</p>
+              <button class="btn-video-showcase-use" type="button" data-video-prompt="${s.prompt.replace(/"/g, '&quot;')}">
+                ${icon('zap', 12)} Remix in Studio
               </button>
             </div>
           </div>`).join('')}
@@ -291,13 +322,26 @@ function videoShowcaseSection() {
 }
 
 function bindVideoTiles(container) {
-  container.querySelectorAll('[data-video-prompt]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const prompt = btn.dataset.videoPrompt;
+  container.querySelectorAll('.nm-video-camera-card').forEach(b => {
+    b.addEventListener('click', () => {
       document.dispatchEvent(new CustomEvent('nav:navigate', {
-        detail: { view: 'video-text', prompt }
+        detail: { view: 'video-text', initialPrompt: b.dataset.videoPrompt },
       }));
     });
+  });
+
+  container.querySelectorAll('.btn-video-showcase-use').forEach(b => {
+    b.addEventListener('click', () => {
+      document.dispatchEvent(new CustomEvent('nav:navigate', {
+        detail: { view: 'video-text', initialPrompt: b.dataset.videoPrompt },
+      }));
+    });
+  });
+
+  container.querySelectorAll('.nm-studio-card-media video').forEach(v => {
+    const card = v.closest('.nm-studio-tool-card');
+    card?.addEventListener('mouseenter', () => { v.play().catch(() => {}); });
+    card?.addEventListener('mouseleave', () => { v.pause(); v.currentTime = 0; });
   });
 
   container.querySelectorAll('.nm-video-showcase-media video').forEach(v => {
@@ -364,7 +408,7 @@ const FEATURED_STUDIO_TOOLS = [
   { id: 'upscale', title: 'Image Upscale', desc: 'Enhance micro-textures, sharpness & detail', icon: 'maximize', route: '/image/upscale', view: 'image-upscale', status: 'live' },
   { id: 'expand', title: 'Expand Canvas', desc: 'Outpaint and extend aspect ratios smoothly', icon: 'expand', route: '/image/expand', view: 'image-expand', status: 'live' },
   { id: 'faceSwap', title: 'Face Swap', desc: 'Seamless identity blending and photorealism', icon: 'users', route: '/image/face-swap', view: 'image-face-swap', status: 'live' },
-  { id: 'textToVideo', title: 'Text to Video', desc: 'Generate cinematic motion clips from text', icon: 'video', route: '/video/text', view: 'video-text', status: 'soon' },
+  { id: 'textToVideo', title: 'Text to Video', desc: 'Generate cinematic motion clips from text', icon: 'video', route: '/video/text', view: 'video-text', status: 'live' },
   { id: 'aiChat', title: 'AI Assistant', desc: 'Collaborate with intelligent Yieno AI', icon: 'message-square', route: '/chat', view: 'chat', status: 'live' },
 ];
 
@@ -384,12 +428,12 @@ const STUDIO_SUITES = [
     id: 'video',
     route: '/video',
     view: 'video',
-    tag: '7 Tools · In Beta',
-    isLive: false,
+    tag: '7 Tools · Live',
+    isLive: true,
     title: 'Video Studio',
     desc: 'Transform text and image keyframes into fluid video scenes, camera motion, and cinematic sequences.',
     images: ['/template-previews/cinematic-city-dusk.jpg', '/template-previews/fashion-streetwear.jpg', '/template-previews/thumbnail-travel-vlog.jpg'],
-    action: 'Explore Video Studio',
+    action: 'Open Video Studio',
   },
   {
     id: 'chat',

@@ -52,10 +52,10 @@ export default async function handler(req, res) {
   const quota = await reserveImageQuota(identity.userId);
   if (quota.result !== 'OK') return res.status(429).json({ error: 'Generation capacity is unavailable. Please try again later.' });
 
-  const charge = await deductCredits(identity.userId, 'image');
+  const charge = await deductCredits(identity.userId, tool);
   if (!charge.success) {
     await releaseImageQuota(identity.userId);
-    return res.status(402).json({ error: 'Not enough credits' });
+    return res.status(402).json({ error: `Not enough credits (${charge.amount || 2} required for ${tool})` });
   }
 
   const db = getSupabase();

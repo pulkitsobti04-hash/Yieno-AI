@@ -21,6 +21,7 @@ import { FREE_TIER_LINE } from '../services/copy.js';
 import { initParticleField } from '../services/particleField.js';
 import { initCardTilt } from '../services/tilt3d.js';
 import { initHero3DCore } from '../services/threeHeroCore.js';
+import { SHOWCASE_VIDEOS } from '../data/showcaseVideos.js';
 
 // A small, hand-picked spread across categories — not "first N in the
 // array" — so the hero never shows five product shots in a row.
@@ -103,7 +104,7 @@ function hero() {
           </div>
 
           <div class="nm-trust-pills">
-            <span>${icon('check', 14)} 20 free credits daily • No card required • Resets at 00:00 UTC</span>
+            <span>${icon('check', 14)} 10 free credits daily • No card required • Resets at 00:00 UTC</span>
           </div>
         </div>
       </div>
@@ -123,11 +124,11 @@ function communityMarquee() {
     { prompt: 'Artisan gourmet burger commercial closeup', tag: 'Culinary Ad', img: '/template-previews/food-burger-closeup.jpg' },
     { prompt: 'Futuristic architectural villa at dusk', tag: 'Architectural 3D', img: '/template-previews/cinematic-city-dusk.jpg' },
   ];
-  const doubleItems = [...ITEMS, ...ITEMS];
+  const quadItems = [...ITEMS, ...ITEMS, ...ITEMS, ...ITEMS];
   return `
     <div class="nm-community-marquee-wrap" aria-label="Live Community Generations">
-      <div class="nm-marquee-track">
-        ${doubleItems.map(item => `
+      <div class="nm-marquee-track nm-community-marquee-track">
+        ${quadItems.map(item => `
           <div class="nm-marquee-card">
             <img class="nm-marquee-thumb" src="${item.img}" alt="" loading="lazy" />
             <span class="nm-marquee-prompt">"${item.prompt}"</span>
@@ -197,17 +198,18 @@ function suiteGrid() {
           </div>
           ${heroTmpl ? `<div class="nm-caps-visual"><img src="${heroTmpl.preview}" alt="" loading="lazy" /></div>` : ''}
         </a>
-        <div class="nm-caps-card nm-caps-card--medium" aria-disabled="true">
+        <a class="nm-caps-card nm-caps-card--medium" href="/video" data-view="video">
           <div class="nm-caps-card-content">
-            <span class="nm-caps-pill nm-caps-pill--gated">COMING SOON</span>
+            <span class="nm-caps-pill">AI VIDEO STUDIO</span>
             <h3>Cinematic video engine</h3>
-            <p>Generative camera movement and motion, on the way.</p>
+            <p>Generate fluid 1080p motion, multi-axis camera flight, and cinematic physics.</p>
+            <span class="nm-caps-link">Open Video Studio ${icon('arrow-right', 14)}</span>
           </div>
           <div class="nm-caps-visual nm-caps-visual--video">
-            <video src="/previews/cinema-camera.mp4" poster="/template-previews/cinematic-city-dusk.jpg" muted loop playsinline autoplay preload="auto" aria-hidden="true"></video>
-            <span class="nm-example-badge">Preview</span>
+            <video src="/videos/showcase/video_01_tokyo_drone.mp4" muted loop playsinline autoplay preload="metadata" aria-hidden="true" style="width:100%;height:100%;object-fit:cover"></video>
+            <span class="nm-example-badge" style="background:rgba(139,92,246,0.3);border:1px solid rgba(139,92,246,0.5);color:#c4b5fd">1080p HD</span>
           </div>
-        </div>
+        </a>
         <a class="nm-caps-card nm-caps-card--small" href="/chat" data-view="chat">
           <div class="nm-caps-card-content">
             <span class="nm-caps-pill">FREE TO USE</span>
@@ -815,7 +817,7 @@ function interactivePromptStage() {
   return `
     <section class="nm-prompt-stage-section">
       <div class="nm-bento-header">
-        <p class="nm-features-eyebrow">[ 02 // PROMPT SYNTHESIS &amp; RENDERING ]</p>
+        <p class="nm-features-eyebrow">PROMPT SYNTHESIS &amp; RENDERING</p>
         <h2 class="nm-features-h2 nm-mask-reveal"><span class="nm-hl"><span>From raw imagination to</span></span><span class="nm-hl"><span><span class="nm-hero-gradient">4K studio artwork.</span></span></span></h2>
         <p class="nm-prompt-stage-sub">Drag the slider to watch natural language prompts transform into photorealistic renders.</p>
       </div>
@@ -823,10 +825,10 @@ function interactivePromptStage() {
       <div class="nm-prompt-stage" id="nm-prompt-stage">
         <div class="nm-prompt-stage-after">
           <img src="${first.tmpl.preview}" alt="${first.tmpl.title}" id="nm-prompt-stage-img" loading="lazy" />
-          <span class="nm-prompt-hud nm-prompt-hud--right">[ 4K STUDIO OUTPUT ]</span>
+          <span class="nm-prompt-hud nm-prompt-hud--right">4K STUDIO OUTPUT</span>
         </div>
         <div class="nm-prompt-stage-before" id="nm-prompt-stage-before">
-          <span class="nm-prompt-hud nm-prompt-hud--left">[ PROMPT INPUT ]</span>
+          <span class="nm-prompt-hud nm-prompt-hud--left">PROMPT INPUT</span>
           <div class="nm-prompt-terminal" id="nm-prompt-terminal">${promptTerminalHTML(first.tmpl)}</div>
         </div>
         <div class="nm-prompt-stage-handle" id="nm-prompt-stage-handle" role="slider" tabindex="0" aria-label="Reveal the rendered image" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
@@ -920,43 +922,88 @@ function initPromptStageDemo(container) {
   const handle = container.querySelector('#nm-prompt-stage-handle');
   if (!stage || !before || !handle) return;
 
-  let drag = false;
-  const set = (x) => {
-    const r = stage.getBoundingClientRect();
-    const p = Math.max(0, Math.min(1, (x - r.left) / r.width));
-    before.style.clipPath = `inset(0 ${((1 - p) * 100).toFixed(1)}% 0 0)`;
-    handle.style.left = `${(p * 100).toFixed(1)}%`;
-    handle.setAttribute('aria-valuenow', Math.round(p * 100));
+  let isDragging = false;
+  let stageRect = null;
+  let targetPercent = 50;
+  let rafId = null;
+
+  const updateRender = () => {
+    before.style.clipPath = `inset(0 ${(100 - targetPercent).toFixed(2)}% 0 0)`;
+    handle.style.left = `${targetPercent.toFixed(2)}%`;
+    handle.setAttribute('aria-valuenow', Math.round(targetPercent));
+    rafId = null;
   };
-  const down = (e) => { drag = true; if (e.cancelable) e.preventDefault(); };
-  const up = () => { drag = false; };
-  const onMouseMove = (e) => { if (drag) set(e.clientX); };
-  const onTouchMove = (e) => { if (drag) set(e.touches[0].clientX); };
+
+  const scheduleUpdate = (clientX) => {
+    if (!stageRect) stageRect = stage.getBoundingClientRect();
+    const p = Math.max(0, Math.min(1, (clientX - stageRect.left) / stageRect.width));
+    targetPercent = p * 100;
+    if (!rafId) {
+      rafId = requestAnimationFrame(updateRender);
+    }
+  };
+
+  const onPointerDown = (e) => {
+    isDragging = true;
+    stageRect = stage.getBoundingClientRect();
+    try {
+      stage.setPointerCapture(e.pointerId);
+    } catch {}
+    scheduleUpdate(e.clientX);
+    if (e.cancelable) e.preventDefault();
+  };
+
+  const onPointerMove = (e) => {
+    if (!isDragging) return;
+    scheduleUpdate(e.clientX);
+  };
+
+  const onPointerUp = (e) => {
+    if (!isDragging) return;
+    isDragging = false;
+    stageRect = null;
+    try {
+      if (stage.hasPointerCapture(e.pointerId)) {
+        stage.releasePointerCapture(e.pointerId);
+      }
+    } catch {}
+  };
+
   const onKeydown = (e) => {
-    const r = stage.getBoundingClientRect();
-    const current = parseFloat(handle.style.left) || 50;
-    if (e.key === 'ArrowLeft') { set(r.left + r.width * Math.max(0, current - 5) / 100); e.preventDefault(); }
-    else if (e.key === 'ArrowRight') { set(r.left + r.width * Math.min(100, current + 5) / 100); e.preventDefault(); }
+    if (e.key === 'ArrowLeft') {
+      targetPercent = Math.max(0, targetPercent - 5);
+      if (!rafId) rafId = requestAnimationFrame(updateRender);
+      e.preventDefault();
+    } else if (e.key === 'ArrowRight') {
+      targetPercent = Math.min(100, targetPercent + 5);
+      if (!rafId) rafId = requestAnimationFrame(updateRender);
+      e.preventDefault();
+    }
   };
 
-  handle.addEventListener('mousedown', down);
-  addEventListener('mouseup', up);
-  addEventListener('mousemove', onMouseMove);
-  handle.addEventListener('touchstart', down, { passive: false });
-  addEventListener('touchend', up);
-  addEventListener('touchmove', onTouchMove, { passive: true });
-  handle.addEventListener('keydown', onKeydown);
+  const onResize = () => {
+    if (isDragging) stageRect = stage.getBoundingClientRect();
+  };
 
-  set(stage.getBoundingClientRect().left + stage.getBoundingClientRect().width * 0.5);
+  stage.addEventListener('pointerdown', onPointerDown);
+  stage.addEventListener('pointermove', onPointerMove);
+  stage.addEventListener('pointerup', onPointerUp);
+  stage.addEventListener('pointercancel', onPointerUp);
+  handle.addEventListener('keydown', onKeydown);
+  window.addEventListener('resize', onResize, { passive: true });
+
+  // Set initial 50% position cleanly
+  targetPercent = 50;
+  updateRender();
 
   _promptStageCleanup = () => {
-    handle.removeEventListener('mousedown', down);
-    removeEventListener('mouseup', up);
-    removeEventListener('mousemove', onMouseMove);
-    handle.removeEventListener('touchstart', down);
-    removeEventListener('touchend', up);
-    removeEventListener('touchmove', onTouchMove);
+    if (rafId) cancelAnimationFrame(rafId);
+    stage.removeEventListener('pointerdown', onPointerDown);
+    stage.removeEventListener('pointermove', onPointerMove);
+    stage.removeEventListener('pointerup', onPointerUp);
+    stage.removeEventListener('pointercancel', onPointerUp);
     handle.removeEventListener('keydown', onKeydown);
+    window.removeEventListener('resize', onResize);
   };
 }
 
@@ -971,7 +1018,7 @@ const GLASS_FACTS = [
   { icon: 'gift',              text: '20 free credits daily' },
   { icon: 'zap',                text: 'Fast AI image generation' },
   { icon: 'message-square',   text: 'Yieno AI Assistant' },
-  { icon: 'video',              text: 'Video — coming soon' },
+  { icon: 'video',              text: 'Kling 2.6 Pro Video Studio' },
 ];
 
 function glassFeatures() {
@@ -1317,6 +1364,155 @@ function bindFaqAccordion(container) {
   });
 }
 
+const FRONTIER_MODELS = [
+  {
+    name: 'Kling 2.6 Pro',
+    category: 'Video Generation',
+    tag: 'Frontier SOTA',
+    specs: '1080p Full HD · 24 FPS',
+    latency: 'Fast Render',
+    desc: 'High-speed generative physics and multi-axis camera motion choreography from natural language prompts.',
+    badge: 'Video Engine',
+    iconName: 'video',
+  },
+  {
+    name: 'Flux 1.1 Pro',
+    category: 'Image Synthesis',
+    tag: 'Ultra Photorealism',
+    specs: '8K Master · Text-in-Image',
+    latency: '< 2.4s',
+    desc: 'Highest-fidelity typography, complex lighting geometry, and pristine human micro-textures.',
+    badge: 'Image Studio',
+    iconName: 'image',
+  },
+  {
+    name: 'SDXL Turbo Matrix',
+    category: 'Instant Inpaint & Edit',
+    tag: 'Ultra-Fast Compute',
+    specs: '4K Multi-Aspect Outpaint',
+    latency: '< 800ms',
+    desc: 'Real-time background replacements, generative canvas expansions, and creative style remixes.',
+    badge: 'Image Tools',
+    iconName: 'layers',
+  },
+  {
+    name: 'SeedDance Motion 2.0',
+    category: 'Camera Physics',
+    tag: 'Choreography Engine',
+    specs: 'FPV Drone · 360 Orbit · Slow-Mo',
+    latency: 'Temporal Lock',
+    desc: 'Deep neural camera control reproducing Hollywood gimbal and drone flight paths.',
+    badge: 'Camera Director',
+    iconName: 'film',
+  },
+  {
+    name: 'Llama 3.3 70B (Groq LPU)',
+    category: 'AI Assistant',
+    tag: '500+ Tokens/sec',
+    specs: 'Context 128k · Zero Latency',
+    latency: 'Instantaneous',
+    desc: 'Collaborative prompt engineer that automatically refines rough ideas into production-grade cinematic briefs.',
+    badge: 'Creative Co-Pilot',
+    iconName: 'message-square',
+  },
+  {
+    name: 'Real-ESRGAN Ultra 8K',
+    category: 'Neural Upscaler',
+    tag: 'Super-Resolution',
+    specs: 'Up to 8192 × 8192 Remaster',
+    latency: '< 1.8s',
+    desc: 'Detail synthesis that reconstructs hair strands, fabric weaves, and lens reflections without artifacts.',
+    badge: 'Upscaler Pro',
+    iconName: 'maximize-2',
+  },
+];
+
+function frontierModelsSection() {
+  return `
+    <section class="nm-frontier-models-section">
+      <div class="nm-bento-header">
+        <p class="nm-features-eyebrow">FRONTIER NEURAL ARCHITECTURE</p>
+        <h2 class="nm-features-h2 nm-mask-reveal">
+          <span class="nm-hl"><span>Powered by Industry-Leading</span></span>
+          <span class="nm-hl"><span><span class="nm-hero-gradient">Frontier AI Models.</span></span></span>
+        </h2>
+        <p class="nm-prompt-stage-sub">Yieno AI dynamically orchestrates specialized foundation models across image, video, vision, and natural language synthesis.</p>
+      </div>
+
+      <div class="frontier-models-grid">
+        ${FRONTIER_MODELS.map(m => `
+          <div class="frontier-model-card">
+            <div class="frontier-model-top">
+              <span class="frontier-model-badge">
+                ${m.badge}
+              </span>
+              <span class="frontier-model-specs">
+                ${m.specs}
+              </span>
+            </div>
+            <h3 class="frontier-model-title">
+              ${m.name}
+            </h3>
+            <div class="frontier-model-meta">
+              <span>${m.category}</span> · <span class="frontier-model-tag">${m.tag}</span>
+            </div>
+            <p class="frontier-model-desc">
+              ${m.desc}
+            </p>
+          </div>
+        `).join('')}
+      </div>
+    </section>`;
+}
+
+function videoCinematicsSection() {
+  const doubleVideos = [...SHOWCASE_VIDEOS, ...SHOWCASE_VIDEOS];
+
+  return `
+    <section class="nm-video-cinematics-section">
+      <div class="nm-bento-header">
+        <p class="nm-features-eyebrow">GENERATIVE CINEMATICS</p>
+        <h2 class="nm-features-h2 nm-mask-reveal">
+          <span class="nm-hl"><span>Cinematic 4K</span></span>
+          <span class="nm-hl"><span><span class="nm-hero-gradient">AI Video Engine.</span></span></span>
+        </h2>
+        <p class="nm-prompt-stage-sub">Produce fluid 1080p motion, complex camera choreographies, and volumetric lighting directly from natural language prompts.</p>
+      </div>
+
+      <!-- Continuous Live Video Stream Dynamic Lens Carousel covering all 11 showcases -->
+      <div class="nm-video-carousel-wrap" aria-label="Live AI Video Stream">
+        <div class="nm-video-carousel-track" id="nm-video-carousel-track">
+          ${doubleVideos.map((item, idx) => `
+            <div class="nm-video-stream-card" data-video-id="${item.id}" data-idx="${idx}">
+              <div class="nm-video-stream-media">
+                <video src="${item.videoUrl}" autoplay loop muted playsinline preload="auto"></video>
+                <div class="nm-video-stream-overlay"></div>
+                <div class="nm-video-stream-top">
+                  <span class="nm-stream-badge nm-stream-badge--model">🎬 Kling 2.6 Pro</span>
+                  <span class="nm-stream-badge nm-stream-badge--fps">${item.fps}</span>
+                </div>
+                <div class="nm-video-stream-bottom">
+                  <div class="nm-stream-meta">
+                    <span class="nm-stream-cam">${item.cameraMotion}</span>
+                    <h4 class="nm-stream-title">${item.title}</h4>
+                    <p class="nm-stream-prompt">&ldquo;${item.prompt}&rdquo;</p>
+                  </div>
+                  <div class="nm-stream-actions">
+                    <button type="button" class="btn-card-action btn-copy-prompt" data-copy-prompt="${item.prompt.replace(/"/g, '&quot;')}">
+                      ${icon('copy', 12)} Copy
+                    </button>
+                    <a href="/video/text" class="btn-card-action btn-remix-studio" data-view="video-text" data-remix-prompt="${item.prompt.replace(/"/g, '&quot;')}" data-remix-aspect="${item.aspectRatio}">
+                      ${icon('zap', 12)} Remix
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>`).join('')}
+        </div>
+      </div>
+    </section>`;
+}
+
 function buildPage(container) {
   container.innerHTML = ''; // Clear previous content
   container.appendChild(hero()); // Append hero element
@@ -1324,12 +1520,13 @@ function buildPage(container) {
   const restOfThePage = document.createElement('div');
   restOfThePage.innerHTML = `
     ${communityMarquee()}
+    ${videoCinematicsSection()}
+    ${templateDeck()}
+    ${styleExplorer()}
     ${interactivePromptStage()}
     ${suiteGrid()}
-    ${templateDeck()}
+    ${frontierModelsSection()}
     ${howItWorks()}
-    ${styleExplorer()}
-    ${glassFeatures()}
     ${faqSection()}`;
 
   while (restOfThePage.firstChild) {
@@ -1471,6 +1668,78 @@ export function mountDiscovery(container) {
     const p = video.play();
     if (p !== undefined) p.catch(() => {});
   });
+
+  // Live AI Video Stream Carousel interactions (autoplay all, copy prompt)
+  const bindHomeVideoEvents = () => {
+    container.querySelectorAll('#nm-video-carousel-track video').forEach(video => {
+      video.muted = true;
+      video.loop = true;
+      video.playsInline = true;
+      video.setAttribute('muted', '');
+      video.setAttribute('playsinline', '');
+      const p = video.play();
+      if (p !== undefined) p.catch(() => {});
+    });
+
+    container.querySelectorAll('#nm-video-carousel-track [data-copy-prompt]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const text = btn.dataset.copyPrompt;
+        navigator.clipboard.writeText(text).then(() => {
+          btn.innerHTML = `${icon('check', 13)} Copied!`;
+          setTimeout(() => { btn.innerHTML = `${icon('copy', 13)} Copy`; }, 1800);
+        });
+      });
+    });
+  };
+
+  bindHomeVideoEvents();
+
+  // Dynamic Spatial Lens: scales cards dynamically as they scroll across the center/edges
+  const initVideoCarouselLens = () => {
+    const wrap = container.querySelector('.nm-video-carousel-wrap');
+    const track = container.querySelector('#nm-video-carousel-track');
+    if (!wrap || !track) return;
+
+    const cards = Array.from(track.querySelectorAll('.nm-video-stream-card'));
+    if (!cards.length) return;
+
+    let isVisible = false;
+    const observer = new IntersectionObserver((entries) => {
+      isVisible = entries.some(e => e.isIntersecting);
+    }, { threshold: 0.05 });
+    observer.observe(wrap);
+
+    const updateLens = () => {
+      if (isVisible && wrap.isConnected) {
+        const wrapRect = wrap.getBoundingClientRect();
+        const centerX = wrapRect.left + wrapRect.width / 2;
+        const maxDist = wrapRect.width / 2 + 100;
+
+        cards.forEach(card => {
+          if (card.matches(':hover')) return; // let hover CSS handle hovered card
+          const cardRect = card.getBoundingClientRect();
+          const cardCenter = cardRect.left + cardRect.width / 2;
+          const dist = Math.abs(cardCenter - centerX);
+          const ratio = Math.min(1, Math.max(0, dist / maxDist)); // 0 at center, 1 at edge
+
+          // Dynamic scale: Center cards are ~0.76 scale, Edge cards are ~1.08 scale
+          const scale = 0.76 + (1.08 - 0.76) * Math.pow(ratio, 1.25);
+          const opacity = 0.65 + 0.35 * (1 - ratio * 0.3);
+
+          card.style.transform = `scale(${scale.toFixed(3)})`;
+          card.style.opacity = opacity.toFixed(2);
+        });
+      }
+      if (wrap.isConnected) {
+        requestAnimationFrame(updateLens);
+      }
+    };
+
+    requestAnimationFrame(updateLens);
+  };
+
+  initVideoCarouselLens();
 
   // Suite Grid cards + trust-strip links — same left-click-only SPA
   // intercept pattern as every other internal link on this page; ctrl/cmd/

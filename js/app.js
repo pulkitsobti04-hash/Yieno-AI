@@ -29,6 +29,7 @@ import { mountStudioHub, mountStudioSection } from './components/StudioSection.j
 import { mountImageStudio }             from './components/ImageStudio.js';
 import { mountGatedToolPage }           from './components/GatedToolPage.js';
 import { mountLiveImageToolPage }       from './components/LiveImageToolPage.js';
+import { mountLiveVideoToolPage }       from './components/LiveVideoToolPage.js';
 import { mountVideoStudio }             from './components/VideoStudio.js';
 import { mountTemplates }               from './components/TemplateLibrary.js';
 import { mountChat }                    from './components/ChatPanel.js';
@@ -81,23 +82,23 @@ function buildPricingPage(account = {}) {
     starter: {
       name: 'Starter Pack',
       tag: 'Pay As You Go',
-      perCredit: '₹0.49 / render',
-      features: ['100 High-Res Renders', 'Instant Generation Queue', 'Commercial License Rights', 'Never Expires'],
+      perCredit: '₹0.99 / credit',
+      features: ['100 Credits (100 Images or 4 HD Videos)', 'Standard & Upscale Tools', 'Commercial License Rights', 'Never Expires'],
       cta: 'Buy 100 Credits',
     },
     plus: {
-      name: 'Plus Pack',
-      tag: '🔥 Most Popular · Save 20%',
-      perCredit: '₹0.39 / render',
-      features: ['250 High-Res Renders', 'Turbo Fast-Track Queue', 'Commercial License Rights', 'Full Resolution Upscales', 'Never Expires'],
-      cta: 'Buy 250 Credits',
+      name: 'Creator Pack',
+      tag: '🔥 Most Popular · Best Balance',
+      perCredit: '₹0.83 / credit',
+      features: ['300 Credits (300 Images or 12 HD Videos)', 'Full 4K Upscale & Video Access', 'Turbo Fast-Track GPU Queue', 'Commercial License Rights', 'Never Expires'],
+      cta: 'Buy 300 Credits',
     },
     pro: {
       name: 'Pro Studio Pack',
-      tag: '⚡ Best Value · Save 33%',
-      perCredit: '₹0.33 / render',
-      features: ['600 High-Res Renders', 'Priority Dedicated Inference', 'Commercial License Rights', 'Unlimited Inpainting & Variations', 'Never Expires'],
-      cta: 'Buy 600 Credits',
+      tag: '⚡ Best Value · Maximum Output',
+      perCredit: '₹0.71 / credit',
+      features: ['700 Credits (700 Images or 28 HD Videos)', 'Priority Dedicated Inference', 'Commercial License Rights', 'Unlimited Inpaint & Video Studio', 'Never Expires'],
+      cta: 'Buy 700 Credits',
     },
   };
 
@@ -106,7 +107,7 @@ function buildPricingPage(account = {}) {
       name: `${pack.credits} Credits`,
       tag: 'One-Time Pack',
       perCredit: '',
-      features: [`${pack.credits} Renders`, 'Commercial Use', 'Never Expires'],
+      features: [`${pack.credits} Credits`, 'Commercial Use', 'Never Expires'],
       cta: `Buy ${pack.credits} Credits`,
     };
     const isPopular = pack.id === 'plus';
@@ -140,19 +141,10 @@ function buildPricingPage(account = {}) {
       </div>`;
   }).join('');
 
-  const faqHtml = FAQS.map((faq, i) => `
-    <div class="faq-item" id="faq-${i}">
-      <button class="faq-q" data-faq="${i}" type="button">
-        <span>${faq.q}</span>
-        <svg class="faq-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
-      </button>
-      <div class="faq-a" id="faq-ans-${i}" style="display:none">${faq.a}</div>
-    </div>`).join('');
-
   const balanceHtml = account.credits !== undefined ? `
     <div class="pricing-balance-pill">
       <span class="balance-dot"></span>
-      <span>Current Balance: <strong>${account.credits} / ${account.max || 20} Free Credits Today</strong> (Resets Daily)</span>
+      <span>Current Balance: <strong>${account.credits} / ${account.max || 10} Free Credits Today</strong> (Resets Daily)</span>
     </div>` : '';
 
   return `
@@ -163,7 +155,7 @@ function buildPricingPage(account = {}) {
         </div>
         <h1 class="pricing-hero-title">Honest Pricing. Zero Subscription Traps.</h1>
         <p class="pricing-hero-sub">
-          Enjoy 20 free image renders every single day. When you need high volume, buy credit packs that stack instantly and never expire.
+          Enjoy 10 free credits every single day. When you need high volume or cinematic video, buy credit packs that stack instantly and never expire.
         </p>
         ${balanceHtml}
       </header>
@@ -196,13 +188,44 @@ function buildPricingPage(account = {}) {
       <!-- Pricing Packs Grid -->
       <div class="pricing-grid">${packsHtml}</div>
 
+      <!-- Tool Credit Schedule -->
+      <div class="pricing-free-callout" style="margin-top:32px">
+        <div style="width:100%;padding:10px">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+            <div>
+              <span class="pricing-free-badge">COMPUTE RATES</span>
+              <h3 style="margin:4px 0 0;font-size:20px;font-weight:700">Fair Tool Credit Costs</h3>
+            </div>
+            <span style="font-size:12.5px;color:var(--muted);background:var(--field);padding:4px 10px;border-radius:8px;border:1px solid var(--line)">1 Credit = Standard Image</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:12px">
+            <div style="background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px">
+              <div style="font-size:12px;color:var(--muted)">Text to Image / Variations</div>
+              <div style="font-size:16px;font-weight:700;color:var(--text);margin-top:2px">1 Credit / render</div>
+            </div>
+            <div style="background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px">
+              <div style="font-size:12px;color:var(--muted)">Background Swap & Inpaint</div>
+              <div style="font-size:16px;font-weight:700;color:var(--text);margin-top:2px">2 Credits / render</div>
+            </div>
+            <div style="background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px">
+              <div style="font-size:12px;color:var(--muted)">4K/8K Upscaler & Face Swap</div>
+              <div style="font-size:16px;font-weight:700;color:var(--text);margin-top:2px">3 Credits / render</div>
+            </div>
+            <div style="background:var(--bg);border:1px solid var(--accent-line);border-radius:12px;padding:12px 14px">
+              <div style="font-size:12px;color:#c4b5fd">1080p Cinema Video (5s)</div>
+              <div style="font-size:16px;font-weight:700;color:var(--accent);margin-top:2px">25 Credits / render</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Free Plan Value Callout -->
       <div class="pricing-free-callout">
         <div class="pricing-free-inner">
           <div class="pricing-free-left">
             <span class="pricing-free-badge">ALWAYS FREE</span>
-            <h3>20 Free Generations Every Day</h3>
-            <p>No credit card required. 20 generations reset automatically at 00:00 UTC every day. Full Yieno AI Assistant suite included.</p>
+            <h3>10 Free Credits Every Day</h3>
+            <p>No credit card required. 10 credits reset automatically at 00:00 UTC every day. Full Yieno AI Assistant suite included.</p>
           </div>
           <a class="btn btn-primary" href="/studio" data-view="studio">
             ${icon('sparkles', 14)} Start Creating For Free
@@ -953,8 +976,8 @@ function buildRefundPolicyPage() {
           <p>Email <a href="mailto:refunds@yieno.ai" class="nm-legal-link">refunds@yieno.ai</a> from the email address on your Yieno AI account. Include the pack purchased and, if you have it, the Razorpay payment ID (visible in your <a href="#" class="nm-legal-link" data-view="settings">billing history</a>). We respond to all refund requests within 2 business days.</p>
         </section>
         <section class="nm-legal-section">
-          <h2>6. Video Credits</h2>
-          <p>Video generation is not currently sold or offered — see our homepage for the "Coming soon" waitlist. Nothing on this page applies to video, since no video purchase exists yet.</p>
+          <h2>6. Video & Heavy Tool Compute</h2>
+          <p>Video generation utilizes high-performance GPU compute (25 credits per 1080p generation). Credits deducted for completed video tasks are non-refundable once delivered to your Library. If a video job encounters a hardware timeout or compute failure, all consumed credits are immediately refunded back to your account balance automatically.</p>
         </section>
       </div>
       <button class="nm-stub-back" data-view="discovery" type="button">&#8592; Back to home</button>
@@ -1158,11 +1181,11 @@ const HELP_STEPS = [
 ];
 
 const HELP_FAQS = [
-  { q: 'What can Yieno AI generate today?', a: 'Images, from a text prompt, with our fast AI image engine. Video generation is built but not yet turned on — see the "Coming soon" notice on the homepage to get notified when it launches.' },
-  { q: 'How do credits work?', a: 'Every signed-in account gets 20 free image credits per day, resetting at midnight UTC. Each image costs 1 credit. Need more the same day? One-time credit packs are available on the Pricing page and never expire.' },
-  { q: 'Do unused daily credits roll over?', a: "No — the 20 free credits are a daily allowance, not a balance. Purchased credit packs are different: those never expire and stack on top of your daily free credits." },
-  { q: 'Where do my generations go?', a: 'Every image you generate while signed in is saved to your Library, where you can download, regenerate, or delete it at any time.' },
-  { q: 'Is there a free trial?', a: "Yes — 20 image credits every day, forever, no credit card required." },
+  { q: 'What can Yieno AI generate today?', a: 'High-fidelity images (via Flux 1.1 Pro & SDXL) and cinematic 1080p generative videos (via Kling 2.6 Pro) with multi-axis camera motion choreography.' },
+  { q: 'How do credits work?', a: 'Every signed-in account receives 10 free compute credits per day, resetting at midnight UTC. Standard images cost 1 credit, heavy transformations 2–3 credits, and 1080p cinematic video 25 credits. Purchased credit packs never expire.' },
+  { q: 'Do unused daily credits roll over?', a: "No — the 10 free credits are a daily allowance, not a balance. Purchased credit packs are different: those never expire and stack on top of your daily free credits." },
+  { q: 'Where do my generations go?', a: 'Every image and video you generate while signed in is saved to your personal Library, where you can download in full HD, remix, or manage at any time.' },
+  { q: 'Is there a free trial?', a: "Yes — 10 compute credits every day, forever, no credit card required." },
   { q: 'How do I get a refund?', a: 'See our Refund Policy for the full terms — in short, unused credit packs are refundable within 7 days of purchase.' },
 ];
 
@@ -1429,7 +1452,7 @@ function buildFooter() {
       { label: 'Studio Suite',      view: 'studio' },
       { label: 'Image Studio',      view: 'image' },
       { label: 'AI Assistant',      view: 'chat', badge: 'Free' },
-      { label: 'Video Studio',      view: 'video', badge: 'Soon' },
+      { label: 'Video Studio',      view: 'video-text', badge: 'Live' },
       { label: 'Template Deck',     view: 'templates' },
       { label: 'Pricing & Plans',   view: 'pricing' },
     ]},
@@ -1492,7 +1515,7 @@ function buildFooter() {
             ${col.links.map(l => `
               <a class="footer-link" href="${viewToPath(l.view)}" data-view="${l.view}">
                 <span>${l.label}</span>
-                ${l.badge ? `<span class="footer-link-badge ${l.badge === 'Soon' ? 'footer-link-badge--soon' : 'footer-link-badge--free'}">${l.badge}</span>` : ''}
+                ${l.badge ? `<span class="footer-link-badge ${l.badge.toLowerCase() === 'soon' ? 'footer-link-badge--soon' : l.badge.toLowerCase() === 'live' ? 'footer-link-badge--live' : 'footer-link-badge--free'}">${l.badge}</span>` : ''}
               </a>`).join('')}
           </div>`).join('')}
       </div>
@@ -1640,7 +1663,10 @@ function renderView(view, options = {}) {
       mountStudioSection(target, 'video');
       break;
     case 'templates':
-      mountTemplates(target);
+      mountTemplates(target, options);
+      break;
+    case 'video-templates':
+      mountTemplates(target, { mode: 'video' });
       break;
     case 'chat':
       mountChat(target);
@@ -1752,16 +1778,13 @@ function renderView(view, options = {}) {
         const tool = toolByView(view);
         if (tool) {
           if (tool.id === 'textToVideo') {
-            // The one video tool with a bespoke, more-built-out page (sample
-            // clips, progress panel) than the generic gated shell below —
-            // every other video tool renders through that generic shell
-            // instead, since their fields (frame/clip/audio uploads) differ
-            // per tool and GatedToolPage.js already handles that generically.
-            mountVideoStudio(target);
-          } else if (tool.status === 'soon') {
-            mountGatedToolPage(target, tool);
+            mountVideoStudio(target, options);
+          } else if (tool.section === 'video') {
+            mountLiveVideoToolPage(target, tool);
           } else if (tool.section === 'image') {
             mountLiveImageToolPage(target, tool);
+          } else if (tool.status === 'soon') {
+            mountGatedToolPage(target, tool);
           } else {
             target.innerHTML = buildStubPage(tool.title, tool.desc);
             bindStubBack(target);

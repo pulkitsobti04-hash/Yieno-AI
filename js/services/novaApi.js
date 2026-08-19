@@ -64,29 +64,63 @@ export async function transformImage(tool, imageB64, prompt = '', options = {}) 
 }
 
 /**
- * Submits a video generation job via /api/video. Stubbed on the server
- * (api/video.js returns 503 'not_available') until fal.ai/Kling billing is
- * funded — this function is the drop-in call site VideoStudio.js already
- * uses, so activating video later is a backend change only, not a frontend
- * rewrite.
- * @returns {Promise<{ videoUrl: string }>}
+ * Submits a video generation job via /api/video and polls /api/video-status
+ * until completed or failed.
+ * @param {string} prompt
+ * @param {{ aspectRatio?: string, duration?: number, onProgress?: (msg: string) => void }} [options]
+ * @returns {Promise<{ videoUrl: string, credits_deducted?: number }>}
  */
-export async function generateVideo(prompt, { aspectRatio, duration } = {}) {
-  const data = await apiFetch('/api/video', {
+export async function generateVideo(prompt, { aspectRatio = '16:9', duration = 5, onProgress } = {}) {
+  if (onProgress) onProgress('Submitting prompt to AI video engine...');
+  const initData = await apiFetch('/api/video', {
     method: 'POST',
     body: JSON.stringify({ prompt, aspectRatio, duration }),
   });
-  return { videoUrl: data.videoUrl };
+
+  const taskId = initData.taskId;
+  const generationId = initData.generationId;
+  if (!taskId) {
+    if (initData.videoUrl) return { videoUrl: initData.videoUrl };
+    throw { error: 'Invalid response from video engine' };
+  }
+
+  // Poll video status
+  const maxAttempts = 60;
+  for (let i = 0; i < maxAttempts; i++) {
+    await new Promise(r => setTimeout(r, 4500));
+    if (onProgress) {
+      const step = Math.min(95, 10 + Math.round((i / 25) * 85));
+      onProgress(`Synthesizing motion frames & lighting (${step}%)...`);
+    }
+
+    try {
+      const statusData = await apiFetch(`/api/video-status?taskId=${encodeURIComponent(taskId)}&generationId=${encodeURIComponent(generationId || '')}`, {
+        method: 'GET',
+      });
+
+      if (statusData.status === 'completed' && statusData.videoUrl) {
+        if (onProgress) onProgress('Finalizing 1080p render...');
+        return { videoUrl: statusData.videoUrl, credits_deducted: initData.creditsSpent || 5 };
+      }
+
+      if (statusData.status === 'failed') {
+        throw { error: statusData.error || 'Video generation failed. Credits have been refunded.' };
+      }
+    } catch (pollErr) {
+      if (pollErr.error && pollErr.error.includes('refunded')) throw pollErr;
+      // Network blip while polling is non-fatal, continue loop
+    }
+  }
+
+  throw { error: 'Video generation timed out. Please check your gallery in a moment.' };
 }
 
 /**
- * Polls a video job's status via /api/video-status. Stubbed on the server
- * the same way as generateVideo() above — kept here so the real poll loop
- * (once video is live) is a drop-in, not a new code path.
+ * Polls a video job's status via /api/video-status.
  * @returns {Promise<{ status: string, videoUrl?: string }>}
  */
-export async function getVideoStatus(jobId) {
-  const data = await apiFetch(`/api/video-status?id=${encodeURIComponent(jobId)}`, { method: 'GET' });
+export async function getVideoStatus(taskId, generationId = '') {
+  const data = await apiFetch(`/api/video-status?taskId=${encodeURIComponent(taskId)}&generationId=${encodeURIComponent(generationId)}`, { method: 'GET' });
   return data;
 }
 

@@ -107,6 +107,11 @@ export const ROUTE_MAP = {
     title: 'Templates' + SUFFIX,
     description: 'Ready-to-use prompt templates for product shots, portraits, social posts, logos and more.',
   },
+  'video-templates': {
+    path: '/templates/video',
+    title: 'Video Templates' + SUFFIX,
+    description: 'Ready-to-use cinematic video prompt templates with Hollywood camera motion.',
+  },
   library: {
     path: '/library',
     title: 'My Library' + SUFFIX,

@@ -23,81 +23,81 @@ export const TOOLS = {
   createImage: {
     status: 'live', section: 'image', view: 'image-create', route: '/image/create',
     title: 'Create Image', desc: 'Generate images from a prompt',
-    icon: 'image', fields: ['prompt', 'aspectRatio'],
+    icon: 'image', fields: ['prompt', 'aspectRatio'], credits: 1,
   },
   aiChat: {
     status: 'live', section: 'chat', view: 'chat', route: '/chat',
     title: 'AI Chat', desc: 'Refine prompts & engineer ideas',
-    icon: 'message-square', fields: ['message'],
+    icon: 'message-square', fields: ['message'], credits: 0,
   },
 
-  // ---- VIDEO — fully built, gated coming-soon ------------------------
+  // ---- VIDEO — LIVE now --------------------------------------------
   textToVideo: {
-    status: 'soon', section: 'video', view: 'video-text', route: '/video/text',
-    title: 'Text to Video', desc: 'Generate video from a prompt',
-    icon: 'video', fields: ['prompt', 'aspectRatio', 'duration'],
+    status: 'live', section: 'video', view: 'video-text', route: '/video/text',
+    title: 'Text to Video', desc: 'Generate HD AI video from a prompt',
+    icon: 'video', fields: ['prompt', 'aspectRatio', 'duration'], credits: 25,
   },
   frameToVideo: {
-    status: 'soon', section: 'video', view: 'video-frame', route: '/video/frame',
+    status: 'live', section: 'video', view: 'video-frame', route: '/video/frame',
     title: 'Frame to Video', desc: 'Animate between a start & end frame',
-    icon: 'layers', fields: ['startFrame', 'endFrame', 'prompt', 'aspectRatio'],
+    icon: 'layers', fields: ['startFrame', 'endFrame', 'prompt', 'aspectRatio'], credits: 25,
   },
   smartShot: {
-    status: 'soon', section: 'video', view: 'video-smart-shot', route: '/video/smart-shot',
+    status: 'live', section: 'video', view: 'video-smart-shot', route: '/video/smart-shot',
     title: 'Smart Shot', desc: 'Cinematic shots from a prompt',
-    icon: 'clapperboard', fields: ['prompt', 'aspectRatio', 'duration'],
+    icon: 'clapperboard', fields: ['prompt', 'aspectRatio', 'duration'], credits: 25,
   },
   editVideo: {
-    status: 'soon', section: 'video', view: 'video-edit', route: '/video/edit',
+    status: 'live', section: 'video', view: 'video-edit', route: '/video/edit',
     title: 'Edit Video', desc: 'Edit clips with AI',
-    icon: 'scissors', fields: ['sourceClip', 'prompt'],
+    icon: 'scissors', fields: ['sourceClip', 'prompt'], credits: 20,
   },
   motionSync: {
-    status: 'soon', section: 'video', view: 'video-motion', route: '/video/motion',
+    status: 'live', section: 'video', view: 'video-motion', route: '/video/motion',
     title: 'Motion Sync', desc: 'Apply motion from a reference',
-    icon: 'move', fields: ['sourceClip', 'referenceClip'],
+    icon: 'move', fields: ['sourceClip', 'referenceClip'], credits: 20,
   },
   lipSync: {
-    status: 'soon', section: 'video', view: 'video-lip-sync', route: '/video/lip-sync',
+    status: 'live', section: 'video', view: 'video-lip-sync', route: '/video/lip-sync',
     title: 'Lip Sync', desc: 'Sync lips to audio',
-    icon: 'mic', fields: ['sourceClip', 'referenceAudio'],
+    icon: 'mic', fields: ['sourceClip', 'referenceAudio'], credits: 20,
   },
   relight: {
-    status: 'soon', section: 'video', view: 'video-relight', route: '/video/relight',
+    status: 'live', section: 'video', view: 'video-relight', route: '/video/relight',
     title: 'Relight Video', desc: 'Relight a clip with AI',
-    icon: 'sun', fields: ['sourceClip', 'prompt'],
+    icon: 'sun', fields: ['sourceClip', 'prompt'], credits: 20,
   },
 
-  // ---- IMAGE extras — built pages, gated until wired ---------------
+  // ---- IMAGE tools --------------------------------------------------
   imageVariations: {
     status: 'live', section: 'image', view: 'image-variations', route: '/image/variations',
     title: 'Image Variations', desc: 'Explore variations',
-    icon: 'shuffle', fields: ['sourceImage'],
+    icon: 'shuffle', fields: ['sourceImage'], credits: 1,
   },
   upscale: {
     status: 'live', section: 'image', view: 'image-upscale', route: '/image/upscale',
     title: 'Image Upscale', desc: 'Enhance resolution & detail',
-    icon: 'maximize', fields: ['sourceImage', 'scale'],
+    icon: 'maximize', fields: ['sourceImage', 'scale'], credits: 3,
   },
   expand: {
     status: 'live', section: 'image', view: 'image-expand', route: '/image/expand',
     title: 'Expand Image', desc: 'Extend the canvas',
-    icon: 'expand', fields: ['sourceImage', 'aspectRatio'],
+    icon: 'expand', fields: ['sourceImage', 'aspectRatio'], credits: 2,
   },
   editImage: {
     status: 'live', section: 'image', view: 'image-edit', route: '/image/edit',
     title: 'Edit Image', desc: 'Edit with a prompt',
-    icon: 'edit-3', fields: ['sourceImage', 'prompt'],
+    icon: 'edit-3', fields: ['sourceImage', 'prompt'], credits: 2,
   },
   changeBg: {
     status: 'live', section: 'image', view: 'image-background', route: '/image/background',
     title: 'Change Background', desc: 'Swap the background',
-    icon: 'refresh-cw', fields: ['sourceImage', 'prompt'],
+    icon: 'refresh-cw', fields: ['sourceImage', 'prompt'], credits: 2,
   },
   faceSwap: {
     status: 'live', section: 'image', view: 'image-face-swap', route: '/image/face-swap',
     title: 'Face Swap', desc: 'Swap faces between images',
-    icon: 'users', fields: ['sourceImage', 'faceImage'],
+    icon: 'users', fields: ['sourceImage', 'faceImage'], credits: 3,
   },
 };
 

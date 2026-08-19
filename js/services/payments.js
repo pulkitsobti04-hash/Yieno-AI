@@ -13,9 +13,9 @@ import { getAccessToken } from './supabaseClient.js';
 // only (labels, "≈ N images") — the actual charge always comes from the
 // server-side config when /api/billing?action=create-order is called, never from this.
 export const CREDIT_PACKS = [
-  { id: 'starter', credits: 100, label: '₹49'  },
-  { id: 'plus',    credits: 250, label: '₹99'  },
-  { id: 'pro',     credits: 600, label: '₹199' },
+  { id: 'starter', credits: 100, label: '₹99',  videos: 4,  images: 100, desc: '100 Images or 4 HD Videos' },
+  { id: 'plus',    credits: 300, label: '₹249', videos: 12, images: 300, desc: '300 Images or 12 HD Videos (Popular)' },
+  { id: 'pro',     credits: 700, label: '₹499', videos: 28, images: 700, desc: '700 Images or 28 HD Videos' },
 ];
 
 const RAZORPAY_SRC = 'https://checkout.razorpay.com/v1/checkout.js';

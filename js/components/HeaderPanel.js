@@ -31,7 +31,7 @@ import { mountSelect } from '../services/uiComponents.js';
 // desktop dropdown and mobile drawer can never list different sections.
 const CREATE_SECTIONS = [
   { view: 'image', icon: 'image',           title: 'Image', desc: 'Generate & edit images' },
-  { view: 'video', icon: 'video',           title: 'Video', desc: 'AI video tools', soon: true },
+  { view: 'video', icon: 'video',           title: 'Video', desc: 'AI video tools' },
   { view: 'chat',  icon: 'message-square',  title: 'Chat',  desc: 'AI assistant — free' },
 ];
 
@@ -50,21 +50,28 @@ let heroMode = false;
 // because it isn't sold yet ("coming soon", not "15 credits"). The
 // account object below is only a display-until-first-fetch placeholder,
 // never charged.
-let account = { credits: null, max: 20, plan: 'free', rates: {} };
+let account = { credits: null, max: 10, plan: 'free', rates: {} };
 let headerEl = null;
 
-// The real credit system (api/billing.js) only knows signed-in users —
-// there is no anonymous balance to fetch. This is what a signed-out
-// visitor is honestly offered ("20 free credits daily" once they sign in),
-// and also the fallback if a signed-in fetch fails outright (server
-// unreachable) so the pill never gets stuck on a loading placeholder.
 const FALLBACK_ACCOUNT = {
-  credits: 20, max: 20, plan: 'free',
-  rates: { image: 1, chat: 0 },
+  credits: 10, max: 10, plan: 'free',
+  rates: {
+    image: 1,
+    changeBg: 2,
+    upscale: 3,
+    faceSwap: 3,
+    video: 25,
+    chat: 0,
+  },
 };
 
 const RATE_LABELS = {
-  image: '1 Image generation',
+  image: 'Create Image',
+  changeBg: 'Change Background',
+  upscale: '4K/8K AI Upscale',
+  faceSwap: 'Face Swap',
+  video: '1080p AI Video',
+  chat: 'AI Chat Assistant',
 };
 
 

@@ -20,20 +20,17 @@ export const PLANS = {
     id: 'free',
     name: 'Free',
     price_inr: 0,
-    image_credits_daily: 20,
+    image_credits_daily: 10,
     chat: 'unlimited (fair use)',
-    video: 'not available yet',
+    video: '25 credits (with top-up pack)',
   },
-  // Placeholder for a future recurring plan (not credit packs — see
-  // CREDIT_PACKS below for the thing that's actually for sale today). Not
-  // active, not charged, not shown as purchasable anywhere in the UI.
   supporter: {
     id: 'supporter',
-    name: 'Supporter',
-    price_inr: null,       // set once video (or another real cost driver) ships
-    image_credits_daily: null,
-    chat: 'unlimited (fair use)',
-    video: 'not available yet',
+    name: 'Supporter Pro',
+    price_inr: 499,
+    image_credits_daily: 50,
+    chat: 'unlimited (priority)',
+    video: 'Included (25 credits/video)',
   },
 };
 
@@ -41,13 +38,13 @@ export function getPlan(id) {
   return PLANS[id] ?? PLANS.free;
 }
 
-// One-time image-credit top-ups — sold via Razorpay (api/billing.js (?action=create-order),
-// api/billing.js (?action=verify-payment)). Credits never expire. Video credits are
-// deliberately NOT sold — see the cost-math note above.
+// One-time credit top-ups — sold via Razorpay.
+// Pricing engineered with a healthy profit margin over Sharpii/Kling compute costs.
+// Credits never expire.
 export const CREDIT_PACKS = {
-  starter: { id: 'starter', credits: 100, amountPaise: 4900,  label: '₹49'  },
-  plus:    { id: 'plus',    credits: 250, amountPaise: 9900,  label: '₹99'  },
-  pro:     { id: 'pro',     credits: 600, amountPaise: 19900, label: '₹199' },
+  starter: { id: 'starter', credits: 100, amountPaise: 9900,  label: '₹99',  videos: 4,  images: 100 },
+  plus:    { id: 'plus',    credits: 300, amountPaise: 24900, label: '₹249', videos: 12, images: 300 },
+  pro:     { id: 'pro',     credits: 700, amountPaise: 49900, label: '₹499', videos: 28, images: 700 },
 };
 
 export function getPack(id) {
