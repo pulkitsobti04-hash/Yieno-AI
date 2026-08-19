@@ -1317,25 +1317,6 @@ function bindFaqAccordion(container) {
   });
 }
 
-function creatorCtaStrip() {
-  return `
-    <section class="nm-creator-cta-strip">
-      <div class="nm-creator-cta-inner">
-        <span class="nm-creator-cta-eyebrow">READY TO CREATE?</span>
-        <h2>Start generating studio-grade assets today.</h2>
-        <p>Join 25,000+ creators, designers, and brands producing commercial visual content in seconds.</p>
-        <div class="nm-creator-cta-actions">
-          <a href="/image/create" class="btn btn-primary nm-magnetic" data-view="image-create">
-            ⚡ Create First Asset Free ${icon('arrow-right', 15)}
-          </a>
-          <a href="/templates" class="btn btn-outline nm-magnetic" data-view="templates">
-            Explore 40+ Templates ${icon('layers', 15)}
-          </a>
-        </div>
-      </div>
-    </section>`;
-}
-
 function buildPage(container) {
   container.innerHTML = ''; // Clear previous content
   container.appendChild(hero()); // Append hero element
@@ -1348,7 +1329,6 @@ function buildPage(container) {
     ${templateDeck()}
     ${howItWorks()}
     ${styleExplorer()}
-    ${creatorCtaStrip()}
     ${glassFeatures()}
     ${faqSection()}`;
 
