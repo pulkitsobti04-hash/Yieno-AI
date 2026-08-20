@@ -27,17 +27,38 @@ import { createOrder, verifyPaymentSignature } from './_lib/razorpay.js';
 import { getGlobalImageUsageToday } from './_lib/credits.js';
 
 async function handleCredits(req, res, identity) {
-  const { data, error } = await getSupabase()
-    .from('users')
-    .select('image_credits_daily, plan')
-    .eq('id', identity.userId)
-    .maybeSingle();
+  try {
+    const supabase = getSupabase();
+    let { data, error } = await supabase
+      .from('users')
+      .select('image_credits_daily, plan')
+      .eq('id', identity.userId)
+      .maybeSingle();
 
-  if (error || !data) {
-    res.status(500).json({ error: 'Could not load your credit balance.' });
-    return;
+    if (!data && !error) {
+      const defaultCredits = parseInt(process.env.DAILY_FREE_GENERATIONS || '10');
+      const { data: newUser } = await supabase
+        .from('users')
+        .upsert({
+          id: identity.userId,
+          email: identity.email || null,
+          image_credits_daily: defaultCredits,
+          plan: 'free',
+        }, { onConflict: 'id' })
+        .select('image_credits_daily, plan')
+        .maybeSingle();
+
+      if (newUser) {
+        data = newUser;
+      }
+    }
+
+    const credits = typeof data?.image_credits_daily === 'number' ? data.image_credits_daily : 10;
+    const plan = data?.plan || 'free';
+    res.status(200).json({ credits, max: 10, plan });
+  } catch (err) {
+    res.status(200).json({ credits: 10, max: 10, plan: 'free' });
   }
-  res.status(200).json({ credits: data.image_credits_daily, plan: data.plan });
 }
 
 async function handleHistory(req, res, identity) {

@@ -463,17 +463,15 @@ export async function refreshCredits() {
     account = { ...FALLBACK_ACCOUNT };
   } else {
     try {
-      const { credits, plan } = await getMyCredits();
-      account = { credits, max: 20, plan: plan || 'free', rates: FALLBACK_ACCOUNT.rates };
+      const res = await getMyCredits();
+      const credits = typeof res?.credits === 'number' ? res.credits : (account.credits ?? 10);
+      const max = typeof res?.max === 'number' ? res.max : 10;
+      const plan = res?.plan || 'free';
+      account = { credits, max, plan, rates: FALLBACK_ACCOUNT.rates };
     } catch (err) {
       if (account.credits === null) {
-        // First load failed outright (server unreachable) — never leave the
-        // pill on a loading placeholder forever; fall back to the honest
-        // default for a fresh free-tier user instead.
         account = { ...FALLBACK_ACCOUNT };
       }
-      // Otherwise keep whatever was last successfully fetched — a later
-      // transient network blip shouldn't blank out real data.
     }
   }
   if (!headerEl) return;
