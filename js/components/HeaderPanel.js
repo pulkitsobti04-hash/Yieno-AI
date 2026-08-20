@@ -308,6 +308,7 @@ function bindEvents(container) {
   }
 
   function openDrawer() {
+    refreshCredits();
     drawer?.classList.add('open');
     hamburger?.classList.add('open');
     backdrop?.classList.add('open');
@@ -411,6 +412,12 @@ export function mountHeader(container) {
     } else {
       newEl.addEventListener('click', () => document.dispatchEvent(new CustomEvent('auth:open')));
     }
+  });
+
+  // Re-sync credits on custom updates or tab visibility changes
+  document.addEventListener('credits:updated', () => refreshCredits());
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refreshCredits();
   });
 
   // ── Hero-transparent / glass-condense on scroll + close drawer ────
