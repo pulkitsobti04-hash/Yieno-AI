@@ -1532,76 +1532,46 @@ function initVideoCarouselLens(container) {
 
   const videos = cards.map(c => c.querySelector('video')).filter(Boolean);
 
-  let isVisible = false;
-  let rafId = null;
-  let lastTime = 0;
-
-  const updateLens = (now) => {
-    if (!isVisible || !wrap.isConnected) {
-      rafId = null;
-      return;
+  // Ensure all video properties are explicitly configured for guaranteed browser autoplay
+  videos.forEach(v => {
+    v.muted = true;
+    v.defaultMuted = true;
+    v.playsInline = true;
+    v.loop = true;
+    v.autoplay = true;
+    v.setAttribute('muted', '');
+    v.setAttribute('playsinline', '');
+    v.setAttribute('autoplay', '');
+    v.setAttribute('loop', '');
+    
+    const p = v.play();
+    if (p !== undefined) {
+      p.catch(() => {
+        const resumeOnInteract = () => {
+          v.play().catch(() => {});
+        };
+        window.addEventListener('click', resumeOnInteract, { once: true });
+        window.addEventListener('touchstart', resumeOnInteract, { once: true });
+        window.addEventListener('scroll', resumeOnInteract, { once: true, passive: true });
+      });
     }
-
-    if (!lastTime || now - lastTime >= 15) {
-      lastTime = now;
-      const wrapRect = wrap.getBoundingClientRect();
-      const centerX = wrapRect.left + wrapRect.width / 2;
-      const maxDist = wrapRect.width / 2 + 80;
-      const winWidth = window.innerWidth;
-
-      for (let i = 0; i < cards.length; i++) {
-        const card = cards[i];
-        if (card.matches(':hover')) continue;
-        const cardRect = card.getBoundingClientRect();
-        
-        // Skip cards completely out of the viewport horizontal bounds
-        if (cardRect.right < 0 || cardRect.left > winWidth) continue;
-
-        const cardCenter = cardRect.left + cardRect.width / 2;
-        const dist = Math.abs(cardCenter - centerX);
-        const ratio = Math.min(1, Math.max(0, dist / maxDist));
-
-        const scale = 0.78 + (1.06 - 0.78) * Math.pow(ratio, 1.25);
-        const opacity = 0.70 + 0.30 * (1 - ratio * 0.25);
-
-        card.style.transform = `scale(${scale.toFixed(3)})`;
-        card.style.opacity = opacity.toFixed(2);
-      }
-    }
-
-    rafId = requestAnimationFrame(updateLens);
-  };
+  });
 
   const observer = new IntersectionObserver((entries) => {
     const entry = entries[0];
-    isVisible = entry ? entry.isIntersecting : false;
+    const isIntersecting = entry ? entry.isIntersecting : false;
 
-    if (isVisible) {
+    if (isIntersecting) {
       videos.forEach(v => {
         if (v.paused) v.play().catch(() => {});
       });
-      if (!rafId) {
-        lastTime = 0;
-        rafId = requestAnimationFrame(updateLens);
-      }
-    } else {
-      // Pause all off-screen videos to eliminate GPU decoding load
-      videos.forEach(v => {
-        if (!v.paused) v.pause();
-      });
-      if (rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = null;
-      }
     }
-  }, { threshold: 0.02 });
+  }, { threshold: 0.05 });
 
   observer.observe(wrap);
 
   _videoCarouselCleanup = () => {
     observer.disconnect();
-    if (rafId) cancelAnimationFrame(rafId);
-    videos.forEach(v => { if (!v.paused) v.pause(); });
   };
 }
 
@@ -1818,6 +1788,25 @@ export function mountDiscovery(container) {
   // Entrance animations — kinetic hero (GSAP timeline if available, else WAAPI fallback)
   initHeroTimeline(container);
   initHero3DCore(container);
+  initVideoCarouselLens(container);
+
+  // Auto-play all videos across homepage sections
+  container.querySelectorAll('video').forEach(v => {
+    v.muted = true;
+    v.defaultMuted = true;
+    v.playsInline = true;
+    v.loop = true;
+    v.autoplay = true;
+    const p = v.play();
+    if (p !== undefined) {
+      p.catch(() => {
+        const unlock = () => { v.play().catch(() => {}); };
+        window.addEventListener('click', unlock, { once: true });
+        window.addEventListener('scroll', unlock, { once: true, passive: true });
+        window.addEventListener('touchstart', unlock, { once: true });
+      });
+    }
+  });
 
   // The pinned/scrub moment (desktop + motion-enabled only) owns the how-
   // cards' entrance when it's active; otherwise fall back to the same
