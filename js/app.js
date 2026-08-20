@@ -23,6 +23,7 @@ import { mountSidebar, setActiveNav }   from './components/NavigationSidebar.js'
 import {
   mountDiscovery, stopHeroParallax, stopHeroAmbientLight, stopDepthLayers, stopHowItWorksScrub,
   stopTypewriterDemo, stopFloatCards, stopBeforeAfterDemo, stopMagneticGallery, stopPromptStageDemo,
+  stopVideoCarouselLens,
 } from './components/DiscoveryFeed.js';
 import { initParticleField, stopParticleField } from './services/particleField.js';
 import { mountStudioHub, mountStudioSection } from './components/StudioSection.js';
@@ -1609,6 +1610,7 @@ function renderView(view, options = {}) {
   if (view !== 'discovery') {
     stopHeroParallax(); stopHeroAmbientLight(); stopDepthLayers(); stopHowItWorksScrub();
     stopTypewriterDemo(); stopFloatCards(); stopBeforeAfterDemo(); stopMagneticGallery(); stopPromptStageDemo();
+    stopVideoCarouselLens();
   }
   if (!LANDING_VIEWS.includes(view)) { stopParticleField(); }
   else if (view !== 'discovery') { initParticleField(); }
@@ -1942,7 +1944,7 @@ function initLenis() {
   // slowed down for someone who's asked for less motion, not more of it.
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduceMotion) return;
-  const lenis = new Lenis({ duration: 1.6, smoothWheel: true, easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
+  const lenis = new Lenis({ duration: 1.0, smoothWheel: true, easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
   window._nmLenis = lenis;
 
   // When GSAP is around, drive Lenis off gsap.ticker instead of a separate

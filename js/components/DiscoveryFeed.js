@@ -1513,6 +1513,98 @@ function videoCinematicsSection() {
     </section>`;
 }
 
+let _videoCarouselCleanup = null;
+export function stopVideoCarouselLens() {
+  if (_videoCarouselCleanup) {
+    _videoCarouselCleanup();
+    _videoCarouselCleanup = null;
+  }
+}
+
+function initVideoCarouselLens(container) {
+  stopVideoCarouselLens();
+  const wrap = container.querySelector('.nm-video-carousel-wrap');
+  const track = container.querySelector('#nm-video-carousel-track');
+  if (!wrap || !track) return;
+
+  const cards = Array.from(track.querySelectorAll('.nm-video-stream-card'));
+  if (!cards.length) return;
+
+  const videos = cards.map(c => c.querySelector('video')).filter(Boolean);
+
+  let isVisible = false;
+  let rafId = null;
+  let lastTime = 0;
+
+  const updateLens = (now) => {
+    if (!isVisible || !wrap.isConnected) {
+      rafId = null;
+      return;
+    }
+
+    if (!lastTime || now - lastTime >= 15) {
+      lastTime = now;
+      const wrapRect = wrap.getBoundingClientRect();
+      const centerX = wrapRect.left + wrapRect.width / 2;
+      const maxDist = wrapRect.width / 2 + 80;
+      const winWidth = window.innerWidth;
+
+      for (let i = 0; i < cards.length; i++) {
+        const card = cards[i];
+        if (card.matches(':hover')) continue;
+        const cardRect = card.getBoundingClientRect();
+        
+        // Skip cards completely out of the viewport horizontal bounds
+        if (cardRect.right < 0 || cardRect.left > winWidth) continue;
+
+        const cardCenter = cardRect.left + cardRect.width / 2;
+        const dist = Math.abs(cardCenter - centerX);
+        const ratio = Math.min(1, Math.max(0, dist / maxDist));
+
+        const scale = 0.78 + (1.06 - 0.78) * Math.pow(ratio, 1.25);
+        const opacity = 0.70 + 0.30 * (1 - ratio * 0.25);
+
+        card.style.transform = `scale(${scale.toFixed(3)})`;
+        card.style.opacity = opacity.toFixed(2);
+      }
+    }
+
+    rafId = requestAnimationFrame(updateLens);
+  };
+
+  const observer = new IntersectionObserver((entries) => {
+    const entry = entries[0];
+    isVisible = entry ? entry.isIntersecting : false;
+
+    if (isVisible) {
+      videos.forEach(v => {
+        if (v.paused) v.play().catch(() => {});
+      });
+      if (!rafId) {
+        lastTime = 0;
+        rafId = requestAnimationFrame(updateLens);
+      }
+    } else {
+      // Pause all off-screen videos to eliminate GPU decoding load
+      videos.forEach(v => {
+        if (!v.paused) v.pause();
+      });
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    }
+  }, { threshold: 0.02 });
+
+  observer.observe(wrap);
+
+  _videoCarouselCleanup = () => {
+    observer.disconnect();
+    if (rafId) cancelAnimationFrame(rafId);
+    videos.forEach(v => { if (!v.paused) v.pause(); });
+  };
+}
+
 function buildPage(container) {
   container.innerHTML = ''; // Clear previous content
   container.appendChild(hero()); // Append hero element
@@ -1695,51 +1787,7 @@ export function mountDiscovery(container) {
 
   bindHomeVideoEvents();
 
-  // Dynamic Spatial Lens: scales cards dynamically as they scroll across the center/edges
-  const initVideoCarouselLens = () => {
-    const wrap = container.querySelector('.nm-video-carousel-wrap');
-    const track = container.querySelector('#nm-video-carousel-track');
-    if (!wrap || !track) return;
-
-    const cards = Array.from(track.querySelectorAll('.nm-video-stream-card'));
-    if (!cards.length) return;
-
-    let isVisible = false;
-    const observer = new IntersectionObserver((entries) => {
-      isVisible = entries.some(e => e.isIntersecting);
-    }, { threshold: 0.05 });
-    observer.observe(wrap);
-
-    const updateLens = () => {
-      if (isVisible && wrap.isConnected) {
-        const wrapRect = wrap.getBoundingClientRect();
-        const centerX = wrapRect.left + wrapRect.width / 2;
-        const maxDist = wrapRect.width / 2 + 100;
-
-        cards.forEach(card => {
-          if (card.matches(':hover')) return; // let hover CSS handle hovered card
-          const cardRect = card.getBoundingClientRect();
-          const cardCenter = cardRect.left + cardRect.width / 2;
-          const dist = Math.abs(cardCenter - centerX);
-          const ratio = Math.min(1, Math.max(0, dist / maxDist)); // 0 at center, 1 at edge
-
-          // Dynamic scale: Center cards are ~0.76 scale, Edge cards are ~1.08 scale
-          const scale = 0.76 + (1.08 - 0.76) * Math.pow(ratio, 1.25);
-          const opacity = 0.65 + 0.35 * (1 - ratio * 0.3);
-
-          card.style.transform = `scale(${scale.toFixed(3)})`;
-          card.style.opacity = opacity.toFixed(2);
-        });
-      }
-      if (wrap.isConnected) {
-        requestAnimationFrame(updateLens);
-      }
-    };
-
-    requestAnimationFrame(updateLens);
-  };
-
-  initVideoCarouselLens();
+  initVideoCarouselLens(container);
 
   // Suite Grid cards + trust-strip links — same left-click-only SPA
   // intercept pattern as every other internal link on this page; ctrl/cmd/
