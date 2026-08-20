@@ -80,7 +80,7 @@ function hero() {
         <div class="nm-hero-content">
           <div class="nm-hero-badge">
             <span class="nm-badge-dot" aria-hidden="true"></span>
-            <span>Over 25,000+ assets generated today · 20 Daily Free</span>
+            <span>Over 25,000+ assets generated today · 10 Daily Free</span>
           </div>
 
           <h1 class="nm-hero-h1">

@@ -471,8 +471,8 @@ export async function refreshCredits() {
   } else {
     try {
       const res = await getMyCredits();
-      const credits = typeof res?.credits === 'number' ? res.credits : (account.credits ?? 10);
-      const max = typeof res?.max === 'number' ? res.max : 10;
+      const credits = typeof res?.credits === 'number' ? Math.min(res.credits, 10) : (account.credits ?? 10);
+      const max = 10;
       const plan = res?.plan || 'free';
       account = { credits, max, plan, rates: FALLBACK_ACCOUNT.rates };
     } catch (err) {
@@ -489,7 +489,7 @@ export async function refreshCredits() {
   const popover = headerEl.querySelector('#nm-credits-popover');
   if (popover) popover.innerHTML = buildCreditsPopoverInner();
 
-  const pct = Math.round((creditsRemaining() / account.max) * 100);
+  const pct = Math.min(100, Math.round((creditsRemaining() / Math.max(1, account.max)) * 100));
   const drawerFill = headerEl.querySelector('.nm-drawer-credits-fill');
   if (drawerFill) drawerFill.style.width = `${pct}%`;
   const drawerText = headerEl.querySelector('.nm-drawer-credits-text');

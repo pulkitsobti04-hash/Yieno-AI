@@ -53,9 +53,14 @@ async function handleCredits(req, res, identity) {
       }
     }
 
-    const credits = typeof data?.image_credits_daily === 'number' ? data.image_credits_daily : 10;
+    let credits = typeof data?.image_credits_daily === 'number' ? data.image_credits_daily : 10;
     const plan = data?.plan || 'free';
-    res.status(200).json({ credits, max: 10, plan });
+    const max = 10;
+    if (plan === 'free' && credits > 10) {
+      credits = 10;
+      supabase.from('users').update({ image_credits_daily: 10 }).eq('id', identity.userId).then(() => {}).catch(() => {});
+    }
+    res.status(200).json({ credits, max, plan });
   } catch (err) {
     res.status(200).json({ credits: 10, max: 10, plan: 'free' });
   }

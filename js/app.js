@@ -44,6 +44,7 @@ import { getMyGenerations, deleteGeneration } from './services/generations.js';
 import { ROUTE_MAP, VIEW_REDIRECTS, viewToPath, pathToView, canonicalUrl } from './services/routes.js';
 import { toolByView } from './services/toolsConfig.js';
 import { FREE_TIER_CTA } from './services/copy.js';
+import { init3DCursor } from './services/cursor3d.js';
 
 // ---------------------------------------------------------------- Pricing Page
 //
@@ -361,7 +362,7 @@ function buildSettingsPage(user) {
           </div>
           <p style="font-size:12px;color:var(--text-muted);margin:0 0 4px">Plan: <strong id="nm-settings-plan" style="color:var(--text-primary)">…</strong></p>
           <p style="font-size:12px;color:var(--text-muted);margin:0 0 14px">Free daily credits reset at midnight UTC.</p>
-          <button class="btn btn-primary" id="btn-settings-topup">Top up image credits</button>
+          <button class="btn btn-primary" id="btn-settings-topup">Top up credits</button>
         </div>
       </div>
 
@@ -422,7 +423,7 @@ function bindSettingsEvents(target) {
     navigate('discovery');
   });
   target.querySelector('#btn-settings-topup')?.addEventListener('click', () => {
-    showOutOfCreditsModal();
+    navigate('pricing');
   });
   target.querySelector('#btn-open-signin')?.addEventListener('click', () => {
     document.dispatchEvent(new CustomEvent('auth:open'));
@@ -435,7 +436,7 @@ function refreshSettingsBalance(target) {
   if (!el) return;
   getMyCredits().then(({ credits, plan }) => {
     if (!el.isConnected) return; // user navigated away before this resolved
-    el.textContent = credits;
+    el.textContent = plan === 'free' ? Math.min(credits, 10) : credits;
     if (planEl) planEl.textContent = (plan || 'free').replace(/^\w/, c => c.toUpperCase());
   }).catch(() => {
     if (el.isConnected) el.textContent = '—';
@@ -1973,6 +1974,7 @@ function initLenis() {
 
 function initApp() {
   initCursor();
+  init3DCursor();
   initLenis();
   initMagneticCTAs();
   initToastListener();

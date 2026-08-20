@@ -9611,6 +9611,16 @@ body {
   display: none !important;
 }
 
+/* 3D Animated Cursor Canvas */
+#nm-3d-cursor-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 999999;
+  pointer-events: none;
+}
+
 /* Electric cursor trail: above content but never interactive. */
 #nm-trail {
   position: fixed;
@@ -9618,8 +9628,8 @@ body {
   z-index: 60;
   pointer-events: none;
 }
-@media (hover: none) {
-  #nm-cursor-dot, #nm-cursor-ring, #nm-trail { display: none !important; }
+@media (hover: none), (max-width: 600px) {
+  #nm-3d-cursor-canvas, #nm-cursor-dot, #nm-cursor-ring, #nm-trail { display: none !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
