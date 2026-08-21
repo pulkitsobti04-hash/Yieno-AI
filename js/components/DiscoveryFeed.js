@@ -1485,7 +1485,7 @@ function videoCinematicsSection() {
           ${doubleVideos.map((item, idx) => `
             <div class="nm-video-stream-card" data-video-id="${item.id}" data-idx="${idx}">
               <div class="nm-video-stream-media">
-                <video src="${item.videoUrl}" autoplay loop muted playsinline preload="auto"></video>
+                <video src="${item.videoUrl}" loop muted playsinline preload="metadata"></video>
                 <div class="nm-video-stream-overlay"></div>
                 <div class="nm-video-stream-top">
                   <span class="nm-stream-badge nm-stream-badge--model">🎬 Kling 2.6 Pro</span>
@@ -1532,97 +1532,72 @@ function initVideoCarouselLens(container) {
 
   const videos = cards.map(c => c.querySelector('video')).filter(Boolean);
 
-  // Ensure all video properties are explicitly configured for guaranteed browser autoplay
+  // Configure videos for instant, hardware-accelerated playback
   videos.forEach(v => {
     v.muted = true;
     v.defaultMuted = true;
     v.playsInline = true;
     v.loop = true;
-    v.autoplay = true;
     v.setAttribute('muted', '');
     v.setAttribute('playsinline', '');
-    v.setAttribute('autoplay', '');
     v.setAttribute('loop', '');
-    
-    const p = v.play();
-    if (p !== undefined) {
-      p.catch(() => {
-        const resumeOnInteract = () => {
-          v.play().catch(() => {});
-        };
-        window.addEventListener('click', resumeOnInteract, { once: true });
-        window.addEventListener('touchstart', resumeOnInteract, { once: true });
-        window.addEventListener('scroll', resumeOnInteract, { once: true, passive: true });
-      });
-    }
   });
 
-  let isVisible = false;
-  let rafId = null;
-  let lastTime = 0;
+  let isWrapVisible = false;
+  let syncTimer = null;
 
-  const updateLens = (now) => {
-    if (!isVisible || !wrap.isConnected) {
-      rafId = null;
-      return;
-    }
+  // Viewport manager: play only currently visible videos on screen to eliminate GPU lag
+  const syncPlayback = () => {
+    if (!isWrapVisible || !wrap.isConnected) return;
+    const winWidth = window.innerWidth;
 
-    if (!lastTime || now - lastTime >= 15) {
-      lastTime = now;
-      const wrapRect = wrap.getBoundingClientRect();
-      const centerX = wrapRect.left + wrapRect.width / 2;
-      const maxDist = wrapRect.width / 2 + 80;
-      const winWidth = window.innerWidth;
+    cards.forEach(card => {
+      const v = card.querySelector('video');
+      if (!v) return;
+      const rect = card.getBoundingClientRect();
+      const inView = rect.right > -40 && rect.left < winWidth + 40;
 
-      for (let i = 0; i < cards.length; i++) {
-        const card = cards[i];
-        if (card.matches(':hover')) continue;
-        const cardRect = card.getBoundingClientRect();
-        
-        // Skip cards completely out of the viewport horizontal bounds
-        if (cardRect.right < 0 || cardRect.left > winWidth) continue;
-
-        const cardCenter = cardRect.left + cardRect.width / 2;
-        const dist = Math.abs(cardCenter - centerX);
-        const ratio = Math.min(1, Math.max(0, dist / maxDist));
-
-        // Dynamic wave lens scaling: outer cards shrink to 0.78, center expands to 1.06
-        const scale = 0.78 + (1.06 - 0.78) * Math.pow(ratio, 1.25);
-        const opacity = 0.70 + 0.30 * (1 - ratio * 0.25);
-
-        card.style.transform = `scale(${scale.toFixed(3)})`;
-        card.style.opacity = opacity.toFixed(2);
+      if (inView) {
+        if (v.paused) v.play().catch(() => {});
+      } else {
+        if (!v.paused) v.pause();
       }
-    }
-
-    rafId = requestAnimationFrame(updateLens);
+    });
   };
 
   const observer = new IntersectionObserver((entries) => {
     const entry = entries[0];
-    isVisible = entry ? entry.isIntersecting : false;
+    isWrapVisible = entry ? entry.isIntersecting : false;
 
-    if (isVisible) {
-      videos.forEach(v => {
-        if (v.paused) v.play().catch(() => {});
-      });
-      if (!rafId) {
-        lastTime = 0;
-        rafId = requestAnimationFrame(updateLens);
+    if (isWrapVisible) {
+      syncPlayback();
+      if (!syncTimer) {
+        syncTimer = setInterval(syncPlayback, 400);
       }
     } else {
-      if (rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = null;
+      if (syncTimer) {
+        clearInterval(syncTimer);
+        syncTimer = null;
       }
+      videos.forEach(v => {
+        if (!v.paused) v.pause();
+      });
     }
   }, { threshold: 0.05 });
 
   observer.observe(wrap);
 
+  // Global user interaction unlocker for strict mobile browser policies
+  const unlockVideos = () => {
+    syncPlayback();
+  };
+  window.addEventListener('click', unlockVideos, { once: true });
+  window.addEventListener('touchstart', unlockVideos, { once: true });
+  window.addEventListener('scroll', unlockVideos, { once: true, passive: true });
+
   _videoCarouselCleanup = () => {
     observer.disconnect();
-    if (rafId) cancelAnimationFrame(rafId);
+    if (syncTimer) clearInterval(syncTimer);
     videos.forEach(v => { if (!v.paused) v.pause(); });
   };
 }
