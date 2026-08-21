@@ -65,6 +65,10 @@ function hero() {
   heroSection.id = 'nm-hero';
 
   heroSection.innerHTML = `
+      <div class="nm-hero-video-bg-wrap" aria-hidden="true">
+        <video class="nm-hero-video-bg" src="/videos/hero-bg.mp4" autoplay loop muted playsinline preload="auto"></video>
+        <div class="nm-hero-video-scrim"></div>
+      </div>
       <div class="nm-hero-glow" aria-hidden="true"></div>
       <div class="nm-hero-ambient" id="nm-hero-ambient" aria-hidden="true"></div>
       <div class="nm-hero-3d-wrap" id="nm-hero-3d-wrap" aria-hidden="true">
