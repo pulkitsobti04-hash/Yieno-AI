@@ -241,9 +241,10 @@ drop policy if exists users_select_own on public.users;
 create policy users_select_own on public.users
   for select using (id = auth.uid());
 
+-- NOTE: Direct client updates on public.users are intentionally disallowed.
+-- All credit modifications, quota resets, and plan upgrades MUST go through
+-- serverless endpoints (/api/*) using the service-role key to prevent privilege escalation.
 drop policy if exists users_update_own on public.users;
-create policy users_update_own on public.users
-  for update using (id = auth.uid());
 
 drop policy if exists generations_select_own on public.generations;
 create policy generations_select_own on public.generations

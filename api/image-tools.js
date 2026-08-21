@@ -34,6 +34,11 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'A valid tool and source image are required.' });
   }
 
+  // Maximum payload cap: ~15MB base64 string to protect serverless memory
+  if (imageB64.length > 15 * 1024 * 1024) {
+    return res.status(413).json({ error: 'Image is too large. Maximum size is 10MB.' });
+  }
+
   const selectedStrength = strength
     ? Math.min(Math.max(Number(strength), 0.15), 0.75)
     : cfg.strength;

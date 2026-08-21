@@ -10,7 +10,7 @@
 // from one env var, without prod and local testing fighting over one value.
 
 export function applyCors(req, res) {
-  const allowedOrigins = (process.env.ALLOWED_ORIGIN || 'http://localhost:5173')
+  const allowedOrigins = (process.env.ALLOWED_ORIGIN || 'https://yieno-ai.vercel.app,http://localhost:5173,http://127.0.0.1:5173')
     .split(',')
     .map(o => o.trim())
     .filter(Boolean);
