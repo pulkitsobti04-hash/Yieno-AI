@@ -1549,6 +1549,46 @@ function initVideoCarouselLens(container) {
 
   let isWrapVisible = false;
   let syncTimer = null;
+  let rafId = null;
+  let lastTime = 0;
+
+  // Dynamic lens wave curve scaling loop
+  const updateLens = (now) => {
+    if (!isWrapVisible || !wrap.isConnected) {
+      rafId = null;
+      return;
+    }
+
+    if (!lastTime || now - lastTime >= 16) {
+      lastTime = now;
+      const wrapRect = wrap.getBoundingClientRect();
+      const centerX = wrapRect.left + wrapRect.width / 2;
+      const maxDist = wrapRect.width / 2 + 80;
+      const winWidth = window.innerWidth;
+
+      for (let i = 0; i < cards.length; i++) {
+        const card = cards[i];
+        if (card.matches(':hover')) continue;
+        const cardRect = card.getBoundingClientRect();
+
+        // Skip cards completely out of the viewport horizontal bounds
+        if (cardRect.right < -40 || cardRect.left > winWidth + 40) continue;
+
+        const cardCenter = cardRect.left + cardRect.width / 2;
+        const dist = Math.abs(cardCenter - centerX);
+        const ratio = Math.min(1, Math.max(0, dist / maxDist));
+
+        // Dynamic wave lens scaling: outer cards shrink to 0.78, center expands to 1.06
+        const scale = 0.78 + (1.06 - 0.78) * Math.pow(ratio, 1.25);
+        const opacity = 0.70 + 0.30 * (1 - ratio * 0.25);
+
+        card.style.transform = `scale(${scale.toFixed(3)})`;
+        card.style.opacity = opacity.toFixed(2);
+      }
+    }
+
+    rafId = requestAnimationFrame(updateLens);
+  };
 
   // Viewport manager: play only currently visible videos on screen to eliminate GPU lag
   const syncPlayback = () => {
@@ -1578,10 +1618,18 @@ function initVideoCarouselLens(container) {
       if (!syncTimer) {
         syncTimer = setInterval(syncPlayback, 400);
       }
+      if (!rafId) {
+        lastTime = 0;
+        rafId = requestAnimationFrame(updateLens);
+      }
     } else {
       if (syncTimer) {
         clearInterval(syncTimer);
         syncTimer = null;
+      }
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
       }
       videos.forEach(v => {
         if (!v.paused) v.pause();
@@ -1602,6 +1650,7 @@ function initVideoCarouselLens(container) {
   _videoCarouselCleanup = () => {
     observer.disconnect();
     if (syncTimer) clearInterval(syncTimer);
+    if (rafId) cancelAnimationFrame(rafId);
     videos.forEach(v => { if (!v.paused) v.pause(); });
   };
 }
