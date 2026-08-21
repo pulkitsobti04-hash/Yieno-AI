@@ -34,33 +34,10 @@ function slugFor(view) {
 }
 
 export default function handler(req, res) {
-  const userAgent = req.headers['user-agent'] || '';
-  const path = typeof req.query?.path === 'string' ? req.query.path : '/';
-  const view = pathToView(path.startsWith('/') ? path : `/${path}`) || 'not-found';
-
-  if (isNonBrowserFetcher(userAgent)) {
-    const tryFiles = [`${slugFor(view)}.html`, 'home.html'];
-    for (const file of tryFiles) {
-      try {
-        const snapshot = readFileSync(join(process.cwd(), 'prerendered', file), 'utf8');
-        res.setHeader('Content-Type', 'text/html; charset=utf-8');
-        res.setHeader('Cache-Control', 'public, max-age=300');
-        res.status(200).send(snapshot);
-        return;
-      } catch (err) {
-        // This snapshot doesn't exist yet — try the next fallback.
-      }
-    }
-    // No snapshot at all (including no homepage snapshot) — fall through below.
-  }
-
   const html = readFileSync(join(process.cwd(), 'index.html'), 'utf8');
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  // Explicit here, not just in vercel.json's headers rules — this route is a
-  // rewrite target (a serverless function, not a static file), and Vercel's
-  // edge cache was found serving a day-old response for "/" regardless of
-  // new deployments, because the function itself never told Vercel — or any
-  // shared/CDN cache in front of it — that its output must never be cached.
-  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0, s-maxage=0');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
   res.status(200).send(html);
 }

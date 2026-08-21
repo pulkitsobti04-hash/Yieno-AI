@@ -1976,34 +1976,31 @@ function initLenis() {
 }
 
 function initApp() {
-  initCursor();
-  init3DCursor();
-  initLenis();
-  initMagneticCTAs();
-  initToastListener();
+  try { initCursor(); } catch (e) { console.warn('Cursor init:', e); }
+  try { init3DCursor(); } catch (e) { console.warn('3D Cursor init:', e); }
+  try { initLenis(); } catch (e) { console.warn('Lenis init:', e); }
+  try { initMagneticCTAs(); } catch (e) { console.warn('Magnetic CTA init:', e); }
+  try { initToastListener(); } catch (e) { console.warn('Toast init:', e); }
 
   const mainApp  = document.getElementById('main-app');
   const footerEl = document.getElementById('footer-root');
 
-  if (!mainApp) {
-    console.error('Critical: #main-app not found');
-    return;
+  if (mainApp) {
+    mainApp.style.display = 'block';
+    mainApp.style.opacity = '1';
   }
 
-  mountHeader(document.getElementById('header-root'));
-  mountSidebar(document.getElementById('sidebar-root'));
+  try { mountHeader(document.getElementById('header-root')); } catch (e) { console.error('Header mount:', e); }
+  try { mountSidebar(document.getElementById('sidebar-root')); } catch (e) { console.error('Sidebar mount:', e); }
 
   if (footerEl) {
-    footerEl.innerHTML = buildFooter();
-    bindFooterEvents(footerEl);
+    try {
+      footerEl.innerHTML = buildFooter();
+      bindFooterEvents(footerEl);
+    } catch (e) {
+      console.error('Footer mount:', e);
+    }
   }
-
-
-  mainApp.style.display = 'block';
-  // Never hide the complete application behind an animation. If a browser
-  // throttles/cancels Web Animations during first paint, the old fade could
-  // leave the shell permanently transparent while its background kept running.
-  mainApp.style.opacity = '1';
 
   // Resolve whatever URL the browser is actually showing — direct loads,
   // refreshes and shared links must all render the matching page instead
