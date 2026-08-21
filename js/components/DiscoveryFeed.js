@@ -1557,14 +1557,64 @@ function initVideoCarouselLens(container) {
     }
   });
 
+  let isVisible = false;
+  let rafId = null;
+  let lastTime = 0;
+
+  const updateLens = (now) => {
+    if (!isVisible || !wrap.isConnected) {
+      rafId = null;
+      return;
+    }
+
+    if (!lastTime || now - lastTime >= 15) {
+      lastTime = now;
+      const wrapRect = wrap.getBoundingClientRect();
+      const centerX = wrapRect.left + wrapRect.width / 2;
+      const maxDist = wrapRect.width / 2 + 80;
+      const winWidth = window.innerWidth;
+
+      for (let i = 0; i < cards.length; i++) {
+        const card = cards[i];
+        if (card.matches(':hover')) continue;
+        const cardRect = card.getBoundingClientRect();
+        
+        // Skip cards completely out of the viewport horizontal bounds
+        if (cardRect.right < 0 || cardRect.left > winWidth) continue;
+
+        const cardCenter = cardRect.left + cardRect.width / 2;
+        const dist = Math.abs(cardCenter - centerX);
+        const ratio = Math.min(1, Math.max(0, dist / maxDist));
+
+        // Dynamic wave lens scaling: outer cards shrink to 0.78, center expands to 1.06
+        const scale = 0.78 + (1.06 - 0.78) * Math.pow(ratio, 1.25);
+        const opacity = 0.70 + 0.30 * (1 - ratio * 0.25);
+
+        card.style.transform = `scale(${scale.toFixed(3)})`;
+        card.style.opacity = opacity.toFixed(2);
+      }
+    }
+
+    rafId = requestAnimationFrame(updateLens);
+  };
+
   const observer = new IntersectionObserver((entries) => {
     const entry = entries[0];
-    const isIntersecting = entry ? entry.isIntersecting : false;
+    isVisible = entry ? entry.isIntersecting : false;
 
-    if (isIntersecting) {
+    if (isVisible) {
       videos.forEach(v => {
         if (v.paused) v.play().catch(() => {});
       });
+      if (!rafId) {
+        lastTime = 0;
+        rafId = requestAnimationFrame(updateLens);
+      }
+    } else {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
     }
   }, { threshold: 0.05 });
 
@@ -1572,6 +1622,8 @@ function initVideoCarouselLens(container) {
 
   _videoCarouselCleanup = () => {
     observer.disconnect();
+    if (rafId) cancelAnimationFrame(rafId);
+    videos.forEach(v => { if (!v.paused) v.pause(); });
   };
 }
 
