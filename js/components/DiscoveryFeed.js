@@ -61,53 +61,100 @@ const HERO_FLOAT_IMAGES = HERO_FLOAT_IMAGE_IDS.map(id => TEMPLATES.find(t => t.i
 
 function hero() {
   const heroSection = document.createElement('section');
-  heroSection.className = 'nm-hero nm-hero-cinematic';
-  heroSection.id = 'nm-hero';
+  heroSection.className = 'nm-hero nm-vesper-hero';
+  heroSection.id = 'top';
 
   heroSection.innerHTML = `
-      <div class="nm-hero-glow" aria-hidden="true"></div>
-      <div class="nm-hero-ambient" id="nm-hero-ambient" aria-hidden="true"></div>
-      <div class="nm-hero-3d-wrap" id="nm-hero-3d-wrap" aria-hidden="true">
-        <canvas id="nm-hero-3d-canvas"></canvas>
+      <!-- Video Background Plate -->
+      <div class="hero-photo" aria-hidden="true">
+        <video class="hero-video" autoplay muted loop playsinline preload="auto">
+          <source src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260818_072341_50851634-bbc3-4c33-9acc-7647d4db44aa.mp4" type="video/mp4" />
+        </video>
       </div>
 
-      <div class="nm-hero-float-glass" aria-hidden="true">
-        ${HERO_FLOAT_IMAGES.map((t, i) => `
-          <div class="nm-hero-float-img nm-hero-float-img--${i + 1}"><img src="${t.preview}" alt="" loading="lazy" /></div>`).join('')}
-      </div>
+      <div class="hero-copy">
+        <!-- Badge -->
+        <div class="badge appear appear--pop d-badge">
+          <svg class="badge-star" viewBox="0 0 24 24">
+            <path d="M12 2.6C12.55 2.6 12.88 3.15 13.08 4.7c.62 4.7 1.52 5.6 6.22 6.22 1.55.2 2.1.53 2.1 1.08s-.55.88-2.1 1.08c-4.7.62-5.6 1.52-6.22 6.22-.2 1.55-.53 2.1-1.08 2.1s-.88-.55-1.08-2.1c-.62-4.7-1.52-5.6-6.22-6.22C3.15 12.88 2.6 12.55 2.6 12s.55-.88 2.1-1.08c4.7-.62 5.6-1.52 6.22-6.22C11.12 3.15 11.45 2.6 12 2.6Z" />
+          </svg>
+          <span>Generative Visual AI Infrastructure • 10 Daily Free</span>
+        </div>
 
-      <div class="nm-hero-inner">
-        <div class="nm-hero-content">
-          <div class="nm-hero-badge">
-            <span class="nm-badge-dot" aria-hidden="true"></span>
-            <span>Over 25,000+ assets generated today · 10 Daily Free</span>
-          </div>
+        <!-- H1 Headline -->
+        <h1 class="headline">
+          <span class="headline-line">
+            <span class="appear appear--mask d-h1-1">Generate <em>studio visuals</em> & 4K</span>
+          </span>
+          <span class="headline-line">
+            <span class="appear appear--mask d-h1-2">cinema in seconds.</span>
+          </span>
+        </h1>
 
-          <h1 class="nm-hero-h1">
-            <span class="nm-hl"><span class="nm-h1-line">Generate Studio-Grade</span></span>
-            <span class="nm-hl"><span class="nm-h1-line nm-h1-gradient">Visuals in Seconds</span></span>
-          </h1>
+        <!-- Lede -->
+        <p class="lede appear appear--soft d-lede">
+          Turn creative prompts and ideas into photorealistic imagery, cinematic 4K motion, and commercial-grade visuals.
+        </p>
 
-          <p class="nm-hero-p">Turn prompts and raw footage into photorealistic imagery, product renders, and 4K video clips ready for commercial use.</p>
-
-          <div class="nm-hero-composer-box" id="nm-hero-composer">
-            <div class="nm-composer-inner">
-              <input type="text" id="nm-hero-prompt-input" placeholder="Describe anything: &quot;A luxury matte black sneaker floating in neon mist&quot;…" autocomplete="off" />
-              <button id="nm-hero-generate-btn" class="nm-hero-btn-primary nm-magnetic" type="button">
-                <span>⚡ Create First Asset Free</span>${icon('arrow-right', 16)}
-              </button>
-            </div>
-            <div class="nm-hero-style-pills">
-              <span class="nm-pill-label">Popular styles:</span>
-              ${HERO_STYLE_CHIPS.map(c => `<button class="nm-style-chip" type="button" data-starter="${c.starter}">${c.emoji} ${c.label}</button>`).join('')}
-            </div>
-          </div>
-
-          <div class="nm-trust-pills">
-            <span>${icon('check', 14)} 10 free credits daily • No card required • Resets at 00:00 UTC</span>
-          </div>
+        <!-- Actions -->
+        <div class="hero-actions">
+          <a href="/image/create" data-view="image-create" class="btn btn-solid hero-btn-solid appear appear--btn d-btn-1">Start for Free</a>
+          <a href="/studio" data-view="studio" class="btn hero-btn-ghost appear appear--side d-btn-2">Explore Studio Hub</a>
         </div>
       </div>
+
+      <!-- Stats Footer -->
+      <footer class="stats">
+        <!-- Stat 1 -->
+        <div class="stat appear appear--stat d-stat-1">
+          <svg class="stat-icon" viewBox="0 0 24 24">
+            <defs>
+              <linearGradient id="vGrad1" x1="3" y1="2" x2="14" y2="22" gradientUnits="userSpaceOnUse">
+                <stop offset="0.38" stop-color="#ffffff" />
+                <stop offset="0.62" stop-color="#3a3a3a" />
+              </linearGradient>
+              <linearGradient id="vGrad2" x1="3" y1="2" x2="14" y2="22" gradientUnits="userSpaceOnUse">
+                <stop offset="0.38" stop-color="#3a3a3a" />
+                <stop offset="0.62" stop-color="#ffffff" />
+              </linearGradient>
+            </defs>
+            <rect x="3.4" y="2.6" width="7.2" height="18.8" rx="3.6" fill="url(#vGrad1)" />
+            <rect x="13.4" y="2.6" width="7.2" height="18.8" rx="3.6" fill="url(#vGrad2)" />
+            <rect x="9.2" y="10.9" width="5.6" height="2.2" rx="1.1" fill="#4a4a4a" />
+          </svg>
+          <span>4.2M+ visual assets generated</span>
+        </div>
+
+        <!-- Stat 2 -->
+        <div class="stat appear appear--stat d-stat-2">
+          <svg class="stat-icon" viewBox="0 0 24 24" fill="none">
+            <rect x="2.4" y="2.4" width="19.2" height="19.2" rx="6.2" fill="#ffffff" />
+            <path d="M12 7.1v7.4" stroke="#111111" stroke-width="1.85" stroke-linecap="round" />
+            <path d="M8.15 12.35L12 16.2l3.85-3.85" stroke="#111111" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span>&lt; 1.2s neural latency</span>
+        </div>
+
+        <!-- Stat 3 -->
+        <div class="stat appear appear--stat d-stat-3">
+          <svg class="stat-icon-wide" viewBox="0 0 40 22">
+            <circle cx="10.2" cy="11" r="9.2" fill="#2b2b2b" />
+            <ellipse cx="10.2" cy="12.1" rx="4.15" ry="3.7" fill="#f4f4f4" />
+            <polygon points="7.2,5.2 8.6,8.2 6.2,8.0" fill="#2b2b2b" />
+            <polygon points="13.2,5.2 14.2,8.0 11.8,8.2" fill="#2b2b2b" />
+            <circle cx="8.9" cy="11.4" r="0.7" fill="#1a1a1a" />
+            <circle cx="11.5" cy="11.4" r="0.7" fill="#1a1a1a" />
+            <circle cx="20.2" cy="11" r="9.2" fill="#ffffff" />
+            <circle cx="17.8" cy="9.8" r="1.7" fill="#111111" />
+            <circle cx="22.6" cy="9.8" r="1.7" fill="#111111" />
+            <ellipse cx="20.2" cy="12.4" rx="1.2" ry="0.8" fill="#111111" />
+            <path d="M18.2 14.2 Q20.2 16.2 22.2 14.2" stroke="#111111" stroke-width="1.2" fill="none" stroke-linecap="round" />
+            <circle cx="30.2" cy="11" r="9.2" fill="#f26b1d" />
+            <text x="30.2" y="15.1" font-family="'Inter', sans-serif" font-weight="700" font-size="12.5" fill="#ffffff" text-anchor="middle">e</text>
+          </svg>
+          <span>180+ studio styles & models</span>
+        </div>
+      </footer>
     `;
 
   return heroSection;
@@ -452,7 +499,7 @@ function templateDeck() {
     <section class="nm-deck-section">
       <div class="nm-bento-header">
         <p class="nm-features-eyebrow">LIVE TEMPLATE DECK</p>
-        <h2 class="nm-features-h2 nm-mask-reveal"><span class="nm-hl"><span>Real renders,</span></span><span class="nm-hl"><span><span class="nm-hero-gradient">ready to remix.</span></span></span></h2>
+        <h2 class="nm-features-h2 nm-mask-reveal"><span class="nm-hl"><span>Real visuals,</span></span><span class="nm-hl"><span><span class="nm-hero-gradient">ready to remix.</span></span></span></h2>
       </div>
       <div class="nm-deck-tabs-wrap">
         <div class="nm-deck-tabs" id="nm-deck-tabs" role="tablist" aria-label="Template categories">
@@ -508,7 +555,7 @@ function bindTemplateDeck(container) {
 function howItWorks() {
   const STEPS = [
     { n: '01', i: 'wand',     title: 'Type a prompt',      desc: 'Describe what you want, or start from a ready-made template.' },
-    { n: '02', i: 'zap',      title: 'Generate (1 credit)', desc: 'Our AI image engine renders it in a few seconds.' },
+    { n: '02', i: 'zap',      title: 'Generate (1 credit)', desc: 'Our AI image engine generates it in a few seconds.' },
     { n: '03', i: 'download', title: 'Download your image', desc: 'Full-resolution download, saved to your Library.' },
   ];
   return `
@@ -805,7 +852,7 @@ const PROMPT_STAGE_TEMPLATES = PROMPT_STAGE_PRESETS
 
 function promptTerminalHTML(tmpl) {
   return `
-    <div class="nm-prompt-terminal-line"><span class="nm-prompt-terminal-num">1</span><span class="nm-prompt-token-cmd">yieno.render</span><span class="nm-prompt-token-punct">(</span></div>
+    <div class="nm-prompt-terminal-line"><span class="nm-prompt-terminal-num">1</span><span class="nm-prompt-token-cmd">yieno.generate</span><span class="nm-prompt-token-punct">(</span></div>
     <div class="nm-prompt-terminal-line"><span class="nm-prompt-terminal-num">2</span><span class="nm-prompt-token-key">prompt:</span> <span class="nm-prompt-token-str">"${tmpl.prompt}"</span></div>
     <div class="nm-prompt-terminal-line"><span class="nm-prompt-terminal-num">3</span><span class="nm-prompt-token-param">--ratio 16:9</span></div>
     <div class="nm-prompt-terminal-line"><span class="nm-prompt-terminal-num">4</span><span class="nm-prompt-token-punct">)</span></div>`;
@@ -817,9 +864,9 @@ function interactivePromptStage() {
   return `
     <section class="nm-prompt-stage-section">
       <div class="nm-bento-header">
-        <p class="nm-features-eyebrow">PROMPT SYNTHESIS &amp; RENDERING</p>
-        <h2 class="nm-features-h2 nm-mask-reveal"><span class="nm-hl"><span>From raw imagination to</span></span><span class="nm-hl"><span><span class="nm-hero-gradient">4K studio artwork.</span></span></span></h2>
-        <p class="nm-prompt-stage-sub">Drag the slider to watch natural language prompts transform into photorealistic renders.</p>
+        <p class="nm-features-eyebrow">PROMPT SYNTHESIS &amp; GENERATION</p>
+        <h2 class="nm-features-h2 nm-mask-reveal"><span class="nm-hl"><span>From raw imagination to</span></span><span class="nm-hl"><span><span class="nm-hero-gradient">4K studio visuals.</span></span></span></h2>
+        <p class="nm-prompt-stage-sub">Drag the slider to watch natural language prompts transform into photorealistic visuals.</p>
       </div>
 
       <div class="nm-prompt-stage" id="nm-prompt-stage">
@@ -1335,6 +1382,30 @@ function faqSection() {
     </section>`;
 }
 
+function bottomCtaSection() {
+  return `
+    <section class="nm-bottom-conversion-stage">
+      <div class="nm-bottom-conversion-card nm-bento-card">
+        <div class="badge appear appear--pop">
+          <svg class="badge-star" viewBox="0 0 24 24">
+            <path d="M12 2.6C12.55 2.6 12.88 3.15 13.08 4.7c.62 4.7 1.52 5.6 6.22 6.22 1.55.2 2.1.53 2.1 1.08s-.55.88-2.1 1.08c-4.7.62-5.6 1.52-6.22 6.22-.2 1.55-.53 2.1-1.08 2.1s-.88-.55-1.08-2.1c-.62-4.7-1.52-5.6-6.22-6.22C3.15 12.88 2.6 12.55 2.6 12s.55-.88 2.1-1.08c4.7-.62 5.6-1.52 6.22-6.22C11.12 3.15 11.45 2.6 12 2.6Z" />
+          </svg>
+          <span>Instant Access • 10 Daily Free Credits</span>
+        </div>
+        <h2 class="nm-bottom-cta-h2">
+          Start generating <em>studio-grade visuals</em> today.
+        </h2>
+        <p class="nm-bottom-cta-p">
+          No credit card required. Experience frontier visual diffusion and 4K AI cinematics directly in your browser.
+        </p>
+        <div class="hero-actions">
+          <a href="/image/create" data-view="image-create" class="btn btn-solid hero-btn-solid">⚡ Create First Asset Free</a>
+          <a href="/pricing" data-view="pricing" class="btn hero-btn-ghost">View Credit Packs & Pricing →</a>
+        </div>
+      </div>
+    </section>`;
+}
+
 function bindFaqAccordion(container) {
   container.querySelectorAll('#nm-faq-accordion .nm-faq-question').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -1665,6 +1736,7 @@ function buildPage(container) {
     ${suiteGrid()}
     ${frontierModelsSection()}
     ${howItWorks()}
+    ${bottomCtaSection()}
     ${faqSection()}`;
 
   while (restOfThePage.firstChild) {

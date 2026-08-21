@@ -311,7 +311,7 @@ function videoShowcaseSection() {
             </div>
             <div class="nm-video-showcase-info">
               <h4>${s.title}</h4>
-              <p>&ldquo;${s.prompt}&rdquo;</p>
+              <p class="nm-video-showcase-prompt">&ldquo;${s.prompt}&rdquo;</p>
               <button class="btn-video-showcase-use" type="button" data-video-prompt="${s.prompt.replace(/"/g, '&quot;')}">
                 ${icon('zap', 12)} Remix in Studio
               </button>

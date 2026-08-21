@@ -1,79 +1,55 @@
 <!--
  * Yieno AI Platform — Proprietary Source Code
- * Copyright © 2025 Yieno AI. All Rights Reserved.
+ * Copyright © 2025-2026 Yieno AI. All Rights Reserved.
  *
  * This software is the confidential and proprietary
  * information of Yieno AI. Unauthorized copying,
  * modification, distribution, or use of this software
  * is strictly prohibited.
- *
- * Built independently. Not affiliated with or derived
- * from any third-party platform.
- *
- * Author: Yieno AI Engineering Team
- * Version: 4.0.0
- * License: Proprietary
 -->
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" style="background:#000;color:#fff">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="description" content="Yieno AI — The all-in-one AI creative studio. Generate photorealistic images, upscale, edit, transform, and craft prompts with Yieno AI." />
-  <title>Yieno AI — Next-Gen AI Creator Studio</title>
+  <title>Yieno AI — Operational Visual AI Infrastructure</title>
+  <meta name="description" content="Generate studio-grade visuals, 4K video clips, and neural product renders with next-generation AI creative infrastructure." />
   <link rel="canonical" href="https://yieno-ai.vercel.app/" />
 
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <link rel="manifest" href="/manifest.json?v=20260809" />
-  <meta name="theme-color" content="#0B0A0F" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cg transform='rotate(-30 12 12)'%3E%3Ccircle cx='7.3' cy='3.2' r='1.45'/%3E%3Crect x='5.5' y='4.7' width='3.6' height='14.6' rx='1.8'/%3E%3Crect x='14.9' y='4.7' width='3.6' height='14.6' rx='1.8'/%3E%3Ccircle cx='16.7' cy='20.8' r='1.45'/%3E%3C/g%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#000000" />
   <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
 
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Yieno AI" />
-  <meta property="og:title" content="Yieno AI — Next-Gen AI Creator Studio" />
-  <meta property="og:description" content="The all-in-one AI creative suite for creators, designers, and brands. Generate photorealistic images, upscale, and transform visuals in seconds." />
+  <meta property="og:title" content="Yieno AI — Operational Visual AI Infrastructure" />
+  <meta property="og:description" content="Generate photorealistic 4K imagery, cinematic motion, and commercial renders in seconds." />
   <meta property="og:url" content="https://yieno-ai.vercel.app/" />
   <meta property="og:image" content="https://yieno-ai.vercel.app/og-image.png" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
 
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Yieno AI — Next-Gen AI Creator Studio" />
-  <meta name="twitter:description" content="The all-in-one AI creative suite for creators, designers, and brands. Generate photorealistic images, upscale, and transform visuals in seconds." />
-  <meta name="twitter:image" content="https://yieno-ai.vercel.app/og-image.png" />
-
+  <!-- Fonts: Inter Variable (Roman) + Instrument Serif (Italic) + JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Instrument+Serif:ital@1&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
-  <!-- defer: these were plain blocking <script> tags — the browser had to fully
-       fetch+execute all five, one at a time, before it could even start parsing
-       <body> (where the real app lives), which is exactly the kind of delay
-       that makes freshly-loaded CTAs feel unresponsive for a beat. `defer`
-       fetches them in parallel and runs them in this same relative order,
-       right before app.js (also deferred, being a module script) — same
-       dependency order, just without blocking parsing to get there. -->
+  <!-- Core vendor scripts -->
   <script defer src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <link rel="stylesheet" href="/css/styles.css?v=20260821_2115" />
+  <link rel="stylesheet" href="/css/styles.css?v=20260821_2155" />
 </head>
-<body>
+<body style="background:#000;color:#fff">
+  <!-- Subtle Grain Layer -->
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- Global 3D Interactive Cursor & Canvas -->
   <canvas id="nm-3d-cursor-canvas" aria-hidden="true"></canvas>
   <canvas id="nm-trail" aria-hidden="true"></canvas>
-  <div class="noise-overlay" aria-hidden="true"></div>
-
-  <div class="nm-field" id="nm-field" aria-hidden="true">
-    <div class="nm-field-fallback"></div>
-  </div>
 
   <div id="app">
     <div id="auth-portal-root"></div>
@@ -83,29 +59,29 @@
       <div id="nm-app-shell">
         <div id="sidebar-root"></div>
         <main id="content-area">
-        <div id="view-discovery"></div>
-        <div id="view-studio"                 style="display:none"></div>
-        <div id="view-image"                  style="display:none"></div>
-        <div id="view-video"                  style="display:none"></div>
-        <div id="view-templates"              style="display:none"></div>
-        <div id="view-library"                style="display:none"></div>
-        <div id="view-chat"       style="display:none"></div>
-        <div id="view-pricing"    style="display:none"></div>
-        <div id="view-settings"               style="display:none"></div>
-        <div id="view-help"                   style="display:none"></div>
-        <!-- Footer nav — stub / legal / contact views -->
-        <div id="view-model-video-engine"     style="display:none"></div>
-        <div id="view-model-image-generation" style="display:none"></div>
-        <div id="view-model-music-sync"       style="display:none"></div>
-        <div id="view-docs"                   style="display:none"></div>
-        <div id="view-status"                 style="display:none"></div>
-        <div id="view-about"                  style="display:none"></div>
-        <div id="view-privacy"                style="display:none"></div>
-        <div id="view-terms"                  style="display:none"></div>
-        <div id="view-refund"                 style="display:none"></div>
-        <div id="view-contact"                style="display:none"></div>
-        <div id="view-not-found"              style="display:none"></div>
-        <footer id="footer-root"></footer>
+          <div id="view-discovery"></div>
+          <div id="view-studio"                 style="display:none"></div>
+          <div id="view-image"                  style="display:none"></div>
+          <div id="view-video"                  style="display:none"></div>
+          <div id="view-templates"              style="display:none"></div>
+          <div id="view-library"                style="display:none"></div>
+          <div id="view-chat"                   style="display:none"></div>
+          <div id="view-pricing"                style="display:none"></div>
+          <div id="view-settings"               style="display:none"></div>
+          <div id="view-help"                   style="display:none"></div>
+          <!-- Subviews -->
+          <div id="view-model-video-engine"     style="display:none"></div>
+          <div id="view-model-image-generation" style="display:none"></div>
+          <div id="view-model-music-sync"       style="display:none"></div>
+          <div id="view-docs"                   style="display:none"></div>
+          <div id="view-status"                 style="display:none"></div>
+          <div id="view-about"                  style="display:none"></div>
+          <div id="view-privacy"                style="display:none"></div>
+          <div id="view-terms"                  style="display:none"></div>
+          <div id="view-refund"                 style="display:none"></div>
+          <div id="view-contact"                style="display:none"></div>
+          <div id="view-not-found"              style="display:none"></div>
+          <footer id="footer-root"></footer>
         </main>
       </div>
     </div>
@@ -113,7 +89,7 @@
 
   <div id="toast-root" role="alert" aria-live="polite" aria-atomic="false"></div>
 
-  <!-- Mobile bottom CTA (visible only on ≤768px) -->
+  <!-- Mobile bottom CTA -->
   <div class="nm-mob-cta" id="nm-mob-cta" aria-hidden="true">
     <div class="nm-mob-cta-copy">
       <div class="nm-mob-cta-title">Start Free</div>
@@ -122,7 +98,7 @@
     <button class="nm-mob-cta-btn" id="nm-mob-cta-btn" type="button">Start Free</button>
   </div>
 
-  <script type="module" src="/js/app.js?v=20260821_2115"></script>
+  <script type="module" src="/js/app.js?v=20260821_2155"></script>
   <script type="module">
     const btn = document.getElementById('nm-mob-cta-btn');
     if (btn) {

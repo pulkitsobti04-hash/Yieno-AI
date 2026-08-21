@@ -43,16 +43,16 @@ export function init3DCursor() {
   const cursorGroup = new THREE.Group();
   scene.add(cursorGroup);
 
-  // 1. Central faceted 3D Octahedron / Crystal Diamond (compact, jewelry-tier)
+  // 1. Central faceted 3D Octahedron / Crystal Diamond (liquid metal jewelry tier)
   const coreGeo = new THREE.OctahedronGeometry(9, 0);
   const coreMat = new THREE.MeshPhongMaterial({
-    color: 0x8b5cf6,
-    emissive: 0x3b0764,
-    specular: 0x38bdf8,
-    shininess: 90,
+    color: 0xffffff,
+    emissive: 0x18181b,
+    specular: 0xffffff,
+    shininess: 100,
     flatShading: true,
     transparent: true,
-    opacity: 0.88,
+    opacity: 0.92,
   });
   const coreMesh = new THREE.Mesh(coreGeo, coreMat);
   cursorGroup.add(coreMesh);
@@ -60,10 +60,10 @@ export function init3DCursor() {
   // 2. Glowing wireframe edge cage
   const wireGeo = new THREE.OctahedronGeometry(9.6, 0);
   const wireMat = new THREE.MeshBasicMaterial({
-    color: 0x38bdf8,
+    color: 0xe2e8f0,
     wireframe: true,
     transparent: true,
-    opacity: 0.75,
+    opacity: 0.8,
   });
   const wireMesh = new THREE.Mesh(wireGeo, wireMat);
   cursorGroup.add(wireMesh);
@@ -71,23 +71,23 @@ export function init3DCursor() {
   // 3. Orbital thin gyroscope ring
   const ringGeo = new THREE.TorusGeometry(14, 0.55, 8, 32);
   const ringMat = new THREE.MeshBasicMaterial({
-    color: 0xd946ef,
+    color: 0xa1a1aa,
     transparent: true,
-    opacity: 0.65,
+    opacity: 0.7,
   });
   const ringMesh = new THREE.Mesh(ringGeo, ringMat);
   ringMesh.rotation.x = Math.PI / 3;
   cursorGroup.add(ringMesh);
 
   // 4. Subtle ambient & directional lights
-  const ambientLight = new THREE.AmbientLight(0xffffff, 0.9);
+  const ambientLight = new THREE.AmbientLight(0xffffff, 1.2);
   scene.add(ambientLight);
 
-  const dirLight1 = new THREE.DirectionalLight(0x38bdf8, 1.4);
+  const dirLight1 = new THREE.DirectionalLight(0xffffff, 1.5);
   dirLight1.position.set(100, 100, 200);
   scene.add(dirLight1);
 
-  const dirLight2 = new THREE.DirectionalLight(0xd946ef, 1.2);
+  const dirLight2 = new THREE.DirectionalLight(0xd4d4d8, 1.2);
   dirLight2.position.set(-100, -100, 150);
   scene.add(dirLight2);
 
