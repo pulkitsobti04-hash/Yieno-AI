@@ -217,74 +217,16 @@ export function initHero3DCore(container) {
   const leftHandData = createRoboticHand(true);
   const rightHandData = createRoboticHand(false);
 
-  // Position hands in artistic sculpting / cupping posture framing the center
+  // Position hands on outer flanks framing the hero stage cleanly
   const leftHand = leftHandData.root;
-  leftHand.position.set(-3.1, -0.15, 0.3);
-  leftHand.rotation.set(0.24, 0.52, 0.22);
+  leftHand.position.set(-5.6, -0.2, -0.5);
+  leftHand.rotation.set(0.18, 0.58, 0.16);
   stageGroup.add(leftHand);
 
   const rightHand = rightHandData.root;
-  rightHand.position.set(3.1, -0.15, 0.3);
-  rightHand.rotation.set(0.24, -0.52, -0.22);
+  rightHand.position.set(5.6, -0.2, -0.5);
+  rightHand.rotation.set(0.18, -0.58, -0.16);
   stageGroup.add(rightHand);
-
-  // ── THE SUSPENDED LIGHT CORE (The Genesis Spark) ─────────────────────────
-  const sparkGroup = new THREE.Group();
-  sparkGroup.position.set(0, 0.35, 0.4);
-  stageGroup.add(sparkGroup);
-
-  // 1. Faceted Core Crystal
-  const sparkCoreGeo = new THREE.IcosahedronGeometry(0.32, 1);
-  const sparkCoreMat = new THREE.MeshStandardMaterial({
-    color: 0x1a1226,
-    roughness: 0.1,
-    metalness: 0.9,
-    flatShading: true,
-  });
-  const sparkCore = new THREE.Mesh(sparkCoreGeo, sparkCoreMat);
-  sparkGroup.add(sparkCore);
-
-  // 2. Glowing Wireframe Shell
-  const sparkWireGeo = new THREE.IcosahedronGeometry(0.33, 1);
-  const sparkWireMat = new THREE.MeshBasicMaterial({
-    color: 0x8B5CF6,
-    wireframe: true,
-    transparent: true,
-    opacity: 0.45,
-  });
-  const sparkWire = new THREE.Mesh(sparkWireGeo, sparkWireMat);
-  sparkGroup.add(sparkWire);
-
-  // 3. Radiant Inner Glow Sphere
-  const glowGeo = new THREE.SphereGeometry(0.22, 16, 16);
-  const glowMat = new THREE.MeshBasicMaterial({
-    color: 0xD946EF,
-    transparent: true,
-    opacity: 0.75,
-  });
-  const glowMesh = new THREE.Mesh(glowGeo, glowMat);
-  sparkGroup.add(glowMesh);
-
-  // 4. Subtle Orbital Light Filaments
-  const filamentGeo1 = new THREE.TorusGeometry(0.55, 0.008, 8, 48);
-  const filamentMat1 = new THREE.MeshBasicMaterial({
-    color: 0x8B5CF6,
-    transparent: true,
-    opacity: 0.35,
-  });
-  const filament1 = new THREE.Mesh(filamentGeo1, filamentMat1);
-  filament1.rotation.x = Math.PI / 3;
-  sparkGroup.add(filament1);
-
-  const filamentGeo2 = new THREE.TorusGeometry(0.68, 0.006, 8, 48);
-  const filamentMat2 = new THREE.MeshBasicMaterial({
-    color: 0xD946EF,
-    transparent: true,
-    opacity: 0.25,
-  });
-  const filament2 = new THREE.Mesh(filamentGeo2, filamentMat2);
-  filament2.rotation.y = Math.PI / 3;
-  sparkGroup.add(filament2);
 
   // ── EVENT LISTENERS & INERTIA INTERACTION ────────────────────────────────
   let targetMouseX = 0;
@@ -361,46 +303,34 @@ export function initHero3DCore(container) {
 
     // Slow Meditative Breathing (8-second cycle)
     const breath = Math.sin(elapsedTime * 0.78);
-    const microTremor = Math.sin(elapsedTime * 2.2) * 0.008;
 
     // Hand Parallax & Spatial Tilting
-    stageGroup.rotation.y = currentMouseX * 0.22;
-    stageGroup.rotation.x = -currentMouseY * 0.14;
-    stageGroup.position.y = breath * 0.06 - currentScroll * 1.2;
+    stageGroup.rotation.y = currentMouseX * 0.18;
+    stageGroup.rotation.x = -currentMouseY * 0.12;
+    stageGroup.position.y = breath * 0.05 - currentScroll * 1.2;
 
-    // Left Hand Subtle Articulation
-    leftHand.position.x = -3.1 + currentMouseX * 0.15 - promptFocusAmount * 0.25;
-    leftHand.position.y = -0.15 + breath * 0.04;
-    leftHand.rotation.z = 0.22 + breath * 0.015;
+    // Left Hand Subtle Articulation (Framing outer left)
+    leftHand.position.x = -5.6 + currentMouseX * 0.18 - promptFocusAmount * 0.3;
+    leftHand.position.y = -0.2 + breath * 0.035;
+    leftHand.rotation.z = 0.16 + breath * 0.012;
 
-    // Right Hand Subtle Articulation
-    rightHand.position.x = 3.1 + currentMouseX * 0.15 + promptFocusAmount * 0.25;
-    rightHand.position.y = -0.15 + breath * 0.04;
-    rightHand.rotation.z = -0.22 - breath * 0.015;
+    // Right Hand Subtle Articulation (Framing outer right)
+    rightHand.position.x = 5.6 + currentMouseX * 0.18 + promptFocusAmount * 0.3;
+    rightHand.position.y = -0.2 + breath * 0.035;
+    rightHand.rotation.z = -0.16 - breath * 0.012;
 
     // Micro-finger curling animation
     leftHandData.fingers.forEach((f, idx) => {
-      const fBreath = Math.sin(elapsedTime * 0.78 + idx * 0.4) * 0.035;
-      f.p1.rotation.x = f.baseCurl + fBreath + promptFocusAmount * 0.12;
-      f.p2.rotation.x = (f.baseCurl * 1.15) + fBreath * 1.2 + promptFocusAmount * 0.14;
+      const fBreath = Math.sin(elapsedTime * 0.78 + idx * 0.4) * 0.03;
+      f.p1.rotation.x = f.baseCurl + fBreath + promptFocusAmount * 0.1;
+      f.p2.rotation.x = (f.baseCurl * 1.15) + fBreath * 1.1 + promptFocusAmount * 0.12;
     });
 
     rightHandData.fingers.forEach((f, idx) => {
-      const fBreath = Math.sin(elapsedTime * 0.78 + idx * 0.4) * 0.035;
-      f.p1.rotation.x = f.baseCurl + fBreath + promptFocusAmount * 0.12;
-      f.p2.rotation.x = (f.baseCurl * 1.15) + fBreath * 1.2 + promptFocusAmount * 0.14;
+      const fBreath = Math.sin(elapsedTime * 0.78 + idx * 0.4) * 0.03;
+      f.p1.rotation.x = f.baseCurl + fBreath + promptFocusAmount * 0.1;
+      f.p2.rotation.x = (f.baseCurl * 1.15) + fBreath * 1.1 + promptFocusAmount * 0.12;
     });
-
-    // Central Spark Dynamic Motion
-    sparkCore.rotation.y += 0.006;
-    sparkCore.rotation.x += 0.004;
-    sparkWire.rotation.y -= 0.008;
-    filament1.rotation.z += 0.009;
-    filament2.rotation.x -= 0.007;
-
-    const sparkPulse = 1.0 + Math.sin(elapsedTime * 2.4) * 0.06 + promptFocusAmount * 0.35;
-    sparkGroup.scale.set(sparkPulse, sparkPulse, sparkPulse);
-    sparkLight.intensity = 2.8 + Math.sin(elapsedTime * 2.4) * 0.6 + promptFocusAmount * 2.5;
 
     renderer.render(scene, camera);
   }

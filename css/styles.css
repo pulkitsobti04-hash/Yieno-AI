@@ -5731,16 +5731,13 @@ body {
 .nm-hero-content {
   position: relative;
   width: 100%;
-  max-width: 820px;
+  max-width: 860px;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
   margin: 0 auto;
   transform-style: preserve-3d;
-  padding: 32px 24px;
-  border-radius: 28px;
-  background: radial-gradient(ellipse 720px 420px at 50% 45%, rgba(11, 10, 15, 0.76) 0%, rgba(11, 10, 15, 0.35) 65%, transparent 100%);
 }
 .nm-hero-badge {
   display: flex;
@@ -5771,24 +5768,22 @@ body {
   margin: 0 0 18px;
   text-transform: none;
   text-wrap: balance;
-  text-shadow: 0 4px 32px rgba(0, 0, 0, 0.95), 0 2px 10px rgba(0, 0, 0, 0.8);
 }
-.nm-h1-line { display: block; }
+.nm-h1-line { display: block; color: #ffffff; }
 .nm-h1-gradient {
-  background: linear-gradient(135deg, #FFFFFF 0%, #C4B5FD 50%, #818CF8 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #e9d5ff 35%, #c084fc 70%, #a855f7 100%);
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 4px 24px rgba(0, 0, 0, 0.9));
+  display: inline-block;
 }
 .nm-hero-p {
-  color: rgba(255,255,255,0.88);
+  color: rgba(255,255,255,0.82);
   font-size: clamp(17px, 1.9vw, 22px);
   line-height: 1.55;
   margin: 0 0 30px;
-  max-width: 560px;
+  max-width: 580px;
   letter-spacing: -0.015em;
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.95);
 }
 .nm-hero-cta-btn {
   display: inline-flex;
