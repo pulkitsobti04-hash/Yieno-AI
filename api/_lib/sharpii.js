@@ -174,7 +174,10 @@ export async function generateSharpiiImage({
   }
 
   if (!response.ok || json.error) {
-    const msg = json.error?.message || json.message || `Sharpii Image API returned status ${response.status}`;
+    let msg = json.error?.message || json.message || `Sharpii Image API returned status ${response.status}`;
+    if (typeof msg === 'string' && msg.toLowerCase().includes('usage exceeded')) {
+      msg = 'Sharpii API credit limit reached on your Sharpii.ai account. Please check your active plan and remaining credits.';
+    }
     throw new Error(msg);
   }
 
@@ -274,9 +277,9 @@ export async function transformSharpiiImage({
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: tool === 'upscale' ? 'upscale-v2' : 'flux-1-dev',
+        model: tool === 'upscale' ? 'upscale-v2' : 'flux-1-schnell',
         image: formattedImage,
-        prompt: prompt || 'High quality photographic upscale',
+        prompt: prompt || 'High quality photographic image',
       }),
     });
   }
@@ -290,7 +293,10 @@ export async function transformSharpiiImage({
   }
 
   if (!response.ok || json.error) {
-    const msg = json.error?.message || json.message || `Sharpii transform error (${response.status})`;
+    let msg = json.error?.message || json.message || `Sharpii transform error (${response.status})`;
+    if (typeof msg === 'string' && msg.toLowerCase().includes('usage exceeded')) {
+      msg = 'Sharpii API credit limit reached on your Sharpii.ai account. Please check your active plan and remaining credits.';
+    }
     throw new Error(msg);
   }
 

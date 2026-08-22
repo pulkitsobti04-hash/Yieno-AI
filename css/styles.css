@@ -1601,13 +1601,33 @@ body {
 /* ============================================================
    CREATOR CANVAS
    ============================================================ */
-.creator-wrap { max-width: 1240px; margin: 0 auto; width: 100%; padding: 32px 24px 96px; display: flex; flex-direction: column; gap: 20px; }
-.creator-panels { display: grid; grid-template-columns: 1fr 320px; gap: 20px; }
-/* Shared by every tool page's body (see ToolPageShell.js's bodyId) — one
-   consistent vertical rhythm between whatever blocks a page stacks here
-   (notice bar, sample strip, the workspace grid, ...) instead of each page
-   hand-rolling its own spacing and drifting out of sync with the others. */
-#mode-workspace { display: flex; flex-direction: column; gap: 24px; }
+.creator-wrap {
+  max-width: 1240px;
+  margin: 0 auto;
+  width: 100%;
+  padding: 32px 24px 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  box-sizing: border-box;
+}
+.creator-panels { display: grid; grid-template-columns: 1fr 320px; gap: 20px; width: 100%; }
+/* Shared by every tool page's body (see ToolPageShell.js's bodyId) */
+#mode-workspace,
+#tool-workspace {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  width: 100%;
+  max-width: 1240px;
+}
+.studio-header,
+.studio-meta-line {
+  width: 100%;
+  max-width: 1240px;
+}
 .creator-panel {
   background: var(--bg-surface); border: 1px solid var(--border);
   border-radius: var(--radius-card); padding: 20px; display: flex; flex-direction: column; gap: 16px;
@@ -3335,11 +3355,12 @@ body {
    the wrap itself being the only visible surface. */
 .image-mode-wrap {
   display: grid;
-  grid-template-columns: 440px 1fr;
+  grid-template-columns: 460px minmax(0, 1fr);
   gap: 24px;
   align-items: stretch;
   width: 100%;
-  max-width: 1280px;
+  max-width: 1240px;
+  margin: 0 auto;
 }
 @media (max-width: 960px) {
   .image-mode-wrap { grid-template-columns: 1fr; }
