@@ -3,13 +3,12 @@
  * Copyright © 2025-2026 Yieno AI. All Rights Reserved.
  */
 // api/image.js — POST { prompt, aspectRatio, resolution } → generates an image via Sharpii.ai
-// (Flux 1 / Midjourney) with Cloudflare Workers AI fallback and returns stored image URL.
+// (Flux 1 / Midjourney) and returns stored image URL.
 import { applyCors } from './_lib/cors.js';
 import { resolveIdentity } from './_lib/identify.js';
 import { moderatePrompt } from './_lib/moderate.js';
 import { deductCredits, refundCredits, reserveImageQuota, releaseImageQuota } from './_lib/credits.js';
 import { generateSharpiiImage } from './_lib/sharpii.js';
-import { generateImage } from './_lib/cloudflare.js';
 import { enhanceGenerationPrompt } from './_lib/groq.js';
 import { uploadBuffer, generationKey } from './_lib/storage.js';
 import { getSupabase } from './_lib/supabase.js';
@@ -77,37 +76,30 @@ export default async function handler(req, res) {
   }).select('id').single();
 
   try {
-    let url = null;
+    const sharpiiResult = await generateSharpiiImage({
+      prompt: enhancedPrompt,
+      aspectRatio: req.body?.aspect_ratio || req.body?.aspectRatio || '1:1',
+      model: req.body?.model || 'flux-1-schnell',
+    });
+
+    if (!sharpiiResult?.imageUrl) {
+      throw new Error('Sharpii API did not return an image URL.');
+    }
+
+    let url = sharpiiResult.imageUrl;
     try {
-      const sharpiiResult = await generateSharpiiImage({
-        prompt: enhancedPrompt,
-        aspectRatio: req.body?.aspect_ratio || req.body?.aspectRatio || '1:1',
-        model: req.body?.model || 'flux-1-schnell',
-      });
-      if (sharpiiResult?.imageUrl) {
-        try {
-          const imgRes = await fetch(sharpiiResult.imageUrl);
-          if (imgRes.ok) {
-            const arrBuf = await imgRes.arrayBuffer();
-            const buffer = Buffer.from(arrBuf);
-            const contentType = imgRes.headers.get('content-type') || 'image/png';
-            const ext = contentType.includes('jpeg') || contentType.includes('jpg') ? 'jpg' : 'png';
-            const key = generationKey(userId, 'image', ext);
-            url = await uploadBuffer(buffer, key, contentType);
-          } else {
-            url = sharpiiResult.imageUrl;
-          }
-        } catch {
-          url = sharpiiResult.imageUrl;
-        }
+      const imgRes = await fetch(sharpiiResult.imageUrl);
+      if (imgRes.ok) {
+        const arrBuf = await imgRes.arrayBuffer();
+        const buffer = Buffer.from(arrBuf);
+        const contentType = imgRes.headers.get('content-type') || 'image/png';
+        const ext = contentType.includes('jpeg') || contentType.includes('jpg') ? 'jpg' : 'png';
+        const key = generationKey(userId, 'image', ext);
+        url = await uploadBuffer(buffer, key, contentType);
       }
-    } catch (sharpiiErr) {
-      console.warn('Sharpii image generation fallback to Cloudflare:', sharpiiErr.message);
-      const { base64, mimeType } = await generateImage(enhancedPrompt, { steps: 8 });
-      const buffer = Buffer.from(base64, 'base64');
-      const ext = mimeType.includes('jpeg') ? 'jpg' : mimeType.split('/')[1] || 'png';
-      const key = generationKey(userId, 'image', ext);
-      url = await uploadBuffer(buffer, key, mimeType);
+    } catch (uploadErr) {
+      console.warn('Re-hosting Sharpii image to Supabase storage failed, using direct URL:', uploadErr.message);
+      url = sharpiiResult.imageUrl;
     }
 
     await supabase.from('generations')

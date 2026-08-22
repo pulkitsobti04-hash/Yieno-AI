@@ -369,13 +369,7 @@ export function mountLiveImageToolPage(container, tool) {
         }
       });
 
-      // usedFallback means Cloudflare's img2img/inpainting call failed and
-      // this is a plain text-to-image render instead — it never saw the
-      // source photo, so it will not match it. Telling the user this
-      // plainly (instead of a generic success toast) is the whole point of
-      // this flag existing. fallbackReason (the real HTTP status/error) is
-      // logged AND printed on the result card itself, so it's visible in a
-      // screenshot without needing browser devtools or dashboard access.
+      // In case of any fallback generation tag
       if (usedFallback) {
         if (fallbackReason) console.warn('[Change Background fallback reason]', fallbackReason);
         document.dispatchEvent(new CustomEvent('toast:show', {

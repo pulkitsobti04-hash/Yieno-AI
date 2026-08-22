@@ -8,8 +8,6 @@ import { moderatePrompt } from './_lib/moderate.js';
 import { deductCredits, refundCredits, reserveImageQuota, releaseImageQuota } from './_lib/credits.js';
 import { upscaleImage } from './_lib/upscale.js';
 import { transformSharpiiImage } from './_lib/sharpii.js';
-import { transformImage, inpaintBackground } from './_lib/cloudflare.js';
-import { compositeChangeBackground } from './_lib/compositeBackground.js';
 import { expandEditPrompt } from './_lib/groq.js';
 import { uploadBuffer, generationKey } from './_lib/storage.js';
 import { getSupabase } from './_lib/supabase.js';
@@ -76,15 +74,13 @@ export default async function handler(req, res) {
 
   try {
     let out;
-    let usedFallback = false;
-    let fallbackReason = null;
 
     // 1. DEDICATED UPSCALE PIPELINE: 4K Lanczos3 Super-Resolution & Unblur
     if (tool === 'upscale') {
       try {
         out = await upscaleImage(imageB64, { scale: 4, enhanceClarity: true });
       } catch (upscaleErr) {
-        console.warn('[image-tools:upscale] Local upscale failed, trying Sharpii:', upscaleErr.message);
+        console.warn('[image-tools:upscale] Local upscale fallback to Sharpii:', upscaleErr.message);
         out = await transformSharpiiImage({
           tool: 'upscale',
           imageB64,
@@ -93,40 +89,13 @@ export default async function handler(req, res) {
         });
       }
     } else {
-      // 2. OTHER TOOLS: Try Sharpii Paid Studio Engine first
-      try {
-        out = await transformSharpiiImage({
-          tool,
-          imageB64,
-          prompt: checked.prompt,
-          strength: selectedStrength,
-        });
-      } catch (sharpiiErr) {
-        console.warn(`[image-tools:${tool}] Sharpii transform failed, attempting Cloudflare fallback —`, sharpiiErr.message);
-
-        // BACKUP FALLBACK: Cloudflare Workers AI / Inpainting / Compositing
-        if (tool === 'changeBg') {
-          try {
-            out = await inpaintBackground(checked.prompt, imageB64);
-          } catch (inpaintErr) {
-            console.warn('[image-tools:changeBg] inpainting failed, falling back to composite —', inpaintErr.message);
-            try {
-              out = await compositeChangeBackground(checked.prompt, imageB64);
-            } catch (compositeErr) {
-              console.warn('[image-tools:changeBg] composite also failed, falling back to plain generation —', compositeErr.message);
-              out = await transformImage(checked.prompt, imageB64, { strength: 0.28 });
-              usedFallback = true;
-              fallbackReason = compositeErr.message;
-            }
-          }
-        } else {
-          out = await transformImage(checked.prompt, imageB64, { strength: selectedStrength });
-          if (out.usedFallback) {
-            usedFallback = true;
-            fallbackReason = out.fallbackReason || sharpiiErr.message;
-          }
-        }
-      }
+      // 2. OTHER TOOLS: 100% Sharpii Paid Studio Engine
+      out = await transformSharpiiImage({
+        tool,
+        imageB64,
+        prompt: checked.prompt,
+        strength: selectedStrength,
+      });
     }
 
     const url = await uploadBuffer(Buffer.from(out.base64, 'base64'), generationKey(identity.userId, 'image', 'png'), out.mimeType || 'image/png');
@@ -135,8 +104,8 @@ export default async function handler(req, res) {
     return res.status(200).json({
       imageUrl: url,
       credits_deducted: charge.amount,
-      usedFallback,
-      fallbackReason,
+      usedFallback: false,
+      fallbackReason: null,
     });
   } catch (err) {
     await refundCredits(identity.userId, charge.amount, row?.id ?? null);

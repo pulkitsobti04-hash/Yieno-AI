@@ -25,7 +25,7 @@
 // single-centered-subject photos this tool targets and looks roughest on
 // off-center or irregularly-shaped subjects.
 import sharp from 'sharp';
-import { generateImage } from './cloudflare.js';
+import { generateSharpiiImage } from './sharpii.js';
 import { buildCenterSubjectAlphaRaw } from './mask.js';
 
 export async function compositeChangeBackground(prompt, imageB64) {
@@ -33,24 +33,16 @@ export async function compositeChangeBackground(prompt, imageB64) {
   const sourceBuf = Buffer.from(cleanB64, 'base64');
 
   const meta = await sharp(sourceBuf).metadata();
-  // Cap the working resolution — very large phone-camera uploads would
-  // otherwise make the per-pixel mask loop (mask.js) and the composite
-  // itself needlessly slow for no visible quality gain at output size.
   const maxDim = 1024;
   const scale = Math.min(1, maxDim / Math.max(meta.width, meta.height));
   const width = Math.round(meta.width * scale);
   const height = Math.round(meta.height * scale);
 
-  // The subject is composited in separately below, so this render must be
-  // an empty backdrop — otherwise FLUX tends to illustrate phrases like
-  // "studio lighting" literally (softboxes, light stands) as scene objects
-  // sitting behind the subject like unrelated clutter. FLUX-schnell is a
-  // distilled model that follows negative instructions ("no objects") poorly
-  // — positive framing ("a plain minimalist backdrop, nothing else in
-  // frame") works noticeably better in testing.
   const backgroundOnlyPrompt = `${prompt}. A plain minimalist empty backdrop, flat seamless surface, nothing else in frame, no furniture, no props, no visible light fixtures`;
-  const bg = await generateImage(backgroundOnlyPrompt, { steps: 8 });
-  const bgBuf = Buffer.from(bg.base64, 'base64');
+  const bgResult = await generateSharpiiImage({ prompt: backgroundOnlyPrompt, model: 'flux-1-schnell' });
+  const bgFetch = await fetch(bgResult.imageUrl);
+  const bgArr = await bgFetch.arrayBuffer();
+  const bgBuf = Buffer.from(bgArr);
   const bgResized = await sharp(bgBuf).resize(width, height, { fit: 'cover' }).png().toBuffer();
 
   // A thin feather (not mask.js's default) avoids jagged pixel edges without

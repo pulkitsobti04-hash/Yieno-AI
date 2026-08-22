@@ -61,10 +61,9 @@ export async function refundCredits(userId, amount, generationId = null) {
 const HIGH_DEMAND_THRESHOLD = 0.85;
 
 // Image generation quota — a per-user daily cap AND a site-wide daily cap
-// sized safely under Cloudflare Workers AI's 10,000 free neurons/day.
 export async function reserveImageQuota(userId) {
   const perUserCap = parseInt(process.env.DAILY_FREE_GENERATIONS || '10');
-  const globalCap  = parseInt(process.env.MAX_DAILY_CLOUDFLARE_IMAGES || '100');
+  const globalCap  = parseInt(process.env.MAX_DAILY_IMAGE_GENERATIONS || process.env.MAX_DAILY_CLOUDFLARE_IMAGES || '500');
   const supabase = getSupabase();
 
   const { data: userOk, error: e1 } = await supabase.rpc('reserve_daily_quota', {
@@ -94,7 +93,7 @@ export async function reserveImageQuota(userId) {
 /** Today's global image-generation count + configured cap — used by the
  *  capacity check above and by the admin usage endpoint (api/billing.js (?action=admin-usage)). */
 export async function getGlobalImageUsageToday() {
-  const globalCap = parseInt(process.env.MAX_DAILY_CLOUDFLARE_IMAGES || '100');
+  const globalCap = parseInt(process.env.MAX_DAILY_IMAGE_GENERATIONS || process.env.MAX_DAILY_CLOUDFLARE_IMAGES || '500');
   const { data } = await getSupabase()
     .from('daily_usage')
     .select('count')
