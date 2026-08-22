@@ -14,13 +14,13 @@ const SUFFIX = ' — ' + SITE_NAME;
 export const ROUTE_MAP = {
   discovery: {
     path: '/',
-    title: 'Yieno AI — Generative Visual AI Infrastructure',
-    description: 'AI image & 4K cinematic video generation built for creators — free daily credits, no card needed.',
+    title: 'Yieno AI — Type a prompt, get a finished image',
+    description: 'AI image generation built for creators — free daily credits, no card needed. Video coming soon.',
   },
   studio: {
     path: '/studio',
     title: 'Studio' + SUFFIX,
-    description: 'What do you want to create? Pick a tool — image, video or chat.',
+    description: 'What do you want to create? Pick a tool — image, chat or video.',
   },
   image: {
     path: '/image',
@@ -35,12 +35,12 @@ export const ROUTE_MAP = {
   video: {
     path: '/video',
     title: 'Video' + SUFFIX,
-    description: 'Every video tool in one place — text to video, frame to video, and more.',
+    description: 'Every video tool in one place — text to video, frame to video, and more. Built and ready, launching once billing is funded.',
   },
   'video-text': {
     path: '/video/text',
     title: 'Text to Video' + SUFFIX,
-    description: 'Generate cinematic 4K video from a natural language prompt.',
+    description: 'Generate video from a text prompt — built and ready, launching once billing is funded.',
   },
   'video-frame': {
     path: '/video/frame',

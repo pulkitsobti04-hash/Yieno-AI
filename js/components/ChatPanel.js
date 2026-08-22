@@ -61,16 +61,8 @@ function buildPage() {
   return `
     <section class="nm-chat-page">
       <div class="nm-chat-header">
-        <div class="badge appear appear--pop">
-          <svg class="badge-star" viewBox="0 0 24 24">
-            <path d="M12 2.6C12.55 2.6 12.88 3.15 13.08 4.7c.62 4.7 1.52 5.6 6.22 6.22 1.55.2 2.1.53 2.1 1.08s-.55.88-2.1 1.08c-4.7.62-5.6 1.52-6.22 6.22-.2 1.55-.53 2.1-1.08 2.1s-.88-.55-1.08-2.1c-.62-4.7-1.52-5.6-6.22-6.22C3.15 12.88 2.6 12.55 2.6 12s.55-.88 2.1-1.08c4.7-.62 5.6-1.52 6.22-6.22C11.12 3.15 11.45 2.6 12 2.6Z" />
-          </svg>
-          <span>Neural Creative Assistant • Free 0 Credits</span>
-        </div>
-        <h1 class="nm-chat-title">
-          Yieno AI <em>Studio Assistant</em>
-        </h1>
-        <p class="nm-chat-sub">Ask anything about prompt engineering, style mixing, camera choreography, or platform features.</p>
+        <h1>Yieno AI Assistant <span class="nm-chat-free-badge">Free — 0 credits</span></h1>
+        <p>Ask for help using Yieno AI, or get help writing a great generation prompt.</p>
       </div>
       <div class="nm-chat-window" id="nm-chat-window" aria-live="polite"></div>
       <div class="nm-chat-helper-chips">
@@ -78,9 +70,9 @@ function buildPage() {
       </div>
       <form class="nm-chat-input-row" id="nm-chat-form">
         <input class="nm-chat-input" id="nm-chat-input" type="text"
-          placeholder="Ask for prompt ideas, camera motions, or creative workflows…" autocomplete="off" />
+          placeholder="Ask Yieno AI anything…" autocomplete="off" />
         <button class="nm-chat-stop" id="nm-chat-stop" type="button" style="display:none">Stop</button>
-        <button class="nm-chat-send btn-solid" id="nm-chat-send" type="submit"><span class="nm-surge" aria-hidden="true"></span>Send</button>
+        <button class="nm-chat-send" id="nm-chat-send" type="submit"><span class="nm-surge" aria-hidden="true"></span>Send</button>
       </form>
     </section>`;
 }

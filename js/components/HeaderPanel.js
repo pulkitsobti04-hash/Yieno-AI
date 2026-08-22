@@ -189,15 +189,9 @@ function buildNavbar(activeView) {
   return `
     <nav class="nm-navbar" role="navigation" aria-label="Main navigation">
       <div class="nm-logo" id="nm-logo" role="button" tabindex="0" aria-label="${SITE_NAME} home">
-        <svg class="nm-logo-svg" viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-          <g transform="rotate(-30 12 12)">
-            <circle cx="7.3" cy="3.2" r="1.45" />
-            <rect x="5.5" y="4.7" width="3.6" height="14.6" rx="1.8" />
-            <rect x="14.9" y="4.7" width="3.6" height="14.6" rx="1.8" />
-            <circle cx="16.7" cy="20.8" r="1.45" />
-          </g>
-        </svg>
-        <span>Yieno<span class="logo-suffix">.ai</span></span>
+        <div class="nm-logo-icon">Y</div>
+        <span>${SITE_NAME}</span>
+        <span class="nm-beta-badge">BETA</span>
       </div>
 
       ${buildNavbarLinks(activeView)}
@@ -211,13 +205,13 @@ function buildNavbar(activeView) {
           </button>
           ${buildCreditsPopover()}
         </div>
-        <button class="nm-upgrade-btn btn btn-solid" id="nm-upgrade-btn" type="button">Start for Free</button>
+        <button class="nm-upgrade-btn" id="nm-upgrade-btn" type="button">${icon('zap', 14)} ${t('nav.upgrade')}</button>
         ${currentUser
           ? `<div class="nm-avatar" id="nm-avatar" role="button" tabindex="0" aria-label="Account settings" title="${currentUser.email ?? ''}">${(currentUser.email?.[0] ?? 'A').toUpperCase()}</div>`
           : `<button class="nm-login-btn" id="nm-login-btn" type="button">${t('nav.login')}</button>`}
       </div>
 
-      <button class="nm-hamburger burger" id="nm-hamburger" type="button"
+      <button class="nm-hamburger" id="nm-hamburger" type="button"
         aria-label="Toggle menu" aria-expanded="false">
         <span></span><span></span><span></span>
       </button>

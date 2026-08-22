@@ -31,7 +31,7 @@ const SIDEBAR_GROUPS = [
   ]},
   { label: 'Create', items: [
     { view: 'image', label: 'Image', icon: 'image' },
-    { view: 'video', label: 'Video', icon: 'video' },
+    { view: 'video', label: 'Video', icon: 'video', soon: true },
     { view: 'chat',  label: 'Chat',  icon: 'chat' },
   ]},
   { label: 'Library', items: [
@@ -78,10 +78,11 @@ function dispatch(view) {
 
 function navItem(item) {
   return `
-    <a class="nm-rail-item" href="${viewToPath(item.view)}" data-view="${item.view}" data-label="${item.label}" title="${item.label}" aria-label="${item.label}">
+    <a class="nm-rail-item" href="${viewToPath(item.view)}" data-view="${item.view}" data-label="${item.label}" title="${item.label}${item.soon ? ' (coming soon)' : ''}" aria-label="${item.label}${item.soon ? ' (coming soon)' : ''}">
       <span class="nm-rail-active-bar" aria-hidden="true"></span>
       <span class="nm-rail-icon">${iconSvg(item.icon)}</span>
       <span class="nm-rail-label">${item.label}</span>
+      ${item.soon ? '<span class="nm-rail-soon">Soon</span>' : ''}
     </a>`;
 }
 

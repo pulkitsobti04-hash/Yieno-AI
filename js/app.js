@@ -152,13 +152,10 @@ function buildPricingPage(account = {}) {
   return `
     <div class="pricing-wrap view-enter">
       <header class="pricing-hero">
-        <div class="badge appear appear--pop" style="margin: 0 auto 16px;">
-          <svg class="badge-star" viewBox="0 0 24 24">
-            <path d="M12 2.6C12.55 2.6 12.88 3.15 13.08 4.7c.62 4.7 1.52 5.6 6.22 6.22 1.55.2 2.1.53 2.1 1.08s-.55.88-2.1 1.08c-4.7.62-5.6 1.52-6.22 6.22-.2 1.55-.53 2.1-1.08 2.1s-.88-.55-1.08-2.1c-.62-4.7-1.52-5.6-6.22-6.22C3.15 12.88 2.6 12.55 2.6 12s.55-.88 2.1-1.08c4.7-.62 5.6-1.52 6.22-6.22C11.12 3.15 11.45 2.6 12 2.6Z" />
-          </svg>
-          <span>Transparent One-Time Credits • 10 Daily Free</span>
+        <div class="pricing-hero-badge">
+          ${icon('sparkles', 13)} TRANSPARENT ONE-TIME CREDITS
         </div>
-        <h1 class="pricing-hero-title">Honest Pricing. <em>Zero Subscription Traps.</em></h1>
+        <h1 class="pricing-hero-title">Honest Pricing. Zero Subscription Traps.</h1>
         <p class="pricing-hero-sub">
           Enjoy 10 free credits every single day. When you need high volume or cinematic video, buy credit packs that stack instantly and never expire.
         </p>
@@ -801,7 +798,7 @@ function bindLibraryEvents(target) {
 function buildStubPage(title, desc) {
   return `
     <div class="nm-stub-page view-enter">
-      <span class="nm-stub-pill">Studio Module</span>
+      <span class="nm-stub-pill">Coming soon</span>
       <h1>${title}</h1>
       <p>${desc}</p>
       <button class="nm-stub-back" data-view="discovery" type="button">&#8592; Back to home</button>
@@ -1976,31 +1973,34 @@ function initLenis() {
 }
 
 function initApp() {
-  try { initCursor(); } catch (e) { console.warn('Cursor init:', e); }
-  try { init3DCursor(); } catch (e) { console.warn('3D Cursor init:', e); }
-  try { initLenis(); } catch (e) { console.warn('Lenis init:', e); }
-  try { initMagneticCTAs(); } catch (e) { console.warn('Magnetic CTA init:', e); }
-  try { initToastListener(); } catch (e) { console.warn('Toast init:', e); }
+  initCursor();
+  init3DCursor();
+  initLenis();
+  initMagneticCTAs();
+  initToastListener();
 
   const mainApp  = document.getElementById('main-app');
   const footerEl = document.getElementById('footer-root');
 
-  if (mainApp) {
-    mainApp.style.display = 'block';
-    mainApp.style.opacity = '1';
+  if (!mainApp) {
+    console.error('Critical: #main-app not found');
+    return;
   }
 
-  try { mountHeader(document.getElementById('header-root')); } catch (e) { console.error('Header mount:', e); }
-  try { mountSidebar(document.getElementById('sidebar-root')); } catch (e) { console.error('Sidebar mount:', e); }
+  mountHeader(document.getElementById('header-root'));
+  mountSidebar(document.getElementById('sidebar-root'));
 
   if (footerEl) {
-    try {
-      footerEl.innerHTML = buildFooter();
-      bindFooterEvents(footerEl);
-    } catch (e) {
-      console.error('Footer mount:', e);
-    }
+    footerEl.innerHTML = buildFooter();
+    bindFooterEvents(footerEl);
   }
+
+
+  mainApp.style.display = 'block';
+  // Never hide the complete application behind an animation. If a browser
+  // throttles/cancels Web Animations during first paint, the old fade could
+  // leave the shell permanently transparent while its background kept running.
+  mainApp.style.opacity = '1';
 
   // Resolve whatever URL the browser is actually showing — direct loads,
   // refreshes and shared links must all render the matching page instead

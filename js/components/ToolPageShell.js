@@ -20,18 +20,13 @@ export function buildToolPageShell({ eyebrow, title, sub, metaLine, bodyId = 'to
     <div class="creator-wrap view-enter">
       <div class="studio-header">
         <div class="studio-header-text">
-          <div class="badge appear appear--pop" style="margin-bottom: 12px;">
-            <svg class="badge-star" viewBox="0 0 24 24">
-              <path d="M12 2.6C12.55 2.6 12.88 3.15 13.08 4.7c.62 4.7 1.52 5.6 6.22 6.22 1.55.2 2.1.53 2.1 1.08s-.55.88-2.1 1.08c-4.7.62-5.6 1.52-6.22 6.22-.2 1.55-.53 2.1-1.08 2.1s-.88-.55-1.08-2.1c-.62-4.7-1.52-5.6-6.22-6.22C3.15 12.88 2.6 12.55 2.6 12s.55-.88 2.1-1.08c4.7-.62 5.6-1.52 6.22-6.22C11.12 3.15 11.45 2.6 12 2.6Z" />
-            </svg>
-            <span>${eyebrow || 'Frontier Creative Tool'}</span>
-          </div>
-          <h1 class="studio-h1-luxury">${title}</h1>
-          <p class="studio-sub-luxury">${sub}</p>
+          <span class="section-eyebrow">${eyebrow}</span>
+          <h1>${title}</h1>
+          <p>${sub}</p>
         </div>
         <div class="studio-header-actions">
           ${pill ? `<span class="nm-pill-neutral">${pill}</span>` : ''}
-          <button class="studio-header-back btn-solid" id="btn-back-discovery" type="button" style="height: 36px; padding: 0 16px; font-size: 13px;">
+          <button class="studio-header-back" id="btn-back-discovery" type="button">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
             ${t('creator.back')}
           </button>
