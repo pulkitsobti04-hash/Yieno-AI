@@ -6,6 +6,7 @@ import { transformImage } from '../services/novaApi.js';
 import { buildToolPageShell, bindToolPageBack } from './ToolPageShell.js';
 import { icon } from '../services/icons.js';
 import { refreshCredits } from './HeaderPanel.js';
+import { showOutOfCreditsModal } from '../services/creditsModal.js';
 
 const SAMPLE_PRESETS = [
   { id: 'perfume', label: 'Luxury Perfume', src: '/template-previews/product-perfume-bottle.jpg', prompt: 'Gold rim lighting, dramatic black pedestal reflections' },
@@ -397,13 +398,19 @@ export function mountLiveImageToolPage(container, tool) {
     } catch (err) {
       emptyView.style.display = 'flex';
       resultView.style.display = 'none';
-      document.dispatchEvent(new CustomEvent('toast:show', {
-        detail: {
-          type: 'error',
-          title: 'Transformation failed',
-          message: err?.error || 'Could not process image. Please try again.',
-        },
-      }));
+      if (err?.needsAuth) {
+        document.dispatchEvent(new CustomEvent('auth:open'));
+      } else if (err?.status === 402 || (err?.error && err.error.includes('credit')) || (err?.message && err.message.includes('credit'))) {
+        showOutOfCreditsModal(tool.credits || 2);
+      } else {
+        document.dispatchEvent(new CustomEvent('toast:show', {
+          detail: {
+            type: 'error',
+            title: 'Transformation failed',
+            message: err?.error || err?.message || 'Could not process image. Please try again.',
+          },
+        }));
+      }
     } finally {
       isProcessing = false;
       generateBtn.disabled = false;

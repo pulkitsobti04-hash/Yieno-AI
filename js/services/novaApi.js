@@ -34,7 +34,7 @@ async function apiFetch(path, options = {}) {
 }
 
 /**
- * Generates an image via /api/image (Kie.ai Flux 2 Pro / Cloudflare fallback).
+ * Generates an image via /api/image (Sharpii.ai Flux / Cloudflare Workers AI fallback).
  * @returns {Promise<{ imageUrl: string, credits_deducted?: number }>}
  */
 export async function generateImage(prompt, options = {}) {
@@ -66,21 +66,51 @@ export async function transformImage(tool, imageB64, prompt = '', options = {}) 
 /**
  * Submits a video generation job via /api/video and polls /api/video-status
  * until completed or failed.
- * @param {string} prompt
- * @param {{ aspectRatio?: string, duration?: number, onProgress?: (msg: string) => void }} [options]
- * @returns {Promise<{ videoUrl: string, credits_deducted?: number }>}
+ * Supports both signatures:
+ *   generateVideo(prompt, options)
+ *   generateVideo({ prompt, aspectRatio, duration, ... })
+ * @returns {Promise<{ videoUrl: string, outputUrl: string, credits_deducted?: number }>}
  */
-export async function generateVideo(prompt, { aspectRatio = '16:9', duration = 5, onProgress } = {}) {
+export async function generateVideo(promptOrOpts, maybeOpts = {}) {
+  let prompt = '';
+  let options = {};
+
+  if (typeof promptOrOpts === 'object' && promptOrOpts !== null) {
+    prompt = promptOrOpts.prompt || '';
+    options = promptOrOpts;
+  } else {
+    prompt = promptOrOpts || '';
+    options = maybeOpts || {};
+  }
+
+  const {
+    aspectRatio = '16:9',
+    duration = 5,
+    imageUrl = null,
+    startFrame = null,
+    endFrame = null,
+    model = null,
+    onProgress,
+  } = options;
+
   if (onProgress) onProgress('Submitting prompt to AI video engine...');
   const initData = await apiFetch('/api/video', {
     method: 'POST',
-    body: JSON.stringify({ prompt, aspectRatio, duration }),
+    body: JSON.stringify({
+      prompt,
+      aspectRatio,
+      duration,
+      imageUrl,
+      startFrame,
+      endFrame,
+      model,
+    }),
   });
 
   const taskId = initData.taskId;
   const generationId = initData.generationId;
   if (!taskId) {
-    if (initData.videoUrl) return { videoUrl: initData.videoUrl };
+    if (initData.videoUrl) return { videoUrl: initData.videoUrl, outputUrl: initData.videoUrl, credits_deducted: initData.creditsSpent };
     throw { error: 'Invalid response from video engine' };
   }
 
@@ -100,7 +130,11 @@ export async function generateVideo(prompt, { aspectRatio = '16:9', duration = 5
 
       if (statusData.status === 'completed' && statusData.videoUrl) {
         if (onProgress) onProgress('Finalizing 1080p render...');
-        return { videoUrl: statusData.videoUrl, credits_deducted: initData.creditsSpent || 5 };
+        return {
+          videoUrl: statusData.videoUrl,
+          outputUrl: statusData.videoUrl,
+          credits_deducted: initData.creditsSpent || 25,
+        };
       }
 
       if (statusData.status === 'failed') {

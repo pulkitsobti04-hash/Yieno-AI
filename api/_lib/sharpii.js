@@ -11,18 +11,38 @@ export async function createVideoGeneration({
   model = 'kling-v2.6-pro-t2v',
   aspectRatio = '16:9',
   duration = 5,
+  imageUrl = null,
+  startFrame = null,
+  endFrame = null,
+  negativePrompt = null,
 }) {
   const apiKey = process.env.SHARPII_API_KEY;
   if (!apiKey) {
     throw new Error('SHARPII_API_KEY is not configured on the server.');
   }
 
+  // If an input image or start frame is provided, automatically switch to i2v model if using default t2v
+  let selectedModel = model;
+  if ((imageUrl || startFrame) && selectedModel === 'kling-v2.6-pro-t2v') {
+    selectedModel = 'kling-v2.6-pro-i2v';
+  }
+
   const payload = {
-    model,
-    prompt: prompt.trim(),
+    model: selectedModel,
+    prompt: (prompt || '').trim(),
     aspect_ratio: aspectRatio,
     duration: Number(duration) || 5,
   };
+
+  if (imageUrl || startFrame) {
+    payload.image_url = imageUrl || startFrame;
+  }
+  if (endFrame) {
+    payload.end_frame_url = endFrame;
+  }
+  if (negativePrompt) {
+    payload.negative_prompt = negativePrompt;
+  }
 
   const response = await fetch(`${SHARPII_API_BASE}/videos/generate`, {
     method: 'POST',
@@ -46,7 +66,7 @@ export async function createVideoGeneration({
     throw new Error(msg);
   }
 
-  const task = json?.data?.task;
+  const task = json?.data?.task || json?.task || json?.data;
   if (!task || !task.id) {
     throw new Error('No task ID returned by Sharpii Video API.');
   }
@@ -54,7 +74,7 @@ export async function createVideoGeneration({
   return {
     taskId: task.id,
     status: task.status || 'queued',
-    model: task.model,
+    model: task.model || selectedModel,
     pollingUrl: task.polling_url || `${SHARPII_API_BASE}/tasks/${task.id}`,
     creditsCharged: json?.meta?.credits_charged,
   };
@@ -86,13 +106,14 @@ export async function pollVideoTask(taskId) {
     throw new Error(msg);
   }
 
-  const rawOutputs = data?.outputs || [];
+  const data = json?.data || json;
+  const rawOutputs = data?.outputs || (data?.video_url ? [data.video_url] : []);
   const outputs = rawOutputs.map(o => typeof o === 'string' ? o : o?.url).filter(Boolean);
-  const videoUrl = outputs[0] || null;
+  const videoUrl = outputs[0] || data?.video_url || null;
 
   return {
     id: data?.id || taskId,
-    status: data?.status, // 'queued' | 'processing' | 'completed' | 'failed'
+    status: data?.status || 'queued', // 'queued' | 'processing' | 'completed' | 'failed'
     model: data?.model,
     modelName: data?.model_name,
     outputs,
@@ -100,6 +121,72 @@ export async function pollVideoTask(taskId) {
     generationTimeMs: data?.generation_time_ms,
     createdAt: data?.created_at,
     updatedAt: data?.updated_at,
-    error: data?.error || null,
+    error: data?.error?.message || data?.error || null,
   };
+}
+
+export async function generateSharpiiImage({
+  prompt,
+  model = 'flux-1-schnell',
+  aspectRatio = '1:1',
+  negativePrompt = null,
+}) {
+  const apiKey = process.env.SHARPII_API_KEY;
+  if (!apiKey) {
+    throw new Error('SHARPII_API_KEY is not configured on the server.');
+  }
+
+  const payload = {
+    model,
+    prompt: (prompt || '').trim(),
+    aspect_ratio: aspectRatio,
+  };
+  if (negativePrompt) payload.negative_prompt = negativePrompt;
+
+  const response = await fetch(`${SHARPII_API_BASE}/images/generate`, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const responseText = await response.text();
+  let json;
+  try {
+    json = JSON.parse(responseText);
+  } catch (err) {
+    throw new Error(`Invalid response from Sharpii API (${response.status}): ${responseText.slice(0, 200)}`);
+  }
+
+  if (!response.ok || json.error) {
+    const msg = json.error?.message || json.message || `Sharpii Image API returned status ${response.status}`;
+    throw new Error(msg);
+  }
+
+  // Direct image URL in response
+  const directUrl = json?.data?.url || json?.data?.imageUrl || json?.data?.[0]?.url || json?.data?.outputs?.[0] || json?.imageUrl || json?.output_url;
+  if (directUrl) {
+    return { imageUrl: directUrl };
+  }
+
+  // If task returned, poll for result
+  const taskId = json?.data?.task?.id || json?.task?.id || json?.data?.id || json?.taskId;
+  if (taskId) {
+    const maxAttempts = 30;
+    for (let i = 0; i < maxAttempts; i++) {
+      await new Promise(r => setTimeout(r, 2000));
+      const pollRes = await pollVideoTask(taskId);
+      if (pollRes.status === 'completed') {
+        const outUrl = pollRes.outputs?.[0] || pollRes.videoUrl;
+        if (outUrl) return { imageUrl: outUrl };
+      }
+      if (pollRes.status === 'failed') {
+        throw new Error(pollRes.error || 'Sharpii image generation task failed.');
+      }
+    }
+  }
+
+  throw new Error('No image output returned by Sharpii API.');
 }

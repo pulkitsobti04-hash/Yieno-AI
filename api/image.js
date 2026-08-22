@@ -2,13 +2,13 @@
  * Yieno AI Platform — Proprietary Source Code
  * Copyright © 2025-2026 Yieno AI. All Rights Reserved.
  */
-// api/image.js — POST { prompt, aspectRatio, resolution } → generates an image via Kie.ai
-// (Flux 2 Pro) with Cloudflare Workers AI fallback and returns stored image URL.
+// api/image.js — POST { prompt, aspectRatio, resolution } → generates an image via Sharpii.ai
+// (Flux 1 / Midjourney) with Cloudflare Workers AI fallback and returns stored image URL.
 import { applyCors } from './_lib/cors.js';
 import { resolveIdentity } from './_lib/identify.js';
 import { moderatePrompt } from './_lib/moderate.js';
 import { deductCredits, refundCredits, reserveImageQuota, releaseImageQuota } from './_lib/credits.js';
-import { generateKieImage } from './_lib/kie.js';
+import { generateSharpiiImage } from './_lib/sharpii.js';
 import { generateImage } from './_lib/cloudflare.js';
 import { enhanceGenerationPrompt } from './_lib/groq.js';
 import { uploadBuffer, generationKey } from './_lib/storage.js';
@@ -79,15 +79,14 @@ export default async function handler(req, res) {
   try {
     let url = null;
     try {
-      const kieResult = await generateKieImage({
+      const sharpiiResult = await generateSharpiiImage({
         prompt: enhancedPrompt,
         aspectRatio: req.body?.aspect_ratio || req.body?.aspectRatio || '1:1',
-        resolution: req.body?.resolution || '1K',
-        model: req.body?.model || 'flux-2/pro-text-to-image',
+        model: req.body?.model || 'flux-1-schnell',
       });
-      if (kieResult?.imageUrl) {
+      if (sharpiiResult?.imageUrl) {
         try {
-          const imgRes = await fetch(kieResult.imageUrl);
+          const imgRes = await fetch(sharpiiResult.imageUrl);
           if (imgRes.ok) {
             const arrBuf = await imgRes.arrayBuffer();
             const buffer = Buffer.from(arrBuf);
@@ -96,14 +95,14 @@ export default async function handler(req, res) {
             const key = generationKey(userId, 'image', ext);
             url = await uploadBuffer(buffer, key, contentType);
           } else {
-            url = kieResult.imageUrl;
+            url = sharpiiResult.imageUrl;
           }
         } catch {
-          url = kieResult.imageUrl;
+          url = sharpiiResult.imageUrl;
         }
       }
-    } catch (kieErr) {
-      console.warn('Kie.ai image generation fallback to Cloudflare:', kieErr.message);
+    } catch (sharpiiErr) {
+      console.warn('Sharpii image generation fallback to Cloudflare:', sharpiiErr.message);
       const { base64, mimeType } = await generateImage(enhancedPrompt, { steps: 8 });
       const buffer = Buffer.from(base64, 'base64');
       const ext = mimeType.includes('jpeg') ? 'jpg' : mimeType.split('/')[1] || 'png';

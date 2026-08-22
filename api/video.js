@@ -47,6 +47,10 @@ export default async function handler(req, res) {
   const aspectRatio = req.body?.aspectRatio || req.body?.aspect_ratio || '16:9';
   const duration = Number(req.body?.duration) || 5;
   const model = req.body?.model || 'kling-v2.6-pro-t2v';
+  const imageUrl = req.body?.imageUrl || req.body?.image_url || req.body?.sourceImage || req.body?.startFrame || null;
+  const startFrame = req.body?.startFrame || req.body?.start_frame || null;
+  const endFrame = req.body?.endFrame || req.body?.end_frame || null;
+  const negativePrompt = req.body?.negativePrompt || req.body?.negative_prompt || null;
 
   const supabase = getSupabase();
   let pendingRow = null;
@@ -70,6 +74,10 @@ export default async function handler(req, res) {
       model,
       aspectRatio,
       duration,
+      imageUrl,
+      startFrame,
+      endFrame,
+      negativePrompt,
     });
 
     if (pendingRow?.id) {
@@ -78,7 +86,7 @@ export default async function handler(req, res) {
           task_id: result.taskId,
           aspect_ratio: aspectRatio,
           duration,
-          model,
+          model: result.model || model,
         }
       }).eq('id', pendingRow.id);
     }

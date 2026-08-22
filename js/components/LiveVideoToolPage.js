@@ -448,32 +448,28 @@ export function mountLiveVideoToolPage(container, tool) {
 
       refreshCredits();
 
-      if (res && res.outputUrl) {
+      const finalVideoUrl = res?.videoUrl || res?.outputUrl;
+      if (finalVideoUrl) {
         if (previewVideo) {
-          previewVideo.src = res.outputUrl;
+          previewVideo.src = finalVideoUrl;
+          previewVideo.controls = true;
           previewVideo.play().catch(() => {});
+        }
+        if (downloadLink) {
+          downloadLink.href = finalVideoUrl;
         }
         document.dispatchEvent(new CustomEvent('toast:show', {
           detail: { type: 'success', title: 'Video generated successfully!' },
         }));
-      } else {
-        // Sample preview fallback
-        setTimeout(() => {
-          if (previewVideo) {
-            previewVideo.currentTime = 0;
-            previewVideo.play().catch(() => {});
-          }
-          document.dispatchEvent(new CustomEvent('toast:show', {
-            detail: { type: 'success', title: `${config.title} generated in 1080p!` },
-          }));
-        }, 1200);
       }
     } catch (err) {
-      if (err.message && (err.message.includes('credit') || err.message.includes('402'))) {
+      if (err?.needsAuth) {
+        document.dispatchEvent(new CustomEvent('auth:open'));
+      } else if (err?.status === 402 || (err?.error && err.error.includes('credit')) || (err?.message && err.message.includes('credit'))) {
         showOutOfCreditsModal(config.credits);
       } else {
         document.dispatchEvent(new CustomEvent('toast:show', {
-          detail: { type: 'error', title: 'Generation failed', message: err.message || 'Server error' },
+          detail: { type: 'error', title: 'Generation failed', message: err?.error || err?.message || 'Server error' },
         }));
       }
     } finally {
