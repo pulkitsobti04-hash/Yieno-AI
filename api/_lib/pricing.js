@@ -8,13 +8,7 @@
 // price (see api/billing.js (?action=create-order), which reads amounts from here only).
 //
 // RULE FOR WHOEVER ADDS A NEW PLAN/PACK: price must stay comfortably above
-// est_cost × realistic usage, or every sale loses money. The previously-
-// floated "₹49 for 10 videos" idea failed this — 10 fal.ai-class video
-// generations cost roughly ₹500+, so that plan would have lost money on
-// every single customer. Image credit packs are safe because Cloudflare
-// Workers AI's free tier covers the underlying generation cost — see
-// api/_lib/credits.js's MAX_DAILY_CLOUDFLARE_IMAGES cap for how that's kept
-// safely inside the free allowance regardless of how many packs sell.
+// est_cost × realistic usage, engineered with healthy margins over Sharpii AI compute.
 export const PLANS = {
   free: {
     id: 'free',

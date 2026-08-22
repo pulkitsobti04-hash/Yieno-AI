@@ -3,10 +3,7 @@
  * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
 // js/components/ImageStudio.js — the /image page: composer (prompt, style,
-// aspect, count, Generate) + result area. Cloudflare Workers AI (Flux
-// Schnell) backed via /api/image, real generation, no polling. Split out of
-// the old tabbed /create page — Image is a real, standalone destination now,
-// not one mode among several sharing a page.
+// aspect, count, Generate) + result area. Sharpii.ai (Flux) backed via /api/image, real generation.
 import { animate } from '../motion.js';
 import { generateImage } from '../services/novaApi.js';
 import { getAccount, refreshCredits } from './HeaderPanel.js';
@@ -17,8 +14,7 @@ import { buildToolPageShell, bindToolPageBack } from './ToolPageShell.js';
 
 // A small, hand-picked spread across categories (same picks as the landing
 // page's hero/showcase — see DiscoveryFeed.js) so a new user can generate
-// in seconds without leaving the composer. Real Cloudflare-rendered
-// previews, never stock photography.
+// in seconds without leaving the composer.
 const FEATURED_TEMPLATE_IDS = [
   'product-sneaker-studio', 'portrait-cinematic-closeup', 'social-flatlay',
   'art-cyberpunk-city', 'food-burger-closeup', 'fashion-editorial-pose',
@@ -29,13 +25,7 @@ const FEATURED_TEMPLATES = FEATURED_TEMPLATE_IDS
 
 const MAX_CHARS = 2000;
 
-// Style presets are prompt-engineering, not a model parameter — Cloudflare's
-// flux-1-schnell only accepts { prompt, steps }, confirmed against its own
-// docs (see api/_lib/cloudflare.js). A fake "aspect ratio" dropdown the model
-// can't actually honor isn't something this app does anywhere else, so
-// there isn't one here either — only options that actually do something.
-// `thumb` is a real template preview standing in for the style — omitted only
-// for 'No style' (nothing to show).
+// Style presets are prompt-engineering, engineered for Sharpii Flux.
 const IMAGE_STYLES = [
   { id: '',          label: 'No style',   suffix: '' },
   { id: 'photo',     label: 'Photo',      suffix: ', photorealistic, DSLR photo, sharp focus', thumb: '/template-previews/portrait-golden-hour.jpg' },

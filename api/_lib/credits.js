@@ -63,7 +63,7 @@ const HIGH_DEMAND_THRESHOLD = 0.85;
 // Image generation quota — a per-user daily cap AND a site-wide daily cap
 export async function reserveImageQuota(userId) {
   const perUserCap = parseInt(process.env.DAILY_FREE_GENERATIONS || '10');
-  const globalCap  = parseInt(process.env.MAX_DAILY_IMAGE_GENERATIONS || process.env.MAX_DAILY_CLOUDFLARE_IMAGES || '500');
+  const globalCap  = parseInt(process.env.MAX_DAILY_IMAGE_GENERATIONS || '500');
   const supabase = getSupabase();
 
   const { data: userOk, error: e1 } = await supabase.rpc('reserve_daily_quota', {
@@ -93,7 +93,7 @@ export async function reserveImageQuota(userId) {
 /** Today's global image-generation count + configured cap — used by the
  *  capacity check above and by the admin usage endpoint (api/billing.js (?action=admin-usage)). */
 export async function getGlobalImageUsageToday() {
-  const globalCap = parseInt(process.env.MAX_DAILY_IMAGE_GENERATIONS || process.env.MAX_DAILY_CLOUDFLARE_IMAGES || '500');
+  const globalCap = parseInt(process.env.MAX_DAILY_IMAGE_GENERATIONS || '500');
   const { data } = await getSupabase()
     .from('daily_usage')
     .select('count')
@@ -113,11 +113,7 @@ export async function releaseImageQuota(userId) {
   await supabase.rpc('release_daily_quota', { p_identity: 'global', p_kind: 'image' });
 }
 
-// Chat quota — independent of image's budget (chat costs 0 credits and
-// doesn't touch Cloudflare's neuron budget at all), but still needs a
-// per-user daily cap so it can't be used to hammer Groq's free tier or run
-// up their rate limits on our account. No global cap — Groq's free tier is
-// generous enough that per-user is the only realistic abuse vector.
+// Chat quota — independent of image budget, per-user daily cap.
 export async function reserveChatQuota(userId) {
   const cap = parseInt(process.env.DAILY_FREE_CHAT_MESSAGES || '200');
   const { data, error } = await getSupabase().rpc('reserve_daily_quota', {

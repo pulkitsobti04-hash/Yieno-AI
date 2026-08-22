@@ -2,11 +2,9 @@
  * Yieno AI Platform — Proprietary Source Code
  * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
-// js/services/novaApi.js — Cloudflare Workers AI image + Groq chat, via our
-// own same-origin /api/* Vercel functions. Never calls Cloudflare/Groq
-// directly from the browser. Both require a real signed-in Supabase user —
-// there's no anonymous path, so every call attaches the current session's
-// access token as a Bearer header.
+// js/services/novaApi.js — Sharpii.ai generation & Groq chat, via our
+// own same-origin /api/* Vercel functions. Both require a real signed-in Supabase user —
+// every call attaches the current session's access token as a Bearer header.
 import { getAccessToken } from './supabaseClient.js';
 
 async function apiFetch(path, options = {}) {
@@ -34,7 +32,7 @@ async function apiFetch(path, options = {}) {
 }
 
 /**
- * Generates an image via /api/image (Sharpii.ai Flux / Cloudflare Workers AI fallback).
+ * Generates an image via /api/image (Sharpii.ai Flux / Midjourney).
  * @returns {Promise<{ imageUrl: string, credits_deducted?: number }>}
  */
 export async function generateImage(prompt, options = {}) {
@@ -55,11 +53,6 @@ export async function transformImage(tool, imageB64, prompt = '', options = {}) 
     method: 'POST',
     body: JSON.stringify({ tool, imageB64, prompt, strength: options?.strength }),
   });
-  // usedFallback: true means the source image couldn't be edited (Cloudflare
-  // img2img/inpainting failed) and this is a fresh text-to-image render
-  // instead — the subject was NOT preserved. Callers must tell the user,
-  // not present it as if their photo had been edited. fallbackReason is the
-  // actual Cloudflare HTTP status/error text, for diagnosing why.
   return { imageUrl: data.imageUrl, usedFallback: !!data.usedFallback, fallbackReason: data.fallbackReason || null };
 }
 

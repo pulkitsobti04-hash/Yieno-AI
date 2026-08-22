@@ -2,18 +2,7 @@
  * Yieno AI Platform — Proprietary Source Code
  * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
-// api/_lib/mask.js — heuristic "where's the subject" mask for Change
-// Background. Workers AI has no segmentation model, so there's no way to
-// auto-detect where the real subject is in an uploaded photo. This uses a
-// soft-edged ellipse covering the frame's center instead — a reasonable
-// approximation for the single-centered-subject photos (portraits, product
-// shots, movie posters) the tool targets. It will mis-mask off-center or
-// multi-subject photos; that's a known limitation of not having real
-// segmentation available, not something to paper over.
-//
-// Geometry was tuned empirically against Cloudflare's live inpainting
-// endpoint: an earlier version covered ~90% of the frame height, which left
-// almost no real background outside the "subject" region to ever change.
+// api/_lib/mask.js — heuristic "where's the subject" mask for Change Background.
 import zlib from 'zlib';
 
 const CRC_TABLE = (() => {

@@ -2,27 +2,8 @@
  * Yieno AI Platform — Proprietary Source Code
  * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
-// api/_lib/compositeBackground.js — Change Background via deterministic
-// compositing instead of trusting a diffusion model to edit around a mask.
-//
-// Direct testing against Cloudflare's live API (see commit history) found
-// both diffusion-based approaches unreliable on this account: img2img
-// (@cf/runwayml/stable-diffusion-v1-5-img2img) returns HTTP 429 "Capacity
-// temporarily exceeded" consistently, and the inpainting model
-// (@cf/runwayml/stable-diffusion-v1-5-inpainting), while reachable, barely
-// applies partial masks — a full-frame mask regenerates completely, but a
-// realistic "keep the subject, repaint the background" mask produced almost
-// no visible change in testing.
-//
-// FLUX-1-schnell text-to-image, by contrast, responded correctly on every
-// test call. So instead of asking a diffusion model to edit around a mask,
-// this generates the new background as a plain FLUX render (reliable) and
-// pastes the original subject's exact pixels on top using the heuristic
-// mask as an alpha channel (sharp, deterministic — no model involved for
-// that half at all). The subject is guaranteed pixel-exact; the tradeoff is
-// the cutout edge is only as good as the heuristic ellipse mask (no real
-// segmentation model exists on Workers AI), so it works best on the
-// single-centered-subject photos this tool targets and looks roughest on
+// api/_lib/compositeBackground.js — Change Background via Sharpii Flux generation
+// and deterministic compositing.
 // off-center or irregularly-shaped subjects.
 import sharp from 'sharp';
 import { generateSharpiiImage } from './sharpii.js';
