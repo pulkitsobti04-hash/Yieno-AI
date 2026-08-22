@@ -175,7 +175,7 @@ function suiteGrid() {
       <div class="nm-caps-grid">
         <a class="nm-caps-card nm-caps-card--large" href="/image" data-view="image">
           <div class="nm-caps-card-content">
-            <span class="nm-caps-pill"><span class="nm-caps-pill-dot"></span>AI IMAGE ENGINE</span>
+            <span class="nm-caps-pill">AI IMAGE ENGINE</span>
             <h3>Next-gen image generation</h3>
             <p>Photorealistic images with sharp detail, lighting, and texture — a few seconds per render.</p>
             <span class="nm-caps-link">Open Image Studio ${icon('arrow-right', 14)}</span>
@@ -184,19 +184,19 @@ function suiteGrid() {
         </a>
         <a class="nm-caps-card nm-caps-card--medium" href="/video" data-view="video">
           <div class="nm-caps-card-content">
-            <span class="nm-caps-pill"><span class="nm-caps-pill-dot"></span>AI VIDEO STUDIO</span>
+            <span class="nm-caps-pill">AI VIDEO STUDIO</span>
             <h3>Cinematic video engine</h3>
             <p>Generate fluid 1080p motion, multi-axis camera flight, and cinematic physics.</p>
             <span class="nm-caps-link">Open Video Studio ${icon('arrow-right', 14)}</span>
           </div>
           <div class="nm-caps-visual nm-caps-visual--video">
             <video src="/videos/showcase/video_01_tokyo_drone.mp4" muted loop playsinline autoplay preload="metadata" aria-hidden="true" style="width:100%;height:100%;object-fit:cover"></video>
-            <span class="nm-example-badge" style="background:rgba(11,10,16,0.88);border:1px solid rgba(139,92,246,0.4);color:#c4b5fd;backdrop-filter:blur(10px)">1080p HD</span>
+            <span class="nm-example-badge" style="background:rgba(139,92,246,0.3);border:1px solid rgba(139,92,246,0.5);color:#c4b5fd">1080p HD</span>
           </div>
         </a>
         <a class="nm-caps-card nm-caps-card--small nm-caps-card--chat" href="/chat" data-view="chat">
           <div class="nm-caps-card-content">
-            <span class="nm-caps-pill"><span class="nm-caps-pill-dot nm-caps-pill-dot--green"></span>FREE TO USE</span>
+            <span class="nm-caps-pill">FREE TO USE</span>
             <h3>Yieno AI Assistant</h3>
             <p>Refine your ideas into camera angles, lighting cues, and better prompts.</p>
             <span class="nm-caps-link">Chat with Yieno AI ${icon('arrow-right', 14)}</span>
