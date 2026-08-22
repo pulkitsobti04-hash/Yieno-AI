@@ -194,34 +194,20 @@ function suiteGrid() {
             <span class="nm-example-badge" style="background:rgba(139,92,246,0.3);border:1px solid rgba(139,92,246,0.5);color:#c4b5fd">1080p HD</span>
           </div>
         </a>
-        <a class="nm-caps-card nm-caps-card--small nm-caps-card--chat" href="/chat" data-view="chat">
+        <a class="nm-caps-card nm-caps-card--small" href="/chat" data-view="chat">
           <div class="nm-caps-card-content">
             <span class="nm-caps-pill">FREE TO USE</span>
             <h3>Yieno AI Assistant</h3>
             <p>Refine your ideas into camera angles, lighting cues, and better prompts.</p>
             <span class="nm-caps-link">Chat with Yieno AI ${icon('arrow-right', 14)}</span>
           </div>
-          <div class="nm-caps-chat-motif" aria-hidden="true">
-            <div class="nm-chat-bubble nm-chat-bubble--user">
-              <span>"Cyberpunk supercar at night"</span>
-            </div>
-            <div class="nm-chat-bubble nm-chat-bubble--ai">
-              <span class="nm-chat-ai-icon">✨</span>
-              <span>35mm anamorphic · volumetric neon rim</span>
-            </div>
-          </div>
         </a>
-        <a class="nm-caps-card nm-caps-card--small nm-caps-card--templates" href="/templates" data-view="templates">
+        <a class="nm-caps-card nm-caps-card--small" href="/templates" data-view="templates">
           <div class="nm-caps-card-content">
-            <span class="nm-caps-pill"><span class="nm-caps-pill-dot"></span>${TEMPLATES.length}+ PRESETS</span>
+            <span class="nm-caps-pill">${TEMPLATES.length}+ PRESETS</span>
             <h3>Curated templates</h3>
             <p>Product shots, portraits, social flatlays, and thumbnails — ready in one click.</p>
             <span class="nm-caps-link">Browse templates ${icon('arrow-right', 14)}</span>
-          </div>
-          <div class="nm-caps-templates-fan" aria-hidden="true">
-            <img class="nm-fan-thumb nm-fan-thumb--1" src="/template-previews/product-sneaker-studio.jpg" alt="" loading="lazy" />
-            <img class="nm-fan-thumb nm-fan-thumb--2" src="/template-previews/portrait-golden-hour.jpg" alt="" loading="lazy" />
-            <img class="nm-fan-thumb nm-fan-thumb--3" src="/template-previews/art-cyberpunk-city.jpg" alt="" loading="lazy" />
           </div>
         </a>
       </div>

@@ -9316,28 +9316,26 @@ body {
 }
 .nm-caps-card {
   position: relative;
-  background: linear-gradient(180deg, rgba(20, 18, 28, 0.75) 0%, rgba(13, 11, 18, 0.9) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-  border-radius: 22px;
+  background: rgba(18,17,24,0.7);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-radius: 20px;
   padding: 28px;
   overflow: hidden;
   color: var(--text-primary);
   text-decoration: none;
   display: flex; flex-direction: column;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.35s ease, box-shadow 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.3s cubic-bezier(0.16,1,0.3,1), border-color 0.3s ease;
 }
+/* Specular top highlight — a soft light-catch band across the top of every
+   card, independent of the hover state, so the glass reads as lit even at
+   rest. */
 .nm-caps-card::before {
   content: "";
   position: absolute; inset: 0; z-index: 0; pointer-events: none;
   background: linear-gradient(180deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.02) 12%, transparent 40%);
 }
-.nm-caps-card:hover {
-  transform: translateY(-6px);
-  border-color: rgba(139, 92, 246, 0.45);
-  box-shadow: 0 22px 52px rgba(0, 0, 0, 0.55), 0 0 28px rgba(139, 92, 246, 0.16);
-}
+.nm-caps-card:hover { transform: translateY(-4px); border-color: rgba(139,92,246,0.4); }
 .nm-caps-card[aria-disabled="true"] { cursor: default; }
 .nm-caps-card[aria-disabled="true"]:hover { transform: none; border-color: var(--line); }
 .nm-caps-card--large { grid-column: span 8; min-height: 300px; justify-content: flex-end; }
@@ -9353,6 +9351,8 @@ body {
   border: 1px solid var(--accent-line); border-radius: 999px; padding: 4px 10px;
 }
 .nm-caps-pill--gated { color: var(--text-faint); background: rgba(255,255,255,0.05); border-color: var(--line); }
+/* Ambient play pulse — a small breathing dot on the gated Video pill,
+   reads as "on the way" rather than a dead/greyed-out label. */
 .nm-caps-pill--gated::before {
   content: ""; width: 5px; height: 5px; border-radius: 50%;
   background: var(--text-faint);
@@ -9362,119 +9362,21 @@ body {
   0%, 100% { opacity: 0.35; transform: scale(0.85); }
   50%      { opacity: 1; transform: scale(1.15); }
 }
-.nm-caps-link {
-  display: inline-flex; align-items: center; gap: 6px;
-  font-size: 12.5px; font-weight: 700; color: var(--accent);
-  margin-top: 6px; transition: color 0.25s ease, text-shadow 0.25s ease;
-}
-.nm-caps-link svg {
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.nm-caps-card:hover .nm-caps-link {
-  color: #c4b5fd;
-  text-shadow: 0 0 12px rgba(139, 92, 246, 0.5);
-}
-.nm-caps-card:hover .nm-caps-link svg {
-  transform: translateX(4px);
-}
+.nm-caps-link { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--accent); margin-top: 6px; transition: gap 0.2s ease; }
+.nm-caps-card:hover .nm-caps-link { gap: 9px; }
 .nm-caps-visual { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
 .nm-caps-visual::after {
   content: "";
   position: absolute; inset: 0;
-  background: linear-gradient(0deg, rgba(9,9,12,0.88) 0%, rgba(9,9,12,0.4) 55%, rgba(9,9,12,0.1) 100%);
+  background: linear-gradient(0deg, rgba(9,9,12,0.85) 0%, rgba(9,9,12,0.3) 55%, rgba(9,9,12,0.04) 100%);
   pointer-events: none;
 }
 .nm-caps-visual img, .nm-caps-visual video { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.5s cubic-bezier(0.16,1,0.3,1), opacity 0.3s ease; }
 .nm-caps-visual video { opacity: 0.88; }
 .nm-caps-card:hover .nm-caps-visual img, .nm-caps-card:hover .nm-caps-visual video { transform: scale(1.06); opacity: 1; }
-
-/* Card 3: Yieno AI Assistant Visual Motif */
-.nm-caps-card--chat {
-  display: grid;
-  grid-template-columns: 1.15fr 0.85fr;
-  align-items: center;
-  gap: 16px;
-  background: radial-gradient(circle at 85% 50%, rgba(139, 92, 246, 0.14) 0%, transparent 65%), linear-gradient(180deg, rgba(20, 18, 28, 0.8) 0%, rgba(13, 11, 18, 0.95) 100%);
-}
-.nm-caps-chat-motif {
-  display: flex; flex-direction: column; gap: 8px;
-  position: relative; z-index: 1; pointer-events: none;
-  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.nm-caps-card:hover .nm-caps-chat-motif {
-  transform: translateY(-3px) scale(1.02);
-}
-.nm-chat-bubble {
-  padding: 8px 12px; border-radius: 12px; font-size: 11px;
-  line-height: 1.4; max-width: 100%;
-}
-.nm-chat-bubble--user {
-  align-self: flex-start;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.8);
-  font-family: var(--font-mono);
-}
-.nm-chat-bubble--ai {
-  align-self: flex-end;
-  display: flex; align-items: center; gap: 6px;
-  background: rgba(139, 92, 246, 0.14);
-  border: 1px solid rgba(139, 92, 246, 0.35);
-  color: #E2E8F0;
-  font-weight: 600;
-  box-shadow: 0 4px 16px rgba(139, 92, 246, 0.15);
-}
-.nm-chat-ai-icon { font-size: 11px; }
-
-/* Card 4: Curated Templates Stack Visual Motif */
-.nm-caps-card--templates {
-  display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
-  align-items: center;
-  gap: 16px;
-  background: radial-gradient(circle at 85% 50%, rgba(217, 70, 239, 0.12) 0%, transparent 65%), linear-gradient(180deg, rgba(20, 18, 28, 0.8) 0%, rgba(13, 11, 18, 0.95) 100%);
-}
-.nm-caps-templates-fan {
-  position: relative; width: 100%; height: 110px;
-  pointer-events: none;
-}
-.nm-fan-thumb {
-  position: absolute; width: 78px; height: 78px; border-radius: 12px;
-  object-fit: cover;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6);
-  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.nm-fan-thumb--1 {
-  right: 64px; top: 18px;
-  transform: rotate(-10deg);
-  z-index: 1;
-}
-.nm-fan-thumb--2 {
-  right: 34px; top: 8px;
-  transform: rotate(2deg);
-  z-index: 2;
-}
-.nm-fan-thumb--3 {
-  right: 4px; top: 22px;
-  transform: rotate(14deg);
-  z-index: 3;
-}
-.nm-caps-card:hover .nm-fan-thumb--1 {
-  transform: rotate(-16deg) translate(-6px, -4px);
-}
-.nm-caps-card:hover .nm-fan-thumb--2 {
-  transform: rotate(0deg) translate(0, -6px);
-}
-.nm-caps-card:hover .nm-fan-thumb--3 {
-  transform: rotate(20deg) translate(6px, -2px);
-}
-
 @media (max-width: 900px) {
   .nm-caps-card--large, .nm-caps-card--medium, .nm-caps-card--small { grid-column: span 12; }
   .nm-caps-card--large { min-height: 220px; }
-  .nm-caps-card--chat, .nm-caps-card--templates { grid-template-columns: 1fr; }
-  .nm-caps-templates-fan { height: 90px; margin-top: 10px; }
 }
 @media (max-width: 640px) {
   .nm-caps-section { padding: 16px 20px 48px; }
