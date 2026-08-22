@@ -66,7 +66,7 @@ export function initElectricEffects() {
 
 export function initSectionFlicker(container) {
   if (!desktopEligible() || !container || !('IntersectionObserver' in window)) return;
-  const sections = container.querySelectorAll('.nm-sample-strip, .nm-how-section');
+  const sections = container.querySelectorAll('.nm-sample-strip');
   const observer = new IntersectionObserver(entries => {
     entries.forEach(entry => {
       if (!entry.isIntersecting) return;

@@ -63,7 +63,7 @@ const VIDEO_TOOL_CONFIGS = {
   motionSync: {
     title: 'Motion Sync',
     subtitle: 'Transfer complex motion dynamics from a reference clip onto any character or object.',
-    model: 'SeedDance 2.0 Motion Transfer',
+    model: 'Kling 3.0 Motion Transfer',
     credits: 20,
     inputs: [
       { id: 'targetSubject', label: 'Target Subject (Required)', hint: 'Photo of person, product, or character', iconName: 'user' },

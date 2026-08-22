@@ -60,7 +60,7 @@ function buildPricingPage(account = {}) {
   const FAQS = [
     {
       q: 'What happens when my daily free credits run out?',
-      a: '20 free image credits reset automatically every single day at midnight UTC. Need more credits the same day? Buy a one-time pack below — it stacks instantly onto your balance and never expires.',
+      a: '10 free image credits reset automatically every single day at midnight UTC. Need more credits the same day? Buy a one-time pack below — it stacks instantly onto your balance and never expires.',
     },
     {
       q: 'Is this a monthly or annual subscription?',
@@ -1183,7 +1183,7 @@ const HELP_STEPS = [
 ];
 
 const HELP_FAQS = [
-  { q: 'What can Yieno AI generate today?', a: 'High-fidelity images (via Flux 1.1 Pro & SDXL) and cinematic 1080p generative videos (via Kling 2.6 Pro) with multi-axis camera motion choreography.' },
+  { q: 'What can Yieno AI generate today?', a: 'High-fidelity images (via FLUX.1, Nano Banana & GPT Image) and cinematic 1080p generative videos (via Kling 3.0) with multi-axis camera motion choreography.' },
   { q: 'How do credits work?', a: 'Every signed-in account receives 10 free compute credits per day, resetting at midnight UTC. Standard images cost 1 credit, heavy transformations 2–3 credits, and 1080p cinematic video 25 credits. Purchased credit packs never expire.' },
   { q: 'Do unused daily credits roll over?', a: "No — the 10 free credits are a daily allowance, not a balance. Purchased credit packs are different: those never expire and stack on top of your daily free credits." },
   { q: 'Where do my generations go?', a: 'Every image and video you generate while signed in is saved to your personal Library, where you can download in full HD, remix, or manage at any time.' },
@@ -1485,7 +1485,7 @@ function buildFooter() {
         <div class="nm-footer-cta-left">
           <span class="nm-footer-cta-pill">✨ INSTANT STUDIO ACCESS</span>
           <h3 class="nm-footer-cta-h3">Start generating studio-grade visuals in seconds.</h3>
-          <p class="nm-footer-cta-sub">20 free credits daily • No credit card required • Full commercial IP rights included</p>
+          <p class="nm-footer-cta-sub">10 free credits daily • No credit card required • Full commercial IP rights included</p>
         </div>
         <div class="nm-footer-cta-right">
           <button class="btn btn-primary btn-lg nm-magnetic" id="footer-start-free" type="button">
@@ -1502,9 +1502,8 @@ function buildFooter() {
           <div class="logo-mark footer-logo-btn" role="button" tabindex="0" id="footer-logo">
             <div class="logo-icon">Y</div>
             <span class="footer-brand-title">Yieno AI</span>
-            <span class="footer-version-tag">v4.0 PROD</span>
           </div>
-          <p class="footer-brand-desc">The intelligent creative suite for next-generation visual assets, 8K imagery, and 4K commercial motion.</p>
+          <p class="footer-brand-desc">The intelligent creative suite for next-generation visual assets, high-resolution imagery, and 4K commercial motion.</p>
           <div class="footer-uptime-pill">
             <span class="footer-status-dot"></span>
             <span>99.98% Neural Uptime · 14ms Edge</span>

@@ -66,11 +66,11 @@ const TOOL_MEDIA = {
   changeBg:        { treatment: 'cutout', images: ['/template-previews/product-sneaker-studio.jpg'] },
   faceSwap:        { treatment: 'hero',   images: ['/template-previews/portrait-studio-headshot.jpg'] },
 
-  textToVideo:  { treatment: 'video', video: '/videos/showcase/video_01_tokyo_drone.mp4', model: 'Kling 2.6 Pro' },
+  textToVideo:  { treatment: 'video', video: '/videos/showcase/video_01_tokyo_drone.mp4', model: 'Kling 3.0 Pro' },
   frameToVideo: { treatment: 'video', video: '/videos/showcase/video_03_cyberpunk_portrait.mp4', model: 'Motion Director' },
   smartShot:    { treatment: 'video', video: '/videos/showcase/video_08_hypercar_drift.mp4', model: 'Smart Cine 4K' },
   editVideo:    { treatment: 'video', video: '/videos/showcase/video_09_anime_samurai.mp4', model: 'Neural Inpaint' },
-  motionSync:   { treatment: 'video', video: '/videos/showcase/video_07_alpine_villa.mp4', model: 'SeedDance 2.0' },
+  motionSync:   { treatment: 'video', video: '/videos/showcase/video_07_alpine_villa.mp4', model: 'Kling 3.0' },
   lipSync:      { treatment: 'video', video: '/videos/showcase/video_05_paris_runway.mp4', model: 'AudioSync Pro' },
   relight:      { treatment: 'video', video: '/videos/showcase/video_02_sneaker_orbit.mp4', model: 'Volumetric Light' },
 };

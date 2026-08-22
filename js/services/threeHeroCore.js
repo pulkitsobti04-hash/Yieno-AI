@@ -1,7 +1,6 @@
 /**
- * Yieno AI Platform — The Genesis Hands (Hero 3D Studio Engine)
- * Direction 1: Minimalist Robotic Creator Hands with Kinetix-Style Studio Rim Lighting
- * High-precision procedural 3D robotic anatomy in Three.js
+ * Yieno AI Platform — The Genesis Hands (Obsidian Chrome & Optical Glass Studio Engine)
+ * Direction 1: High-Gloss Metallic & Smoked Glass Robotic Anatomy with Studio HDR Reflections
  */
 
 export function initHero3DCore(container) {
@@ -37,126 +36,196 @@ export function initHero3DCore(container) {
   const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
   renderer.setPixelRatio(pixelRatio);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  renderer.toneMappingExposure = 1.25;
 
-  // ── STUDIO LIGHTING RIG (Kinetix-Inspired Darkroom Rim Lighting) ──────────
-  // 1. Deep Ambient Shadow (keeps front faces dark for 100% text legibility)
-  const ambientLight = new THREE.AmbientLight(0x06050a, 0.55);
+  // ── PROCEDURAL STUDIO HDRI REFLECTION ENVIRONMENT MAP ────────────────────
+  function createStudioEnvMap() {
+    const envCanvas = document.createElement('canvas');
+    envCanvas.width = 512;
+    envCanvas.height = 256;
+    const ctx = envCanvas.getContext('2d');
+    if (!ctx) return null;
+
+    // Dark obsidian studio background
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, 256);
+    bgGrad.addColorStop(0, '#0c0b14');
+    bgGrad.addColorStop(0.5, '#06050a');
+    bgGrad.addColorStop(1, '#020204');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, 512, 256);
+
+    // Overhead high-intensity softbox strip
+    ctx.save();
+    ctx.filter = 'blur(10px)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+    ctx.fillRect(140, 15, 232, 50);
+
+    // Left Electric Violet Key Strip (#8B5CF6)
+    ctx.filter = 'blur(14px)';
+    ctx.fillStyle = 'rgba(139, 92, 246, 0.92)';
+    ctx.fillRect(25, 60, 65, 140);
+
+    // Right Electric Magenta Key Strip (#D946EF)
+    ctx.filter = 'blur(14px)';
+    ctx.fillStyle = 'rgba(217, 70, 239, 0.92)';
+    ctx.fillRect(422, 60, 65, 140);
+    ctx.restore();
+
+    const texture = new THREE.CanvasTexture(envCanvas);
+    texture.mapping = THREE.EquirectangularReflectionMapping;
+    return texture;
+  }
+
+  const studioEnvMap = createStudioEnvMap();
+  if (studioEnvMap) {
+    scene.environment = studioEnvMap;
+  }
+
+  // ── STUDIO LIGHTING RIG (Kinetix-Inspired Razor Rim Lighting) ────────────
+  // 1. Deep Ambient Shadow (guarantees text legibility at center)
+  const ambientLight = new THREE.AmbientLight(0x06050a, 0.65);
   scene.add(ambientLight);
 
   // 2. Left Key Rim Light (Electric Violet #8B5CF6)
-  const leftRim = new THREE.PointLight(0x8B5CF6, 9.5, 20);
-  leftRim.position.set(-6.2, 2.8, 1.8);
+  const leftRim = new THREE.PointLight(0x8B5CF6, 12.0, 22);
+  leftRim.position.set(-6.8, 3.2, 2.2);
   scene.add(leftRim);
 
   // 3. Right Key Rim Light (Electric Magenta #D946EF)
-  const rightRim = new THREE.PointLight(0xD946EF, 9.0, 20);
-  rightRim.position.set(6.2, 2.8, 1.8);
+  const rightRim = new THREE.PointLight(0xD946EF, 11.5, 22);
+  rightRim.position.set(6.8, 3.2, 2.2);
   scene.add(rightRim);
 
-  // 4. Top Grazing Specular Key (Catches chamfers & knuckle bevels)
-  const topKey = new THREE.DirectionalLight(0xE0E7FF, 1.3);
-  topKey.position.set(0, 7.5, -2.2);
+  // 4. Top Grazing Specular Softbox Key
+  const topKey = new THREE.DirectionalLight(0xF8FAFC, 1.8);
+  topKey.position.set(0, 8.0, -1.8);
   scene.add(topKey);
 
-  // 5. Internal Spark Bounce Light (Glows onto inner fingertips)
-  const sparkLight = new THREE.PointLight(0xD946EF, 2.8, 8.5);
-  sparkLight.position.set(0, 0.35, 0.4);
-  scene.add(sparkLight);
+  // 5. Subtle Bottom Bounce
+  const floorBounce = new THREE.PointLight(0x6366F1, 2.5, 12);
+  floorBounce.position.set(0, -4.5, 1.5);
+  scene.add(floorBounce);
 
   // Root Stage Group for Smooth Cursor Parallax
   const stageGroup = new THREE.Group();
   scene.add(stageGroup);
 
-  // ── MATERIALS (Matte Obsidian Ceramic & Anodized Titanium) ────────────────
-  const plateMaterial = new THREE.MeshStandardMaterial({
-    color: 0x111018,
-    metalness: 0.88,
-    roughness: 0.28,
-    flatShading: true,
+  // ── LUXURY PBR MATERIALS (Obsidian Chrome, Titanium & Smoked Glass) ──────
+  const obsidianChromeMat = new THREE.MeshStandardMaterial({
+    color: 0x0e0d16,
+    metalness: 0.97,
+    roughness: 0.12,
+    envMap: studioEnvMap,
+    envMapIntensity: 2.2,
   });
 
-  const jointMaterial = new THREE.MeshStandardMaterial({
-    color: 0x0a0910,
-    metalness: 0.95,
-    roughness: 0.18,
-    flatShading: true,
+  const titaniumJointMat = new THREE.MeshStandardMaterial({
+    color: 0x07060c,
+    metalness: 0.98,
+    roughness: 0.08,
+    envMap: studioEnvMap,
+    envMapIntensity: 2.6,
   });
 
-  const accentMaterial = new THREE.MeshBasicMaterial({
+  const smokedGlassMat = new THREE.MeshPhysicalMaterial({
+    color: 0x1f1932,
+    metalness: 0.08,
+    roughness: 0.14,
+    transmission: 0.85,
+    ior: 1.52,
+    thickness: 0.8,
+    transparent: true,
+    opacity: 0.9,
+    envMap: studioEnvMap,
+    envMapIntensity: 2.4,
+  });
+
+  const neonVioletMat = new THREE.MeshBasicMaterial({
     color: 0x8B5CF6,
     transparent: true,
-    opacity: 0.85,
+    opacity: 0.95,
   });
 
-  const magentaAccentMat = new THREE.MeshBasicMaterial({
+  const neonMagentaMat = new THREE.MeshBasicMaterial({
     color: 0xD946EF,
     transparent: true,
-    opacity: 0.85,
+    opacity: 0.95,
   });
 
-  // ── PROCEDURAL ROBOTIC HAND GENERATOR ────────────────────────────────────
+  // ── HIGH-FIDELITY PROCEDURAL ROBOTIC HAND GENERATOR ──────────────────────
   function createRoboticHand(isLeft = true) {
     const hand = new THREE.Group();
     const sideSign = isLeft ? -1 : 1;
+    const accentMat = isLeft ? neonVioletMat : neonMagentaMat;
 
-    // 1. Forearm & Wrist Assembly
+    // 1. Forearm & Wrist Assembly (Segmented Ceramic & Anodized Titanium)
     const forearmGroup = new THREE.Group();
-    const armGeo = new THREE.CylinderGeometry(0.68, 0.82, 2.4, 10, 1);
-    const armMesh = new THREE.Mesh(armGeo, plateMaterial);
-    armMesh.position.set(0, -1.5, -0.4);
+    const armGeo = new THREE.CylinderGeometry(0.72, 0.86, 2.6, 16, 1);
+    const armMesh = new THREE.Mesh(armGeo, obsidianChromeMat);
+    armMesh.position.set(0, -1.6, -0.4);
     armMesh.rotation.x = -0.18;
     forearmGroup.add(armMesh);
 
-    // Wrist Collar Ring
-    const collarGeo = new THREE.TorusGeometry(0.72, 0.05, 8, 24);
-    const collarMesh = new THREE.Mesh(collarGeo, isLeft ? accentMaterial : magentaAccentMat);
-    collarMesh.position.set(0, -0.4, -0.2);
+    // Carbon-Titanium Wrist Collar with Neon Track
+    const collarGeo = new THREE.TorusGeometry(0.76, 0.045, 12, 32);
+    const collarMesh = new THREE.Mesh(collarGeo, titaniumJointMat);
+    collarMesh.position.set(0, -0.45, -0.2);
     collarMesh.rotation.x = Math.PI / 2;
     forearmGroup.add(collarMesh);
 
+    const neonRingGeo = new THREE.TorusGeometry(0.77, 0.015, 8, 32);
+    const neonRing = new THREE.Mesh(neonRingGeo, accentMat);
+    neonRing.position.set(0, -0.45, -0.2);
+    neonRing.rotation.x = Math.PI / 2;
+    forearmGroup.add(neonRing);
+
     hand.add(forearmGroup);
 
-    // 2. Palm & Metacarpal Plate
+    // 2. Ergonomic Chamfered Palm Plate
     const palmGroup = new THREE.Group();
-    const palmGeo = new THREE.BoxGeometry(1.45, 1.6, 0.42);
-    const palmMesh = new THREE.Mesh(palmGeo, plateMaterial);
-    palmMesh.position.set(0, 0.35, 0);
+    const palmGeo = new THREE.BoxGeometry(1.5, 1.65, 0.44);
+    const palmMesh = new THREE.Mesh(palmGeo, obsidianChromeMat);
+    palmMesh.position.set(0, 0.38, 0);
     palmGroup.add(palmMesh);
 
-    // Palm Inset Channel Accent
-    const channelGeo = new THREE.BoxGeometry(0.08, 1.1, 0.44);
-    const channelMesh = new THREE.Mesh(channelGeo, isLeft ? accentMaterial : magentaAccentMat);
-    channelMesh.position.set(sideSign * 0.25, 0.35, 0);
-    palmGroup.add(channelMesh);
+    // Smoked Glass Palm Inset Indicator
+    const glassInsetGeo = new THREE.BoxGeometry(0.24, 1.15, 0.46);
+    const glassInset = new THREE.Mesh(glassInsetGeo, smokedGlassMat);
+    glassInset.position.set(sideSign * 0.28, 0.38, 0);
+    palmGroup.add(glassInset);
+
+    // Internal Neon Filament
+    const neonLineGeo = new THREE.BoxGeometry(0.04, 0.95, 0.48);
+    const neonLine = new THREE.Mesh(neonLineGeo, accentMat);
+    neonLine.position.set(sideSign * 0.28, 0.38, 0);
+    palmGroup.add(neonLine);
 
     hand.add(palmGroup);
 
-    // 3. Articulated Robotic Fingers (Thumb, Index, Middle, Ring, Pinky)
+    // 3. Articulated Titanium Fingers with Smoked Glass Caps
     const fingerConfigs = [
-      { name: 'thumb',  x: -0.68, y: -0.05, z: 0.22,  scale: 0.95, curl: 0.52, spread: -0.45 },
-      { name: 'index',  x: -0.48, y: 1.15,  z: 0.06,  scale: 1.0,  curl: 0.48, spread: -0.14 },
-      { name: 'middle', x: -0.16, y: 1.25,  z: 0.02,  scale: 1.08, curl: 0.42, spread: -0.02 },
-      { name: 'ring',   x: 0.18,  y: 1.18,  z: -0.02, scale: 0.98, curl: 0.46, spread: 0.12 },
-      { name: 'pinky',  x: 0.48,  y: 1.02,  z: -0.06, scale: 0.85, curl: 0.55, spread: 0.28 },
+      { name: 'thumb',  x: -0.72, y: -0.05, z: 0.24,  scale: 0.96, curl: 0.54, spread: -0.48 },
+      { name: 'index',  x: -0.50, y: 1.20,  z: 0.08,  scale: 1.0,  curl: 0.48, spread: -0.15 },
+      { name: 'middle', x: -0.16, y: 1.30,  z: 0.02,  scale: 1.08, curl: 0.42, spread: -0.02 },
+      { name: 'ring',   x: 0.20,  y: 1.22,  z: -0.02, scale: 0.98, curl: 0.46, spread: 0.14 },
+      { name: 'pinky',  x: 0.52,  y: 1.05,  z: -0.06, scale: 0.86, curl: 0.56, spread: 0.30 },
     ];
 
     const fingerGroups = [];
 
     fingerConfigs.forEach(cfg => {
       const fingerGroup = new THREE.Group();
-      // Mirror X coordinates for right hand
       fingerGroup.position.set(sideSign * cfg.x, cfg.y, cfg.z);
 
-      // Knuckle Joint
-      const knuckleGeo = new THREE.SphereGeometry(0.16 * cfg.scale, 8, 8);
-      const knuckle = new THREE.Mesh(knuckleGeo, jointMaterial);
+      // Knuckle Bearing (High-Gloss Titanium)
+      const knuckleGeo = new THREE.SphereGeometry(0.17 * cfg.scale, 16, 16);
+      const knuckle = new THREE.Mesh(knuckleGeo, titaniumJointMat);
       fingerGroup.add(knuckle);
 
-      // Phalanx 1 (Proximal)
-      const p1Len = 0.65 * cfg.scale;
-      const p1Geo = new THREE.CylinderGeometry(0.12 * cfg.scale, 0.14 * cfg.scale, p1Len, 8);
-      const p1Mesh = new THREE.Mesh(p1Geo, plateMaterial);
+      // Phalanx 1 (Proximal Bone)
+      const p1Len = 0.68 * cfg.scale;
+      const p1Geo = new THREE.CylinderGeometry(0.125 * cfg.scale, 0.15 * cfg.scale, p1Len, 14);
+      const p1Mesh = new THREE.Mesh(p1Geo, obsidianChromeMat);
       p1Mesh.position.set(0, p1Len / 2, 0);
 
       const phalanx1 = new THREE.Group();
@@ -164,15 +233,15 @@ export function initHero3DCore(container) {
       phalanx1.rotation.z = sideSign * cfg.spread;
       phalanx1.rotation.x = cfg.curl;
 
-      // Phalanx 2 (Intermediate)
-      const midJointGeo = new THREE.SphereGeometry(0.13 * cfg.scale, 8, 8);
-      const midJoint = new THREE.Mesh(midJointGeo, jointMaterial);
+      // Phalanx 2 (Intermediate Bone)
+      const midJointGeo = new THREE.SphereGeometry(0.14 * cfg.scale, 16, 16);
+      const midJoint = new THREE.Mesh(midJointGeo, titaniumJointMat);
       midJoint.position.set(0, p1Len, 0);
       phalanx1.add(midJoint);
 
-      const p2Len = 0.5 * cfg.scale;
-      const p2Geo = new THREE.CylinderGeometry(0.09 * cfg.scale, 0.12 * cfg.scale, p2Len, 8);
-      const p2Mesh = new THREE.Mesh(p2Geo, plateMaterial);
+      const p2Len = 0.52 * cfg.scale;
+      const p2Geo = new THREE.CylinderGeometry(0.095 * cfg.scale, 0.125 * cfg.scale, p2Len, 14);
+      const p2Mesh = new THREE.Mesh(p2Geo, obsidianChromeMat);
       p2Mesh.position.set(0, p2Len / 2, 0);
 
       const phalanx2 = new THREE.Group();
@@ -180,15 +249,15 @@ export function initHero3DCore(container) {
       phalanx2.rotation.x = cfg.curl * 1.15;
       phalanx2.add(p2Mesh);
 
-      // Phalanx 3 & Fingertip (Distal)
-      const tipJointGeo = new THREE.SphereGeometry(0.10 * cfg.scale, 8, 8);
-      const tipJoint = new THREE.Mesh(tipJointGeo, jointMaterial);
+      // Phalanx 3 & Smoked Optical Glass Fingertip (Distal)
+      const tipJointGeo = new THREE.SphereGeometry(0.105 * cfg.scale, 14, 14);
+      const tipJoint = new THREE.Mesh(tipJointGeo, titaniumJointMat);
       tipJoint.position.set(0, p2Len, 0);
       phalanx2.add(tipJoint);
 
-      const p3Len = 0.38 * cfg.scale;
-      const p3Geo = new THREE.ConeGeometry(0.09 * cfg.scale, p3Len, 8);
-      const p3Mesh = new THREE.Mesh(p3Geo, plateMaterial);
+      const p3Len = 0.42 * cfg.scale;
+      const p3Geo = new THREE.ConeGeometry(0.095 * cfg.scale, p3Len, 14);
+      const p3Mesh = new THREE.Mesh(p3Geo, smokedGlassMat);
       p3Mesh.position.set(0, p3Len / 2, 0);
 
       const phalanx3 = new THREE.Group();
@@ -196,10 +265,10 @@ export function initHero3DCore(container) {
       phalanx3.rotation.x = cfg.curl * 1.25;
       phalanx3.add(p3Mesh);
 
-      // Micro LED Emitter on Fingertip
-      const ledGeo = new THREE.SphereGeometry(0.035 * cfg.scale, 6, 6);
-      const ledMesh = new THREE.Mesh(ledGeo, isLeft ? accentMaterial : magentaAccentMat);
-      ledMesh.position.set(0, p3Len, 0.04);
+      // Micro LED Optical Emitter inside glass tip
+      const ledGeo = new THREE.SphereGeometry(0.038 * cfg.scale, 8, 8);
+      const ledMesh = new THREE.Mesh(ledGeo, accentMat);
+      ledMesh.position.set(0, p3Len * 0.85, 0.02);
       phalanx3.add(ledMesh);
 
       phalanx2.add(phalanx3);

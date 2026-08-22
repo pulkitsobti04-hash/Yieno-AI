@@ -175,7 +175,7 @@ function suiteGrid() {
       <div class="nm-caps-grid">
         <a class="nm-caps-card nm-caps-card--large" href="/image" data-view="image">
           <div class="nm-caps-card-content">
-            <span class="nm-caps-pill">AI IMAGE ENGINE</span>
+            <span class="nm-caps-pill"><span class="nm-caps-pill-dot"></span>AI IMAGE ENGINE</span>
             <h3>Next-gen image generation</h3>
             <p>Photorealistic images with sharp detail, lighting, and texture — a few seconds per render.</p>
             <span class="nm-caps-link">Open Image Studio ${icon('arrow-right', 14)}</span>
@@ -184,30 +184,44 @@ function suiteGrid() {
         </a>
         <a class="nm-caps-card nm-caps-card--medium" href="/video" data-view="video">
           <div class="nm-caps-card-content">
-            <span class="nm-caps-pill">AI VIDEO STUDIO</span>
+            <span class="nm-caps-pill"><span class="nm-caps-pill-dot"></span>AI VIDEO STUDIO</span>
             <h3>Cinematic video engine</h3>
             <p>Generate fluid 1080p motion, multi-axis camera flight, and cinematic physics.</p>
             <span class="nm-caps-link">Open Video Studio ${icon('arrow-right', 14)}</span>
           </div>
           <div class="nm-caps-visual nm-caps-visual--video">
             <video src="/videos/showcase/video_01_tokyo_drone.mp4" muted loop playsinline autoplay preload="metadata" aria-hidden="true" style="width:100%;height:100%;object-fit:cover"></video>
-            <span class="nm-example-badge" style="background:rgba(139,92,246,0.3);border:1px solid rgba(139,92,246,0.5);color:#c4b5fd">1080p HD</span>
+            <span class="nm-example-badge" style="background:rgba(11,10,16,0.88);border:1px solid rgba(139,92,246,0.4);color:#c4b5fd;backdrop-filter:blur(10px)">1080p HD</span>
           </div>
         </a>
-        <a class="nm-caps-card nm-caps-card--small" href="/chat" data-view="chat">
+        <a class="nm-caps-card nm-caps-card--small nm-caps-card--chat" href="/chat" data-view="chat">
           <div class="nm-caps-card-content">
-            <span class="nm-caps-pill">FREE TO USE</span>
+            <span class="nm-caps-pill"><span class="nm-caps-pill-dot nm-caps-pill-dot--green"></span>FREE TO USE</span>
             <h3>Yieno AI Assistant</h3>
             <p>Refine your ideas into camera angles, lighting cues, and better prompts.</p>
             <span class="nm-caps-link">Chat with Yieno AI ${icon('arrow-right', 14)}</span>
           </div>
+          <div class="nm-caps-chat-motif" aria-hidden="true">
+            <div class="nm-chat-bubble nm-chat-bubble--user">
+              <span>"Cyberpunk supercar at night"</span>
+            </div>
+            <div class="nm-chat-bubble nm-chat-bubble--ai">
+              <span class="nm-chat-ai-icon">✨</span>
+              <span>35mm anamorphic · volumetric neon rim</span>
+            </div>
+          </div>
         </a>
-        <a class="nm-caps-card nm-caps-card--small" href="/templates" data-view="templates">
+        <a class="nm-caps-card nm-caps-card--small nm-caps-card--templates" href="/templates" data-view="templates">
           <div class="nm-caps-card-content">
-            <span class="nm-caps-pill">${TEMPLATES.length}+ PRESETS</span>
+            <span class="nm-caps-pill"><span class="nm-caps-pill-dot"></span>${TEMPLATES.length}+ PRESETS</span>
             <h3>Curated templates</h3>
             <p>Product shots, portraits, social flatlays, and thumbnails — ready in one click.</p>
             <span class="nm-caps-link">Browse templates ${icon('arrow-right', 14)}</span>
+          </div>
+          <div class="nm-caps-templates-fan" aria-hidden="true">
+            <img class="nm-fan-thumb nm-fan-thumb--1" src="/template-previews/product-sneaker-studio.jpg" alt="" loading="lazy" />
+            <img class="nm-fan-thumb nm-fan-thumb--2" src="/template-previews/portrait-golden-hour.jpg" alt="" loading="lazy" />
+            <img class="nm-fan-thumb nm-fan-thumb--3" src="/template-previews/art-cyberpunk-city.jpg" alt="" loading="lazy" />
           </div>
         </a>
       </div>
@@ -413,20 +427,32 @@ function deckCardsFor(category) {
 // A single <button> per card (not a card + nested action button) — avoids
 // the click-bubbling double-fire a nested interactive element would cause,
 // same reasoning as the sample-strip/preset tiles elsewhere on this page.
-function deckCard(t) {
+function deckCard(t, index = 0) {
+  let sizeClass = 'nm-deck-card--portrait';
+  if (index === 0) sizeClass = 'nm-deck-card--hero';
+  else if (index === 1 || index === 7) sizeClass = 'nm-deck-card--tall';
+  else if (index === 2 || index === 5) sizeClass = 'nm-deck-card--square';
+  else if (index === 3 || index === 8) sizeClass = 'nm-deck-card--wide';
+
+  const isHero = index === 0;
   return `
-    <button class="nm-deck-card" type="button" data-preset-id="${t.id}" aria-label="${t.title} — use this prompt">
+    <button class="nm-deck-card ${sizeClass}" type="button" data-preset-id="${t.id}" aria-label="${t.title} — use this prompt">
       <div class="nm-deck-card-media">
         <img src="${t.preview}" alt="${t.title}" loading="lazy" />
-        <span class="nm-deck-cat-badge">${t.category}</span>
-        <div class="nm-deck-card-overlay">
-          <p class="nm-deck-prompt-snip">${t.prompt}</p>
-          <span class="nm-deck-card-cta">${icon('zap', 12)} Remix in Studio</span>
+        <div class="nm-deck-top-pills">
+          <span class="nm-deck-cat-badge">${isHero ? '✨ FEATURED · ' + t.category : t.category}</span>
+          <span class="nm-deck-credit-tag">${icon('zap', 11)} 1 credit</span>
         </div>
-      </div>
-      <div class="nm-deck-card-footer">
-        <span class="nm-deck-card-label">${t.title}</span>
-        <span class="nm-deck-credit-pill">${icon('zap', 10)} 1 credit</span>
+        <div class="nm-deck-glass-drawer">
+          <div class="nm-deck-drawer-top">
+            <span class="nm-deck-drawer-title">${t.title}</span>
+            <span class="nm-deck-drawer-model">FLUX.1 4K</span>
+          </div>
+          <p class="nm-deck-prompt-snip">&ldquo;${t.prompt}&rdquo;</p>
+          <div class="nm-deck-drawer-action">
+            <span class="nm-deck-btn-remix">${icon('zap', 13)} Remix in Studio</span>
+          </div>
+        </div>
       </div>
     </button>`;
 }
@@ -436,15 +462,19 @@ function templateDeck() {
     <section class="nm-deck-section">
       <div class="nm-bento-header">
         <p class="nm-features-eyebrow">LIVE TEMPLATE DECK</p>
-        <h2 class="nm-features-h2 nm-mask-reveal"><span class="nm-hl"><span>Real renders,</span></span><span class="nm-hl"><span><span class="nm-hero-gradient">ready to remix.</span></span></span></h2>
+        <h2 class="nm-features-h2 nm-mask-reveal">
+          <span class="nm-hl"><span>Real creator renders,</span></span>
+          <span class="nm-hl"><span><span class="nm-hero-gradient">ready to remix.</span></span></span>
+        </h2>
+        <p class="nm-features-sub">Explore production-grade prompts and templates with instant one-click studio loading.</p>
       </div>
       <div class="nm-deck-tabs-wrap">
         <div class="nm-deck-tabs" id="nm-deck-tabs" role="tablist" aria-label="Template categories">
           ${DECK_CATEGORIES.map((c, i) => `<button class="nm-deck-tab${i === 0 ? ' active' : ''}" type="button" data-cat="${c}" role="tab" aria-selected="${i === 0}">${c}</button>`).join('')}
         </div>
       </div>
-      <div class="nm-deck-grid" id="nm-deck-grid">
-        ${deckCardsFor('All').map(deckCard).join('')}
+      <div class="nm-deck-masonry" id="nm-deck-grid">
+        ${deckCardsFor('All').map((t, i) => deckCard(t, i)).join('')}
       </div>
     </section>`;
 }
@@ -467,7 +497,7 @@ function bindTemplateDeck(container) {
   if (!tabs.length || !grid) return;
 
   const renderGrid = (category) => {
-    grid.innerHTML = deckCardsFor(category).map(deckCard).join('');
+    grid.innerHTML = deckCardsFor(category).map((t, i) => deckCard(t, i)).join('');
     initCardTilt(grid, '.nm-deck-card', { lift: 5 });
     bindDeckCardClicks(grid);
     animate(grid.querySelectorAll('.nm-deck-card'), { opacity: [0, 1], y: [10, 0] }, { duration: 0.3, delay: stagger(0.03) });
@@ -490,87 +520,185 @@ function bindTemplateDeck(container) {
 // ---------------------------------------------------------------- How it works (short, 3 steps)
 
 function howItWorks() {
-  const STEPS = [
-    { n: '01', i: 'wand',     title: 'Type a prompt',      desc: 'Describe what you want, or start from a ready-made template.' },
-    { n: '02', i: 'zap',      title: 'Generate (1 credit)', desc: 'Our AI image engine renders it in a few seconds.' },
-    { n: '03', i: 'download', title: 'Download your image', desc: 'Full-resolution download, saved to your Library.' },
-  ];
   return `
     <section class="nm-how-section">
-      <div class="nm-bento-header">
-        <p class="nm-features-eyebrow">HOW IT WORKS</p>
-        <h2 class="nm-features-h2 nm-mask-reveal"><span class="nm-hl"><span>From prompt to finished image,</span></span><span class="nm-hl"><span><span class="nm-hero-gradient">in three steps.</span></span></span></h2>
-      </div>
-      <div class="nm-how-grid">
-        <div class="nm-how-connector" aria-hidden="true">
-          <div class="nm-how-connector-line"></div>
-          <div class="nm-how-connector-particle" id="nm-how-particle"></div>
+      <div class="nm-how-container">
+        <div class="nm-how-header">
+          <p class="nm-features-eyebrow">HOW IT WORKS</p>
+          <h2 class="nm-how-h2">
+            <span>From prompt to finished image,</span>
+            <span class="nm-hero-gradient">in three steps.</span>
+          </h2>
         </div>
-        ${STEPS.map(s => `
-          <div class="nm-how-card">
-            <div class="nm-how-num">${s.n}</div>
-            <div class="nm-bc-tag">${icon(s.i, 13)}</div>
-            <h3>${s.title}</h3>
-            <p>${s.desc}</p>
-          </div>`).join('')}
+
+        <div class="nm-how-demo-wrap" id="nm-how-demo">
+          <!-- 3 Clean Tabs -->
+          <div class="nm-how-tabs" role="tablist" aria-label="Creation Steps">
+            <button class="nm-how-tab active" type="button" data-step="0" role="tab" aria-selected="true">
+              <span class="nm-how-tab-text">Type a prompt</span>
+              <div class="nm-how-tab-progress"><div class="nm-how-tab-bar"></div></div>
+            </button>
+            <button class="nm-how-tab" type="button" data-step="1" role="tab" aria-selected="false">
+              <span class="nm-how-tab-text">Generate</span>
+              <div class="nm-how-tab-progress"><div class="nm-how-tab-bar"></div></div>
+            </button>
+            <button class="nm-how-tab" type="button" data-step="2" role="tab" aria-selected="false">
+              <span class="nm-how-tab-text">Download</span>
+              <div class="nm-how-tab-progress"><div class="nm-how-tab-bar"></div></div>
+            </button>
+          </div>
+
+          <!-- Main Interactive Stage Mockup Panel -->
+          <div class="nm-how-stage">
+            <!-- Panel 0: Prompt Input Box Mockup -->
+            <div class="nm-how-panel active" data-panel="0">
+              <div class="nm-how-mockup-header">
+                <div class="nm-mockup-dots"><span></span><span></span><span></span></div>
+                <span class="nm-mockup-title">Yieno Studio · Prompt Console</span>
+                <span class="nm-mockup-badge">FLUX.1 SOTA</span>
+              </div>
+              <div class="nm-how-mockup-body">
+                <div class="nm-mockup-input-box">
+                  <span class="nm-mockup-prompt-text">Cinematic wide shot of a lone figure walking across golden desert dunes at sunset, dramatic volumetric sky, film still, anamorphic 35mm lens, 8k photorealistic</span>
+                  <span class="nm-mockup-cursor"></span>
+                </div>
+                <div class="nm-mockup-chips">
+                  <span class="nm-mockup-chip">✨ 35mm Anamorphic</span>
+                  <span class="nm-mockup-chip">🎨 Photorealism SOTA</span>
+                  <span class="nm-mockup-chip">📐 16:9 Aspect</span>
+                  <span class="nm-mockup-chip">💎 4K Super-Sample</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel 1: Generating / Loading State Mockup -->
+            <div class="nm-how-panel" data-panel="1">
+              <div class="nm-how-mockup-header">
+                <div class="nm-mockup-dots"><span></span><span></span><span></span></div>
+                <span class="nm-mockup-title">Neural Engine · Synthesis in Progress</span>
+                <span class="nm-mockup-credit-cost">⚡ Cost: 1 Credit</span>
+              </div>
+              <div class="nm-how-mockup-body nm-mockup-body--generating">
+                <div class="nm-mockup-gen-center">
+                  <div class="nm-mockup-spinner-wrap">
+                    <div class="nm-mockup-spinner"></div>
+                    <div class="nm-mockup-spinner-glow"></div>
+                  </div>
+                  <div class="nm-mockup-gen-info">
+                    <span class="nm-mockup-gen-status">Rendering Latent Diffusion Matrix</span>
+                    <div class="nm-mockup-gen-progress-track">
+                      <div class="nm-mockup-gen-progress-fill"></div>
+                    </div>
+                    <span class="nm-mockup-gen-metric">Step 28 / 30 · 1.8s elapsed · 100% SOTA Fidelity</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel 2: Finished Image & Download State Mockup -->
+            <div class="nm-how-panel" data-panel="2">
+              <div class="nm-how-mockup-header">
+                <div class="nm-mockup-dots"><span></span><span></span><span></span></div>
+                <span class="nm-mockup-title">Finished Artwork · Ready for Export</span>
+                <span class="nm-mockup-res-badge">3840 × 2160 (4K UHD)</span>
+              </div>
+              <div class="nm-how-mockup-body nm-mockup-body--download">
+                <div class="nm-mockup-download-img-wrap">
+                  <img src="/template-previews/cinematic-desert-hero.jpg" alt="Generated Studio Artwork" />
+                  <div class="nm-mockup-download-overlay">
+                    <div class="nm-mockup-actions">
+                      <button class="btn btn-primary nm-mockup-dl-btn" type="button">
+                        ${icon('download', 15)} Download Lossless 4K PNG
+                      </button>
+                      <span class="nm-mockup-saved-hint">${icon('check', 13)} Auto-saved to Library</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>`;
 }
 
-// ── Scrub moment: the three steps settle in as this naturally-sized section
-// crosses the viewport. This deliberately does not pin: pinning inserted a
-// viewport-sized spacer and, combined with hidden cards, produced a large
-// blank area after the hero when a trigger was delayed or skipped.
 let _howScrubTrigger = null;
 
-// Exported for the router (app.js) — same reasoning as stopHeroParallax:
-// kill the ScrollTrigger pin/instance on every navigation away from
-// discovery, since the pinned section itself is torn out of the DOM on the
-// next mount and a live ScrollTrigger still referencing it would keep
-// firing scroll/resize work against a detached element.
 export function stopHowItWorksScrub() {
   if (_howScrubTrigger) { _howScrubTrigger.kill(); _howScrubTrigger = null; }
 }
 
-// Returns true if the scrub trigger actually took over the cards'
-// entrance so the caller can skip its own fallback animation for them —
-// having both drive opacity/transform on the same elements would fight.
 function initHowItWorksScrub(container) {
   stopHowItWorksScrub();
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const narrow = window.matchMedia('(max-width: 900px)').matches;
-  if (reduce || narrow || !window.gsap || !window.ScrollTrigger) return false;
+  const demoWrap = container.querySelector('#nm-how-demo');
+  if (!demoWrap) return false;
 
-  const section = container.querySelector('.nm-how-section');
-  const cards = section?.querySelectorAll('.nm-how-card');
-  const particle = section?.querySelector('#nm-how-particle');
-  if (!section || !cards?.length) return false;
+  const tabs = demoWrap.querySelectorAll('.nm-how-tab');
+  const panels = demoWrap.querySelectorAll('.nm-how-panel');
+  if (!tabs.length || !panels.length) return false;
 
-  // The safe initial state is visible. If ScrollTrigger fails to initialise
-  // or is delayed, the section still reads as a complete section.
-  gsap.set(cards, { opacity: 1, y: 24, scale: 0.98 });
-  _howScrubTrigger = ScrollTrigger.create({
-    trigger: section,
-    start: 'top 85%',
-    end: 'bottom 55%',
-    scrub: 0.35,
-    onUpdate(self) {
-      const p = self.progress;
-      cards.forEach((card, i) => {
-        const start = i / cards.length;
-        const end = start + 1 / cards.length;
-        const local = Math.min(1, Math.max(0, (p - start) / (end - start)));
-        gsap.set(card, { opacity: 1, y: 24 * (1 - local), scale: 0.98 + 0.02 * local });
-      });
-      // The connector line's glowing data particle travels left-to-right in
-      // lockstep with the same scroll progress driving the cards in — reads
-      // as "the flow" moving through the 3 steps, not a decorative loop.
-      if (particle) {
-        particle.style.left = `${(p * 100).toFixed(1)}%`;
-        particle.style.opacity = p <= 0.02 || p >= 0.98 ? '0' : '1';
+  let current = 0;
+  let autoTimer = null;
+  let isPaused = false;
+  const CYCLE_DURATION = 4200;
+
+  const setStep = (idx) => {
+    current = idx;
+    tabs.forEach((t, i) => {
+      const active = i === idx;
+      t.classList.toggle('active', active);
+      t.setAttribute('aria-selected', active ? 'true' : 'false');
+      const bar = t.querySelector('.nm-how-tab-bar');
+      if (bar) {
+        bar.style.transition = 'none';
+        bar.style.width = '0%';
+        if (active && !isPaused) {
+          setTimeout(() => {
+            bar.style.transition = `width ${CYCLE_DURATION}ms linear`;
+            bar.style.width = '100%';
+          }, 30);
+        }
       }
-    },
+    });
+
+    panels.forEach((p, i) => {
+      p.classList.toggle('active', i === idx);
+    });
+  };
+
+  const startCycle = () => {
+    if (autoTimer) clearInterval(autoTimer);
+    setStep(current);
+    autoTimer = setInterval(() => {
+      if (!isPaused) {
+        const next = (current + 1) % tabs.length;
+        setStep(next);
+      }
+    }, CYCLE_DURATION);
+  };
+
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => {
+      isPaused = true;
+      setStep(i);
+      setTimeout(() => { isPaused = false; }, 8000);
+    });
+    tab.addEventListener('mouseenter', () => {
+      setStep(i);
+    });
   });
+
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        startCycle();
+      } else {
+        if (autoTimer) clearInterval(autoTimer);
+      }
+    });
+  }, { threshold: 0.2 });
+
+  obs.observe(demoWrap);
   return true;
 }
 
@@ -776,7 +904,6 @@ function initBeforeAfterDemo(container) {
 // numbers in the terminal syntax (the real backend's actual params, e.g.
 // its step count, aren't reproduced here since they're not literally what
 // "Remix in Studio" sends — only the aspect-ratio param is shown, since
-// that's a real, user-facing composer option).
 const PROMPT_STAGE_PRESETS = [
   { emoji: '👗', label: 'Fashion Editorial', templateId: 'fashion-editorial-pose' },
   { emoji: '🎧', label: 'Floating Headphones', templateId: 'product-headphones-float' },
@@ -787,12 +914,46 @@ const PROMPT_STAGE_TEMPLATES = PROMPT_STAGE_PRESETS
   .map(p => ({ ...p, tmpl: TEMPLATES.find(t => t.id === p.templateId) }))
   .filter(p => p.tmpl);
 
-function promptTerminalHTML(tmpl) {
+function studioInspectorHTML(tmpl) {
   return `
-    <div class="nm-prompt-terminal-line"><span class="nm-prompt-terminal-num">1</span><span class="nm-prompt-token-cmd">yieno.render</span><span class="nm-prompt-token-punct">(</span></div>
-    <div class="nm-prompt-terminal-line"><span class="nm-prompt-terminal-num">2</span><span class="nm-prompt-token-key">prompt:</span> <span class="nm-prompt-token-str">"${tmpl.prompt}"</span></div>
-    <div class="nm-prompt-terminal-line"><span class="nm-prompt-terminal-num">3</span><span class="nm-prompt-token-param">--ratio 16:9</span></div>
-    <div class="nm-prompt-terminal-line"><span class="nm-prompt-terminal-num">4</span><span class="nm-prompt-token-punct">)</span></div>`;
+    <div class="nm-studio-inspector">
+      <div class="nm-inspector-head">
+        <div class="nm-inspector-title">
+          <span class="nm-inspector-dot"></span>
+          <span>STUDIO PARAMETER INSPECTOR</span>
+        </div>
+        <span class="nm-inspector-badge">FLUX.1 ENGINE</span>
+      </div>
+
+      <div class="nm-inspector-prompt-card">
+        <span class="nm-inspector-label">PROMPT SPECIFICATION</span>
+        <p class="nm-inspector-prompt-text">&ldquo;${tmpl.prompt}&rdquo;</p>
+      </div>
+
+      <div class="nm-inspector-grid">
+        <div class="nm-inspector-cell">
+          <span class="nm-inspector-cell-label">LIGHTING ATMOSPHERE</span>
+          <span class="nm-inspector-cell-val">Volumetric Studio Rim</span>
+        </div>
+        <div class="nm-inspector-cell">
+          <span class="nm-inspector-cell-label">LENS & OPTICS</span>
+          <span class="nm-inspector-cell-val">35mm Anamorphic · f/1.4</span>
+        </div>
+        <div class="nm-inspector-cell">
+          <span class="nm-inspector-cell-label">ASPECT RATIO</span>
+          <span class="nm-inspector-cell-val">16:9 Cinema Wide</span>
+        </div>
+        <div class="nm-inspector-cell">
+          <span class="nm-inspector-cell-label">RESOLUTION</span>
+          <span class="nm-inspector-cell-val">4K UHD Super-Sampling</span>
+        </div>
+      </div>
+
+      <div class="nm-inspector-footer">
+        <span class="nm-inspector-speed">⚡ Synthesis: &lt; 2.2s</span>
+        <span class="nm-inspector-status">● Ready in Studio</span>
+      </div>
+    </div>`;
 }
 
 function interactivePromptStage() {
@@ -812,8 +973,8 @@ function interactivePromptStage() {
           <span class="nm-prompt-hud nm-prompt-hud--right">4K STUDIO OUTPUT</span>
         </div>
         <div class="nm-prompt-stage-before" id="nm-prompt-stage-before">
-          <span class="nm-prompt-hud nm-prompt-hud--left">PROMPT INPUT</span>
-          <div class="nm-prompt-terminal" id="nm-prompt-terminal">${promptTerminalHTML(first.tmpl)}</div>
+          <span class="nm-prompt-hud nm-prompt-hud--left">STUDIO PARAMETERS</span>
+          <div class="nm-prompt-inspector-wrap" id="nm-prompt-terminal">${studioInspectorHTML(first.tmpl)}</div>
         </div>
         <div class="nm-prompt-stage-handle" id="nm-prompt-stage-handle" role="slider" tabindex="0" aria-label="Reveal the rendered image" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
           <span class="nm-prompt-handle-thumb"></span>
@@ -852,6 +1013,10 @@ function bindPromptStagePresets(container) {
       pills.forEach(p => { p.classList.remove('active'); p.setAttribute('aria-selected', 'false'); });
       pill.classList.add('active');
       pill.setAttribute('aria-selected', 'true');
+
+      if (remixBtn) remixBtn.dataset.prompt = entry.tmpl.prompt;
+      if (snippet) snippet.textContent = `\u201c${entry.tmpl.prompt}\u201d`;
+      if (terminal) terminal.innerHTML = studioInspectorHTML(entry.tmpl);
 
       // Committed the instant the pill is clicked — same reasoning as the
       // style explorer's "Try this style": only the visual crossfade below
@@ -999,10 +1164,10 @@ function initPromptStageDemo(container) {
 // in mountDiscovery(); the glass surface + hover border are pure CSS.
 const GLASS_FACTS = [
   { icon: 'dollar-sign',      text: 'Real cost shown before you generate' },
-  { icon: 'gift',              text: '20 free credits daily' },
+  { icon: 'gift',              text: '10 free credits daily' },
   { icon: 'zap',                text: 'Fast AI image generation' },
   { icon: 'message-square',   text: 'Yieno AI Assistant' },
-  { icon: 'video',              text: 'Kling 2.6 Pro Video Studio' },
+  { icon: 'video',              text: 'Kling 3.0 Video Studio' },
 ];
 
 function glassFeatures() {
@@ -1274,15 +1439,15 @@ function faqSection() {
   const faqs = [
     {
       q: 'How does image generation work on Yieno AI?',
-      a: 'Yieno AI connects directly to state-of-the-art FLUX.1 [schnell] and neural rendering engines with automated prompt enhancement, producing 8K-quality, photorealistic imagery in seconds.',
+      a: 'Yieno AI connects directly to frontier neural engines including FLUX.1, Nano Banana, and GPT Image with automated prompt enhancement, producing crisp, photorealistic imagery and 4K upscales in seconds.',
     },
     {
       q: 'Do I own the commercial rights to my generated assets?',
-      a: 'Yes! All images, videos, and outputs created in your Yieno AI studio are 100% yours with full commercial usage rights for social media, marketing, and client projects.',
+      a: 'You retain full ownership and commercial rights to all images, videos, and visual assets generated in your Yieno AI workspace — use them for social media, marketing, advertising, and commercial client projects, with no additional licensing required.',
     },
     {
       q: 'How do credits and the free tier work?',
-      a: 'Every user gets daily free credits that reset automatically every 24 hours at midnight UTC. You can also purchase lifetime credit packs with zero expiration dates.',
+      a: 'Every user gets 10 daily free credits that reset automatically every 24 hours at midnight UTC. You can also purchase lifetime credit packs with zero expiration dates.',
     },
     {
       q: 'Can I transform and edit my existing photos?',
@@ -1350,68 +1515,99 @@ function bindFaqAccordion(container) {
 
 const FRONTIER_MODELS = [
   {
-    name: 'Kling 2.6 Pro',
-    category: 'Video Generation',
-    tag: 'Frontier SOTA',
-    specs: '1080p Full HD · 24 FPS',
-    latency: 'Fast Render',
+    id: 'kling',
+    name: 'Kling 3.0',
+    category: 'Cinematic Video Engine',
+    tag: 'Motion Dynamics',
+    specs: '1080p HD · Smooth 24 FPS',
+    latency: 'High Speed',
     desc: 'High-speed generative physics and multi-axis camera motion choreography from natural language prompts.',
-    badge: 'Video Engine',
+    badge: 'Video Studio',
     iconName: 'video',
+    preview: '/template-previews/art-cyberpunk-city.jpg',
+    actionText: 'Open Video Studio',
+    actionView: 'video',
+    metric: '24 FPS Physics Engine',
   },
   {
-    name: 'Flux 1.1 Pro',
-    category: 'Image Synthesis',
-    tag: 'Ultra Photorealism',
-    specs: '8K Master · Text-in-Image',
-    latency: '< 2.4s',
-    desc: 'Highest-fidelity typography, complex lighting geometry, and pristine human micro-textures.',
+    id: 'flux',
+    name: 'FLUX.1',
+    category: 'Photorealism Engine',
+    tag: 'Image Synthesis',
+    specs: 'High Fidelity · Multi-Aspect',
+    latency: '< 2.2s Render',
+    desc: 'Photorealistic textures, complex studio lighting geometry, and accurate prompt-following for commercial creative work.',
     badge: 'Image Studio',
     iconName: 'image',
+    preview: '/template-previews/cinematic-desert-hero.jpg',
+    actionText: 'Open Image Studio',
+    actionView: 'image',
+    metric: 'PBR Micro-Textures',
   },
   {
-    name: 'SDXL Turbo Matrix',
-    category: 'Instant Inpaint & Edit',
-    tag: 'Ultra-Fast Compute',
-    specs: '4K Multi-Aspect Outpaint',
-    latency: '< 800ms',
-    desc: 'Real-time background replacements, generative canvas expansions, and creative style remixes.',
+    id: 'nano-banana',
+    name: 'Nano Banana',
+    category: 'Rapid Image Synthesis',
+    tag: 'Fast Inference',
+    specs: 'Ultra-Fast Compute',
+    latency: 'Instant Render',
+    desc: 'High-speed neural image generation engineered for rapid concept exploration and fast creative iterations.',
+    badge: 'Image Fast',
+    iconName: 'zap',
+    preview: '/template-previews/product-sneaker-studio.jpg',
+    actionText: 'Generate with Nano Banana',
+    actionView: 'image',
+    metric: 'Instant Neural Inference',
+  },
+  {
+    id: 'gpt-image',
+    name: 'GPT Image',
+    category: 'Context-Aware Transform',
+    tag: 'Image Tools & Inpainting',
+    specs: 'Mask-Based Editing',
+    latency: 'Real-Time',
+    desc: 'Intelligent background replacements, generative variations, and facial refinement using targeted prompt control.',
     badge: 'Image Tools',
     iconName: 'layers',
+    preview: '/template-previews/portrait-golden-hour.jpg',
+    actionText: 'Explore Image Tools',
+    actionView: 'image',
+    metric: 'Zero-Artifact Inpainting',
   },
   {
-    name: 'SeedDance Motion 2.0',
-    category: 'Camera Physics',
-    tag: 'Choreography Engine',
-    specs: 'FPV Drone · 360 Orbit · Slow-Mo',
-    latency: 'Temporal Lock',
-    desc: 'Deep neural camera control reproducing Hollywood gimbal and drone flight paths.',
-    badge: 'Camera Director',
-    iconName: 'film',
-  },
-  {
-    name: 'Llama 3.3 70B (Groq LPU)',
-    category: 'AI Assistant',
-    tag: '500+ Tokens/sec',
-    specs: 'Context 128k · Zero Latency',
-    latency: 'Instantaneous',
-    desc: 'Collaborative prompt engineer that automatically refines rough ideas into production-grade cinematic briefs.',
+    id: 'llama',
+    name: 'Llama 3.3 70B (Groq)',
+    category: 'Creative AI Assistant',
+    tag: 'Natural Language Briefs',
+    specs: '128k Context Window',
+    latency: 'Instant Streaming',
+    desc: 'Collaborative creative co-pilot that crafts prompts, conceptualizes campaigns, and formats ideas into detailed briefs.',
     badge: 'Creative Co-Pilot',
     iconName: 'message-square',
+    preview: '/template-previews/3d-isometric-room.jpg',
+    actionText: 'Chat with AI Assistant',
+    actionView: 'chat',
+    metric: '128k Context LPU Stream',
   },
   {
-    name: 'Real-ESRGAN Ultra 8K',
-    category: 'Neural Upscaler',
-    tag: 'Super-Resolution',
-    specs: 'Up to 8192 × 8192 Remaster',
-    latency: '< 1.8s',
-    desc: 'Detail synthesis that reconstructs hair strands, fabric weaves, and lens reflections without artifacts.',
+    id: 'upscaler',
+    name: '4K Super-Resolution',
+    category: 'Detail Enhancement',
+    tag: 'Image Upscaler',
+    specs: 'Up to 4K Remaster',
+    latency: 'Fast Process',
+    desc: 'Precision edge sharpening and clarity enhancement that upscales images up to 4K resolution cleanly.',
     badge: 'Upscaler Pro',
     iconName: 'maximize-2',
+    preview: '/template-previews/product-perfume-bottle.jpg',
+    actionText: 'Upscale in Studio',
+    actionView: 'image',
+    metric: '4K Super-Sampling',
   },
 ];
 
 function frontierModelsSection() {
+  const first = FRONTIER_MODELS[0];
   return `
     <section class="nm-frontier-models-section">
       <div class="nm-bento-header">
@@ -1423,30 +1619,121 @@ function frontierModelsSection() {
         <p class="nm-prompt-stage-sub">Yieno AI dynamically orchestrates specialized foundation models across image, video, vision, and natural language synthesis.</p>
       </div>
 
-      <div class="frontier-models-grid">
-        ${FRONTIER_MODELS.map(m => `
-          <div class="frontier-model-card">
-            <div class="frontier-model-top">
-              <span class="frontier-model-badge">
-                ${m.badge}
-              </span>
-              <span class="frontier-model-specs">
-                ${m.specs}
-              </span>
+      <div class="nm-frontier-showcase" id="nm-frontier-showcase">
+        <!-- Left: Model Selector List -->
+        <div class="nm-frontier-nav" role="tablist" aria-label="Frontier AI Models">
+          ${FRONTIER_MODELS.map((m, i) => `
+            <button class="nm-frontier-tab${i === 0 ? ' active' : ''}" type="button" data-model-id="${m.id}" role="tab" aria-selected="${i === 0}">
+              <div class="nm-frontier-tab-icon">${icon(m.iconName, 16)}</div>
+              <div class="nm-frontier-tab-text">
+                <span class="nm-frontier-tab-title">${m.name}</span>
+                <span class="nm-frontier-tab-category">${m.category}</span>
+              </div>
+              <span class="nm-frontier-tab-arrow">${icon('arrow-right', 13)}</span>
+            </button>
+          `).join('')}
+        </div>
+
+        <!-- Right: Spotlight Telemetry Stage -->
+        <div class="nm-frontier-stage" id="nm-frontier-stage">
+          <div class="nm-frontier-stage-glass">
+            <div class="nm-frontier-stage-top">
+              <div class="nm-frontier-stage-badge-group">
+                <span class="nm-frontier-badge-live" id="nm-stage-badge">${first.badge}</span>
+                <span class="nm-frontier-badge-metric" id="nm-stage-metric">${first.metric}</span>
+              </div>
+              <span class="nm-frontier-latency" id="nm-stage-latency">⚡ ${first.latency}</span>
             </div>
-            <h3 class="frontier-model-title">
-              ${m.name}
-            </h3>
-            <div class="frontier-model-meta">
-              <span>${m.category}</span> · <span class="frontier-model-tag">${m.tag}</span>
+
+            <div class="nm-frontier-stage-body">
+              <div class="nm-frontier-stage-info">
+                <span class="nm-frontier-stage-cat" id="nm-stage-cat">${first.category}</span>
+                <h3 class="nm-frontier-stage-title" id="nm-stage-title">${first.name}</h3>
+                <p class="nm-frontier-stage-desc" id="nm-stage-desc">${first.desc}</p>
+
+                <div class="nm-frontier-specs-row">
+                  <div class="nm-frontier-spec-item">
+                    <span class="nm-spec-lbl">CAPABILITY SPECS</span>
+                    <span class="nm-spec-val" id="nm-stage-specs">${first.specs}</span>
+                  </div>
+                  <div class="nm-frontier-spec-item">
+                    <span class="nm-spec-lbl">PIPELINE TAG</span>
+                    <span class="nm-spec-val" id="nm-stage-tag">${first.tag}</span>
+                  </div>
+                </div>
+
+                <a class="btn btn-primary nm-magnetic nm-frontier-stage-cta" id="nm-stage-cta" href="/${first.actionView}" data-view="${first.actionView}">
+                  <span id="nm-stage-btn-text">${first.actionText}</span> ${icon('arrow-right', 14)}
+                </a>
+              </div>
+
+              <div class="nm-frontier-stage-visual">
+                <img id="nm-stage-img" src="${first.preview}" alt="${first.name}" loading="lazy" />
+                <div class="nm-frontier-visual-overlay"></div>
+              </div>
             </div>
-            <p class="frontier-model-desc">
-              ${m.desc}
-            </p>
           </div>
-        `).join('')}
+        </div>
       </div>
     </section>`;
+}
+
+function bindFrontierModels(container) {
+  const tabs = container.querySelectorAll('.nm-frontier-tab');
+  const stage = container.querySelector('#nm-frontier-stage');
+  if (!tabs.length || !stage) return;
+
+  const badgeEl = stage.querySelector('#nm-stage-badge');
+  const metricEl = stage.querySelector('#nm-stage-metric');
+  const latencyEl = stage.querySelector('#nm-stage-latency');
+  const catEl = stage.querySelector('#nm-stage-cat');
+  const titleEl = stage.querySelector('#nm-stage-title');
+  const descEl = stage.querySelector('#nm-stage-desc');
+  const specsEl = stage.querySelector('#nm-stage-specs');
+  const tagEl = stage.querySelector('#nm-stage-tag');
+  const ctaEl = stage.querySelector('#nm-stage-cta');
+  const btnTextEl = stage.querySelector('#nm-stage-btn-text');
+  const imgEl = stage.querySelector('#nm-stage-img');
+
+  tabs.forEach(tab => {
+    const activate = () => {
+      if (tab.classList.contains('active')) return;
+      const model = FRONTIER_MODELS.find(m => m.id === tab.dataset.modelId);
+      if (!model) return;
+
+      tabs.forEach(t => {
+        t.classList.remove('active');
+        t.setAttribute('aria-selected', 'false');
+      });
+      tab.classList.add('active');
+      tab.setAttribute('aria-selected', 'true');
+
+      stage.classList.add('nm-stage-fade');
+      setTimeout(() => {
+        if (badgeEl) badgeEl.textContent = model.badge;
+        if (metricEl) metricEl.textContent = model.metric;
+        if (latencyEl) latencyEl.textContent = `⚡ ${model.latency}`;
+        if (catEl) catEl.textContent = model.category;
+        if (titleEl) titleEl.textContent = model.name;
+        if (descEl) descEl.textContent = model.desc;
+        if (specsEl) specsEl.textContent = model.specs;
+        if (tagEl) tagEl.textContent = model.tag;
+        if (btnTextEl) btnTextEl.textContent = model.actionText;
+        if (ctaEl) {
+          ctaEl.href = `/${model.actionView}`;
+          ctaEl.dataset.view = model.actionView;
+        }
+        if (imgEl) {
+          imgEl.src = model.preview;
+          imgEl.alt = model.name;
+        }
+        stage.classList.remove('nm-stage-fade');
+      }, 100);
+    };
+
+    tab.addEventListener('click', activate);
+    tab.addEventListener('mouseenter', activate);
+  });
 }
 
 function videoCinematicsSection() {
@@ -1643,7 +1930,6 @@ function buildPage(container) {
   restOfThePage.innerHTML = `
     ${communityMarquee()}
     ${videoCinematicsSection()}
-    ${templateDeck()}
     ${styleExplorer()}
     ${interactivePromptStage()}
     ${suiteGrid()}
@@ -1776,6 +2062,7 @@ export function mountDiscovery(container) {
   bindPromptStagePresets(container);
   initPromptStageDemo(container);
   bindStyleExplorer(container);
+  bindFrontierModels(container);
   bindFaqAccordion(container);
 
   // Suite Grid's video-engine preview — no `autoplay` attribute (kept out
