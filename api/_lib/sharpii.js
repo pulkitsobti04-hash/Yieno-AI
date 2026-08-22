@@ -6,6 +6,19 @@
 
 const SHARPII_API_BASE = 'https://api.sharpii.ai/v1';
 
+export function getSharpiiApiKey() {
+  return (
+    process.env.SHARPII_API_KEY ||
+    process.env.SHARPII_KEY ||
+    process.env.SHARPII_TOKEN ||
+    process.env.SHARPII_APIKEY ||
+    process.env.SHARPII_AI_KEY ||
+    process.env.SHARPII_AI_API_KEY ||
+    process.env.SHARPII_SECRET ||
+    ''
+  ).trim();
+}
+
 export async function createVideoGeneration({
   prompt,
   model = 'kling-v2.6-pro-t2v',
@@ -16,9 +29,9 @@ export async function createVideoGeneration({
   endFrame = null,
   negativePrompt = null,
 }) {
-  const apiKey = process.env.SHARPII_API_KEY;
+  const apiKey = getSharpiiApiKey();
   if (!apiKey) {
-    throw new Error('SHARPII_API_KEY is not configured on the server.');
+    throw new Error('SHARPII_API_KEY is not configured on the server. Please add SHARPII_API_KEY to your Vercel Environment Variables.');
   }
 
   // If an input image or start frame is provided, automatically switch to i2v model if using default t2v
@@ -81,9 +94,9 @@ export async function createVideoGeneration({
 }
 
 export async function pollVideoTask(taskId) {
-  const apiKey = process.env.SHARPII_API_KEY;
+  const apiKey = getSharpiiApiKey();
   if (!apiKey) {
-    throw new Error('SHARPII_API_KEY is not configured on the server.');
+    throw new Error('SHARPII_API_KEY is not configured on the server. Please add SHARPII_API_KEY to your Vercel Environment Variables.');
   }
 
   const response = await fetch(`${SHARPII_API_BASE}/tasks/${taskId}`, {
@@ -131,9 +144,9 @@ export async function generateSharpiiImage({
   aspectRatio = '1:1',
   negativePrompt = null,
 }) {
-  const apiKey = process.env.SHARPII_API_KEY;
+  const apiKey = getSharpiiApiKey();
   if (!apiKey) {
-    throw new Error('SHARPII_API_KEY is not configured on the server.');
+    throw new Error('SHARPII_API_KEY is not configured on the server. Please add SHARPII_API_KEY to your Vercel Environment Variables.');
   }
 
   const payload = {
@@ -201,9 +214,9 @@ export async function transformSharpiiImage({
   prompt = '',
   strength = 0.3,
 }) {
-  const apiKey = process.env.SHARPII_API_KEY;
+  const apiKey = getSharpiiApiKey();
   if (!apiKey) {
-    throw new Error('SHARPII_API_KEY is not configured on the server.');
+    throw new Error('SHARPII_API_KEY is not configured on the server. Please add SHARPII_API_KEY to your Vercel Environment Variables.');
   }
 
   // Format data URI if not already formatted
