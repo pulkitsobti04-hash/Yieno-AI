@@ -6,6 +6,7 @@ import { applyCors } from './_lib/cors.js';
 import { resolveIdentity } from './_lib/identify.js';
 import { moderatePrompt } from './_lib/moderate.js';
 import { deductCredits, refundCredits, reserveImageQuota, releaseImageQuota } from './_lib/credits.js';
+import { transformSharpiiImage } from './_lib/sharpii.js';
 import { transformImage, inpaintBackground } from './_lib/cloudflare.js';
 import { compositeChangeBackground } from './_lib/compositeBackground.js';
 import { expandEditPrompt } from './_lib/groq.js';
@@ -73,45 +74,53 @@ export default async function handler(req, res) {
   }).select('id').single();
 
   try {
-    // changeBg: inpaintBackground() (Workers AI's real image+mask inpainting
-    // model) is the primary path — it edits the actual uploaded photo,
-    // rather than generating a look-alike. It throws instead of silently
-    // degrading, so on any failure this falls back to
-    // compositeChangeBackground() (FLUX generates a fresh background, the
-    // original subject is pasted on top deterministically via sharp — still
-    // guarantees the subject, just via compositing instead of AI editing),
-    // and only as a last resort to plain transformImage()'s img2img→FLUX
-    // chain, which is tagged usedFallback since it may not preserve the
-    // subject at all.
     let out;
-    if (tool === 'changeBg') {
-      try {
-        out = await inpaintBackground(checked.prompt, imageB64);
-      } catch (inpaintErr) {
-        console.warn('[image-tools:changeBg] inpainting failed, falling back to composite —', inpaintErr.message);
+    let usedFallback = false;
+    let fallbackReason = null;
+
+    // PRIMARY PATH: Sharpii.ai Paid Studio Engine
+    try {
+      out = await transformSharpiiImage({
+        tool,
+        imageB64,
+        prompt: checked.prompt,
+        strength: selectedStrength,
+      });
+    } catch (sharpiiErr) {
+      console.warn(`[image-tools:${tool}] Sharpii transform failed, attempting Cloudflare fallback —`, sharpiiErr.message);
+
+      // BACKUP FALLBACK: Cloudflare Workers AI / Inpainting / Compositing
+      if (tool === 'changeBg') {
         try {
-          out = await compositeChangeBackground(checked.prompt, imageB64);
-        } catch (compositeErr) {
-          console.warn('[image-tools:changeBg] composite also failed, falling back to plain generation —', compositeErr.message);
-          out = await transformImage(checked.prompt, imageB64, { strength: 0.28 });
+          out = await inpaintBackground(checked.prompt, imageB64);
+        } catch (inpaintErr) {
+          console.warn('[image-tools:changeBg] inpainting failed, falling back to composite —', inpaintErr.message);
+          try {
+            out = await compositeChangeBackground(checked.prompt, imageB64);
+          } catch (compositeErr) {
+            console.warn('[image-tools:changeBg] composite also failed, falling back to plain generation —', compositeErr.message);
+            out = await transformImage(checked.prompt, imageB64, { strength: 0.28 });
+            usedFallback = true;
+            fallbackReason = compositeErr.message;
+          }
+        }
+      } else {
+        out = await transformImage(checked.prompt, imageB64, { strength: selectedStrength });
+        if (out.usedFallback) {
+          usedFallback = true;
+          fallbackReason = out.fallbackReason || sharpiiErr.message;
         }
       }
-    } else {
-      out = await transformImage(checked.prompt, imageB64, { strength: selectedStrength });
     }
-    const url = await uploadBuffer(Buffer.from(out.base64, 'base64'), generationKey(identity.userId, 'image', 'png'), out.mimeType);
+
+    const url = await uploadBuffer(Buffer.from(out.base64, 'base64'), generationKey(identity.userId, 'image', 'png'), out.mimeType || 'image/png');
     await db.from('generations').update({ status: 'complete', output_url: url }).eq('id', row?.id);
-    if (out.usedFallback) {
-      console.warn(`[image-tools:${tool}] served a text-to-image fallback instead of an edit —`, out.fallbackReason);
-    }
-    // fallbackReason is only present (and only matters) when usedFallback is
-    // true — surfaced to the client so the actual Cloudflare HTTP status/
-    // error text is visible without needing Vercel dashboard log access.
+
     return res.status(200).json({
       imageUrl: url,
       credits_deducted: charge.amount,
-      usedFallback: !!out.usedFallback,
-      fallbackReason: out.usedFallback ? out.fallbackReason : null,
+      usedFallback,
+      fallbackReason,
     });
   } catch (err) {
     await refundCredits(identity.userId, charge.amount, row?.id ?? null);

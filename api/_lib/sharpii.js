@@ -190,3 +190,134 @@ export async function generateSharpiiImage({
 
   throw new Error('No image output returned by Sharpii API.');
 }
+
+/**
+ * Transforms an image via Sharpii.ai (Upscale, Face Swap, Variations, Inpainting, Edits)
+ * @returns {Promise<{ base64: string, mimeType: string, imageUrl: string }>}
+ */
+export async function transformSharpiiImage({
+  tool,
+  imageB64,
+  prompt = '',
+  strength = 0.3,
+}) {
+  const apiKey = process.env.SHARPII_API_KEY;
+  if (!apiKey) {
+    throw new Error('SHARPII_API_KEY is not configured on the server.');
+  }
+
+  // Format data URI if not already formatted
+  const formattedImage = imageB64.startsWith('data:')
+    ? imageB64
+    : `data:image/jpeg;base64,${imageB64}`;
+
+  let endpoint = `${SHARPII_API_BASE}/images/transform`;
+  let payload = {
+    image: formattedImage,
+    prompt: prompt || 'Enhance and refine image details',
+    strength: Number(strength) || 0.3,
+  };
+
+  if (tool === 'upscale') {
+    endpoint = `${SHARPII_API_BASE}/images/upscale`;
+    payload = {
+      image: formattedImage,
+      scale: 4,
+      enhance_faces: true,
+      prompt: prompt || 'Ultra high-definition 4k upscale, unblur and sharpen fine details',
+    };
+  } else if (tool === 'faceSwap') {
+    endpoint = `${SHARPII_API_BASE}/images/face-swap`;
+    payload = {
+      image: formattedImage,
+      prompt: prompt || 'High fidelity portrait face blending and enhancement',
+    };
+  } else if (tool === 'changeBg') {
+    endpoint = `${SHARPII_API_BASE}/images/transform`;
+    payload = {
+      model: 'flux-inpaint',
+      image: formattedImage,
+      prompt: prompt || 'Replace background with clean realistic studio setting',
+      strength: 0.45,
+    };
+  }
+
+  let response;
+  try {
+    response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+  } catch (netErr) {
+    // If specific endpoint fails, try universal generate endpoint
+    response = await fetch(`${SHARPII_API_BASE}/images/generate`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: tool === 'upscale' ? 'upscale-v2' : 'flux-1-dev',
+        image: formattedImage,
+        prompt: prompt || 'High quality photographic upscale',
+      }),
+    });
+  }
+
+  const responseText = await response.text();
+  let json;
+  try {
+    json = JSON.parse(responseText);
+  } catch (err) {
+    throw new Error(`Invalid response from Sharpii Image Transform (${response.status}): ${responseText.slice(0, 200)}`);
+  }
+
+  if (!response.ok || json.error) {
+    const msg = json.error?.message || json.message || `Sharpii transform error (${response.status})`;
+    throw new Error(msg);
+  }
+
+  let resultUrl = json?.data?.url || json?.data?.imageUrl || json?.data?.[0]?.url || json?.data?.outputs?.[0] || json?.imageUrl || json?.output_url;
+
+  if (!resultUrl) {
+    const taskId = json?.data?.task?.id || json?.task?.id || json?.data?.id || json?.taskId;
+    if (taskId) {
+      const maxAttempts = 30;
+      for (let i = 0; i < maxAttempts; i++) {
+        await new Promise(r => setTimeout(r, 2000));
+        const pollRes = await pollVideoTask(taskId);
+        if (pollRes.status === 'completed') {
+          resultUrl = pollRes.outputs?.[0] || pollRes.videoUrl;
+          if (resultUrl) break;
+        }
+        if (pollRes.status === 'failed') {
+          throw new Error(pollRes.error || 'Sharpii transform task failed.');
+        }
+      }
+    }
+  }
+
+  if (!resultUrl) {
+    throw new Error('No image output returned from Sharpii transformation.');
+  }
+
+  // Fetch the transformed image as base64 buffer
+  const imgRes = await fetch(resultUrl);
+  if (!imgRes.ok) {
+    throw new Error(`Failed to download transformed image from Sharpii: ${imgRes.status}`);
+  }
+
+  const arrayBuffer = await imgRes.arrayBuffer();
+  const base64 = Buffer.from(arrayBuffer).toString('base64');
+  const mimeType = imgRes.headers.get('content-type') || 'image/png';
+
+  return {
+    base64,
+    mimeType,
+    imageUrl: resultUrl,
+  };
+}
