@@ -6,6 +6,7 @@ import { applyCors } from './_lib/cors.js';
 import { resolveIdentity } from './_lib/identify.js';
 import { moderatePrompt } from './_lib/moderate.js';
 import { deductCredits, refundCredits, reserveImageQuota, releaseImageQuota } from './_lib/credits.js';
+import { upscaleImage } from './_lib/upscale.js';
 import { transformSharpiiImage } from './_lib/sharpii.js';
 import { transformImage, inpaintBackground } from './_lib/cloudflare.js';
 import { compositeChangeBackground } from './_lib/compositeBackground.js';
@@ -78,37 +79,52 @@ export default async function handler(req, res) {
     let usedFallback = false;
     let fallbackReason = null;
 
-    // PRIMARY PATH: Sharpii.ai Paid Studio Engine
-    try {
-      out = await transformSharpiiImage({
-        tool,
-        imageB64,
-        prompt: checked.prompt,
-        strength: selectedStrength,
-      });
-    } catch (sharpiiErr) {
-      console.warn(`[image-tools:${tool}] Sharpii transform failed, attempting Cloudflare fallback —`, sharpiiErr.message);
+    // 1. DEDICATED UPSCALE PIPELINE: 4K Lanczos3 Super-Resolution & Unblur
+    if (tool === 'upscale') {
+      try {
+        out = await upscaleImage(imageB64, { scale: 4, enhanceClarity: true });
+      } catch (upscaleErr) {
+        console.warn('[image-tools:upscale] Local upscale failed, trying Sharpii:', upscaleErr.message);
+        out = await transformSharpiiImage({
+          tool: 'upscale',
+          imageB64,
+          prompt: checked.prompt,
+          strength: 0.18,
+        });
+      }
+    } else {
+      // 2. OTHER TOOLS: Try Sharpii Paid Studio Engine first
+      try {
+        out = await transformSharpiiImage({
+          tool,
+          imageB64,
+          prompt: checked.prompt,
+          strength: selectedStrength,
+        });
+      } catch (sharpiiErr) {
+        console.warn(`[image-tools:${tool}] Sharpii transform failed, attempting Cloudflare fallback —`, sharpiiErr.message);
 
-      // BACKUP FALLBACK: Cloudflare Workers AI / Inpainting / Compositing
-      if (tool === 'changeBg') {
-        try {
-          out = await inpaintBackground(checked.prompt, imageB64);
-        } catch (inpaintErr) {
-          console.warn('[image-tools:changeBg] inpainting failed, falling back to composite —', inpaintErr.message);
+        // BACKUP FALLBACK: Cloudflare Workers AI / Inpainting / Compositing
+        if (tool === 'changeBg') {
           try {
-            out = await compositeChangeBackground(checked.prompt, imageB64);
-          } catch (compositeErr) {
-            console.warn('[image-tools:changeBg] composite also failed, falling back to plain generation —', compositeErr.message);
-            out = await transformImage(checked.prompt, imageB64, { strength: 0.28 });
-            usedFallback = true;
-            fallbackReason = compositeErr.message;
+            out = await inpaintBackground(checked.prompt, imageB64);
+          } catch (inpaintErr) {
+            console.warn('[image-tools:changeBg] inpainting failed, falling back to composite —', inpaintErr.message);
+            try {
+              out = await compositeChangeBackground(checked.prompt, imageB64);
+            } catch (compositeErr) {
+              console.warn('[image-tools:changeBg] composite also failed, falling back to plain generation —', compositeErr.message);
+              out = await transformImage(checked.prompt, imageB64, { strength: 0.28 });
+              usedFallback = true;
+              fallbackReason = compositeErr.message;
+            }
           }
-        }
-      } else {
-        out = await transformImage(checked.prompt, imageB64, { strength: selectedStrength });
-        if (out.usedFallback) {
-          usedFallback = true;
-          fallbackReason = out.fallbackReason || sharpiiErr.message;
+        } else {
+          out = await transformImage(checked.prompt, imageB64, { strength: selectedStrength });
+          if (out.usedFallback) {
+            usedFallback = true;
+            fallbackReason = out.fallbackReason || sharpiiErr.message;
+          }
         }
       }
     }
