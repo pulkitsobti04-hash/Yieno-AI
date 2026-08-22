@@ -5738,36 +5738,40 @@ body {
   text-align: center;
   margin: 0 auto;
   transform-style: preserve-3d;
+  padding: 32px 24px;
+  border-radius: 28px;
+  background: radial-gradient(ellipse 720px 420px at 50% 45%, rgba(11, 10, 15, 0.76) 0%, rgba(11, 10, 15, 0.35) 65%, transparent 100%);
 }
 .nm-hero-badge {
   display: flex;
   width: fit-content;
   align-items: center;
   gap: 10px;
-  color: rgba(255,255,255,0.72);
+  color: rgba(255,255,255,0.85);
   font-family: var(--font-mono);
   font-size: 11.5px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.12em;
   margin-bottom: 22px;
+  background: rgba(255, 255, 255, 0.04);
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(8px);
 }
 .nm-hero-rule { width: 30px; height: 1px; background: rgba(255,255,255,0.2); flex-shrink: 0; }
-/* Title Case, healthy line-height, optical tracking — replaces the old
-   ultra-condensed all-caps display treatment, which squeezed the current
-   (longer) headline copy into 5 cramped wrapped lines with an orphaned
-   gradient word. Inter (loaded in index.html) for a clean geometric feel
-   distinct from the rest of the site's Space Grotesk. */
 .nm-hero-h1 {
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   font-size: clamp(2.5rem, 5.5vw, 4.25rem);
   font-weight: 700;
-  color: #f5f5f2;
+  color: #ffffff;
   line-height: 1.15;
   letter-spacing: -0.035em;
   margin: 0 0 18px;
   text-transform: none;
   text-wrap: balance;
+  text-shadow: 0 4px 32px rgba(0, 0, 0, 0.95), 0 2px 10px rgba(0, 0, 0, 0.8);
 }
 .nm-h1-line { display: block; }
 .nm-h1-gradient {
@@ -5775,14 +5779,16 @@ body {
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 4px 24px rgba(0, 0, 0, 0.9));
 }
 .nm-hero-p {
-  color: rgba(255,255,255,0.72);
+  color: rgba(255,255,255,0.88);
   font-size: clamp(17px, 1.9vw, 22px);
   line-height: 1.55;
   margin: 0 0 30px;
-  max-width: 540px;
+  max-width: 560px;
   letter-spacing: -0.015em;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.95);
 }
 .nm-hero-cta-btn {
   display: inline-flex;
@@ -5931,27 +5937,21 @@ body {
   background: radial-gradient(ellipse at center, rgba(139,92,246,0.15) 0%, transparent 70%);
 }
 
-/* ── 3D Neural Crystal Core (Three.js WebGL) ────────────────────────── */
+/* ── The Latent Field (Direction A: Three.js GPU Particle Diffusion) ─── */
 .nm-hero-3d-wrap {
   position: absolute;
-  top: 34%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 520px;
-  height: 520px;
-  max-width: 90vw;
-  max-height: 90vw;
-  pointer-events: auto;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
   z-index: 1;
-  opacity: 0.88;
-  cursor: grab;
+  opacity: 0.95;
+  overflow: hidden;
 }
-.nm-hero-3d-wrap:active { cursor: grabbing; }
 .nm-hero-3d-wrap canvas {
   width: 100% !important;
   height: 100% !important;
   display: block;
-  filter: drop-shadow(0 0 30px rgba(139, 92, 246, 0.25));
 }
 .nm-hero-inner {
   position: relative;
@@ -6012,31 +6012,6 @@ body {
   .nm-hero-composer-box { max-width: 100%; }
 }
 
-/* ── Floating real-template glass preview cards ──────────────────────── */
-.nm-hero-float-glass { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-.nm-hero-float-img {
-  position: absolute;
-  border-radius: 16px; overflow: hidden;
-  border: 1px solid var(--line);
-  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-  box-shadow: 0 14px 34px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08);
-  opacity: 0.94;
-  animation: nm-float-card 7s ease-in-out infinite;
-}
-.nm-hero-float-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.nm-hero-float-img--1 { top: 12%; right: max(40px, 7%); width: 150px; aspect-ratio: 1; animation-delay: 0s; }
-.nm-hero-float-img--2 { top: 44%; right: max(22px, 4%); width: 118px; aspect-ratio: 1; animation-delay: 1.8s; }
-.nm-hero-float-img--3 { top: 70%; right: max(56px, 9%); width: 108px; aspect-ratio: 1; animation-delay: 3.4s; }
-/* Left-side pair — mirrors the right-side three so the hero reads as
-   balanced around the centered composer instead of right-heavy. */
-.nm-hero-float-img--4 { top: 18%; left: max(36px, 6%); width: 126px; aspect-ratio: 1; animation-delay: 0.9s; }
-.nm-hero-float-img--5 { top: 62%; left: max(48px, 8%); width: 112px; aspect-ratio: 1; animation-delay: 2.6s; }
-@media (max-width: 768px) {
-  .nm-hero-float-glass { display: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .nm-hero-float-img { animation: none; }
-}
 
 /* ── Floating glass fact cards — honest micro-copy orbiting the hero,
    never over the headline itself. Decorative: no pointer events, hidden

@@ -48,17 +48,6 @@ const HERO_STYLE_CHIPS = [
   { emoji: '🎬', label: 'Cinematic',        starter: 'A cinematic movie-still shot of ' },
 ];
 
-// 5 real Cloudflare template renders as small floating glass preview cards —
-// a different spread from FEATURED_TEMPLATES/HERO_STYLE_CHIPS elsewhere on
-// the page, purely decorative (aria-hidden), never a placeholder image.
-// Split left/right (see nm-hero-float-img--1..5 in CSS) so the hero reads
-// as balanced around the centered composer instead of right-heavy.
-const HERO_FLOAT_IMAGE_IDS = [
-  'product-sneaker-studio', 'art-cyberpunk-city', 'portrait-cinematic-closeup',
-  'food-burger-closeup', 'logo-coffee-shop',
-];
-const HERO_FLOAT_IMAGES = HERO_FLOAT_IMAGE_IDS.map(id => TEMPLATES.find(t => t.id === id)).filter(Boolean);
-
 function hero() {
   const heroSection = document.createElement('section');
   heroSection.className = 'nm-hero nm-hero-cinematic';
@@ -71,16 +60,11 @@ function hero() {
         <canvas id="nm-hero-3d-canvas"></canvas>
       </div>
 
-      <div class="nm-hero-float-glass" aria-hidden="true">
-        ${HERO_FLOAT_IMAGES.map((t, i) => `
-          <div class="nm-hero-float-img nm-hero-float-img--${i + 1}"><img src="${t.preview}" alt="" loading="lazy" /></div>`).join('')}
-      </div>
-
       <div class="nm-hero-inner">
         <div class="nm-hero-content">
           <div class="nm-hero-badge">
             <span class="nm-badge-dot" aria-hidden="true"></span>
-            <span>Over 25,000+ assets generated today · 10 Daily Free</span>
+            <span>AI Image & Video Studio · 10 Free Generations Daily</span>
           </div>
 
           <h1 class="nm-hero-h1">
