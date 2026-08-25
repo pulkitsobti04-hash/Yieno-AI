@@ -471,8 +471,8 @@ export async function refreshCredits() {
   } else {
     try {
       const res = await getMyCredits();
-      const credits = typeof res?.credits === 'number' ? Math.min(res.credits, 10) : (account.credits ?? 10);
-      const max = 10;
+      const credits = typeof res?.credits === 'number' ? res.credits : (account.credits ?? 10);
+      const max = typeof res?.max === 'number' ? res.max : Math.max(credits, 10);
       const plan = res?.plan || 'free';
       account = { credits, max, plan, rates: FALLBACK_ACCOUNT.rates };
     } catch (err) {

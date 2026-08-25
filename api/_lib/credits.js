@@ -66,8 +66,21 @@ export async function reserveImageQuota(userId) {
   const globalCap  = parseInt(process.env.MAX_DAILY_IMAGE_GENERATIONS || '500');
   const supabase = getSupabase();
 
+  let userCap = perUserCap;
+  try {
+    const { data: userRow } = await supabase
+      .from('users')
+      .select('image_credits_daily, plan')
+      .eq('id', userId)
+      .maybeSingle();
+
+    if (userRow?.plan === 'pro' || (userRow?.image_credits_daily && userRow.image_credits_daily > 0)) {
+      userCap = Math.max(userCap, userRow.image_credits_daily, 500);
+    }
+  } catch {}
+
   const { data: userOk, error: e1 } = await supabase.rpc('reserve_daily_quota', {
-    p_identity: userId, p_kind: 'image', p_cap: perUserCap,
+    p_identity: userId, p_kind: 'image', p_cap: userCap,
   });
   if (e1) throw e1;
   if (!userOk) return { result: 'USER_CAP', nearCapacity: false };

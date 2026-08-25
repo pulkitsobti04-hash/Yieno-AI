@@ -29,23 +29,26 @@ import { getGlobalImageUsageToday } from './_lib/credits.js';
 async function handleCredits(req, res, identity) {
   try {
     const supabase = getSupabase();
+    const defaultDailyCredits = parseInt(process.env.DAILY_FREE_GENERATIONS || '10');
+
     let { data, error } = await supabase
       .from('users')
-      .select('image_credits_daily, plan')
+      .select('image_credits_daily, plan, daily_reset_at')
       .eq('id', identity.userId)
       .maybeSingle();
 
     if (!data && !error) {
-      const defaultCredits = parseInt(process.env.DAILY_FREE_GENERATIONS || '10');
+      const resetAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
       const { data: newUser } = await supabase
         .from('users')
         .upsert({
           id: identity.userId,
           email: identity.email || null,
-          image_credits_daily: defaultCredits,
+          image_credits_daily: defaultDailyCredits,
           plan: 'free',
+          daily_reset_at: resetAt,
         }, { onConflict: 'id' })
-        .select('image_credits_daily, plan')
+        .select('image_credits_daily, plan, daily_reset_at')
         .maybeSingle();
 
       if (newUser) {
@@ -53,14 +56,35 @@ async function handleCredits(req, res, identity) {
       }
     }
 
-    let credits = typeof data?.image_credits_daily === 'number' ? data.image_credits_daily : 10;
     const plan = data?.plan || 'free';
-    const max = 10;
-    if (plan === 'free' && credits > 10) {
-      credits = 10;
-      supabase.from('users').update({ image_credits_daily: 10 }).eq('id', identity.userId).then(() => {}).catch(() => {});
+    const planAllowance = plan === 'pro' ? 50 : defaultDailyCredits;
+    let credits = typeof data?.image_credits_daily === 'number' ? data.image_credits_daily : planAllowance;
+    const now = new Date();
+    const resetAt = data?.daily_reset_at ? new Date(data.daily_reset_at) : null;
+
+    // Refresh credits if 24 hours have passed since last reset or if reset timestamp is missing
+    if (!resetAt || now >= resetAt) {
+      const nextReset = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+      if (credits < planAllowance) {
+        credits = planAllowance;
+      }
+      await supabase
+        .from('users')
+        .update({
+          image_credits_daily: credits,
+          daily_reset_at: nextReset,
+        })
+        .eq('id', identity.userId);
+      data = { ...data, image_credits_daily: credits, daily_reset_at: nextReset };
     }
-    res.status(200).json({ credits, max, plan });
+
+    const max = Math.max(credits, planAllowance);
+    res.status(200).json({
+      credits,
+      max,
+      plan,
+      daily_reset_at: data?.daily_reset_at || new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+    });
   } catch (err) {
     res.status(200).json({ credits: 10, max: 10, plan: 'free' });
   }

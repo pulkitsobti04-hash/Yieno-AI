@@ -436,7 +436,7 @@ function refreshSettingsBalance(target) {
   if (!el) return;
   getMyCredits().then(({ credits, plan }) => {
     if (!el.isConnected) return; // user navigated away before this resolved
-    el.textContent = plan === 'free' ? Math.min(credits, 10) : credits;
+    el.textContent = typeof credits === 'number' ? credits : '10';
     if (planEl) planEl.textContent = (plan || 'free').replace(/^\w/, c => c.toUpperCase());
   }).catch(() => {
     if (el.isConnected) el.textContent = '—';
