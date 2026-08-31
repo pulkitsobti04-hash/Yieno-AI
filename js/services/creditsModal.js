@@ -32,7 +32,7 @@ export function showOutOfCreditsModal() {
       </button>
       <h3>You're out of credits</h3>
       <p>Free credits reset daily at midnight UTC — or top up now. Credits never expire.</p>
-      <div class="nm-pack-grid">${CREDIT_PACKS.map(packCard).join('')}</div>
+      <div class="nm-pack-grid">${CREDIT_PACKS.slice(0, 3).map(packCard).join('')}</div>
       <button class="nm-credits-modal-chat" id="nm-credits-modal-chat" type="button">Or open chat — always free →</button>
     </div>`;
   document.body.appendChild(root);

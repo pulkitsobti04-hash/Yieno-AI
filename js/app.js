@@ -57,125 +57,149 @@ import { init3DCursor } from './services/cursor3d.js';
 function buildPricingPage(account = {}) {
   const plan = account.plan || 'free';
 
+
   const FAQS = [
     {
-      q: 'What happens when my daily free credits run out?',
-      a: '10 free image credits reset automatically every single day at midnight UTC. Need more credits the same day? Buy a one-time pack below — it stacks instantly onto your balance and never expires.',
+      q: 'How does 1 Month Roll-on work?',
+      a: 'With 1 Month Roll-on, any unused credits at the end of your billing cycle automatically roll over to the next month for 1 additional month. With standard No Rollover, unused monthly credits expire at cycle end.',
     },
     {
-      q: 'Is this a monthly or annual subscription?',
-      a: 'No! There are zero recurring subscription charges or hidden burn rates. All packs are strictly one-time payments: pay once, use credits whenever you like, with lifetime validity.',
+      q: 'Can I switch between No Rollover and 1 Month Roll-on?',
+      a: 'Yes, you can choose either option when purchasing or renewing your plan at any time.',
     },
     {
-      q: 'What payment methods are supported?',
-      a: 'We support all major payment methods via secure Razorpay checkout: UPI (GPay, PhonePe, Paytm), Credit/Debit Cards (Visa, Mastercard, RuPay), NetBanking, and Wallets.',
+      q: 'What can I generate with my credits?',
+      a: 'Your credits work across the entire creative suite: Image Studio (1 credit/render), Change Background (2 cr), Image Variations (1 cr), Expand Canvas (2 cr), 4K Upscale (3 cr), and Video Studio (25 cr/5s clip).',
     },
     {
-      q: 'Can I use credits across all tools?',
-      a: 'Yes! Your credits work seamlessly across Image Studio (1 credit/render), Change Background, Image Variations, Expand Canvas, and Upscaling.',
-    },
-    {
-      q: 'What about Video Generation?',
-      a: 'Video generation is currently in Beta. You will not be charged any credits for video tools until the neural video engine is officially out of beta.',
+      q: 'What is included in the Free tier?',
+      a: 'The Free tier gives you 150 credits per month (5 free credits every day) to test out image generation, background removal, and AI assistant chat with zero commitments or credit card required.',
     },
   ];
 
-  const PACK_DETAILS = {
-    starter: {
-      name: 'Starter Pack',
-      tag: 'Pay As You Go',
-      perCredit: '₹0.99 / credit',
-      features: ['100 Credits (100 Images or 4 HD Videos)', 'Standard & Upscale Tools', 'Commercial License Rights', 'Never Expires'],
-      cta: 'Buy 100 Credits',
+  const PLAN_TIERS = [
+    {
+      id: 'starter',
+      name: 'Starter',
+      credits: 2000,
+      creditsFormatted: '2,000',
+      priceNoRollover: '₹299',
+      priceRollon: '₹399',
+      packIdNoRollover: 'starter',
+      packIdRollon: 'starter-rollon',
+      perCredit: '₹0.15 / credit',
+      features: ['2,000 Credits / month', 'Full Image & Upscale Suite', 'Video Studio Access', 'Commercial License Rights'],
+      tag: 'Starter Tier',
     },
-    plus: {
-      name: 'Creator Pack',
-      tag: '🔥 Most Popular · Best Balance',
-      perCredit: '₹0.83 / credit',
-      features: ['300 Credits (300 Images or 12 HD Videos)', 'Full 4K Upscale & Video Access', 'Turbo Fast-Track GPU Queue', 'Commercial License Rights', 'Never Expires'],
-      cta: 'Buy 300 Credits',
+    {
+      id: 'creator',
+      name: 'Creator',
+      credits: 6000,
+      creditsFormatted: '6,000',
+      priceNoRollover: '₹699',
+      priceRollon: '₹799',
+      packIdNoRollover: 'creator',
+      packIdRollon: 'creator-rollon',
+      popular: true,
+      perCredit: '₹0.11 / credit',
+      features: ['6,000 Credits / month', 'Full 4K Upscale & Video Access', 'Turbo Fast-Track GPU Queue', 'Commercial License Rights'],
+      tag: '🔥 Most Popular',
     },
-    pro: {
-      name: 'Pro Studio Pack',
-      tag: '⚡ Best Value · Maximum Output',
-      perCredit: '₹0.71 / credit',
-      features: ['700 Credits (700 Images or 28 HD Videos)', 'Priority Dedicated Inference', 'Commercial License Rights', 'Unlimited Inpaint & Video Studio', 'Never Expires'],
-      cta: 'Buy 700 Credits',
+    {
+      id: 'pro',
+      name: 'Pro',
+      credits: 15000,
+      creditsFormatted: '15,000',
+      priceNoRollover: '₹1,499',
+      priceRollon: '₹1,699',
+      packIdNoRollover: 'pro',
+      packIdRollon: 'pro-rollon',
+      perCredit: '₹0.09 / credit',
+      features: ['15,000 Credits / month', 'Priority Dedicated GPU Inference', 'Unlimited Neural Inpaint & Video', 'Full Commercial License'],
+      tag: '⚡ Pro Power',
     },
-  };
+    {
+      id: 'studio',
+      name: 'Studio',
+      credits: 40000,
+      creditsFormatted: '40,000',
+      priceNoRollover: '₹3,499',
+      priceRollon: '₹3,999',
+      packIdNoRollover: 'studio',
+      packIdRollon: 'studio-rollon',
+      perCredit: '₹0.08 / credit',
+      features: ['40,000 Credits / month', 'High-Volume Production Pipeline', 'VIP Concierge Support', 'Full Commercial Rights'],
+      tag: '🎬 Studio Scale',
+    },
+    {
+      id: 'business',
+      name: 'Business',
+      credits: 100000,
+      creditsFormatted: '100,000',
+      priceNoRollover: '₹7,999',
+      priceRollon: '₹8,999',
+      packIdNoRollover: 'business',
+      packIdRollon: 'business-rollon',
+      perCredit: '₹0.07 / credit',
+      features: ['100,000 Credits / month', 'Enterprise Scale & Bulk Capacity', 'Dedicated Queue & SLA Guarantee', 'Multi-Seat Commercial License'],
+      tag: '🏢 Enterprise Scale',
+    },
+  ];
 
-  const packsHtml = CREDIT_PACKS.map(pack => {
-    const detail = PACK_DETAILS[pack.id] || {
-      name: `${pack.credits} Credits`,
-      tag: 'One-Time Pack',
-      perCredit: '',
-      features: [`${pack.credits} Credits`, 'Commercial Use', 'Never Expires'],
-      cta: `Buy ${pack.credits} Credits`,
-    };
-    const isPopular = pack.id === 'plus';
-
-    return `
-      <div class="pricing-card${isPopular ? ' popular' : ''}">
-        ${isPopular ? `<span class="pricing-card-badge">${detail.tag}</span>` : `<span class="pricing-card-tag">${detail.tag}</span>`}
-        <div class="pricing-card-header">
-          <h3 class="pricing-tier-title">${detail.name}</h3>
-          <div class="pricing-price-wrap">
-            <span class="pricing-currency">₹</span>
-            <span class="pricing-amount">${pack.label.replace('₹', '')}</span>
-            <span class="pricing-period">one-time</span>
-          </div>
-          <div class="pricing-unit-rate">${detail.perCredit}</div>
-        </div>
-
-        <div class="pricing-divider"></div>
-
-        <ul class="pricing-feature-list">
-          ${detail.features.map(f => `
-            <li>
-              <span class="pricing-check-icon">${icon('check', 13)}</span>
-              <span>${f}</span>
-            </li>`).join('')}
-        </ul>
-
-        <button class="btn ${isPopular ? 'btn-primary' : 'btn-secondary'} btn-full pricing-cta-btn nm-magnetic" data-pack="${pack.id}">
-          ${icon('zap', 14)} ${detail.cta} — ${pack.label}
-        </button>
-      </div>`;
-  }).join('');
+  const MATRIX_ROWS = [
+    { name: 'Free', noRollover: '₹0', credits: '150', rollon: '—' },
+    { name: 'Starter', noRollover: '₹299', credits: '2,000', rollon: '₹399' },
+    { name: 'Creator', noRollover: '₹699', credits: '6,000', rollon: '₹799', highlight: true },
+    { name: 'Pro', noRollover: '₹1,499', credits: '15,000', rollon: '₹1,699' },
+    { name: 'Studio', noRollover: '₹3,499', credits: '40,000', rollon: '₹3,999' },
+    { name: 'Business', noRollover: '₹7,999', credits: '100,000', rollon: '₹8,999' },
+  ];
 
   const balanceHtml = account.credits !== undefined ? `
     <div class="pricing-balance-pill">
       <span class="balance-dot"></span>
-      <span>Current Balance: <strong>${account.credits} / ${account.max || 10} Free Credits Today</strong> (Resets Daily)</span>
+      <span>Current Balance: <strong>${account.credits} Credits</strong></span>
     </div>` : '';
 
   return `
     <div class="pricing-wrap view-enter">
       <header class="pricing-hero">
         <div class="pricing-hero-badge">
-          ${icon('sparkles', 13)} TRANSPARENT ONE-TIME CREDITS
+          ${icon('sparkles', 13)} TRANSPARENT MONTHLY PLANS & ROLLOVER
         </div>
-        <h1 class="pricing-hero-title">Honest Pricing. Zero Subscription Traps.</h1>
+        <h1 class="pricing-hero-title">Flexible Pricing. Real Rollover Value.</h1>
         <p class="pricing-hero-sub">
-          Enjoy 10 free credits every single day. When you need high volume or cinematic video, buy credit packs that stack instantly and never expire.
+          Choose standard monthly billing, or add 1 Month Roll-on so unused credits roll over to your next month.
         </p>
         ${balanceHtml}
+
+        <!-- Rollover Option Toggle -->
+        <div class="nm-rollover-toggle-wrap">
+          <div class="nm-rollover-toggle-inner" id="nm-pricing-toggle-group">
+            <button class="nm-rollover-tab active" type="button" data-mode="no-rollover">
+              <span class="nm-rollover-dot">✕</span> No Rollover
+            </button>
+            <button class="nm-rollover-tab" type="button" data-mode="rollon">
+              <span class="nm-rollover-dot nm-rollover-dot--green">✓</span> 1 Month Roll-on
+            </button>
+          </div>
+        </div>
       </header>
 
       <!-- Trust Pillars Strip -->
       <div class="pricing-trust-strip">
         <div class="pricing-trust-card">
-          <div class="pricing-trust-icon">${icon('infinity', 18)}</div>
+          <div class="pricing-trust-icon">${icon('refresh-cw', 18)}</div>
           <div>
-            <h4>Lifetime Validity</h4>
-            <p>Credits never expire or decay.</p>
+            <h4>1 Month Roll-on Available</h4>
+            <p>Keep unused credits active for an extra month.</p>
           </div>
         </div>
         <div class="pricing-trust-card">
           <div class="pricing-trust-icon">${icon('zap', 18)}</div>
           <div>
             <h4>Instant Activation</h4>
-            <p>Ready to create immediately.</p>
+            <p>Credits available in your wallet immediately.</p>
           </div>
         </div>
         <div class="pricing-trust-card">
@@ -187,10 +211,94 @@ function buildPricingPage(account = {}) {
         </div>
       </div>
 
-      <!-- Pricing Packs Grid -->
-      <div class="pricing-grid">${packsHtml}</div>
+      <!-- Pricing Plans Cards Grid -->
+      <div class="pricing-grid nm-pricing-grid--5col">
+        ${PLAN_TIERS.map(tier => `
+          <div class="pricing-card${tier.popular ? ' popular' : ''}" data-tier="${tier.id}">
+            ${tier.popular ? `<span class="pricing-card-badge">${tier.tag}</span>` : `<span class="pricing-card-tag">${tier.tag}</span>`}
+            <div class="pricing-card-header">
+              <h3 class="pricing-tier-title">${tier.name}</h3>
+              <div class="pricing-price-wrap">
+                <span class="pricing-currency">₹</span>
+                <span class="pricing-amount" data-price-norollover="${tier.priceNoRollover.replace('₹', '')}" data-price-rollon="${tier.priceRollon.replace('₹', '')}">${tier.priceNoRollover.replace('₹', '')}</span>
+                <span class="pricing-period">/ month</span>
+              </div>
+              <div class="pricing-credits-badge">${tier.creditsFormatted} Credits / mo</div>
+              <div class="pricing-unit-rate">${tier.perCredit}</div>
+            </div>
 
-      <!-- Tool Credit Schedule -->
+            <div class="pricing-divider"></div>
+
+            <ul class="pricing-feature-list">
+              ${tier.features.map(f => `
+                <li>
+                  <span class="pricing-check-icon">${icon('check', 13)}</span>
+                  <span>${f}</span>
+                </li>`).join('')}
+            </ul>
+
+            <button class="btn ${tier.popular ? 'btn-primary' : 'btn-secondary'} btn-full pricing-cta-btn nm-magnetic" 
+                    data-pack-norollover="${tier.packIdNoRollover}" 
+                    data-pack-rollon="${tier.packIdRollon}" 
+                    data-pack="${tier.packIdNoRollover}">
+              ${icon('zap', 14)} <span class="cta-label">Get ${tier.name} — ${tier.priceNoRollover}</span>
+            </button>
+          </div>`).join('')}
+      </div>
+
+      <!-- Complete Plans Matrix Table -->
+      <div class="nm-matrix-section">
+        <div class="nm-matrix-head">
+          <span class="section-eyebrow">OFFICIAL PLAN MATRIX</span>
+          <h2>Plan Comparison & Rollover Overview</h2>
+          <p>Full breakdown of credits and monthly rates across all tiers.</p>
+        </div>
+
+        <div class="nm-matrix-table-wrap">
+          <table class="nm-matrix-table">
+            <thead>
+              <tr>
+                <th class="nm-th-plan">Plan</th>
+                <th>Price / Month<br><small>(No Rollover)</small></th>
+                <th>Credits / Month</th>
+                <th class="nm-th-rollon">Price / Month<br><span class="nm-badge-rollon">1 Month Roll-on</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              ${MATRIX_ROWS.map(row => `
+                <tr class="${row.highlight ? 'nm-tr-popular' : ''}">
+                  <td class="nm-td-name">
+                    <strong>${row.name}</strong>
+                    ${row.highlight ? '<span class="nm-inline-tag">Popular</span>' : ''}
+                  </td>
+                  <td class="nm-td-price">${row.noRollover}</td>
+                  <td class="nm-td-credits"><strong>${row.credits}</strong></td>
+                  <td class="nm-td-rollon">${row.rollon}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Rollover Rules Callout -->
+        <div class="nm-rollover-rules-grid">
+          <div class="nm-rollover-rule-card nm-rollover-rule--norollover">
+            <div class="nm-rule-icon">✕</div>
+            <div>
+              <h4>No Rollover</h4>
+              <p>Unused credits expire at the end of each billing cycle.</p>
+            </div>
+          </div>
+          <div class="nm-rollover-rule-card nm-rollover-rule--rollon">
+            <div class="nm-rule-icon nm-rule-icon--green">✓</div>
+            <div>
+              <h4>1 Month Roll-on</h4>
+              <p>Unused credits are valid for 1 additional month. After that, they expire.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compute Rates Schedule -->
       <div class="pricing-free-callout" style="margin-top:32px">
         <div style="width:100%;padding:10px">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px">
@@ -226,8 +334,8 @@ function buildPricingPage(account = {}) {
         <div class="pricing-free-inner">
           <div class="pricing-free-left">
             <span class="pricing-free-badge">ALWAYS FREE</span>
-            <h3>10 Free Credits Every Day</h3>
-            <p>No credit card required. 10 credits reset automatically at 00:00 UTC every day. Full Yieno AI Assistant suite included.</p>
+            <h3>150 Free Credits Every Month</h3>
+            <p>No credit card required. 5 free credits reset automatically every day (150/mo). Full Yieno AI Assistant suite included.</p>
           </div>
           <a class="btn btn-primary" href="/studio" data-view="studio">
             ${icon('sparkles', 14)} Start Creating For Free
@@ -240,7 +348,7 @@ function buildPricingPage(account = {}) {
         <div class="pricing-faq-header">
           <span class="pricing-faq-badge">${icon('help-circle', 13)} COMMON QUESTIONS</span>
           <h2 class="pricing-faq-title">Frequently Asked Questions</h2>
-          <p class="pricing-faq-sub">Everything you need to know about credits, payments, and generation limits.</p>
+          <p class="pricing-faq-sub">Everything you need to know about plans, credits, and rollover rules.</p>
         </div>
         <div class="pricing-faq-list">
           ${FAQS.map((faq, i) => `
@@ -261,14 +369,40 @@ function buildPricingPage(account = {}) {
 }
 
 function bindPricingEvents(container) {
+  // Rollover toggle handler
+  const toggleGroup = container.querySelector('#nm-pricing-toggle-group');
+  if (toggleGroup) {
+    toggleGroup.querySelectorAll('.nm-rollover-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        const mode = tab.dataset.mode;
+        toggleGroup.querySelectorAll('.nm-rollover-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+
+        const isRollon = mode === 'rollon';
+        container.querySelectorAll('.pricing-card').forEach(card => {
+          const amountEl = card.querySelector('.pricing-amount');
+          const btn = card.querySelector('.pricing-cta-btn');
+          const tierName = card.querySelector('.pricing-tier-title')?.textContent || '';
+          if (!amountEl || !btn) return;
+
+          const newPrice = isRollon ? amountEl.dataset.priceRollon : amountEl.dataset.priceNorollover;
+          amountEl.textContent = newPrice;
+          btn.dataset.pack = isRollon ? btn.dataset.packRollon : btn.dataset.packNorollover;
+          const label = btn.querySelector('.cta-label');
+          if (label) label.textContent = `Get ${tierName} — ₹${newPrice}`;
+        });
+      });
+    });
+  }
+
   container.querySelectorAll('.pricing-cta-btn').forEach(btn => {
     btn.addEventListener('click', async () => {
       if (btn.disabled) return;
       const packId = btn.dataset.pack;
       const allButtons = [...container.querySelectorAll('.pricing-cta-btn')];
       allButtons.forEach(b => { b.disabled = true; });
-      const defaultText = btn.textContent;
-      btn.textContent = 'Opening…';
+      const defaultText = btn.innerHTML;
+      btn.innerHTML = `${icon('loader', 14)} Opening Checkout…`;
 
       try {
         const user = await getCurrentUser();
@@ -281,7 +415,7 @@ function bindPricingEvents(container) {
         document.dispatchEvent(new CustomEvent('credits:updated', { detail: result }));
       } catch (err) {
         if (err?.dismissed) {
-          // User closed Razorpay's own checkout — not an error, just cancelled.
+          // User closed Razorpay checkout
         } else if (err?.needsAuth) {
           document.dispatchEvent(new CustomEvent('auth:open'));
         } else {
@@ -289,7 +423,7 @@ function bindPricingEvents(container) {
         }
       } finally {
         allButtons.forEach(b => { b.disabled = false; });
-        btn.textContent = defaultText;
+        btn.innerHTML = defaultText;
       }
     });
   });
