@@ -1908,6 +1908,161 @@ function initVideoCarouselLens(container) {
   };
 }
 
+// ── AI Avatar & Virtual Influencer Showcase Section ─────────────────────────────
+const AVATAR_PERSONAS = [
+  {
+    id: 'aria-techwear',
+    name: 'Aria Vance',
+    archetype: 'Cyberpunk Techwear',
+    tag: 'Virtual Model',
+    attire: 'Matte Modular Tactical Parka',
+    lens: '35mm Anamorphic · f/1.4',
+    aspect: '16:9',
+    preview: '/template-previews/portrait-cinematic-closeup.jpg',
+    prompt: 'Hyperrealistic portrait of Aria, a cyberpunk female persona with sleek short obsidian hair, glowing subtle neural temple implants, wearing a matte black modular tactical techwear parka, neon cyberpunk Shibuya rain, reflections, cinematic volumetric lighting, 8k resolution, photorealistic masterwork',
+    modelTag: 'Flux.1 SOTA',
+  },
+  {
+    id: 'marcus-executive',
+    name: 'Marcus Sterling',
+    archetype: 'Savile Row Executive',
+    tag: 'Brand Ambassador',
+    attire: 'Bespoke Double-Breasted Charcoal Suit',
+    lens: '85mm Portrait Prime · f/1.8',
+    aspect: '16:9',
+    preview: '/template-previews/portrait-studio-headshot.jpg',
+    prompt: 'Editorial portrait of Marcus, a distinguished male executive with sharp jawline, tailored bespoke charcoal Italian wool suit, crisp spread collar, luxury penthouse high-rise background overlooking skyline, soft diffused studio window light, ultra-detailed skin texture, Hasselblad 4K',
+    modelTag: 'Flux.1 SOTA',
+  },
+  {
+    id: 'elena-couture',
+    name: 'Elena Rostova',
+    archetype: 'Haute Couture Runway',
+    tag: 'Fashion Influencer',
+    attire: 'Iridescent Avant-Garde Silk Gown',
+    lens: '50mm High-Key Lens',
+    aspect: '16:9',
+    preview: '/template-previews/fashion-editorial-pose.jpg',
+    prompt: 'High fashion editorial photography of Elena, striking female model in an iridescent sculpted avant-garde couture gown, metallic structural jewelry, Paris Fashion Week architectural runway lighting, high key dramatic shadows, Vogue magazine cover fidelity, 8k SOTA render',
+    modelTag: 'Kling 2.6 Pro',
+  },
+  {
+    id: 'kenji-streetwear',
+    name: 'Kenji Takahashi',
+    archetype: 'Tokyo Streetwear',
+    tag: 'Lifestyle Creator',
+    attire: 'Oversized Vintage Wash Graphic Hoodie',
+    lens: '28mm Street Prime · Golden Hour',
+    aspect: '16:9',
+    preview: '/template-previews/fashion-streetwear.jpg',
+    prompt: 'Streetstyle lifestyle portrait of Kenji, cool Japanese streetwear model wearing an oversized washed heavyweight graphic hoodie, layered silver chains, distressed denim, Harajuku golden hour street background, natural lens flare, Kodak Portra 400 aesthetic, realistic grain',
+    modelTag: 'Flux.1 SOTA',
+  },
+  {
+    id: 'zara-scifi',
+    name: 'Zara Chen',
+    archetype: 'Sci-Fi Exosuit',
+    tag: 'Virtual Avatar',
+    attire: 'Carbon-Composite Exosuit & Cyan Visor',
+    lens: '35mm Volumetric Lens · Space Station',
+    aspect: '16:9',
+    preview: '/template-previews/portrait-studio-dramatic.jpg',
+    prompt: 'Cinematic portrait of Zara, sci-fi female astronaut wearing a lightweight carbon-fiber composite exoskeleton flight suit with glowing cyan optical accents, dramatic dual rim lighting in dark spaceship hangar, atmospheric haze, movie still, Unreal Engine 5 render quality, 8k',
+    modelTag: 'Kling 2.6 Pro',
+  },
+  {
+    id: 'maya-minimalist',
+    name: 'Maya Al-Mansoor',
+    archetype: 'Minimalist Editorial',
+    tag: 'UGC & Brand Face',
+    attire: 'Raw Linen Relaxed Trench Blazer',
+    lens: '85mm Softbox Prime · Earth Tone',
+    aspect: '16:9',
+    preview: '/template-previews/fashion-minimal-studio.jpg',
+    prompt: 'Minimalist clean aesthetic portrait of Maya, modern female creative director wearing an oversized raw beige linen trench blazer, earth tone backdrop, warm natural daylight through large studio diffuser, flawless natural skin texture, clean elegant Scandinavian aesthetic',
+    modelTag: 'Flux.1 SOTA',
+  }
+];
+
+function aiAvatarShowcaseSection() {
+  return `
+    <section class="nm-avatar-showcase-section" aria-label="AI Avatars and Virtual Influencers">
+      <div class="nm-bento-header">
+        <p class="nm-features-eyebrow">AI AVATARS & INFLUENCERS</p>
+        <h2 class="nm-features-h2 nm-mask-reveal">
+          <span class="nm-hl"><span>Consistent Personas,</span></span>
+          <span class="nm-hl"><span><span class="nm-hero-gradient">Unlimited Attires.</span></span></span>
+        </h2>
+        <p class="nm-prompt-stage-sub">Create consistent digital humans, virtual brand ambassadors, and talking AI avatars with persistent facial features across any wardrobe or visual aesthetic.</p>
+      </div>
+
+      <div class="nm-avatar-grid">
+        ${AVATAR_PERSONAS.map((a) => `
+          <div class="nm-avatar-card nm-glass-card" data-avatar-id="${a.id}">
+            <div class="nm-avatar-media">
+              <img src="${a.preview}" alt="${a.name} — ${a.archetype}" loading="lazy" />
+              <div class="nm-avatar-media-overlay"></div>
+              
+              <div class="nm-avatar-badges-top">
+                <span class="nm-avatar-pill nm-avatar-pill--tag">${a.tag}</span>
+                <span class="nm-avatar-pill nm-avatar-pill--lipsync">${icon('mic', 11)} Lip-Sync Ready</span>
+              </div>
+
+              <div class="nm-avatar-meta-bottom">
+                <span class="nm-avatar-archetype">${a.archetype}</span>
+                <h3 class="nm-avatar-name">${a.name}</h3>
+                <p class="nm-avatar-attire">${icon('sparkles', 12)} ${a.attire}</p>
+                <div class="nm-avatar-specs">
+                  <span>${icon('camera', 11)} ${a.lens}</span>
+                  <span class="nm-avatar-model-tag">${a.modelTag}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="nm-avatar-actions">
+              <button type="button" class="btn-card-action nm-avatar-btn-copy" data-copy-prompt="${a.prompt.replace(/"/g, '&quot;')}">
+                ${icon('copy', 13)} <span>Copy Prompt</span>
+              </button>
+              <a href="/image/create" class="btn-card-action nm-avatar-btn-remix" data-view="image-create" data-remix-prompt="${a.prompt.replace(/"/g, '&quot;')}" data-remix-aspect="${a.aspect}">
+                ${icon('zap', 13)} <span>Remix Avatar</span>
+              </a>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </section>`;
+}
+
+function bindAvatarEvents(container) {
+  container.querySelectorAll('.nm-avatar-btn-copy').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const prompt = btn.dataset.copyPrompt;
+      if (!prompt) return;
+      navigator.clipboard.writeText(prompt).then(() => {
+        const span = btn.querySelector('span');
+        if (span) span.textContent = 'Copied!';
+        btn.classList.add('is-copied');
+        setTimeout(() => {
+          if (span) span.textContent = 'Copy Prompt';
+          btn.classList.remove('is-copied');
+        }, 1800);
+      });
+    });
+  });
+
+  container.querySelectorAll('.nm-avatar-btn-remix').forEach(link => {
+    link.addEventListener('click', (e) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      const prompt = link.dataset.remixPrompt;
+      document.dispatchEvent(new CustomEvent('nav:navigate', {
+        detail: { view: 'image-create', initialPrompt: prompt }
+      }));
+    });
+  });
+}
+
 function buildPage(container) {
   container.innerHTML = ''; // Clear previous content
   container.appendChild(hero()); // Append hero element
@@ -1916,6 +2071,7 @@ function buildPage(container) {
   restOfThePage.innerHTML = `
     ${communityMarquee()}
     ${videoCinematicsSection()}
+    ${aiAvatarShowcaseSection()}
     ${styleExplorer()}
     ${interactivePromptStage()}
     ${suiteGrid()}
@@ -2044,6 +2200,7 @@ export function mountDiscovery(container) {
   initCardTilt(container, '.nm-glass-card', { lift: 3 });
 
   bindHeroComposer(container);
+  bindAvatarEvents(container);
   bindTemplateDeck(container);
   bindPromptStagePresets(container);
   initPromptStageDemo(container);
