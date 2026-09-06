@@ -144,7 +144,7 @@ function buildRightPanel() {
 
       <div class="credit-estimate-card">
         <div class="estimate-label">Generation Specifications</div>
-        <div class="estimate-row"><span>Engine</span><strong>Kling 2.6 Pro HD</strong></div>
+        <div class="estimate-row"><span>Engine</span><strong>Yieno Cinema HD</strong></div>
         <div class="estimate-row"><span>Resolution</span><strong>1080p Full HD Cinema</strong></div>
         <div class="estimate-row"><span>Framerate</span><strong>24 FPS Fluid</strong></div>
         <div class="estimate-row"><span>Credit Cost</span><strong class="cost-highlight">${VIDEO_COST} Credits</strong></div>
@@ -525,7 +525,7 @@ export function mountVideoStudio(container) {
     eyebrow: 'Video Studio',
     title: 'Cinematic AI Video Studio',
     sub: 'Transform prompts into photorealistic 1080p motion clips with camera choreography.',
-    metaLine: `Engine: Kling 2.6 Pro HD  ·  Resolution: 1080p  ·  Cost: ${VIDEO_COST} credits`,
+    metaLine: `Engine: Yieno Cinema HD  ·  Resolution: 1080p  ·  Cost: ${VIDEO_COST} credits`,
     pill: disabled ? 'Soon' : 'Live Engine',
     bodyId: 'mode-workspace',
   });

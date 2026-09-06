@@ -140,7 +140,7 @@ export async function pollVideoTask(taskId) {
 
 export async function generateSharpiiImage({
   prompt,
-  model = 'flux-1-schnell',
+  model = 'z-image-turbo',
   aspectRatio = '1:1',
   negativePrompt = null,
 }) {
@@ -149,8 +149,14 @@ export async function generateSharpiiImage({
     throw new Error('SHARPII_API_KEY is not configured on the server. Please add SHARPII_API_KEY to your Vercel Environment Variables.');
   }
 
+  // Model safety fallback: map deprecated/invalid models to z-image-turbo
+  let selectedModel = model;
+  if (!selectedModel || selectedModel === 'flux-1-schnell') {
+    selectedModel = 'z-image-turbo';
+  }
+
   const payload = {
-    model,
+    model: selectedModel,
     prompt: (prompt || '').trim(),
     aspect_ratio: aspectRatio,
   };
@@ -190,11 +196,11 @@ export async function generateSharpiiImage({
   // If task returned, poll for result
   const taskId = json?.data?.task?.id || json?.task?.id || json?.data?.id || json?.taskId;
   if (taskId) {
-    const maxAttempts = 30;
+    const maxAttempts = 45;
     for (let i = 0; i < maxAttempts; i++) {
       await new Promise(r => setTimeout(r, 2000));
       const pollRes = await pollVideoTask(taskId);
-      if (pollRes.status === 'completed') {
+      if (pollRes.status === 'completed' || pollRes.status === 'complete' || pollRes.status === 'succeeded') {
         const outUrl = pollRes.outputs?.[0] || pollRes.videoUrl;
         if (outUrl) return { imageUrl: outUrl };
       }
@@ -277,7 +283,7 @@ export async function transformSharpiiImage({
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: tool === 'upscale' ? 'upscale-v2' : 'flux-1-schnell',
+        model: tool === 'upscale' ? 'upscale-v2' : 'z-image-turbo',
         image: formattedImage,
         prompt: prompt || 'High quality photographic image',
       }),

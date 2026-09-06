@@ -16,7 +16,7 @@ const VIDEO_TOOL_CONFIGS = {
   frameToVideo: {
     title: 'Frame to Video',
     subtitle: 'Animate high-fidelity video between keyframes with smooth neural motion interpolation.',
-    model: 'Motion Director · Kling 2.6 Pro',
+    model: 'Motion Director · Neural Engine',
     credits: 25,
     inputs: [
       { id: 'startFrame', label: 'Start Frame (Required)', hint: 'PNG or JPG keyframe', iconName: 'image' },
@@ -63,7 +63,7 @@ const VIDEO_TOOL_CONFIGS = {
   motionSync: {
     title: 'Motion Sync',
     subtitle: 'Transfer complex motion dynamics from a reference clip onto any character or object.',
-    model: 'Kling 3.0 Motion Transfer',
+    model: 'Neural Motion Transfer Engine',
     credits: 20,
     inputs: [
       { id: 'targetSubject', label: 'Target Subject (Required)', hint: 'Photo of person, product, or character', iconName: 'user' },
@@ -125,7 +125,7 @@ export function mountLiveVideoToolPage(container, tool) {
   const config = VIDEO_TOOL_CONFIGS[tool.id] || {
     title: tool.title,
     subtitle: tool.desc,
-    model: 'Kling 2.6 Pro Video Engine',
+    model: 'Cinema Video Engine',
     credits: tool.credits || 25,
     inputs: [],
     sampleVideo: '/videos/showcase/video_01_tokyo_drone.mp4',

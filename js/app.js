@@ -21,7 +21,7 @@ import { mountAuthPortal }              from './components/AuthPortal.js';
 import { mountHeader, setHeaderHeroMode } from './components/HeaderPanel.js';
 import { mountSidebar, setActiveNav }   from './components/NavigationSidebar.js';
 import {
-  mountDiscovery, stopHeroParallax, stopHeroAmbientLight, stopDepthLayers, stopHowItWorksScrub,
+  mountDiscovery, stopHeroParallax, stopHeroAmbientLight, stopDepthLayers,
   stopTypewriterDemo, stopFloatCards, stopBeforeAfterDemo, stopMagneticGallery, stopPromptStageDemo,
   stopVideoCarouselLens,
 } from './components/DiscoveryFeed.js';
@@ -1317,7 +1317,7 @@ const HELP_STEPS = [
 ];
 
 const HELP_FAQS = [
-  { q: 'What can Yieno AI generate today?', a: 'High-fidelity images (via FLUX.1, Nano Banana & GPT Image) and cinematic 1080p generative videos (via Kling 3.0) with multi-axis camera motion choreography.' },
+  { q: 'What can Yieno AI generate today?', a: 'High-fidelity images, generative upscaling, dynamic style transformations, and cinematic 1080p videos with multi-axis camera motion choreography.' },
   { q: 'How do credits work?', a: 'Every signed-in account receives 10 free compute credits per day, resetting at midnight UTC. Standard images cost 1 credit, heavy transformations 2–3 credits, and 1080p cinematic video 25 credits. Purchased credit packs never expire.' },
   { q: 'Do unused daily credits roll over?', a: "No — the 10 free credits are a daily allowance, not a balance. Purchased credit packs are different: those never expire and stack on top of your daily free credits." },
   { q: 'Where do my generations go?', a: 'Every image and video you generate while signed in is saved to your personal Library, where you can download in full HD, remix, or manage at any time.' },
@@ -1742,7 +1742,7 @@ function renderView(view, options = {}) {
   // it back up itself on the way in to 'discovery'; for the other landing
   // views it's started explicitly below, once the switch has mounted them.
   if (view !== 'discovery') {
-    stopHeroParallax(); stopHeroAmbientLight(); stopDepthLayers(); stopHowItWorksScrub();
+    stopHeroParallax(); stopHeroAmbientLight(); stopDepthLayers();
     stopTypewriterDemo(); stopFloatCards(); stopBeforeAfterDemo(); stopMagneticGallery(); stopPromptStageDemo();
     stopVideoCarouselLens();
   }

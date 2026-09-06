@@ -432,7 +432,7 @@ function deckCard(t, index = 0) {
         <div class="nm-deck-glass-drawer">
           <div class="nm-deck-drawer-top">
             <span class="nm-deck-drawer-title">${t.title}</span>
-            <span class="nm-deck-drawer-model">FLUX.1 4K</span>
+            <span class="nm-deck-drawer-model">Neural 4K</span>
           </div>
           <p class="nm-deck-prompt-snip">&ldquo;${t.prompt}&rdquo;</p>
           <div class="nm-deck-drawer-action">
@@ -503,190 +503,7 @@ function bindTemplateDeck(container) {
   bindDeckCardClicks(grid);
 }
 
-// ---------------------------------------------------------------- How it works (short, 3 steps)
 
-function howItWorks() {
-  return `
-    <section class="nm-how-section">
-      <div class="nm-how-container">
-        <div class="nm-how-header">
-          <p class="nm-features-eyebrow">HOW IT WORKS</p>
-          <h2 class="nm-how-h2">
-            <span>From prompt to finished image,</span>
-            <span class="nm-hero-gradient">in three steps.</span>
-          </h2>
-        </div>
-
-        <div class="nm-how-demo-wrap" id="nm-how-demo">
-          <!-- 3 Clean Tabs -->
-          <div class="nm-how-tabs" role="tablist" aria-label="Creation Steps">
-            <button class="nm-how-tab active" type="button" data-step="0" role="tab" aria-selected="true">
-              <span class="nm-how-tab-text">Type a prompt</span>
-              <div class="nm-how-tab-progress"><div class="nm-how-tab-bar"></div></div>
-            </button>
-            <button class="nm-how-tab" type="button" data-step="1" role="tab" aria-selected="false">
-              <span class="nm-how-tab-text">Generate</span>
-              <div class="nm-how-tab-progress"><div class="nm-how-tab-bar"></div></div>
-            </button>
-            <button class="nm-how-tab" type="button" data-step="2" role="tab" aria-selected="false">
-              <span class="nm-how-tab-text">Download</span>
-              <div class="nm-how-tab-progress"><div class="nm-how-tab-bar"></div></div>
-            </button>
-          </div>
-
-          <!-- Main Interactive Stage Mockup Panel -->
-          <div class="nm-how-stage">
-            <!-- Panel 0: Prompt Input Box Mockup -->
-            <div class="nm-how-panel active" data-panel="0">
-              <div class="nm-how-mockup-header">
-                <div class="nm-mockup-dots"><span></span><span></span><span></span></div>
-                <span class="nm-mockup-title">Yieno Studio · Prompt Console</span>
-                <span class="nm-mockup-badge">FLUX.1 SOTA</span>
-              </div>
-              <div class="nm-how-mockup-body">
-                <div class="nm-mockup-input-box">
-                  <span class="nm-mockup-prompt-text">Cinematic wide shot of a lone figure walking across golden desert dunes at sunset, dramatic volumetric sky, film still, anamorphic 35mm lens, 8k photorealistic</span>
-                  <span class="nm-mockup-cursor"></span>
-                </div>
-                <div class="nm-mockup-chips">
-                  <span class="nm-mockup-chip">✨ 35mm Anamorphic</span>
-                  <span class="nm-mockup-chip">🎨 Photorealism SOTA</span>
-                  <span class="nm-mockup-chip">📐 16:9 Aspect</span>
-                  <span class="nm-mockup-chip">💎 4K Super-Sample</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Panel 1: Generating / Loading State Mockup -->
-            <div class="nm-how-panel" data-panel="1">
-              <div class="nm-how-mockup-header">
-                <div class="nm-mockup-dots"><span></span><span></span><span></span></div>
-                <span class="nm-mockup-title">Neural Engine · Synthesis in Progress</span>
-                <span class="nm-mockup-credit-cost">⚡ Cost: 1 Credit</span>
-              </div>
-              <div class="nm-how-mockup-body nm-mockup-body--generating">
-                <div class="nm-mockup-gen-center">
-                  <div class="nm-mockup-spinner-wrap">
-                    <div class="nm-mockup-spinner"></div>
-                    <div class="nm-mockup-spinner-glow"></div>
-                  </div>
-                  <div class="nm-mockup-gen-info">
-                    <span class="nm-mockup-gen-status">Rendering Latent Diffusion Matrix</span>
-                    <div class="nm-mockup-gen-progress-track">
-                      <div class="nm-mockup-gen-progress-fill"></div>
-                    </div>
-                    <span class="nm-mockup-gen-metric">Step 28 / 30 · 1.8s elapsed · 100% SOTA Fidelity</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Panel 2: Finished Image & Download State Mockup -->
-            <div class="nm-how-panel" data-panel="2">
-              <div class="nm-how-mockup-header">
-                <div class="nm-mockup-dots"><span></span><span></span><span></span></div>
-                <span class="nm-mockup-title">Finished Artwork · Ready for Export</span>
-                <span class="nm-mockup-res-badge">3840 × 2160 (4K UHD)</span>
-              </div>
-              <div class="nm-how-mockup-body nm-mockup-body--download">
-                <div class="nm-mockup-download-img-wrap">
-                  <img src="/template-previews/cinematic-desert-hero.jpg" alt="Generated Studio Artwork" />
-                  <div class="nm-mockup-download-overlay">
-                    <div class="nm-mockup-actions">
-                      <button class="btn btn-primary nm-mockup-dl-btn" type="button">
-                        ${icon('download', 15)} Download Lossless 4K PNG
-                      </button>
-                      <span class="nm-mockup-saved-hint">${icon('check', 13)} Auto-saved to Library</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>`;
-}
-
-let _howScrubTrigger = null;
-
-export function stopHowItWorksScrub() {
-  if (_howScrubTrigger) { _howScrubTrigger.kill(); _howScrubTrigger = null; }
-}
-
-function initHowItWorksScrub(container) {
-  stopHowItWorksScrub();
-  const demoWrap = container.querySelector('#nm-how-demo');
-  if (!demoWrap) return false;
-
-  const tabs = demoWrap.querySelectorAll('.nm-how-tab');
-  const panels = demoWrap.querySelectorAll('.nm-how-panel');
-  if (!tabs.length || !panels.length) return false;
-
-  let current = 0;
-  let autoTimer = null;
-  let isPaused = false;
-  const CYCLE_DURATION = 4200;
-
-  const setStep = (idx) => {
-    current = idx;
-    tabs.forEach((t, i) => {
-      const active = i === idx;
-      t.classList.toggle('active', active);
-      t.setAttribute('aria-selected', active ? 'true' : 'false');
-      const bar = t.querySelector('.nm-how-tab-bar');
-      if (bar) {
-        bar.style.transition = 'none';
-        bar.style.width = '0%';
-        if (active && !isPaused) {
-          setTimeout(() => {
-            bar.style.transition = `width ${CYCLE_DURATION}ms linear`;
-            bar.style.width = '100%';
-          }, 30);
-        }
-      }
-    });
-
-    panels.forEach((p, i) => {
-      p.classList.toggle('active', i === idx);
-    });
-  };
-
-  const startCycle = () => {
-    if (autoTimer) clearInterval(autoTimer);
-    setStep(current);
-    autoTimer = setInterval(() => {
-      if (!isPaused) {
-        const next = (current + 1) % tabs.length;
-        setStep(next);
-      }
-    }, CYCLE_DURATION);
-  };
-
-  tabs.forEach((tab, i) => {
-    tab.addEventListener('click', () => {
-      isPaused = true;
-      setStep(i);
-      setTimeout(() => { isPaused = false; }, 8000);
-    });
-    tab.addEventListener('mouseenter', () => {
-      setStep(i);
-    });
-  });
-
-  const obs = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        startCycle();
-      } else {
-        if (autoTimer) clearInterval(autoTimer);
-      }
-    });
-  }, { threshold: 0.2 });
-
-  obs.observe(demoWrap);
-  return true;
-}
 
 // ---------------------------------------------------------------- Typewriter demo (real prompts, real renders)
 
@@ -908,7 +725,7 @@ function studioInspectorHTML(tmpl) {
           <span class="nm-inspector-dot"></span>
           <span>STUDIO PARAMETER INSPECTOR</span>
         </div>
-        <span class="nm-inspector-badge">FLUX.1 ENGINE</span>
+        <span class="nm-inspector-badge">STUDIO PRO ENGINE</span>
       </div>
 
       <div class="nm-inspector-prompt-card">
@@ -1153,7 +970,7 @@ const GLASS_FACTS = [
   { icon: 'gift',              text: '10 free credits daily' },
   { icon: 'zap',                text: 'Fast AI image generation' },
   { icon: 'message-square',   text: 'Yieno AI Assistant' },
-  { icon: 'video',              text: 'Kling 3.0 Video Studio' },
+  { icon: 'video',              text: 'Yieno Video Studio' },
 ];
 
 function glassFeatures() {
@@ -1425,7 +1242,7 @@ function faqSection() {
   const faqs = [
     {
       q: 'How does image generation work on Yieno AI?',
-      a: 'Yieno AI connects directly to frontier neural engines including FLUX.1, Nano Banana, and GPT Image with automated prompt enhancement, producing crisp, photorealistic imagery and 4K upscales in seconds.',
+      a: 'Yieno AI connects directly to frontier neural engines with automated prompt enhancement, producing crisp, photorealistic imagery and 4K upscales in seconds.',
     },
     {
       q: 'Do I own the commercial rights to my generated assets?',
@@ -1501,8 +1318,8 @@ function bindFaqAccordion(container) {
 
 const FRONTIER_MODELS = [
   {
-    id: 'kling',
-    name: 'Kling 3.0',
+    id: 'yieno-cinema',
+    name: 'Yieno Cinema 4K',
     category: 'Cinematic Video Engine',
     tag: 'Motion Dynamics',
     specs: '1080p HD · Smooth 24 FPS',
@@ -1516,8 +1333,8 @@ const FRONTIER_MODELS = [
     metric: '24 FPS Physics Engine',
   },
   {
-    id: 'flux',
-    name: 'FLUX.1',
+    id: 'yieno-photoreal',
+    name: 'Yieno Photoreal 4K',
     category: 'Photorealism Engine',
     tag: 'Image Synthesis',
     specs: 'High Fidelity · Multi-Aspect',
@@ -1745,7 +1562,7 @@ function videoCinematicsSection() {
                 <video src="${item.videoUrl}" loop muted playsinline preload="metadata"></video>
                 <div class="nm-video-stream-overlay"></div>
                 <div class="nm-video-stream-top">
-                  <span class="nm-stream-badge nm-stream-badge--model">🎬 Kling 2.6 Pro</span>
+                  <span class="nm-stream-badge nm-stream-badge--model">🎬 Ultra Cinema HD</span>
                   <span class="nm-stream-badge nm-stream-badge--fps">${item.fps}</span>
                 </div>
                 <div class="nm-video-stream-bottom">
@@ -1771,6 +1588,7 @@ function videoCinematicsSection() {
 }
 
 let _videoCarouselCleanup = null;
+export function stopHowItWorksScrub() {}
 export function stopVideoCarouselLens() {
   if (_videoCarouselCleanup) {
     _videoCarouselCleanup();
@@ -1908,156 +1726,170 @@ function initVideoCarouselLens(container) {
   };
 }
 
-// ── AI Avatar & Virtual Influencer Showcase Section ─────────────────────────────
-const AVATAR_PERSONAS = [
+// ── AI Creative Transformation Suite (Video Demo Showcase) ───────────────────
+const AI_TRANSFORM_TOOLS = [
   {
-    id: 'aria-techwear',
-    name: 'Aria Vance',
-    archetype: 'Cyberpunk Techwear',
-    tag: 'Virtual Model',
-    attire: 'Matte Modular Tactical Parka',
-    lens: '35mm Anamorphic · f/1.4',
-    aspect: '16:9',
-    preview: '/template-previews/portrait-cinematic-closeup.jpg',
-    prompt: 'Hyperrealistic portrait of Aria, a cyberpunk female persona with sleek short obsidian hair, glowing subtle neural temple implants, wearing a matte black modular tactical techwear parka, neon cyberpunk Shibuya rain, reflections, cinematic volumetric lighting, 8k resolution, photorealistic masterwork',
-    modelTag: 'Flux.1 SOTA',
+    id: 'relight',
+    toolLabel: 'Relight',
+    category: 'Lighting AI',
+    title: 'Studio Relight Transform',
+    prompt: 'A minimalist white ceramic vase on a dark wooden table, plain background, soft even lighting, product photography \u2192 dramatic single-source rim lighting from the left, deep shadows, moody studio lighting',
+    video: '/showcase/relight-demo.mp4',
+    view: 'image-create',
+    actionText: 'Try Relight',
+    featured: false
   },
   {
-    id: 'marcus-executive',
-    name: 'Marcus Sterling',
-    archetype: 'Savile Row Executive',
-    tag: 'Brand Ambassador',
-    attire: 'Bespoke Double-Breasted Charcoal Suit',
-    lens: '85mm Portrait Prime · f/1.8',
-    aspect: '16:9',
-    preview: '/template-previews/portrait-studio-headshot.jpg',
-    prompt: 'Editorial portrait of Marcus, a distinguished male executive with sharp jawline, tailored bespoke charcoal Italian wool suit, crisp spread collar, luxury penthouse high-rise background overlooking skyline, soft diffused studio window light, ultra-detailed skin texture, Hasselblad 4K',
-    modelTag: 'Flux.1 SOTA',
+    id: 'image-to-video',
+    toolLabel: 'Image to Video',
+    category: 'Motion Engine',
+    title: 'Cinematic Drone Motion',
+    prompt: 'A quiet coastal lighthouse at dusk, waves gently crashing on rocks, overcast sky, cinematic wide shot \u2192 slow cinematic drone push-in, gentle wave motion, birds flying across frame, volumetric fog drifting',
+    video: '/showcase/image-to-video-demo.mp4',
+    view: 'video',
+    actionText: 'Create Motion',
+    featured: true
   },
   {
-    id: 'elena-couture',
-    name: 'Elena Rostova',
-    archetype: 'Haute Couture Runway',
-    tag: 'Fashion Influencer',
-    attire: 'Iridescent Avant-Garde Silk Gown',
-    lens: '50mm High-Key Lens',
-    aspect: '16:9',
-    preview: '/template-previews/fashion-editorial-pose.jpg',
-    prompt: 'High fashion editorial photography of Elena, striking female model in an iridescent sculpted avant-garde couture gown, metallic structural jewelry, Paris Fashion Week architectural runway lighting, high key dramatic shadows, Vogue magazine cover fidelity, 8k SOTA render',
-    modelTag: 'Kling 2.6 Pro',
+    id: 'generative-upscale',
+    toolLabel: 'Generative Upscale',
+    category: '8K Clarifier',
+    title: '8K Micro-Detail Upscale',
+    prompt: 'Macro close-up of mechanical watch gears and springs, shallow depth of field, warm metallic tones \u2192 upscale to 4K/8K extreme fidelity, crisp micro-engravings, razor-sharp mechanical edges',
+    video: '/showcase/upscale-demo.mp4',
+    view: 'image',
+    actionText: 'Upscale Image',
+    featured: false
   },
   {
-    id: 'kenji-streetwear',
-    name: 'Kenji Takahashi',
-    archetype: 'Tokyo Streetwear',
-    tag: 'Lifestyle Creator',
-    attire: 'Oversized Vintage Wash Graphic Hoodie',
-    lens: '28mm Street Prime · Golden Hour',
-    aspect: '16:9',
-    preview: '/template-previews/fashion-streetwear.jpg',
-    prompt: 'Streetstyle lifestyle portrait of Kenji, cool Japanese streetwear model wearing an oversized washed heavyweight graphic hoodie, layered silver chains, distressed denim, Harajuku golden hour street background, natural lens flare, Kodak Portra 400 aesthetic, realistic grain',
-    modelTag: 'Flux.1 SOTA',
+    id: 'style-morph',
+    toolLabel: 'Style Morph',
+    category: 'Neural Style',
+    title: 'Watercolor Neural Morph',
+    prompt: 'A small potted succulent plant on a sunlit windowsill, simple realistic photo \u2192 transform into a soft watercolor illustration style, visible brush texture, pastel palette',
+    video: '/showcase/style-morph-demo.mp4',
+    view: 'image-create',
+    actionText: 'Morph Style',
+    featured: false
   },
   {
-    id: 'zara-scifi',
-    name: 'Zara Chen',
-    archetype: 'Sci-Fi Exosuit',
-    tag: 'Virtual Avatar',
-    attire: 'Carbon-Composite Exosuit & Cyan Visor',
-    lens: '35mm Volumetric Lens · Space Station',
-    aspect: '16:9',
-    preview: '/template-previews/portrait-studio-dramatic.jpg',
-    prompt: 'Cinematic portrait of Zara, sci-fi female astronaut wearing a lightweight carbon-fiber composite exoskeleton flight suit with glowing cyan optical accents, dramatic dual rim lighting in dark spaceship hangar, atmospheric haze, movie still, Unreal Engine 5 render quality, 8k',
-    modelTag: 'Kling 2.6 Pro',
+    id: 'virtual-camera-360',
+    toolLabel: 'Virtual Camera 360',
+    category: '3D Camera',
+    title: '360-Degree Camera Orbit',
+    prompt: 'A vintage film camera on a plain pedestal, studio lighting, black background \u2192 smooth 360-degree camera orbit, studio lighting, slow rotation',
+    video: '/showcase/camera-360-demo.mp4',
+    view: 'video',
+    actionText: 'Try 360 Camera',
+    featured: false
   },
   {
-    id: 'maya-minimalist',
-    name: 'Maya Al-Mansoor',
-    archetype: 'Minimalist Editorial',
-    tag: 'UGC & Brand Face',
-    attire: 'Raw Linen Relaxed Trench Blazer',
-    lens: '85mm Softbox Prime · Earth Tone',
-    aspect: '16:9',
-    preview: '/template-previews/fashion-minimal-studio.jpg',
-    prompt: 'Minimalist clean aesthetic portrait of Maya, modern female creative director wearing an oversized raw beige linen trench blazer, earth tone backdrop, warm natural daylight through large studio diffuser, flawless natural skin texture, clean elegant Scandinavian aesthetic',
-    modelTag: 'Flux.1 SOTA',
+    id: 'live-motion-transfer',
+    toolLabel: 'Live Motion Transfer',
+    category: 'Motion Physics',
+    title: 'Athletic Motion Physics',
+    prompt: 'A basketball player mid-air about to shoot a jump shot, arena lighting, dynamic pose \u2192 fluid athletic motion, ball leaving the hand, crowd blurred in background, slow-motion feel',
+    video: '/showcase/live-motion-demo.mp4',
+    view: 'video',
+    actionText: 'Animate Subject',
+    featured: false
   }
 ];
 
-function aiAvatarShowcaseSection() {
+function aiToolsShowcaseSection() {
   return `
-    <section class="nm-avatar-showcase-section" aria-label="AI Avatars and Virtual Influencers">
-      <div class="nm-bento-header">
-        <p class="nm-features-eyebrow">AI AVATARS & INFLUENCERS</p>
-        <h2 class="nm-features-h2 nm-mask-reveal">
-          <span class="nm-hl"><span>Consistent Personas,</span></span>
-          <span class="nm-hl"><span><span class="nm-hero-gradient">Unlimited Attires.</span></span></span>
-        </h2>
-        <p class="nm-prompt-stage-sub">Create consistent digital humans, virtual brand ambassadors, and talking AI avatars with persistent facial features across any wardrobe or visual aesthetic.</p>
-      </div>
+    <section class="nm-ai-tools-section" aria-label="AI Transformation Engines">
+      <div class="nm-ai-tools-container">
+        <div class="nm-ai-tools-head">
+          <div class="nm-ai-tools-head-left">
+            <span class="nm-section-eyebrow">CREATIVE SUITE</span>
+            <h2 class="nm-ai-tools-title">AI Transformation Engines</h2>
+            <p class="nm-ai-tools-sub">Prompt specifications and high-fidelity video results generated through neural transformations.</p>
+          </div>
+          <a href="/image/create" data-view="image-create" class="nm-ai-tools-all-btn">
+            Explore All Tools ${icon('arrow-right', 15)}
+          </a>
+        </div>
 
-      <div class="nm-avatar-grid">
-        ${AVATAR_PERSONAS.map((a) => `
-          <div class="nm-avatar-card nm-glass-card" data-avatar-id="${a.id}">
-            <div class="nm-avatar-media">
-              <img src="${a.preview}" alt="${a.name} — ${a.archetype}" loading="lazy" />
-              <div class="nm-avatar-media-overlay"></div>
-              
-              <div class="nm-avatar-badges-top">
-                <span class="nm-avatar-pill nm-avatar-pill--tag">${a.tag}</span>
-                <span class="nm-avatar-pill nm-avatar-pill--lipsync">${icon('mic', 11)} Lip-Sync Ready</span>
-              </div>
-
-              <div class="nm-avatar-meta-bottom">
-                <span class="nm-avatar-archetype">${a.archetype}</span>
-                <h3 class="nm-avatar-name">${a.name}</h3>
-                <p class="nm-avatar-attire">${icon('sparkles', 12)} ${a.attire}</p>
-                <div class="nm-avatar-specs">
-                  <span>${icon('camera', 11)} ${a.lens}</span>
-                  <span class="nm-avatar-model-tag">${a.modelTag}</span>
+        <div class="nm-ai-tools-grid" id="nm-ai-tools-grid">
+          ${AI_TRANSFORM_TOOLS.map((t) => `
+            <div class="nm-feature-tool-card ${t.featured ? 'nm-feature-tool-card--featured' : ''}" data-tool-id="${t.id}">
+              <div class="nm-feature-tool-media">
+                <video src="${t.video}" loop muted playsinline autoplay preload="auto"></video>
+                <div class="nm-feature-tool-overlay"></div>
+                <div class="nm-feature-tool-top">
+                  <span class="nm-feature-tool-badge">${t.toolLabel}</span>
+                  <span class="nm-feature-tool-res">4K UHD</span>
+                </div>
+                <div class="nm-feature-tool-bottom">
+                  <div class="nm-feature-tool-meta">
+                    <span class="nm-feature-tool-cam">${t.category}</span>
+                    <h4 class="nm-feature-tool-title">${t.title}</h4>
+                    <p class="nm-feature-tool-prompt">&ldquo;${t.prompt}&rdquo;</p>
+                  </div>
+                  <div class="nm-feature-tool-actions">
+                    <button type="button" class="btn-card-action btn-copy-prompt" data-copy-prompt="${t.prompt.replace(/"/g, '&quot;')}">
+                      ${icon('copy', 12)} Copy Prompt
+                    </button>
+                    <a href="/${t.view}" class="btn-card-action btn-remix-studio" data-view="${t.view}" data-remix-prompt="${t.prompt.replace(/"/g, '&quot;')}">
+                      ${icon('zap', 12)} ${t.actionText}
+                    </a>
+                  </div>
                 </div>
               </div>
             </div>
-
-            <div class="nm-avatar-actions">
-              <button type="button" class="btn-card-action nm-avatar-btn-copy" data-copy-prompt="${a.prompt.replace(/"/g, '&quot;')}">
-                ${icon('copy', 13)} <span>Copy Prompt</span>
-              </button>
-              <a href="/image/create" class="btn-card-action nm-avatar-btn-remix" data-view="image-create" data-remix-prompt="${a.prompt.replace(/"/g, '&quot;')}" data-remix-aspect="${a.aspect}">
-                ${icon('zap', 13)} <span>Remix Avatar</span>
-              </a>
-            </div>
-          </div>
-        `).join('')}
+          `).join('')}
+        </div>
       </div>
     </section>`;
 }
 
-function bindAvatarEvents(container) {
-  container.querySelectorAll('.nm-avatar-btn-copy').forEach(btn => {
+function bindAiToolsEvents(container) {
+  const grid = container.querySelector('#nm-ai-tools-grid');
+  if (!grid) return;
+
+  // Autoplay all tool videos safely
+  const videos = grid.querySelectorAll('video');
+  videos.forEach(v => {
+    v.muted = true;
+    v.playsInline = true;
+    v.loop = true;
+    const p = v.play();
+    if (p !== undefined) {
+      p.catch(() => {
+        const unlock = () => { v.play().catch(() => {}); };
+        window.addEventListener('click', unlock, { once: true });
+        window.addEventListener('scroll', unlock, { once: true, passive: true });
+        window.addEventListener('touchstart', unlock, { once: true });
+      });
+    }
+  });
+
+  // Copy prompt button handler
+  grid.querySelectorAll('.btn-copy-prompt').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
-      const prompt = btn.dataset.copyPrompt;
-      if (!prompt) return;
-      navigator.clipboard.writeText(prompt).then(() => {
-        const span = btn.querySelector('span');
-        if (span) span.textContent = 'Copied!';
-        btn.classList.add('is-copied');
+      const text = btn.dataset.copyPrompt;
+      navigator.clipboard.writeText(text).then(() => {
+        const originalHtml = btn.innerHTML;
+        btn.innerHTML = `${icon('check', 12)} Copied!`;
         setTimeout(() => {
-          if (span) span.textContent = 'Copy Prompt';
-          btn.classList.remove('is-copied');
+          btn.innerHTML = originalHtml;
         }, 1800);
       });
     });
   });
 
-  container.querySelectorAll('.nm-avatar-btn-remix').forEach(link => {
-    link.addEventListener('click', (e) => {
+  // Remix in Studio / Action button handler
+  grid.querySelectorAll('.btn-remix-studio').forEach(btn => {
+    btn.addEventListener('click', (e) => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
-      const prompt = link.dataset.remixPrompt;
+      e.stopPropagation();
+      const view = btn.dataset.view || 'image-create';
+      const prompt = btn.dataset.remixPrompt || '';
       document.dispatchEvent(new CustomEvent('nav:navigate', {
-        detail: { view: 'image-create', initialPrompt: prompt }
+        detail: prompt ? { view, initialPrompt: prompt } : view
       }));
     });
   });
@@ -2071,12 +1903,10 @@ function buildPage(container) {
   restOfThePage.innerHTML = `
     ${communityMarquee()}
     ${videoCinematicsSection()}
-    ${aiAvatarShowcaseSection()}
     ${styleExplorer()}
     ${interactivePromptStage()}
     ${suiteGrid()}
     ${frontierModelsSection()}
-    ${howItWorks()}
     ${faqSection()}`;
 
   while (restOfThePage.firstChild) {
@@ -2200,7 +2030,6 @@ export function mountDiscovery(container) {
   initCardTilt(container, '.nm-glass-card', { lift: 3 });
 
   bindHeroComposer(container);
-  bindAvatarEvents(container);
   bindTemplateDeck(container);
   bindPromptStagePresets(container);
   initPromptStageDemo(container);
@@ -2297,18 +2126,6 @@ export function mountDiscovery(container) {
       });
     }
   });
-
-  // The pinned/scrub moment (desktop + motion-enabled only) owns the how-
-  // cards' entrance when it's active; otherwise fall back to the same
-  // immediate stagger-in every other section on this page uses.
-  const howScrubActive = initHowItWorksScrub(container);
-  if (!howScrubActive) {
-    animate(
-      container.querySelectorAll('.nm-how-card'),
-      { opacity: [0, 1], y: [18, 0] },
-      { delay: stagger(0.1, { startDelay: 0.1 }), duration: 0.65, easing: [0.16, 1, 0.3, 1] }
-    );
-  }
 
   // ── Scroll reveal (IntersectionObserver) ─────────────────────────────
   const revealObserver = new IntersectionObserver(entries => {

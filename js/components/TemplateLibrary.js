@@ -42,7 +42,7 @@ function imageCard(tmpl) {
         <img src="${tmpl.preview}" alt="${tmpl.title}" loading="lazy" />
         <div class="nm-tpl-card-badges">
           <span class="nm-tpl-cost-badge">${icon('zap', 11)} ${tmpl.credits || 1} credit</span>
-          <span class="nm-tpl-model-badge">✨ Flux 1.1 Pro</span>
+          <span class="nm-tpl-model-badge">✨ Neural Studio HD</span>
         </div>
         <span class="nm-tpl-cat-badge">${tmpl.category}</span>
         <div class="nm-tpl-hover-actions">
@@ -75,7 +75,7 @@ function videoCard(video) {
         <video src="${video.videoUrl}" muted loop playsinline preload="auto"></video>
         <div class="nm-tpl-card-badges">
           <span class="nm-tpl-cost-badge">${icon('zap', 11)} 25 credits</span>
-          <span class="nm-tpl-model-badge">🎬 Kling 2.6 Pro</span>
+          <span class="nm-tpl-model-badge">🎬 Neural Cinema</span>
         </div>
         <span class="nm-tpl-camera-badge">${video.cameraMotion}</span>
       </div>
@@ -244,7 +244,7 @@ function openModal(id, mode) {
           </div>
           <h3>${video.title}</h3>
           <p class="nm-tpl-modal-prompt">&ldquo;${video.prompt}&rdquo;</p>
-          <div class="nm-tpl-modal-cost" style="color:var(--accent)">${icon('zap', 14)} 25 credits · Kling 2.6 Pro HD</div>
+          <div class="nm-tpl-modal-cost" style="color:var(--accent)">${icon('zap', 14)} 25 credits · Neural Cinema HD</div>
           <div class="nm-tpl-modal-actions">
             <button class="btn btn-primary" id="nm-tpl-use" type="button">${icon('zap', 14)} Remix in Video Studio</button>
             <button class="btn btn-secondary" id="nm-tpl-copy" type="button">${icon('copy', 14)} Copy prompt</button>

@@ -1,0 +1,80 @@
+[
+  {
+    "tool": "Relight",
+    "category": "Lighting AI",
+    "filename": "relight-demo.mp4",
+    "taskId": "17c2cbe2-9357-4ca7-a5ed-459e94bf69ff",
+    "prompt": "Cinematic macro slow motion of thick golden espresso pouring into transparent crystal glass with creamy crema layer forming, cafe commercial 4k",
+    "remoteCdnUrl": "https://shai.b-cdn.net/outputs/2026-08-19/85db816f-d82e-4cd3-8758-451a44b8f6de/sharpii-ai_CinematicMac_19082026_3637885.mp4",
+    "fileSizeBytes": 7970095,
+    "fileSizeMb": "7.60 MB",
+    "sha256": "855fe776f3859ce3413b55b2603ee205fe2158b7cf89c78d1b9166344ed9ed6c",
+    "creditsCharged": 1363,
+    "verifiedViaApi": true
+  },
+  {
+    "tool": "Image to Video",
+    "category": "Motion Engine",
+    "filename": "image-to-video-demo.mp4",
+    "taskId": "bd1f521f-3877-4a7f-b330-0dae0c218bde",
+    "prompt": "Architectural drone sweep over a minimalist glass luxury villa on a snow-covered Swiss mountain cliff during golden hour sunset, photorealistic 8k",
+    "remoteCdnUrl": "https://shai.b-cdn.net/outputs/2026-08-19/85db816f-d82e-4cd3-8758-451a44b8f6de/sharpii-ai_Architectura_19082026_7672467.mp4",
+    "fileSizeBytes": 12281123,
+    "fileSizeMb": "11.71 MB",
+    "sha256": "494c58faaeec60b89d5fded5eab7fa5f1aa5936fc60c28e0ddc9674292dddab2",
+    "creditsCharged": 1363,
+    "verifiedViaApi": true
+  },
+  {
+    "tool": "Generative Upscale",
+    "category": "8K Clarifier",
+    "filename": "upscale-demo.mp4",
+    "taskId": "d8cf00aa-25c1-414d-925a-f499492641d9",
+    "prompt": "Gourmet juicy wagyu burger with melted smoked cheddar, slow motion open-fire flame grilling with sizzling juices, luxury food commercial style, 4k",
+    "remoteCdnUrl": "https://shai.b-cdn.net/outputs/2026-08-19/85db816f-d82e-4cd3-8758-451a44b8f6de/sharpii-ai_GourmetJuicy_19082026_6476341.mp4",
+    "fileSizeBytes": 13637323,
+    "fileSizeMb": "13.01 MB",
+    "sha256": "cacb389539ed3c24f418c7fa59cf6ebe826a249db071af7ce90efb9eb5df8228",
+    "creditsCharged": 1363,
+    "verifiedViaApi": true
+  },
+  {
+    "tool": "Style Morph",
+    "category": "Neural Style",
+    "filename": "style-morph-demo.mp4",
+    "taskId": "4bfc89e9-c0b1-4ab9-b3c0-0b65c541de50",
+    "prompt": "Ultra-macro 120fps slow-motion of glowing molten volcanic gold and obsidian lava cooling and fracturing, high-contrast embers, 8k documentary quality",
+    "remoteCdnUrl": "https://shai.b-cdn.net/outputs/2026-08-19/85db816f-d82e-4cd3-8758-451a44b8f6de/sharpii-ai_Ultramacro12_19082026_2269773.mp4",
+    "fileSizeBytes": 10475695,
+    "fileSizeMb": "9.99 MB",
+    "sha256": "004e04d92b976c68dcae2775bbbf4bbc90e8cb410a98cf6de8b5b74102b1f116",
+    "creditsCharged": 1363,
+    "verifiedViaApi": true
+  },
+  {
+    "tool": "Virtual Camera 360",
+    "category": "3D Camera",
+    "filename": "camera-360-demo.mp4",
+    "taskId": "5e2f2053-15e3-4133-87a9-f01805f467ef",
+    "prompt": "Cinematic drone shot flying through neo-Tokyo streets at night, vibrant neon reflections on rain-slicked asphalt, 4k ultra-detailed volumetric lighting",
+    "remoteCdnUrl": "https://shai.b-cdn.net/outputs/2026-08-19/85db816f-d82e-4cd3-8758-451a44b8f6de/sharpii-ai_CinematicDro_19082026_7762658.mp4",
+    "fileSizeBytes": 14637227,
+    "fileSizeMb": "13.96 MB",
+    "sha256": "edf27490dc5e627323cb34083f2d22e33dfe0d2946d429738fe8374b68353692",
+    "creditsCharged": 1363,
+    "verifiedViaApi": true
+  },
+  {
+    "tool": "Live Motion Transfer",
+    "category": "Motion Physics",
+    "filename": "live-motion-demo.mp4",
+    "taskId": "eee391e4-bf1c-4a6f-b0dc-35dd0a120c62",
+    "prompt": "Hypercar drifting around a wet mountain hairpin turn at sunset, tire smoke, sparks flying, motion blur, cinematic 4k action film cinematography",
+    "remoteCdnUrl": "https://shai.b-cdn.net/outputs/2026-08-19/85db816f-d82e-4cd3-8758-451a44b8f6de/sharpii-ai_HypercarDrif_19082026_3305499.mp4",
+    "fileSizeBytes": 13264391,
+    "fileSizeMb": "12.65 MB",
+    "sha256": "7062c666d6ec930cf6ffeb8860853a8df4cf3410496c238ef384e887c14a99e2",
+    "creditsCharged": 1363,
+    "verifiedViaApi": true
+  }
+]

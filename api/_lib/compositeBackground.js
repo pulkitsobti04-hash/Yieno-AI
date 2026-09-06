@@ -20,7 +20,7 @@ export async function compositeChangeBackground(prompt, imageB64) {
   const height = Math.round(meta.height * scale);
 
   const backgroundOnlyPrompt = `${prompt}. A plain minimalist empty backdrop, flat seamless surface, nothing else in frame, no furniture, no props, no visible light fixtures`;
-  const bgResult = await generateSharpiiImage({ prompt: backgroundOnlyPrompt, model: 'flux-1-schnell' });
+  const bgResult = await generateSharpiiImage({ prompt: backgroundOnlyPrompt, model: 'z-image-turbo' });
   const bgFetch = await fetch(bgResult.imageUrl);
   const bgArr = await bgFetch.arrayBuffer();
   const bgBuf = Buffer.from(bgArr);

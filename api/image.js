@@ -79,7 +79,7 @@ export default async function handler(req, res) {
     const sharpiiResult = await generateSharpiiImage({
       prompt: enhancedPrompt,
       aspectRatio: req.body?.aspect_ratio || req.body?.aspectRatio || '1:1',
-      model: req.body?.model || 'flux-1-schnell',
+      model: req.body?.model || 'z-image-turbo',
     });
 
     if (!sharpiiResult?.imageUrl) {
@@ -112,9 +112,14 @@ export default async function handler(req, res) {
       near_capacity: quota.nearCapacity,
     });
   } catch (err) {
+    console.error('[Sharpii Image Generation Error]:', err?.message || err);
     await refundCredits(userId, deducted.amount, pendingRow?.id ?? null);
     await releaseImageQuota(userId);
     await supabase.from('generations').update({ status: 'failed' }).eq('id', pendingRow?.id);
-    res.status(500).json({ error: 'Image generation failed. Credits refunded.' });
+    res.status(500).json({
+      error: err?.message || 'Image generation failed. Credits refunded.',
+      details: err?.message || null,
+    });
   }
 }
+
