@@ -46,6 +46,40 @@ export function getFalApiKey() {
   return (process.env.FAL_KEY || process.env.FAL_API_KEY || process.env.FAL_AI_API_KEY || '').trim();
 }
 
+// fal.ai's error fields (`detail`, `error`, `message`) aren't reliably
+// plain strings — confirmed live: a validation failure returns
+// `{"detail":[{"type":"missing","loc":["body","prompt"],"msg":"Field
+// required"}]}`, an ARRAY of objects. `new Error(thatArray)` silently
+// stringifies it to the literal text "[object Object]" via JS's default
+// object-to-string coercion, which is exactly what showed up in a Face Swap
+// error toast — not a fallback bug in the toast code, a bad Error(...) call
+// here. This normalizes any shape fal.ai might send into an actual
+// readable string before it ever reaches `new Error(...)`.
+function extractFalErrorMessage(value) {
+  if (value == null) return null;
+  if (typeof value === 'string') return value;
+  if (Array.isArray(value)) {
+    const parts = value.map(extractFalErrorMessage).filter(Boolean);
+    return parts.length ? parts.join('; ') : null;
+  }
+  if (typeof value === 'object') {
+    // FastAPI-style validation item: { loc: ['body','prompt'], msg: '...' }
+    if (typeof value.msg === 'string') {
+      const field = Array.isArray(value.loc) ? value.loc.filter(l => l !== 'body').join('.') : null;
+      return field ? `${field}: ${value.msg}` : value.msg;
+    }
+    if (typeof value.message === 'string') return value.message;
+    // Last resort: still a real, readable string — never a bare object
+    // reference reaching new Error() (and from there, [object Object]).
+    try {
+      return JSON.stringify(value).slice(0, 300);
+    } catch {
+      return null;
+    }
+  }
+  return String(value);
+}
+
 function authHeaders() {
   const key = getFalApiKey();
   if (!key) {
@@ -69,7 +103,8 @@ async function submitFalJob(modelId, input) {
     throw new Error(`fal.ai submit returned an unparseable response (${res.status}): ${text.slice(0, 300)}`);
   }
   if (!res.ok) {
-    throw new Error(json?.detail || json?.error || json?.message || `fal.ai submit failed with HTTP ${res.status}: ${text.slice(0, 300)}`);
+    const msg = extractFalErrorMessage(json?.detail) || extractFalErrorMessage(json?.error) || extractFalErrorMessage(json?.message);
+    throw new Error(msg || `fal.ai submit failed with HTTP ${res.status}: ${text.slice(0, 300)}`);
   }
   if (!json.status_url || !json.response_url) {
     throw new Error(`fal.ai submit response is missing status_url/response_url: ${text.slice(0, 300)}`);
@@ -91,10 +126,11 @@ async function pollFalJob({ statusUrl, responseUrl }) {
       throw new Error(`fal.ai status check returned an unparseable response (${statusRes.status}): ${statusText.slice(0, 300)}`);
     }
     if (!statusRes.ok) {
-      throw new Error(status?.detail || status?.error || `fal.ai status check failed with HTTP ${statusRes.status}: ${statusText.slice(0, 300)}`);
+      const msg = extractFalErrorMessage(status?.detail) || extractFalErrorMessage(status?.error);
+      throw new Error(msg || `fal.ai status check failed with HTTP ${statusRes.status}: ${statusText.slice(0, 300)}`);
     }
     if (status.error || status.error_type) {
-      throw new Error(status.error || `fal.ai job failed (${status.error_type})`);
+      throw new Error(extractFalErrorMessage(status.error) || `fal.ai job failed (${status.error_type})`);
     }
 
     if (status.status === 'COMPLETED') {
@@ -107,10 +143,11 @@ async function pollFalJob({ statusUrl, responseUrl }) {
         throw new Error(`fal.ai result fetch returned an unparseable response (${resultRes.status}): ${resultText.slice(0, 300)}`);
       }
       if (!resultRes.ok) {
-        throw new Error(result?.detail || result?.error || `fal.ai result fetch failed with HTTP ${resultRes.status}: ${resultText.slice(0, 300)}`);
+        const msg = extractFalErrorMessage(result?.detail) || extractFalErrorMessage(result?.error);
+        throw new Error(msg || `fal.ai result fetch failed with HTTP ${resultRes.status}: ${resultText.slice(0, 300)}`);
       }
       if (result.error || result.error_type) {
-        throw new Error(result.error || `fal.ai generation failed (${result.error_type})`);
+        throw new Error(extractFalErrorMessage(result.error) || `fal.ai generation failed (${result.error_type})`);
       }
       const images = Array.isArray(result.images) ? result.images : [];
       if (!images.length || !images[0]?.url) {

@@ -11,6 +11,7 @@ import { generateImage } from '../services/novaApi.js';
 import { getAccount, refreshCredits } from './HeaderPanel.js';
 import { showOutOfCreditsModal } from '../services/creditsModal.js';
 import { icon } from '../services/icons.js';
+import { synthesisHudHTML, startSynthesisTimer, stopSynthesisTimer } from '../services/synthesisHud.js';
 import { TEMPLATES } from '../data/templates.js';
 import { buildToolPageShell, bindToolPageBack } from './ToolPageShell.js';
 
@@ -300,101 +301,16 @@ const DASHBOARD_STARTERS = [
   { id: '3', title: 'Cinematic Drone Pan', tag: 'Cinematic', prompt: 'Cinematic mountain landscape at golden hour, misty valley, 35mm film', img: '/template-previews/cinematic-city-dusk.jpg' },
 ];
 
-let synthesisTimer = null;
-let synthesisSeconds = 0;
-
-function startSynthesisTimer() {
-  stopSynthesisTimer();
-  synthesisSeconds = 0;
-  synthesisTimer = setInterval(() => {
-    if (!imageGenerating) {
-      stopSynthesisTimer();
-      return;
-    }
-    synthesisSeconds++;
-    updateSynthesisHud();
-  }, 1000);
-}
-
-function stopSynthesisTimer() {
-  if (synthesisTimer) {
-    clearInterval(synthesisTimer);
-    synthesisTimer = null;
-  }
-}
-
-function updateSynthesisHud() {
-  const hud = pageEl?.querySelector('#nm-synthesis-hud');
-  if (!hud) return;
-
-  const titleEl = hud.querySelector('.nm-synthesis-title');
-  const subEl = hud.querySelector('.nm-synthesis-sub');
-  const elapsedEl = hud.querySelector('.nm-synthesis-elapsed');
-  const warnEl = hud.querySelector('.nm-synthesis-warning-wrap');
-  // Skill: the stepper pills used to all render `active` at once, which
-  // made "1/3 · 2/3 · 3/3" meaningless decoration rather than progress —
-  // there's no real per-step signal from the API (one opaque queue+poll
-  // call, see api/_lib/falai.js), but elapsed time IS real, and it's the
-  // same signal already driving the title/subtitle text below. Reusing it
-  // here means the stepper actually reflects something true instead of
-  // just sitting fully lit the whole time.
-  const step2El = hud.querySelector('.nm-synthesis-step-pill[data-step="2"]');
-  const step3El = hud.querySelector('.nm-synthesis-step-pill[data-step="3"]');
-
-  if (synthesisSeconds < 6) {
-    if (titleEl) titleEl.textContent = 'Synthesizing prompt tokens...';
-    if (subEl) subEl.textContent = 'Analyzing syntax and preparing latent diffusion grid...';
-    step2El?.classList.remove('active');
-    step3El?.classList.remove('active');
-  } else if (synthesisSeconds <= 15) {
-    if (titleEl) titleEl.textContent = 'Rendering high-resolution details...';
-    if (subEl) subEl.textContent = 'Applying neural texture synthesis and studio lighting passes...';
-    step2El?.classList.add('active');
-    step3El?.classList.remove('active');
-  } else {
-    step2El?.classList.add('active');
-    step3El?.classList.add('active');
-    if (titleEl) titleEl.textContent = 'Finalizing output tensors...';
-    if (subEl) subEl.textContent = 'Final post-processing and packaging image buffer...';
-    if (warnEl && !warnEl.innerHTML) {
-      warnEl.innerHTML = `
-        <div class="nm-synthesis-warning">
-          <span>⚠️ Server load is high. Still processing your render.</span>
-          <button type="button" class="nm-synthesis-cancel-btn" id="btn-cancel-synthesis">Cancel & try again</button>
-        </div>`;
-      warnEl.querySelector('#btn-cancel-synthesis')?.addEventListener('click', () => {
-        imageGenerating = false;
-        stopSynthesisTimer();
-        setImageButtonState('idle');
-        renderImageResults();
-      });
-    }
-  }
-
-  if (elapsedEl) {
-    elapsedEl.textContent = `${synthesisSeconds}s elapsed`;
-  }
-}
+// Synthesis loading HUD (radar spinner + elapsed timer + step pills) now
+// lives in ../services/synthesisHud.js, shared with LiveImageToolPage.js —
+// see that module for the timer/stepper logic previously duplicated here.
 
 function renderImageResults(errorState = null) {
   const area = pageEl?.querySelector('#image-results-area');
   if (!area) return;
 
   if (imageGenerating) {
-    area.innerHTML = `
-      <div class="nm-synthesis-hud" id="nm-synthesis-hud">
-        <div class="nm-synthesis-scanline" aria-hidden="true"></div>
-        <div class="nm-synthesis-radar" aria-hidden="true"></div>
-        <h3 class="nm-synthesis-title">Synthesizing prompt tokens...</h3>
-        <p class="nm-synthesis-sub">Analyzing syntax and preparing latent diffusion grid...</p>
-        <span class="nm-synthesis-elapsed">0s elapsed</span>
-        <div class="nm-synthesis-stepper" style="margin-top:16px">
-          <span class="nm-synthesis-step-pill active" data-step="1">${icon('zap', 11)} 1/3 Prompt Optimization</span>
-          <span class="nm-synthesis-step-pill" data-step="2">${icon('cpu', 11)} 2/3 Latent Diffusion</span>
-          <span class="nm-synthesis-step-pill" data-step="3">${icon('sparkles', 11)} 3/3 High-Res Detail Pass</span>
-        </div>
-        <div class="nm-synthesis-warning-wrap"></div>
-      </div>`;
+    area.innerHTML = synthesisHudHTML();
     return;
   }
 
@@ -471,7 +387,11 @@ async function triggerImageGenerate() {
   imageGenerating = true;
   setImageButtonState('generating');
   renderImageResults();
-  startSynthesisTimer();
+  startSynthesisTimer(pageEl, () => imageGenerating, () => {
+    imageGenerating = false;
+    setImageButtonState('idle');
+    renderImageResults();
+  });
 
   const styleSuffix = IMAGE_STYLES.find(s => s.id === imageStyle)?.suffix || '';
   const aspectSuffix = IMAGE_ASPECT_RATIOS.find(r => r.id === imageAspect)?.suffix || '';

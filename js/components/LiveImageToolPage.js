@@ -7,6 +7,7 @@ import { buildToolPageShell, bindToolPageBack } from './ToolPageShell.js';
 import { icon } from '../services/icons.js';
 import { refreshCredits } from './HeaderPanel.js';
 import { showOutOfCreditsModal } from '../services/creditsModal.js';
+import { synthesisHudHTML, startSynthesisTimer, stopSynthesisTimer } from '../services/synthesisHud.js';
 
 const SAMPLE_PRESETS = [
   { id: 'perfume', label: 'Luxury Perfume', src: '/template-previews/product-perfume-bottle.jpg', prompt: 'Gold rim lighting, dramatic black pedestal reflections' },
@@ -308,9 +309,14 @@ export function mountLiveImageToolPage(container, tool) {
 
     emptyView.style.display = 'none';
     resultView.style.display = 'flex';
-    resultView.innerHTML = `
-      <div class="image-result-card image-result-skeleton nm-shimmer" style="width: 320px; aspect-ratio: 1/1; border-radius: 14px;"></div>
-    `;
+    resultView.innerHTML = synthesisHudHTML();
+    startSynthesisTimer(resultView, () => isProcessing, () => {
+      isProcessing = false;
+      generateBtn.disabled = false;
+      generateBtn.innerHTML = `<span class="nm-surge" aria-hidden="true"></span>${icon('zap', 16)} Transform Image — 1 credit`;
+      emptyView.style.display = 'flex';
+      resultView.style.display = 'none';
+    });
 
     try {
       const userPrompt = promptInput.value.trim() || config.defaultPrompt;
@@ -407,6 +413,7 @@ export function mountLiveImageToolPage(container, tool) {
       }
     } finally {
       isProcessing = false;
+      stopSynthesisTimer();
       generateBtn.disabled = false;
       generateBtn.innerHTML = `<span class="nm-surge" aria-hidden="true"></span>${icon('zap', 16)} Transform Image — 1 credit`;
       refreshCredits();
