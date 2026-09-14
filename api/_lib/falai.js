@@ -39,13 +39,17 @@ const POLL_INTERVAL_MS = 1200;
 const MAX_POLL_MS = 22000;
 
 export function getFalApiKey() {
-  return (process.env.FAL_KEY || process.env.FAL_API_KEY || '').trim();
+  // FAL_AI_API_KEY included because that's the actual name the key got set
+  // under in this project's .env (not FAL_KEY, despite .env.example and
+  // every error message here saying FAL_KEY) — accepting both avoids a
+  // silent "not configured" failure over a naming mismatch alone.
+  return (process.env.FAL_KEY || process.env.FAL_API_KEY || process.env.FAL_AI_API_KEY || '').trim();
 }
 
 function authHeaders() {
   const key = getFalApiKey();
   if (!key) {
-    throw new Error('FAL_KEY is not configured on the server. Add FAL_KEY to your Vercel Environment Variables.');
+    throw new Error('No fal.ai API key configured on the server. Add FAL_KEY (or FAL_AI_API_KEY) to your Vercel Environment Variables.');
   }
   return { Authorization: `Key ${key}`, 'Content-Type': 'application/json' };
 }
