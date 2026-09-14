@@ -4,26 +4,28 @@
  */
 // api/image-tools.js — POST { tool, imageB64, prompt, strength }
 //
-// upscale runs entirely locally (sharp-based Lanczos3 super-resolution, see
-// _lib/upscale.js) — deliberately NOT routed through Nano Banana 2. A
-// general edit model asked to "upscale" tends to reinterpret/regenerate
-// image content rather than doing pure fidelity-preserving resolution
-// enhancement (the same failure mode this codebase hit repeatedly with
-// other providers' "edit" endpoints on background-only changes), whereas
-// the local Lanczos3 + unsharp-mask pipeline is deterministic, free, and
-// already proven here. Every other tool (imageVariations, expand,
-// editImage, changeBg, faceSwap) is genuine creative editing — that's
-// exactly what Nano Banana 2's edit endpoint is for, so they all route
-// through the same fal.ai model.
+// Every tool — including upscale, at the requester's explicit instruction —
+// routes through Nano Banana 2's edit endpoint for consistency. upscale
+// requests `resolution: '4K'` (the others stay at the fal.ai default '1K')
+// so the output is actually higher-resolution than typical edits, not just
+// a same-size re-render with an "enhance detail" prompt — see
+// UPSCALE_RESOLUTION below for the real cost this implies.
 import { applyCors } from './_lib/cors.js';
 import { resolveIdentity } from './_lib/identify.js';
 import { moderatePrompt } from './_lib/moderate.js';
 import { deductCredits, refundCredits, reserveImageQuota, releaseImageQuota } from './_lib/credits.js';
-import { upscaleImage } from './_lib/upscale.js';
 import { editNanoBananaImage } from './_lib/falai.js';
 import { expandEditPrompt } from './_lib/groq.js';
 import { uploadBuffer, generationKey } from './_lib/storage.js';
 import { getSupabase } from './_lib/supabase.js';
+
+// fal.ai prices Nano Banana 2 by output resolution (confirmed on their
+// pricing page): 1K $0.08/image, 4K ~$0.16/image — double the default tier
+// every other tool uses. CREDIT_COSTS.upscale (api/_lib/credits.js) is
+// currently 3 credits, same relative premium as before this change, but
+// that value predates this integration and hasn't been re-checked against
+// this real $0.16/image cost — worth confirming your margin still holds.
+const UPSCALE_RESOLUTION = '4K';
 
 const TOOL_CONFIG = {
   imageVariations: { defaultPrompt: 'Creative aesthetic variation preserving core composition and subject', suffix: 'highly detailed, artistic, masterpiece', strength: 0.4 },
@@ -82,36 +84,27 @@ export default async function handler(req, res) {
   }).select('id').single();
 
   try {
-    let base64Out, mimeTypeOut;
+    // Nano Banana 2's edit endpoint needs a real hosted URL for the source
+    // image (it fetches server-side; base64/data-URIs aren't accepted), so
+    // upload the browser's base64 image to Supabase Storage first to get one.
+    const cleanB64 = imageB64.includes(',') ? imageB64.split(',')[1] : imageB64;
+    const sourceBuffer = Buffer.from(cleanB64, 'base64');
+    const sourceUrl = await uploadBuffer(sourceBuffer, generationKey(identity.userId, 'image-input', 'png'), 'image/png');
 
-    if (tool === 'upscale') {
-      // Local Lanczos3 super-resolution — no AI provider, see file header.
-      const out = await upscaleImage(imageB64, { scale: 4, enhanceClarity: true });
-      base64Out = out.base64;
-      mimeTypeOut = out.mimeType || 'image/png';
-    } else {
-      // Nano Banana 2's edit endpoint needs a real hosted URL for the
-      // source image (it fetches server-side; base64/data-URIs aren't
-      // accepted), so upload the browser's base64 image to Supabase
-      // Storage first to get one.
-      const cleanB64 = imageB64.includes(',') ? imageB64.split(',')[1] : imageB64;
-      const sourceBuffer = Buffer.from(cleanB64, 'base64');
-      const sourceUrl = await uploadBuffer(sourceBuffer, generationKey(identity.userId, 'image-input', 'png'), 'image/png');
+    const images = await editNanoBananaImage({
+      prompt: checked.prompt,
+      imageUrls: [sourceUrl],
+      resolution: tool === 'upscale' ? UPSCALE_RESOLUTION : undefined,
+    });
+    const falImageUrl = images[0].url;
 
-      const images = await editNanoBananaImage({
-        prompt: checked.prompt,
-        imageUrls: [sourceUrl],
-      });
-      const falImageUrl = images[0].url;
-
-      const imgRes = await fetch(falImageUrl);
-      if (!imgRes.ok) {
-        throw new Error(`Failed to download the edited image from fal.ai: HTTP ${imgRes.status}`);
-      }
-      const arrayBuffer = await imgRes.arrayBuffer();
-      base64Out = Buffer.from(arrayBuffer).toString('base64');
-      mimeTypeOut = imgRes.headers.get('content-type') || 'image/png';
+    const imgRes = await fetch(falImageUrl);
+    if (!imgRes.ok) {
+      throw new Error(`Failed to download the edited image from fal.ai: HTTP ${imgRes.status}`);
     }
+    const arrayBuffer = await imgRes.arrayBuffer();
+    const base64Out = Buffer.from(arrayBuffer).toString('base64');
+    const mimeTypeOut = imgRes.headers.get('content-type') || 'image/png';
 
     const url = await uploadBuffer(Buffer.from(base64Out, 'base64'), generationKey(identity.userId, 'image', 'png'), mimeTypeOut);
     await db.from('generations').update({ status: 'complete', output_url: url }).eq('id', row?.id);
