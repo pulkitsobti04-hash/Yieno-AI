@@ -2,12 +2,25 @@
  * Yieno AI Platform — Proprietary Source Code
  * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
+// api/image-tools.js — POST { tool, imageB64, prompt, strength }
+//
+// upscale runs entirely locally (sharp-based Lanczos3 super-resolution, see
+// _lib/upscale.js) — deliberately NOT routed through Nano Banana 2. A
+// general edit model asked to "upscale" tends to reinterpret/regenerate
+// image content rather than doing pure fidelity-preserving resolution
+// enhancement (the same failure mode this codebase hit repeatedly with
+// other providers' "edit" endpoints on background-only changes), whereas
+// the local Lanczos3 + unsharp-mask pipeline is deterministic, free, and
+// already proven here. Every other tool (imageVariations, expand,
+// editImage, changeBg, faceSwap) is genuine creative editing — that's
+// exactly what Nano Banana 2's edit endpoint is for, so they all route
+// through the same fal.ai model.
 import { applyCors } from './_lib/cors.js';
 import { resolveIdentity } from './_lib/identify.js';
 import { moderatePrompt } from './_lib/moderate.js';
 import { deductCredits, refundCredits, reserveImageQuota, releaseImageQuota } from './_lib/credits.js';
 import { upscaleImage } from './_lib/upscale.js';
-import { transformSharpiiImage } from './_lib/sharpii.js';
+import { editNanoBananaImage } from './_lib/falai.js';
 import { expandEditPrompt } from './_lib/groq.js';
 import { uploadBuffer, generationKey } from './_lib/storage.js';
 import { getSupabase } from './_lib/supabase.js';
@@ -28,7 +41,7 @@ export default async function handler(req, res) {
   const identity = await resolveIdentity(req);
   if (!identity) return res.status(401).json({ error: 'Sign in to transform images.' });
 
-  const { tool, imageB64, prompt = '', strength } = req.body || {};
+  const { tool, imageB64, prompt = '' } = req.body || {};
   const cfg = TOOL_CONFIG[tool];
   if (!cfg || !imageB64 || typeof imageB64 !== 'string') {
     return res.status(400).json({ error: 'A valid tool and source image are required.' });
@@ -38,10 +51,6 @@ export default async function handler(req, res) {
   if (imageB64.length > 15 * 1024 * 1024) {
     return res.status(413).json({ error: 'Image is too large. Maximum size is 10MB.' });
   }
-
-  const selectedStrength = strength
-    ? Math.min(Math.max(Number(strength), 0.15), 0.75)
-    : cfg.strength;
 
   let enrichedPrompt = prompt.trim();
   if (enrichedPrompt) {
@@ -73,44 +82,49 @@ export default async function handler(req, res) {
   }).select('id').single();
 
   try {
-    let out;
+    let base64Out, mimeTypeOut;
 
-    // 1. DEDICATED UPSCALE PIPELINE: 4K Lanczos3 Super-Resolution & Unblur
     if (tool === 'upscale') {
-      try {
-        out = await upscaleImage(imageB64, { scale: 4, enhanceClarity: true });
-      } catch (upscaleErr) {
-        console.warn('[image-tools:upscale] Local upscale fallback to Sharpii:', upscaleErr.message);
-        out = await transformSharpiiImage({
-          tool: 'upscale',
-          imageB64,
-          prompt: checked.prompt,
-          strength: 0.18,
-        });
-      }
+      // Local Lanczos3 super-resolution — no AI provider, see file header.
+      const out = await upscaleImage(imageB64, { scale: 4, enhanceClarity: true });
+      base64Out = out.base64;
+      mimeTypeOut = out.mimeType || 'image/png';
     } else {
-      // 2. OTHER TOOLS: 100% Sharpii Paid Studio Engine
-      out = await transformSharpiiImage({
-        tool,
-        imageB64,
+      // Nano Banana 2's edit endpoint needs a real hosted URL for the
+      // source image (it fetches server-side; base64/data-URIs aren't
+      // accepted), so upload the browser's base64 image to Supabase
+      // Storage first to get one.
+      const cleanB64 = imageB64.includes(',') ? imageB64.split(',')[1] : imageB64;
+      const sourceBuffer = Buffer.from(cleanB64, 'base64');
+      const sourceUrl = await uploadBuffer(sourceBuffer, generationKey(identity.userId, 'image-input', 'png'), 'image/png');
+
+      const images = await editNanoBananaImage({
         prompt: checked.prompt,
-        strength: selectedStrength,
+        imageUrls: [sourceUrl],
       });
+      const falImageUrl = images[0].url;
+
+      const imgRes = await fetch(falImageUrl);
+      if (!imgRes.ok) {
+        throw new Error(`Failed to download the edited image from fal.ai: HTTP ${imgRes.status}`);
+      }
+      const arrayBuffer = await imgRes.arrayBuffer();
+      base64Out = Buffer.from(arrayBuffer).toString('base64');
+      mimeTypeOut = imgRes.headers.get('content-type') || 'image/png';
     }
 
-    const url = await uploadBuffer(Buffer.from(out.base64, 'base64'), generationKey(identity.userId, 'image', 'png'), out.mimeType || 'image/png');
+    const url = await uploadBuffer(Buffer.from(base64Out, 'base64'), generationKey(identity.userId, 'image', 'png'), mimeTypeOut);
     await db.from('generations').update({ status: 'complete', output_url: url }).eq('id', row?.id);
 
     return res.status(200).json({
       imageUrl: url,
       credits_deducted: charge.amount,
-      usedFallback: false,
-      fallbackReason: null,
     });
   } catch (err) {
+    console.error(`[image-tools:${tool}] generation failed —`, err?.message || err);
     await refundCredits(identity.userId, charge.amount, row?.id ?? null);
     await releaseImageQuota(identity.userId);
     await db.from('generations').update({ status: 'failed' }).eq('id', row?.id);
-    return res.status(500).json({ error: err.message || 'Image transformation failed. Credits refunded.' });
+    return res.status(502).json({ error: err.message || 'Image transformation failed. Credits refunded.' });
   }
 }

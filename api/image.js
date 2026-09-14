@@ -2,13 +2,14 @@
  * Yieno AI Platform — Proprietary Source Code
  * Copyright © 2025-2026 Yieno AI. All Rights Reserved.
  */
-// api/image.js — POST { prompt, aspectRatio, resolution } → generates an image via Sharpii.ai
-// (Flux 1 / Midjourney) and returns stored image URL.
+// api/image.js — POST { prompt, aspectRatio, resolution } → generates an
+// image via fal.ai's Nano Banana 2 model and returns a permanently-hosted
+// image URL. See api/_lib/falai.js for the confirmed model ID/pricing/schema.
 import { applyCors } from './_lib/cors.js';
 import { resolveIdentity } from './_lib/identify.js';
 import { moderatePrompt } from './_lib/moderate.js';
 import { deductCredits, refundCredits, reserveImageQuota, releaseImageQuota } from './_lib/credits.js';
-import { generateSharpiiImage } from './_lib/sharpii.js';
+import { generateNanoBananaImage } from './_lib/falai.js';
 import { enhanceGenerationPrompt } from './_lib/groq.js';
 import { uploadBuffer, generationKey } from './_lib/storage.js';
 import { getSupabase } from './_lib/supabase.js';
@@ -76,19 +77,18 @@ export default async function handler(req, res) {
   }).select('id').single();
 
   try {
-    const sharpiiResult = await generateSharpiiImage({
+    const resolutionMap = { '1K': '1K', '2K': '2K', '4K': '4K' };
+    const resolution = resolutionMap[req.body?.resolution] || '1K';
+    const images = await generateNanoBananaImage({
       prompt: enhancedPrompt,
-      aspectRatio: req.body?.aspect_ratio || req.body?.aspectRatio || '1:1',
-      model: req.body?.model || 'z-image-turbo',
+      aspectRatio: req.body?.aspect_ratio || req.body?.aspectRatio || 'auto',
+      resolution,
     });
 
-    if (!sharpiiResult?.imageUrl) {
-      throw new Error('Sharpii API did not return an image URL.');
-    }
-
-    let url = sharpiiResult.imageUrl;
+    const falImageUrl = images[0].url;
+    let url = falImageUrl;
     try {
-      const imgRes = await fetch(sharpiiResult.imageUrl);
+      const imgRes = await fetch(falImageUrl);
       if (imgRes.ok) {
         const arrBuf = await imgRes.arrayBuffer();
         const buffer = Buffer.from(arrBuf);
@@ -98,8 +98,8 @@ export default async function handler(req, res) {
         url = await uploadBuffer(buffer, key, contentType);
       }
     } catch (uploadErr) {
-      console.warn('Re-hosting Sharpii image to Supabase storage failed, using direct URL:', uploadErr.message);
-      url = sharpiiResult.imageUrl;
+      console.warn('Re-hosting fal.ai image to Supabase storage failed, using direct URL:', uploadErr.message);
+      url = falImageUrl;
     }
 
     await supabase.from('generations')
@@ -112,14 +112,12 @@ export default async function handler(req, res) {
       near_capacity: quota.nearCapacity,
     });
   } catch (err) {
-    console.error('[Sharpii Image Generation Error]:', err?.message || err);
+    console.error('[fal.ai Image Generation Error]:', err?.message || err);
     await refundCredits(userId, deducted.amount, pendingRow?.id ?? null);
     await releaseImageQuota(userId);
     await supabase.from('generations').update({ status: 'failed' }).eq('id', pendingRow?.id);
-    res.status(500).json({
+    res.status(502).json({
       error: err?.message || 'Image generation failed. Credits refunded.',
-      details: err?.message || null,
     });
   }
 }
-
