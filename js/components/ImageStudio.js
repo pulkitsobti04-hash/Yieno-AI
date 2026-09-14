@@ -331,14 +331,29 @@ function updateSynthesisHud() {
   const subEl = hud.querySelector('.nm-synthesis-sub');
   const elapsedEl = hud.querySelector('.nm-synthesis-elapsed');
   const warnEl = hud.querySelector('.nm-synthesis-warning-wrap');
+  // Skill: the stepper pills used to all render `active` at once, which
+  // made "1/3 · 2/3 · 3/3" meaningless decoration rather than progress —
+  // there's no real per-step signal from the API (one opaque queue+poll
+  // call, see api/_lib/falai.js), but elapsed time IS real, and it's the
+  // same signal already driving the title/subtitle text below. Reusing it
+  // here means the stepper actually reflects something true instead of
+  // just sitting fully lit the whole time.
+  const step2El = hud.querySelector('.nm-synthesis-step-pill[data-step="2"]');
+  const step3El = hud.querySelector('.nm-synthesis-step-pill[data-step="3"]');
 
   if (synthesisSeconds < 6) {
     if (titleEl) titleEl.textContent = 'Synthesizing prompt tokens...';
     if (subEl) subEl.textContent = 'Analyzing syntax and preparing latent diffusion grid...';
+    step2El?.classList.remove('active');
+    step3El?.classList.remove('active');
   } else if (synthesisSeconds <= 15) {
     if (titleEl) titleEl.textContent = 'Rendering high-resolution details...';
     if (subEl) subEl.textContent = 'Applying neural texture synthesis and studio lighting passes...';
+    step2El?.classList.add('active');
+    step3El?.classList.remove('active');
   } else {
+    step2El?.classList.add('active');
+    step3El?.classList.add('active');
     if (titleEl) titleEl.textContent = 'Finalizing output tensors...';
     if (subEl) subEl.textContent = 'Final post-processing and packaging image buffer...';
     if (warnEl && !warnEl.innerHTML) {
@@ -374,9 +389,9 @@ function renderImageResults(errorState = null) {
         <p class="nm-synthesis-sub">Analyzing syntax and preparing latent diffusion grid...</p>
         <span class="nm-synthesis-elapsed">0s elapsed</span>
         <div class="nm-synthesis-stepper" style="margin-top:16px">
-          <span class="nm-synthesis-step-pill active">${icon('zap', 11)} 1/3 Prompt Optimization</span>
-          <span class="nm-synthesis-step-pill active">${icon('cpu', 11)} 2/3 Latent Diffusion</span>
-          <span class="nm-synthesis-step-pill active">${icon('sparkles', 11)} 3/3 High-Res Detail Pass</span>
+          <span class="nm-synthesis-step-pill active" data-step="1">${icon('zap', 11)} 1/3 Prompt Optimization</span>
+          <span class="nm-synthesis-step-pill" data-step="2">${icon('cpu', 11)} 2/3 Latent Diffusion</span>
+          <span class="nm-synthesis-step-pill" data-step="3">${icon('sparkles', 11)} 3/3 High-Res Detail Pass</span>
         </div>
         <div class="nm-synthesis-warning-wrap"></div>
       </div>`;

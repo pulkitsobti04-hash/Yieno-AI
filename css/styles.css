@@ -3799,7 +3799,15 @@ body {
   display: grid;
   grid-template-columns: 460px minmax(0, 1fr);
   gap: 24px;
-  align-items: stretch;
+  /* Skill: was align-items:stretch, which forces the results panel to match
+     the CONTROLS panel's full height. The controls column (upload box +
+     presets + prompt + button) is routinely taller than one screen, so the
+     empty-state placeholder ended up perfectly centered within a box that
+     extends well past the fold — i.e. sitting noticeably above-center in
+     whatever's actually visible without scrolling. start lets the results
+     panel size itself independently (see .image-results-area's own
+     min-height) instead of inheriting the taller sibling's height. */
+  align-items: start;
   width: 100%;
   max-width: 1240px;
   margin: 0 auto;
@@ -4076,8 +4084,13 @@ body {
   align-items: center;
   align-content: center;
   padding: 32px 24px;
+  /* Skill: no height:100% — the parent grid (.image-mode-wrap) uses
+     align-items:start (see its comment), so this panel's own min-height is
+     what actually gives it size; a percentage height here has nothing
+     real to resolve against and either collapses or (worse) silently
+     re-inherits the sibling's height depending on browser, which is the
+     exact bug this replaced. */
   min-height: 520px;
-  height: 100%;
   position: relative;
   overflow-y: auto;
 }
@@ -4086,7 +4099,8 @@ body {
   align-items: flex-start;
   align-content: flex-start;
 }
-/* Empty state: perfectly centered vertically and horizontally */
+/* Empty state: perfectly centered within its own min-height box (520px,
+   above) — not a taller box borrowed from the sibling controls panel. */
 .image-results-area:has(.image-results-empty) {
   display: flex !important;
   flex-direction: column !important;
@@ -4094,8 +4108,6 @@ body {
   justify-content: center !important;
   text-align: center !important;
   padding: 48px 24px !important;
-  height: 100% !important;
-  min-height: 100% !important;
 }
 .image-results-empty {
   display: flex;
