@@ -167,10 +167,10 @@ begin
 end;
 $$ language plpgsql security definer;
 
--- ── Daily generation quota (protects the free Cloudflare/Groq allowance) ──
+-- ── Daily generation quota (protects the free-tier AI provider allowance) ──
 -- Separate from credits: credits gate an individual user's spend rate,
--- this gates the WHOLE APP's usage against Cloudflare Workers AI's 10,000
--- free neurons/day so no single burst of traffic exhausts it for everyone.
+-- this gates the WHOLE APP's usage against the AI provider's daily free
+-- allowance so no single burst of traffic exhausts it for everyone.
 create table if not exists public.daily_usage (
   identity  text not null,   -- user_id::text for per-user, 'global' for the site-wide counter
   kind      text not null,   -- 'image' | 'chat'

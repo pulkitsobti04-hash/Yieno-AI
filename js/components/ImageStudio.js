@@ -3,7 +3,9 @@
  * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
 // js/components/ImageStudio.js — the /image page: composer (prompt, style,
-// aspect, count, Generate) + result area. Sharpii.ai (Flux) backed via /api/image, real generation.
+// aspect, count, Generate) + result area. Backed by /api/image server-side —
+// this file has no provider-specific logic, so switching AI providers never
+// requires a change here.
 import { animate } from '../motion.js';
 import { generateImage } from '../services/novaApi.js';
 import { getAccount, refreshCredits } from './HeaderPanel.js';
@@ -25,7 +27,7 @@ const FEATURED_TEMPLATES = FEATURED_TEMPLATE_IDS
 
 const MAX_CHARS = 2000;
 
-// Style presets are prompt-engineering, engineered for Sharpii Flux.
+// Style presets are prompt-engineering suffixes, not provider-specific.
 const IMAGE_STYLES = [
   { id: '',          label: 'No style',   suffix: '' },
   { id: 'photo',     label: 'Photo',      suffix: ', photorealistic, DSLR photo, sharp focus', thumb: '/template-previews/portrait-golden-hour.jpg' },

@@ -43,7 +43,7 @@ const STUDIO_TEASER_TEMPLATES = STUDIO_TEASER_TEMPLATE_IDS.map(id => TEMPLATES.f
 
 // The hub's "Examples" showcase — a different 6-template spread than the
 // Templates teaser row above, so the hub page never shows the same
-// thumbnail twice. Real Cloudflare renders, same as everywhere else.
+// thumbnail twice. Real renders (see templates.js), same as everywhere else.
 const HUB_SHOWCASE_TEMPLATE_IDS = [
   'art-cyberpunk-city', '3d-product-pedestal', 'cinematic-city-dusk',
   'logo-tech-startup', 'food-pizza-overhead', 'portrait-studio-dramatic',

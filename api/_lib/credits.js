@@ -7,8 +7,8 @@
 // balance — every check here re-reads from the DB via the service-role client.
 import { getSupabase } from './supabase.js';
 
-// Granular tool credit costs designed to ensure platform profitability
-// Based on Sharpii Kling 2.6 Pro & image generation model compute costs.
+// Granular tool credit costs designed to ensure platform profitability,
+// based on real compute-cost economics for each tool's generation model.
 export const CREDIT_COSTS = {
   // ---- Chat (Fair Use Free) ----
   chat: 0,
@@ -24,7 +24,7 @@ export const CREDIT_COSTS = {
   upscale: 3,             // 4K/8K Super-Resolution Upscaler (3 credits)
   faceSwap: 3,            // AI Portrait & Face Swap (3 credits)
 
-  // ---- Video Generation & Editing (Kling 2.6 Pro / Sharpii) ----
+  // ---- Video Generation & Editing ----
   video: 25,              // Standard 5s 1080p Kling Pro Video (25 credits)
   textToVideo: 25,        // Text to Video 5s (25 credits)
   frameToVideo: 25,       // Frame to Video Animation (25 credits)

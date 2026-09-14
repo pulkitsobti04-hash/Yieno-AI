@@ -4,7 +4,7 @@
  */
 // js/components/TemplateLibrary.js — the /templates page.
 // Features 2 dedicated tabs: Image Templates (40+) and Video Templates (11+).
-// Every preview is a real generation (Cloudflare/Flux for images, Kling 2.6 Pro for video).
+// Every preview is a real, already-generated render — never stock photography.
 import { animate, stagger } from '../motion.js';
 import { icon } from '../services/icons.js';
 import { TEMPLATES, TEMPLATE_CATEGORIES } from '../data/templates.js';

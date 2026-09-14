@@ -3,9 +3,10 @@
  * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
 // js/data/templates.js — single source of truth for the /templates library.
-// Every `preview` path below is a real Cloudflare Workers AI (flux-1-schnell)
-// render of that exact `prompt` — generated via a direct API call using the
-// same model + request shape as api/_lib/cloudflare.js, self-hosted under
+// Every `preview` path below is a real AI-generated render of that exact
+// `prompt` (originally rendered via Cloudflare Workers AI — that provider
+// integration has since been removed, but these are static, already-
+// generated image files, so they're unaffected), self-hosted under
 // template-previews/ (same pattern as videos/show1/), never stock
 // photography and never a fallback substitute from a different prompt. If a
 // template's prompt changes, its preview must be regenerated so the two
@@ -328,7 +329,7 @@ const RAW_TEMPLATES = [
   },
 ];
 
-// Every id maps to a real Cloudflare-generated render at this exact path,
+// Every id maps to a real generated render at this exact path,
 // deriving it here instead of repeating it 40 times so the filename and the
 // id can never drift apart. No fallback/substitute image — if a preview file
 // is ever missing, that's a bug to fix, not something to paper over by

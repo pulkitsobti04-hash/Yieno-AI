@@ -2,9 +2,12 @@
  * Yieno AI Platform — Proprietary Source Code
  * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
-// js/services/novaApi.js — Sharpii.ai generation & Groq chat, via our
-// own same-origin /api/* Vercel functions. Both require a real signed-in Supabase user —
-// every call attaches the current session's access token as a Bearer header.
+// js/services/novaApi.js — AI generation & Groq chat, via our own
+// same-origin /api/* Vercel functions (this file never talks to a
+// third-party AI provider directly — that's entirely server-side, so
+// switching providers never requires a frontend change here). Both require
+// a real signed-in Supabase user — every call attaches the current
+// session's access token as a Bearer header.
 import { getAccessToken } from './supabaseClient.js';
 
 async function apiFetch(path, options = {}) {
@@ -32,7 +35,7 @@ async function apiFetch(path, options = {}) {
 }
 
 /**
- * Generates an image via /api/image (Sharpii.ai Flux / Midjourney).
+ * Generates an image via /api/image.
  * @returns {Promise<{ imageUrl: string, credits_deducted?: number }>}
  */
 export async function generateImage(prompt, options = {}) {

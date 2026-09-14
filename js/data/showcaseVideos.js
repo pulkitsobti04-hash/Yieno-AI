@@ -3,7 +3,8 @@
  * Copyright © 2025-2026 Yieno AI. All Rights Reserved.
  */
 // js/data/showcaseVideos.js — curated showcase videos generated natively
-// with Yieno AI's video engine (powered by Kling 2.6 / Sharpii).
+// with Yieno AI's video engine. Static, already-generated files — unaffected
+// by which AI provider is currently wired up server-side.
 
 export const SHOWCASE_VIDEOS = [
   {

@@ -3,8 +3,9 @@
  * Copyright © 2025-2026 Yieno AI. All Rights Reserved.
  */
 // js/components/VideoStudio.js — the /video/text page (Text to Video Studio).
-// Full cinematic AI video creation workspace powered by Yieno AI Video Engine
-// (Kling 2.6 / Sharpii.ai integration).
+// Full cinematic AI video creation workspace, backed by /api/video and
+// /api/video-status server-side — this file has no provider-specific logic,
+// so switching AI providers never requires a change here.
 
 import { animate } from '../motion.js';
 import { generateVideo } from '../services/novaApi.js';
