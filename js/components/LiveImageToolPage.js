@@ -79,6 +79,9 @@ export function mountLiveImageToolPage(container, tool) {
   let currentResultUrl = null;
   let isProcessing = false;
 
+  const creditCost = tool.credits || 2;
+  const creditButtonText = `Transform Image — ${creditCost} credit${creditCost > 1 ? 's' : ''}`;
+
   root.innerHTML = `
     <div class="image-mode-wrap">
       <div class="image-mode-controls nm-panel">
@@ -100,15 +103,14 @@ export function mountLiveImageToolPage(container, tool) {
           </div>
         </div>
 
-        <div class="field-inline">
-          <div class="image-field-label-row">
-            <label class="image-field-label">Or try a sample preset</label>
-          </div>
-          <div class="live-tool-presets-row">
+        <!-- Sample Presets Strip -->
+        <div class="live-tool-presets-section">
+          <div class="live-tool-presets-label">Or try with a sample preset:</div>
+          <div class="live-tool-presets-grid">
             ${SAMPLE_PRESETS.map(p => `
-              <button type="button" class="live-tool-preset-btn" data-preset-id="${p.id}" data-preset-src="${p.src}" data-preset-prompt="${p.prompt.replace(/"/g, '&quot;')}">
-                <img src="${p.src}" alt="${p.label}" loading="lazy">
-                <span>${p.label}</span>
+              <button type="button" class="live-tool-preset-btn" data-preset-src="${p.src}" data-preset-prompt="${p.prompt}">
+                <img src="${p.src}" alt="${p.label}" class="live-tool-preset-thumb" loading="lazy">
+                <span class="live-tool-preset-title">${p.label}</span>
               </button>
             `).join('')}
           </div>
@@ -313,7 +315,7 @@ export function mountLiveImageToolPage(container, tool) {
     startSynthesisTimer(resultView, () => isProcessing, () => {
       isProcessing = false;
       generateBtn.disabled = false;
-      generateBtn.innerHTML = `<span class="nm-surge" aria-hidden="true"></span>${icon('zap', 16)} Transform Image — 1 credit`;
+      generateBtn.innerHTML = `<span class="nm-surge" aria-hidden="true"></span>${icon('zap', 16)} ${creditButtonText}`;
       emptyView.style.display = 'flex';
       resultView.style.display = 'none';
     });
@@ -400,14 +402,15 @@ export function mountLiveImageToolPage(container, tool) {
       resultView.style.display = 'none';
       if (err?.needsAuth) {
         document.dispatchEvent(new CustomEvent('auth:open'));
-      } else if (err?.status === 402 || (err?.error && err.error.includes('credit')) || (err?.message && err.message.includes('credit'))) {
+      } else if (err?.status === 402 || (typeof err?.error === 'string' && err.error.includes('credit')) || (typeof err?.message === 'string' && err.message.includes('credit'))) {
         showOutOfCreditsModal(tool.credits || 2);
       } else {
+        const errorText = typeof err?.error === 'string' ? err.error : (typeof err?.message === 'string' ? err.message : 'Could not process image. Please try again.');
         document.dispatchEvent(new CustomEvent('toast:show', {
           detail: {
             type: 'error',
-            title: 'Transformation failed',
-            message: err?.error || err?.message || 'Could not process image. Please try again.',
+            title: `${config.title} failed`,
+            message: errorText,
           },
         }));
       }
@@ -415,7 +418,7 @@ export function mountLiveImageToolPage(container, tool) {
       isProcessing = false;
       stopSynthesisTimer();
       generateBtn.disabled = false;
-      generateBtn.innerHTML = `<span class="nm-surge" aria-hidden="true"></span>${icon('zap', 16)} Transform Image — 1 credit`;
+      generateBtn.innerHTML = `<span class="nm-surge" aria-hidden="true"></span>${icon('zap', 16)} ${creditButtonText}`;
       refreshCredits();
     }
   });

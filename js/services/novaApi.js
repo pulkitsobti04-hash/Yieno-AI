@@ -13,7 +13,11 @@ import { getAccessToken } from './supabaseClient.js';
 async function apiFetch(path, options = {}) {
   const token = await getAccessToken();
   if (!token) {
-    throw { error: 'Sign in to continue.', needsAuth: true };
+    const authErr = new Error('Sign in to continue.');
+    authErr.needsAuth = true;
+    authErr.error = 'Sign in to continue.';
+    authErr.status = 401;
+    throw authErr;
   }
 
   let res;
@@ -27,10 +31,34 @@ async function apiFetch(path, options = {}) {
       },
     });
   } catch (err) {
-    throw { error: 'Could not reach the generation server. Check your connection and try again.' };
+    const netErr = new Error('Could not reach the generation server. Check your connection and try again.');
+    netErr.status = 0;
+    netErr.error = netErr.message;
+    throw netErr;
   }
+
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw { ...data, status: res.status };
+  if (!res.ok) {
+    let errorMsg = data?.error || data?.message || data?.detail;
+    if (typeof errorMsg === 'object' && errorMsg !== null) {
+      if (Array.isArray(errorMsg)) {
+        errorMsg = errorMsg.map(x => (typeof x === 'object' ? x.msg || x.message || JSON.stringify(x) : String(x))).join('; ');
+      } else if (typeof errorMsg.message === 'string') {
+        errorMsg = errorMsg.message;
+      } else if (typeof errorMsg.error === 'string') {
+        errorMsg = errorMsg.error;
+      } else {
+        try { errorMsg = JSON.stringify(errorMsg); } catch { errorMsg = 'Request failed'; }
+      }
+    }
+    const finalMsg = errorMsg || (res.status === 429 ? 'Too many requests. Please try again shortly.' : `Server error (${res.status})`);
+    const err = new Error(finalMsg);
+    err.status = res.status;
+    err.error = finalMsg;
+    err.data = data;
+    if (res.status === 401 || data?.needsAuth) err.needsAuth = true;
+    throw err;
+  }
   return data;
 }
 

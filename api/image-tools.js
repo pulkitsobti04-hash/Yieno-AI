@@ -118,6 +118,7 @@ export default async function handler(req, res) {
     await refundCredits(identity.userId, charge.amount, row?.id ?? null);
     await releaseImageQuota(identity.userId);
     await db.from('generations').update({ status: 'failed' }).eq('id', row?.id);
-    return res.status(502).json({ error: err.message || 'Image transformation failed. Credits refunded.' });
+    const errorText = typeof err?.message === 'string' ? err.message : (typeof err === 'string' ? err : 'Image transformation failed. Credits refunded.');
+    return res.status(502).json({ error: errorText });
   }
 }

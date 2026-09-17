@@ -57,7 +57,12 @@ export function getFalApiKey() {
 // readable string before it ever reaches `new Error(...)`.
 function extractFalErrorMessage(value) {
   if (value == null) return null;
-  if (typeof value === 'string') return value;
+  if (typeof value === 'string') {
+    if (/safety|content_policy|nsfw|copyright|moderation|prohibited/i.test(value)) {
+      return `${value} (Prompt or image was flagged by safety policy. Please try a neutral, non-copyrighted instruction.)`;
+    }
+    return value;
+  }
   if (Array.isArray(value)) {
     const parts = value.map(extractFalErrorMessage).filter(Boolean);
     return parts.length ? parts.join('; ') : null;
@@ -68,11 +73,18 @@ function extractFalErrorMessage(value) {
       const field = Array.isArray(value.loc) ? value.loc.filter(l => l !== 'body').join('.') : null;
       return field ? `${field}: ${value.msg}` : value.msg;
     }
-    if (typeof value.message === 'string') return value.message;
+    if (typeof value.message === 'string') return extractFalErrorMessage(value.message);
+    if (typeof value.error === 'string') return extractFalErrorMessage(value.error);
+    if (typeof value.detail === 'string') return extractFalErrorMessage(value.detail);
+    if (typeof value.reason === 'string') return extractFalErrorMessage(value.reason);
+    if (typeof value.error === 'object' && value.error !== null) return extractFalErrorMessage(value.error);
+    if (Array.isArray(value.detail)) return extractFalErrorMessage(value.detail);
+
     // Last resort: still a real, readable string — never a bare object
     // reference reaching new Error() (and from there, [object Object]).
     try {
-      return JSON.stringify(value).slice(0, 300);
+      const str = JSON.stringify(value);
+      return str === '{}' ? null : str.slice(0, 300);
     } catch {
       return null;
     }

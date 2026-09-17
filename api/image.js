@@ -116,8 +116,9 @@ export default async function handler(req, res) {
     await refundCredits(userId, deducted.amount, pendingRow?.id ?? null);
     await releaseImageQuota(userId);
     await supabase.from('generations').update({ status: 'failed' }).eq('id', pendingRow?.id);
+    const errorText = typeof err?.message === 'string' ? err.message : (typeof err === 'string' ? err : 'Image generation failed. Credits refunded.');
     res.status(502).json({
-      error: err?.message || 'Image generation failed. Credits refunded.',
+      error: errorText,
     });
   }
 }

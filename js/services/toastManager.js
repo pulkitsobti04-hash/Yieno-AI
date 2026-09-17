@@ -24,6 +24,30 @@ function getRoot() {
   return _root;
 }
 
+export function formatToastText(val) {
+  if (val == null) return '';
+  if (typeof val === 'string') return val;
+  if (val instanceof Error) return val.message || 'An error occurred';
+  if (Array.isArray(val)) {
+    return val.map(formatToastText).filter(Boolean).join('; ');
+  }
+  if (typeof val === 'object') {
+    if (typeof val.message === 'string') return val.message;
+    if (typeof val.error === 'string') return val.error;
+    if (typeof val.error === 'object' && val.error !== null) return formatToastText(val.error);
+    if (typeof val.msg === 'string') return val.msg;
+    if (Array.isArray(val.detail)) return formatToastText(val.detail);
+    if (typeof val.detail === 'string') return val.detail;
+    try {
+      const str = JSON.stringify(val);
+      return str === '{}' ? 'An unexpected error occurred' : str;
+    } catch {
+      return String(val);
+    }
+  }
+  return String(val);
+}
+
 /**
  * Show a toast notification.
  * @param {{ type?: 'success'|'error'|'warning'|'info', title?: string, message?: string, duration?: number }} opts
@@ -32,13 +56,16 @@ export function showToast({ type = 'info', title = '', message = '', duration = 
   const root = getRoot();
   if (!root) return;
 
+  const safeTitle = formatToastText(title);
+  const safeMessage = formatToastText(message);
+
   const el = document.createElement('div');
   el.className = `toast ${type}`;
   el.innerHTML = `
     ${ICONS[type] ?? ICONS.info}
     <div class="toast-body">
-      ${title   ? `<div class="toast-title">${title}</div>`   : ''}
-      ${message ? `<div class="toast-msg">${message}</div>`   : ''}
+      ${safeTitle   ? `<div class="toast-title">${safeTitle}</div>`   : ''}
+      ${safeMessage ? `<div class="toast-msg">${safeMessage}</div>`   : ''}
     </div>`;
 
   el.addEventListener('click', () => dismiss(el));
