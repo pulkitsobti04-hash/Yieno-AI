@@ -6,9 +6,21 @@ import { createClient } from '@supabase/supabase-js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Read .env if needed
-const supabaseUrl = process.env.SUPABASE_URL || 'https://qyfpumfwdnbsqxvtdnya.supabase.co';
-const supabaseKey = process.env.SUPABASE_SERVICE_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF5ZnB1bWZ3ZG5ic3F4dnRkbnlhIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4MzE0MDgxOCwiZXhwIjoyMDk4NzE2ODE4fQ.5hJRYRyUIe8tk9hw1Zwad8JVObmjyOCU0Brue_i17q4';
+// Environment-only — no hardcoded fallback. A default credential sitting in
+// source (even a "just for dev scripts" one) is a real, live secret exposed
+// to anyone with repo access; failing loudly here is the correct behavior,
+// not an inconvenience.
+const supabaseUrl = process.env.SUPABASE_URL;
+const supabaseKey = process.env.SUPABASE_SERVICE_KEY;
+
+if (!supabaseUrl || !supabaseKey) {
+  console.error(
+    'Missing required environment variables: ' +
+    [!supabaseUrl && 'SUPABASE_URL', !supabaseKey && 'SUPABASE_SERVICE_KEY'].filter(Boolean).join(', ') +
+    '. Run with `node --env-file=.env scripts/sync_showcase_to_supabase.js` (or otherwise ensure these are set) — refusing to run with a hardcoded fallback credential.'
+  );
+  process.exit(1);
+}
 
 const supabase = createClient(supabaseUrl, supabaseKey);
 const BUCKET = 'generations';
