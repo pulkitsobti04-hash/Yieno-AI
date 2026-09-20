@@ -80,19 +80,22 @@ export function mountLiveImageToolPage(container, tool) {
   let isProcessing = false;
 
   // Same tier selector as Create Image (see ImageStudio.js's QUALITY_TIERS)
-  // — `fallbackCost` only shown until the real, server-configured price
-  // loads (getEditQualityPricing() below); Premium varies by tool (Upscale
+  // — `label` deliberately shows the real model brand name (explicit
+  // product decision) — the underlying provider (fal.ai) and raw endpoint
+  // strings still never appear, only the brand name. `fallbackCost` is
+  // only shown until the real, server-configured price loads
+  // (getEditQualityPricing() below); Premium varies by tool (Upscale
   // forces 4K, so it's pricier — see api/_lib/credits.js's editPremium
-  // comment). Upscale excludes Sharp Detail and Studio Pro: neither of
+  // comment). Upscale excludes GPT Image 2 and FLUX.2 Pro: neither of
   // those models' edit endpoints has a resolution knob, so they can't
   // actually deliver a higher-resolution result there — offering them
   // would be misleading (matches api/image-tools.js's allowedTiersFor()).
   const ALL_QUALITY_TIERS = [
-    { id: 'standard', label: 'Standard',        fallbackCost: tool.credits || 2 },
-    { id: 'premium',  label: 'Premium Quality', fallbackCost: tool.id === 'upscale' ? 4 : 2 },
-    { id: 'sharp',    label: 'Sharp Detail',    fallbackCost: 6 },
-    { id: 'creative', label: 'Creative',        fallbackCost: 1 },
-    { id: 'studio',   label: 'Studio Pro',      fallbackCost: 1 },
+    { id: 'standard', label: 'Nano Banana 2',   fallbackCost: tool.credits || 2 },
+    { id: 'premium',  label: 'Nano Banana Pro', fallbackCost: tool.id === 'upscale' ? 4 : 2 },
+    { id: 'sharp',    label: 'GPT Image 2',     fallbackCost: 6 },
+    { id: 'creative', label: 'Grok Imagine',    fallbackCost: 1 },
+    { id: 'studio',   label: 'FLUX.2 Pro',      fallbackCost: 1 },
   ];
   const QUALITY_TIERS = tool.id === 'upscale'
     ? ALL_QUALITY_TIERS.filter(t => t.id !== 'sharp' && t.id !== 'studio')

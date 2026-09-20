@@ -52,17 +52,20 @@ const IMAGE_PROMPT_SUGGESTIONS = [
 ];
 // Explicit quality-tier selector so a user consciously picks their pricing
 // tier before generating — never silently defaults to a premium model. `id`
-// must match a key in api/image.js's QUALITY_TIERS. `fallbackCost` is only
-// shown until the real, server-configured price loads (see
-// getImageQualityPricing() in novaApi.js) — imageTierCost() below always
-// prefers the fetched real number once available, so a stale/wrong guess
-// here can never be what a user is actually charged.
+// must match a key in api/image.js's QUALITY_TIERS. `label` deliberately
+// shows the real model brand name now (explicit product decision) — the
+// underlying provider (fal.ai) and raw endpoint strings still never appear
+// here, only the brand name. `fallbackCost` is only shown until the real,
+// server-configured price loads (see getImageQualityPricing() in
+// novaApi.js) — imageTierCost() below always prefers the fetched real
+// number once available, so a stale/wrong guess here can never be what a
+// user is actually charged.
 const QUALITY_TIERS = [
-  { id: 'standard', label: 'Standard',        fallbackCost: 1 },
-  { id: 'premium',  label: 'Premium Quality', fallbackCost: 4 },
-  { id: 'sharp',    label: 'Sharp Detail',    fallbackCost: 6 },
-  { id: 'creative', label: 'Creative',        fallbackCost: 1 },
-  { id: 'studio',   label: 'Studio Pro',      fallbackCost: 1 },
+  { id: 'standard', label: 'Nano Banana 2',  fallbackCost: 1 },
+  { id: 'premium',  label: 'Nano Banana Pro', fallbackCost: 4 },
+  { id: 'sharp',    label: 'GPT Image 2',    fallbackCost: 6 },
+  { id: 'creative', label: 'Grok Imagine',   fallbackCost: 1 },
+  { id: 'studio',   label: 'FLUX.2 Pro',     fallbackCost: 1 },
 ];
 
 const IMAGE_ASPECT_RATIOS = [
