@@ -15,8 +15,30 @@ export const CREDIT_COSTS = {
   aiChat: 0,
 
   // ---- Image Generation & Editing ----
-  image: 1,               // Standard text-to-image (1 credit)
+  image: 1,               // Standard text-to-image (1 credit) — fal-ai/nano-banana-2, $0.08/image at 1K
   createImage: 1,         // Create Image studio (1 credit)
+  // "Premium Quality" preset (fal-ai/nano-banana-pro, not named in any
+  // user-facing text) — confirmed real cost $0.15/image at 1K/2K, $0.30 at
+  // 4K. 4 credits covers the worst case (4K) with margin; the base "image"
+  // tier doesn't vary cost by resolution either, so this follows the same
+  // flat-per-tier pattern rather than adding resolution-dependent pricing.
+  imagePremium: 4,
+  // "Sharp Detail" preset (openai/gpt-image-2, not named in any user-facing
+  // text) — confirmed real cost up to $0.401/image at high quality, 4K
+  // (3840x2160). 6 credits covers that worst case with ~20% margin.
+  imageSharp: 6,
+  // "Creative" preset (xai/grok-imagine-image, not named in any user-facing
+  // text) — confirmed real cost up to $0.07/image at its highest (2K) tier.
+  // 1 credit (the same nominal ~$0.08 unit as the base "image" tier) covers
+  // it with margin — this is a genuinely cheap model, not underpriced.
+  imageCreative: 1,
+  // "Studio Pro" preset (fal-ai/flux-2-pro, not named in any user-facing
+  // text) — confirmed megapixel-based pricing ($0.03 first MP + $0.015 per
+  // additional MP, rounded up) on its model page. Worst case against its
+  // documented 4-megapixel ceiling: $0.03 + 3*$0.015 = $0.075/image, which
+  // 1 credit (the same nominal ~$0.08 unit as the base "image" tier)
+  // covers with margin.
+  imageStudio: 1,
   imageVariations: 1,     // Creative variations (1 credit)
   changeBg: 2,            // AI Background Remover & Swap (2 credits)
   editImage: 2,           // Targeted Inpaint & Draw/Edit (2 credits)

@@ -68,7 +68,7 @@ const TOOLS = [
   },
   {
     id: 8,
-    title: 'GPT Image 2.0',
+    title: 'Sharp Detail',
     subtitle: 'Hyper-realistic AI imagery',
     category: 'IMAGE',
     badge: null,
@@ -115,7 +115,7 @@ const TOOLS = [
 
 const MARQUEE_TAGS = [
   'AI News Studio', 'Talking Head', 'Motion Control', 'Music Video', 'Character Builder',
-  '3D World', 'GPT Image 2.0', 'Voice Clone', 'Green Screen', 'Beat Matcher',
+  '3D World', 'Sharp Detail', 'Voice Clone', 'Green Screen', 'Beat Matcher',
   'LipSync Pro', 'Neural Rendering',
 ];
 

@@ -7,7 +7,7 @@
 // this file has no provider-specific logic, so switching AI providers never
 // requires a change here.
 import { animate } from '../motion.js';
-import { generateImage } from '../services/novaApi.js';
+import { generateImage, getImageQualityPricing } from '../services/novaApi.js';
 import { getAccount, refreshCredits } from './HeaderPanel.js';
 import { showOutOfCreditsModal } from '../services/creditsModal.js';
 import { icon } from '../services/icons.js';
@@ -50,6 +50,21 @@ const IMAGE_PROMPT_SUGGESTIONS = [
   { tag: 'Aesthetic', icon: 'layout', text: 'Flat lay of coffee cup and leather notebook on a white marble desk' },
   { tag: 'Luxury', icon: 'watch', text: 'Luxury chronograph watch macro shot, dark moody background, sapphire reflection' },
 ];
+// Explicit quality-tier selector so a user consciously picks their pricing
+// tier before generating — never silently defaults to a premium model. `id`
+// must match a key in api/image.js's QUALITY_TIERS. `fallbackCost` is only
+// shown until the real, server-configured price loads (see
+// getImageQualityPricing() in novaApi.js) — imageTierCost() below always
+// prefers the fetched real number once available, so a stale/wrong guess
+// here can never be what a user is actually charged.
+const QUALITY_TIERS = [
+  { id: 'standard', label: 'Standard',        fallbackCost: 1 },
+  { id: 'premium',  label: 'Premium Quality', fallbackCost: 4 },
+  { id: 'sharp',    label: 'Sharp Detail',    fallbackCost: 6 },
+  { id: 'creative', label: 'Creative',        fallbackCost: 1 },
+  { id: 'studio',   label: 'Studio Pro',      fallbackCost: 1 },
+];
+
 const IMAGE_ASPECT_RATIOS = [
   { id: '1:1',  label: '1:1',  name: 'Square',         platform: 'Post / Feed',  suffix: ', 1:1 square ratio, centered composition' },
   { id: '9:16', label: '9:16', name: 'Stories & Reels', platform: 'Reels / Shorts', suffix: ', vertical portrait orientation, 9:16 aspect ratio, full height composition' },
@@ -73,18 +88,31 @@ let imagePrompt      = '';
 let imageStyle       = '';
 let imageCount       = 1;
 let imageAspect      = '1:1';
+let imageQuality     = 'standard';
+let imageQualityPricing = null; // real server-fetched { standard, premium, sharp, creative } once loaded
 let imageGenerating  = false;
 let imageResults     = []; // [{ url, prompt }]
 let customSelectGlobalBound = false;
 
+// Real cost for one image at the given tier — prefers the server-fetched
+// price (see getImageQualityPricing()) and only falls back to the
+// hand-written QUALITY_TIERS estimate before that fetch resolves.
+function imageTierCost(tierId) {
+  const real = imageQualityPricing?.[tierId];
+  if (typeof real === 'number') return real;
+  return QUALITY_TIERS.find(t => t.id === tierId)?.fallbackCost ?? 1;
+}
+
 function imageCostLabel() {
+  const total = imageTierCost(imageQuality) * imageCount;
   return imageCount > 1
-    ? ` Generate ${imageCount} — ${imageCount} credits`
-    : ` Generate — 1 credit`;
+    ? ` Generate ${imageCount} — ${total} credits`
+    : ` Generate — ${total} credit${total > 1 ? 's' : ''}`;
 }
 
 function imageCostHint() {
-  return imageCount > 1 ? `${imageCount} credits` : '1 credit';
+  const total = imageTierCost(imageQuality) * imageCount;
+  return `${total} credit${total > 1 ? 's' : ''}`;
 }
 
 const STYLE_MODIFIERS = [
@@ -161,6 +189,20 @@ function buildImageMode() {
                 <div class="aspect-chip-box aspect-box--${r.id.replace(':', '-')}"></div>
                 <span class="aspect-chip-ratio">${r.label}</span>
                 <span class="aspect-chip-sub">${r.platform}</span>
+              </button>`).join('')}
+          </div>
+        </div>
+
+        <div class="field-inline" style="margin-top: 14px;">
+          <div class="image-field-label-row">
+            <label class="image-field-label">Quality</label>
+            <span class="image-field-hint">Pick a tier before generating</span>
+          </div>
+          <div class="aspect-picker-grid" id="quality-picker" role="radiogroup" aria-label="Quality tier">
+            ${QUALITY_TIERS.map(t => `
+              <button class="aspect-chip${t.id === imageQuality ? ' active' : ''}" data-quality="${t.id}" type="button" role="radio" aria-checked="${t.id === imageQuality}">
+                <span class="aspect-chip-ratio">${t.label}</span>
+                <span class="aspect-chip-sub" data-quality-cost="${t.id}">${imageTierCost(t.id)} credit${imageTierCost(t.id) > 1 ? 's' : ''}</span>
               </button>`).join('')}
           </div>
         </div>
@@ -402,7 +444,7 @@ async function triggerImageGenerate() {
   try {
     for (let i = 0; i < imageCount; i++) {
       try {
-        const res = await generateImage(finalPrompt, { aspectRatio: currentAspect, style: imageStyle });
+        const res = await generateImage(finalPrompt, { aspectRatio: currentAspect, style: imageStyle, quality: imageQuality });
         if (res && res.imageUrl) {
           results.push({ url: res.imageUrl, prompt, aspect: currentAspect });
         }
@@ -544,6 +586,20 @@ function bindImageModeEvents() {
       if (hint) hint.textContent = imageCostHint();
       const batchHint = pageEl.querySelector('#image-batch-hint');
       if (batchHint) batchHint.textContent = `${imageCount} render${imageCount > 1 ? 's' : ''}`;
+    });
+  });
+
+  pageEl.querySelectorAll('#quality-picker .aspect-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      imageQuality = btn.dataset.quality;
+      pageEl.querySelectorAll('#quality-picker .aspect-chip').forEach(b => {
+        const active = b === btn;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-checked', String(active));
+      });
+      setImageButtonState('idle');
+      const hint = pageEl.querySelector('#image-cost-hint');
+      if (hint) hint.textContent = imageCostHint();
     });
   });
 
@@ -706,7 +762,7 @@ function bindResultActions() {
       imageGenerating = true;
       renderImageResults();
       try {
-        const { imageUrl } = await generateImage(item.prompt);
+        const { imageUrl } = await generateImage(item.prompt, { quality: imageQuality });
         imageResults = [{ url: imageUrl, prompt: item.prompt, aspect: item.aspect || imageAspect }, ...imageResults].slice(0, 24);
       } catch (err) {
         if (err?.needsAuth) {
@@ -757,4 +813,22 @@ export function mountImageStudio(container, options = {}) {
   renderImageResults();
 
   animate(container.querySelectorAll('.studio-header'), { opacity: [0, 1], y: [18, 0] }, { duration: 0.42, easing: [0.16, 1, 0.3, 1] });
+
+  // Real per-tier credit costs load async (server round-trip) — the chips
+  // render first with the hand-written fallback estimate above so the UI
+  // isn't blank, then patch in the confirmed real numbers once fetched.
+  // Never fabricated/hardcoded as the final source of truth.
+  getImageQualityPricing().then((pricing) => {
+    if (pageEl !== container) return; // navigated away before this resolved
+    imageQualityPricing = pricing;
+    pageEl.querySelectorAll('#quality-picker [data-quality-cost]').forEach(el => {
+      const cost = imageTierCost(el.dataset.qualityCost);
+      el.textContent = `${cost} credit${cost > 1 ? 's' : ''}`;
+    });
+    const hint = pageEl.querySelector('#image-cost-hint');
+    if (hint) hint.textContent = imageCostHint();
+    if (!imageGenerating) setImageButtonState('idle');
+  }).catch((err) => {
+    console.warn('Could not load real quality-tier pricing, using fallback estimates:', err?.message || err);
+  });
 }

@@ -63,6 +63,21 @@ async function apiFetch(path, options = {}) {
 }
 
 /**
+ * Real, currently-configured credit cost per Create Image quality tier —
+ * fetched from the server (which reads the same CREDIT_COSTS table
+ * deductCredits() charges against) so the tier selector's displayed prices
+ * can never drift from what's actually charged. Unauthenticated (it's
+ * pricing, not user data), so it works even before sign-in resolves.
+ * @returns {Promise<Record<string, number>>} e.g. { standard: 1, premium: 4, sharp: 6, creative: 1 }
+ */
+export async function getImageQualityPricing() {
+  const res = await fetch('/api/image');
+  if (!res.ok) throw new Error(`Could not load pricing (${res.status})`);
+  const data = await res.json();
+  return data.pricing || {};
+}
+
+/**
  * Generates an image via /api/image.
  * @returns {Promise<{ imageUrl: string, credits_deducted?: number }>}
  */
@@ -74,6 +89,7 @@ export async function generateImage(prompt, options = {}) {
       aspect_ratio: options?.aspectRatio || options?.aspect_ratio || '1:1',
       style: options?.style || 'Photo',
       resolution: options?.resolution || '1K',
+      quality: options?.quality || 'standard',
     }),
   });
   return { imageUrl: data.imageUrl, credits_deducted: data.credits_deducted, near_capacity: data.near_capacity };

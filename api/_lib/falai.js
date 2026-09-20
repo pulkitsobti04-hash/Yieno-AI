@@ -2,14 +2,24 @@
  * Yieno AI Platform — Proprietary Source Code
  * Copyright © 2025-2026 Yieno AI. All Rights Reserved.
  */
-// api/_lib/falai.js — official client for fal.ai's queue API, wired to
-// Google's Nano Banana 2 model (generation + editing), used consistently
-// across every image feature rather than mixing providers.
+// api/_lib/falai.js — official client for fal.ai's queue API. Editing
+// (Change Background, Upscale, Face Swap, etc.) is wired exclusively to
+// Google's Nano Banana 2. Create Image additionally exposes a quality-tier
+// selector (see api/image.js's QUALITY_TIERS) backed by five fal.ai-hosted
+// models — Nano Banana 2 (Standard), Nano Banana Pro (Premium Quality),
+// GPT Image 2 (Sharp Detail), Grok Imagine (Creative), FLUX.2 [pro]
+// (Studio Pro). None of these real model names are ever shown to users.
 //
 // Confirmed directly against fal.ai's own docs/OpenAPI schema before
 // writing this (not guessed):
 //   - Model IDs: 'fal-ai/nano-banana-2' (text-to-image),
-//     'fal-ai/nano-banana-2/edit' (image + prompt -> edited image).
+//     'fal-ai/nano-banana-2/edit' (image + prompt -> edited image),
+//     'fal-ai/nano-banana-pro' (higher-quality text-to-image — same request/
+//     response schema as nano-banana-2, confirmed field-for-field via its
+//     OpenAPI spec, just a pricier model).
+//   - Nano Banana Pro pricing confirmed on fal.ai's model page: $0.15/image
+//     at 1K/2K, $0.30/image at 4K (double rate) — notably NOT the same
+//     $0.08 rate as the base model, see api/_lib/credits.js's imagePremium.
 //   - Auth: `Authorization: Key $FAL_KEY` (not "Bearer").
 //   - Submit: POST https://queue.fal.run/{model-id} -> { request_id,
 //     status_url, response_url, cancel_url, queue_position }.
@@ -32,6 +42,14 @@
 const FAL_QUEUE_BASE = 'https://queue.fal.run';
 const MODEL_GENERATE = 'fal-ai/nano-banana-2';
 const MODEL_EDIT = 'fal-ai/nano-banana-2/edit';
+const MODEL_GENERATE_PRO = 'fal-ai/nano-banana-pro';
+// "Sharp Detail" and "Creative" Create Image presets — confirmed real model
+// IDs via fal.ai's own OpenAPI specs (GET /api/openapi/queue/openapi.json?
+// endpoint_id=<id>), not guessed. Neither name is ever shown to users; see
+// api/image.js's QUALITY_TIERS.
+const MODEL_GENERATE_SHARP = 'openai/gpt-image-2';
+const MODEL_GENERATE_CREATIVE = 'xai/grok-imagine-image/quality/text-to-image';
+const MODEL_GENERATE_STUDIO = 'fal-ai/flux-2-pro'; // "Studio Pro" preset (Black Forest Labs' FLUX.2 [pro])
 
 // Keeps the internal poll loop safely inside Vercel's 30s function budget
 // (see vercel.json) alongside the moderation/credit/upload work around it.
@@ -175,14 +193,104 @@ async function pollFalJob({ statusUrl, responseUrl }) {
 }
 
 /**
- * Text-to-image via Nano Banana 2. Returns the raw fal.ai `images` array
+ * Text-to-image via Nano Banana 2 (default) or Nano Banana Pro (pass
+ * `premium: true` — the "Premium Quality" preset). Same request/response
+ * schema for both models, confirmed via their OpenAPI specs — only the
+ * model ID and price differ. Returns the raw fal.ai `images` array
  * ([{ url, file_name, content_type, width, height }, ...]).
  */
-export async function generateNanoBananaImage({ prompt, aspectRatio = 'auto', resolution = '1K', numImages = 1 }) {
-  const submitted = await submitFalJob(MODEL_GENERATE, {
+export async function generateNanoBananaImage({ prompt, aspectRatio = 'auto', resolution = '1K', numImages = 1, premium = false }) {
+  const submitted = await submitFalJob(premium ? MODEL_GENERATE_PRO : MODEL_GENERATE, {
     prompt,
     aspect_ratio: aspectRatio,
     resolution,
+    num_images: Math.min(Math.max(Number(numImages) || 1, 1), 4),
+    output_format: 'png',
+  });
+  return pollFalJob(submitted);
+}
+
+// Aspect-ratio id (matches ImageStudio.js's IMAGE_ASPECT_RATIOS) -> the
+// `image_size` preset enum shared identically by GPT Image 2 and FLUX.2
+// [pro] (confirmed via both models' OpenAPI specs): square_hd, square,
+// portrait_4_3, portrait_16_9, landscape_4_3, landscape_16_9 — GPT Image 2
+// additionally accepts 'auto', which FLUX.2 [pro] does not, so 'auto' isn't
+// used here; unmapped ratios (21:9, no ultrawide preset exists) fall back to
+// 'landscape_16_9' rather than guessing custom pixel dimensions.
+const IMAGE_SIZE_PRESET_MAP = {
+  '1:1': 'square_hd',
+  '9:16': 'portrait_16_9',
+  '16:9': 'landscape_16_9',
+  '4:5': 'portrait_4_3',
+  '3:4': 'portrait_4_3',
+  '21:9': 'landscape_16_9',
+};
+
+// Aspect-ratio id -> Grok Imagine's `aspect_ratio` enum, confirmed via its
+// OpenAPI spec: 2:1, 20:9, 19.5:9, 16:9, 4:3, 3:2, 1:1, 2:3, 3:4, 9:16,
+// 9:19.5, 9:20, 1:2. No exact 4:5/21:9 match — mapped to the closest ratio.
+const GROK_ASPECT_MAP = {
+  '1:1': '1:1',
+  '9:16': '9:16',
+  '16:9': '16:9',
+  '4:5': '3:4',
+  '3:4': '3:4',
+  '21:9': '20:9',
+};
+
+/**
+ * Text-to-image via OpenAI's GPT Image 2 — the "Sharp Detail" preset (label
+ * deliberate, real model name never shown to users). Confirmed schema is
+ * NOT the Nano Banana shape: `image_size` (preset enum), not
+ * `aspect_ratio`/`resolution`. Always requests quality:'high' to match the
+ * "Sharp Detail" positioning — api/_lib/credits.js's imageSharp is priced
+ * against that tier's worst case ($0.401/image at 3840x2160 high quality).
+ */
+export async function generateGptImage({ prompt, aspectRatio = 'auto', numImages = 1 }) {
+  const submitted = await submitFalJob(MODEL_GENERATE_SHARP, {
+    prompt,
+    image_size: IMAGE_SIZE_PRESET_MAP[aspectRatio] || 'auto',
+    quality: 'high',
+    num_images: Math.min(Math.max(Number(numImages) || 1, 1), 4),
+    output_format: 'png',
+  });
+  return pollFalJob(submitted);
+}
+
+/**
+ * Text-to-image via Black Forest Labs' FLUX.2 [pro] — the "Studio Pro"
+ * preset (label deliberate, real model name never shown to users). Named
+ * "Studio Pro" rather than something cinematic-sounding because that's how
+ * BFL itself positions this model on its fal.ai page: "zero-configuration
+ * quality," "studio-grade images," built for high-volume production
+ * pipelines, not a dramatic/cinematic look. Confirmed via its OpenAPI spec:
+ * request field is `image_size` (same preset enum as GPT Image 2, no
+ * 'auto' option here), megapixel-based pricing confirmed on its model page
+ * ($0.03 first MP + $0.015/additional MP) — api/_lib/credits.js's
+ * imageStudio is priced against its documented 4-megapixel ceiling.
+ */
+export async function generateFluxImage({ prompt, aspectRatio = 'auto', numImages = 1 }) {
+  const submitted = await submitFalJob(MODEL_GENERATE_STUDIO, {
+    prompt,
+    image_size: IMAGE_SIZE_PRESET_MAP[aspectRatio] || 'landscape_4_3',
+    num_images: Math.min(Math.max(Number(numImages) || 1, 1), 4),
+    output_format: 'png',
+  });
+  return pollFalJob(submitted);
+}
+
+/**
+ * Text-to-image via xAI's Grok Imagine — the "Creative" preset (label
+ * deliberate, real model name never shown to users). Confirmed via its
+ * OpenAPI spec: resolution enum is only 1k/2k (no 4K tier). Always requests
+ * '2k' (its highest tier, still only $0.07/image — the cheapest model wired
+ * here) so output quality doesn't quietly vary by request.
+ */
+export async function generateGrokImage({ prompt, aspectRatio = 'auto', numImages = 1 }) {
+  const submitted = await submitFalJob(MODEL_GENERATE_CREATIVE, {
+    prompt,
+    aspect_ratio: GROK_ASPECT_MAP[aspectRatio] || '1:1',
+    resolution: '2k',
     num_images: Math.min(Math.max(Number(numImages) || 1, 1), 4),
     output_format: 'png',
   });
