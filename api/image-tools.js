@@ -2,22 +2,60 @@
  * Yieno AI Platform — Proprietary Source Code
  * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
-// api/image-tools.js — POST { tool, imageB64, prompt, strength }
+// api/image-tools.js — POST { tool, imageB64, prompt, strength, quality }
 //
-// Every tool — including upscale, at the requester's explicit instruction —
-// routes through Nano Banana 2's edit endpoint for consistency. upscale
-// requests `resolution: '4K'` (the others stay at the fal.ai default '1K')
-// so the output is actually higher-resolution than typical edits, not just
-// a same-size re-render with an "enhance detail" prompt — see
-// UPSCALE_RESOLUTION below for the real cost this implies.
+// Every edit tool (imageVariations, upscale, expand, editImage, changeBg,
+// faceSwap) exposes the same quality selector as Create Image (see
+// api/image.js) — EDIT_TIERS below. Real model names never appear in any
+// response this handler sends. Standard's behavior is byte-for-byte
+// unchanged from before this tier selector existed: upscale still requests
+// `resolution: '4K'` (the others stay at the fal.ai default '1K') so the
+// output is actually higher-resolution, not just a same-size re-render —
+// see UPSCALE_RESOLUTION below for the real cost this implies.
+//
+// Upscale is the one tool that doesn't get all five tiers: Sharp Detail
+// (GPT Image 2) and Studio Pro (FLUX.2 [pro]) don't expose a resolution
+// knob on their edit endpoints at all, so they can't actually deliver a
+// higher-resolution output there — offering them would be misleading, so
+// ALLOWED_TIERS below excludes them for upscale specifically. Every other
+// tool keeps all five.
 import { applyCors } from './_lib/cors.js';
 import { resolveIdentity } from './_lib/identify.js';
 import { moderatePrompt } from './_lib/moderate.js';
-import { deductCredits, refundCredits, reserveImageQuota, releaseImageQuota } from './_lib/credits.js';
-import { editNanoBananaImage } from './_lib/falai.js';
+import { deductCredits, refundCredits, reserveImageQuota, releaseImageQuota, CREDIT_COSTS } from './_lib/credits.js';
+import { editNanoBananaImage, editGptImage, editGrokImage, editFluxImage } from './_lib/falai.js';
 import { expandEditPrompt } from './_lib/groq.js';
 import { uploadBuffer, generationKey } from './_lib/storage.js';
 import { getSupabase } from './_lib/supabase.js';
+
+const EDIT_TIERS = {
+  standard: (a) => editNanoBananaImage(a),
+  premium:  (a) => editNanoBananaImage({ ...a, premium: true }),
+  sharp:    (a) => editGptImage(a),
+  creative: (a) => editGrokImage(a),
+  studio:   (a) => editFluxImage(a),
+};
+
+// Which quality tiers are actually offered per tool — see the file header
+// for why upscale excludes sharp/studio. Every other tool gets all five.
+function allowedTiersFor(tool) {
+  if (tool === 'upscale') return ['standard', 'premium', 'creative'];
+  return Object.keys(EDIT_TIERS);
+}
+
+// Credit type to charge for a given (tool, quality) pair. Standard always
+// charges the tool's own existing CREDIT_COSTS entry (zero pricing change
+// for anyone who doesn't touch the selector). Premium is the one tier
+// whose real cost actually varies by tool — see editPremium's comment in
+// api/_lib/credits.js — everything else is flat across all six tools.
+function creditTypeFor(tool, quality) {
+  if (quality === 'standard') return tool;
+  if (quality === 'premium') return tool === 'upscale' ? 'imagePremium' : 'editPremium';
+  if (quality === 'sharp') return 'imageSharp';
+  if (quality === 'creative') return 'imageCreative';
+  if (quality === 'studio') return 'imageStudio';
+  return null;
+}
 
 // fal.ai prices Nano Banana 2 by output resolution (confirmed on their
 // pricing page): 1K $0.08/image, 4K ~$0.16/image — double the default tier
@@ -38,6 +76,22 @@ const TOOL_CONFIG = {
 
 export default async function handler(req, res) {
   if (applyCors(req, res)) return;
+
+  // GET ?tool=<id> returns the real, currently-configured credit cost per
+  // quality tier for that tool — read straight from CREDIT_COSTS via
+  // creditTypeFor(), the same lookup deductCredits() uses, so the selector
+  // UI can never drift from what's actually charged. No auth needed.
+  if (req.method === 'GET') {
+    const tool = req.query?.tool;
+    if (!tool || !TOOL_CONFIG[tool]) {
+      return res.status(400).json({ error: 'A valid ?tool= is required.' });
+    }
+    const pricing = Object.fromEntries(
+      allowedTiersFor(tool).map((quality) => [quality, CREDIT_COSTS[creditTypeFor(tool, quality)]])
+    );
+    return res.status(200).json({ pricing });
+  }
+
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   const identity = await resolveIdentity(req);
@@ -47,6 +101,12 @@ export default async function handler(req, res) {
   const cfg = TOOL_CONFIG[tool];
   if (!cfg || !imageB64 || typeof imageB64 !== 'string') {
     return res.status(400).json({ error: 'A valid tool and source image are required.' });
+  }
+
+  const qualityKey = req.body?.quality || 'standard';
+  const edit = EDIT_TIERS[qualityKey];
+  if (!edit || !allowedTiersFor(tool).includes(qualityKey)) {
+    return res.status(400).json({ error: `"${qualityKey}" isn't available for this tool.` });
   }
 
   // Maximum payload cap: ~15MB base64 string to protect serverless memory
@@ -68,7 +128,7 @@ export default async function handler(req, res) {
   const quota = await reserveImageQuota(identity.userId);
   if (quota.result !== 'OK') return res.status(429).json({ error: 'Generation capacity is unavailable. Please try again later.' });
 
-  const charge = await deductCredits(identity.userId, tool);
+  const charge = await deductCredits(identity.userId, creditTypeFor(tool, qualityKey));
   if (!charge.success) {
     await releaseImageQuota(identity.userId);
     return res.status(402).json({ error: `Not enough credits (${charge.amount || 2} required for ${tool})` });
@@ -91,7 +151,7 @@ export default async function handler(req, res) {
     const sourceBuffer = Buffer.from(cleanB64, 'base64');
     const sourceUrl = await uploadBuffer(sourceBuffer, generationKey(identity.userId, 'image-input', 'png'), 'image/png');
 
-    const images = await editNanoBananaImage({
+    const images = await edit({
       prompt: checked.prompt,
       imageUrls: [sourceUrl],
       resolution: tool === 'upscale' ? UPSCALE_RESOLUTION : undefined,

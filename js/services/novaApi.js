@@ -98,9 +98,22 @@ export async function generateImage(prompt, options = {}) {
 export async function transformImage(tool, imageB64, prompt = '', options = {}) {
   const data = await apiFetch('/api/image-tools', {
     method: 'POST',
-    body: JSON.stringify({ tool, imageB64, prompt, strength: options?.strength }),
+    body: JSON.stringify({ tool, imageB64, prompt, strength: options?.strength, quality: options?.quality || 'standard' }),
   });
   return { imageUrl: data.imageUrl, usedFallback: !!data.usedFallback, fallbackReason: data.fallbackReason || null };
+}
+
+/**
+ * Real, currently-configured credit cost per quality tier for a given edit
+ * tool (Change Background, Upscale, Expand, Edit Image, Face Swap, Image
+ * Variations) — same real-pricing pattern as getImageQualityPricing().
+ * @returns {Promise<Record<string, number>>}
+ */
+export async function getEditQualityPricing(tool) {
+  const res = await fetch(`/api/image-tools?tool=${encodeURIComponent(tool)}`);
+  if (!res.ok) throw new Error(`Could not load pricing (${res.status})`);
+  const data = await res.json();
+  return data.pricing || {};
 }
 
 /**

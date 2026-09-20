@@ -2,13 +2,14 @@
  * Yieno AI Platform — Proprietary Source Code
  * Copyright © 2025-2026 Yieno AI. All Rights Reserved.
  */
-// api/_lib/falai.js — official client for fal.ai's queue API. Editing
-// (Change Background, Upscale, Face Swap, etc.) is wired exclusively to
-// Google's Nano Banana 2. Create Image additionally exposes a quality-tier
-// selector (see api/image.js's QUALITY_TIERS) backed by five fal.ai-hosted
-// models — Nano Banana 2 (Standard), Nano Banana Pro (Premium Quality),
-// GPT Image 2 (Sharp Detail), Grok Imagine (Creative), FLUX.2 [pro]
-// (Studio Pro). None of these real model names are ever shown to users.
+// api/_lib/falai.js — official client for fal.ai's queue API. Both Create
+// Image (api/image.js's QUALITY_TIERS) and every edit tool — Change
+// Background, Upscale, Expand, Edit Image, Face Swap, Image Variations
+// (api/image-tools.js's EDIT_TIERS) — expose the same five-tier selector,
+// backed by five fal.ai-hosted models: Nano Banana 2 (Standard), Nano
+// Banana Pro (Premium Quality), GPT Image 2 (Sharp Detail), Grok Imagine
+// (Creative), FLUX.2 [pro] (Studio Pro). None of these real model names are
+// ever shown to users.
 //
 // Confirmed directly against fal.ai's own docs/OpenAPI schema before
 // writing this (not guessed):
@@ -50,6 +51,17 @@ const MODEL_GENERATE_PRO = 'fal-ai/nano-banana-pro';
 const MODEL_GENERATE_SHARP = 'openai/gpt-image-2';
 const MODEL_GENERATE_CREATIVE = 'xai/grok-imagine-image/quality/text-to-image';
 const MODEL_GENERATE_STUDIO = 'fal-ai/flux-2-pro'; // "Studio Pro" preset (Black Forest Labs' FLUX.2 [pro])
+
+// Edit-mode (image + prompt -> edited image) counterparts of the four
+// non-default Create Image tiers, wired into every edit tool (Change
+// Background, Upscale, Expand, Edit Image, Face Swap, Image Variations) —
+// see api/image-tools.js's EDIT_TIERS. Every one of these, confirmed via
+// live OpenAPI spec fetch, uses the identical `image_urls` field as
+// MODEL_EDIT below, so no new request-shape surprises versus generate mode.
+const MODEL_EDIT_PRO = 'fal-ai/nano-banana-pro/edit';
+const MODEL_EDIT_SHARP = 'openai/gpt-image-2/edit';
+const MODEL_EDIT_CREATIVE = 'xai/grok-imagine-image/quality/edit';
+const MODEL_EDIT_STUDIO = 'fal-ai/flux-2-pro/edit';
 
 // Keeps the internal poll loop safely inside Vercel's 30s function budget
 // (see vercel.json) alongside the moderation/credit/upload work around it.
@@ -298,21 +310,79 @@ export async function generateGrokImage({ prompt, aspectRatio = 'auto', numImage
 }
 
 /**
- * Image editing via Nano Banana 2's edit variant — `imageUrls` must be
- * real, publicly-fetchable HTTPS URLs (fal.ai fetches them server-side),
- * not base64/data-URIs. Returns the raw fal.ai `images` array.
+ * Image editing via Nano Banana 2's edit variant (default) or Nano Banana
+ * Pro's (pass `premium: true` — the "Premium Quality" preset). `imageUrls`
+ * must be real, publicly-fetchable HTTPS URLs (fal.ai fetches them
+ * server-side), not base64/data-URIs. Returns the raw fal.ai `images` array.
  */
-export async function editNanoBananaImage({ prompt, imageUrls, aspectRatio = 'auto', resolution = '1K' }) {
+export async function editNanoBananaImage({ prompt, imageUrls, aspectRatio = 'auto', resolution = '1K', premium = false }) {
   const urls = Array.isArray(imageUrls) ? imageUrls : [imageUrls];
   if (!urls.length || !urls[0]) {
     throw new Error('editNanoBananaImage requires at least one source image URL.');
   }
-  const submitted = await submitFalJob(MODEL_EDIT, {
+  const submitted = await submitFalJob(premium ? MODEL_EDIT_PRO : MODEL_EDIT, {
     prompt,
     image_urls: urls,
     aspect_ratio: aspectRatio,
     resolution,
     num_images: 1,
+    output_format: 'png',
+  });
+  return pollFalJob(submitted);
+}
+
+/**
+ * Image editing via OpenAI's GPT Image 2 — the "Sharp Detail" preset.
+ * Confirmed via its OpenAPI spec: same `image_urls`/`quality` shape as its
+ * generate sibling, no `resolution`/`aspect_ratio` fields — image_size
+ * always 'auto' here since edit tools have no aspect-ratio selector of
+ * their own (the source image's framing carries through).
+ */
+export async function editGptImage({ prompt, imageUrls }) {
+  const urls = Array.isArray(imageUrls) ? imageUrls : [imageUrls];
+  if (!urls.length || !urls[0]) throw new Error('editGptImage requires at least one source image URL.');
+  const submitted = await submitFalJob(MODEL_EDIT_SHARP, {
+    prompt,
+    image_urls: urls,
+    image_size: 'auto',
+    quality: 'high',
+    num_images: 1,
+    output_format: 'png',
+  });
+  return pollFalJob(submitted);
+}
+
+/**
+ * Image editing via xAI's Grok Imagine — the "Creative" preset. Confirmed
+ * via its OpenAPI spec: accepts up to 3 `image_urls`, resolution enum is
+ * only 1k/2k (no 4K) — always requests '2k', same reasoning as its generate
+ * sibling.
+ */
+export async function editGrokImage({ prompt, imageUrls }) {
+  const urls = Array.isArray(imageUrls) ? imageUrls : [imageUrls];
+  if (!urls.length || !urls[0]) throw new Error('editGrokImage requires at least one source image URL.');
+  const submitted = await submitFalJob(MODEL_EDIT_CREATIVE, {
+    prompt,
+    image_urls: urls.slice(0, 3),
+    resolution: '2k',
+    num_images: 1,
+    output_format: 'jpeg',
+  });
+  return pollFalJob(submitted);
+}
+
+/**
+ * Image editing via Black Forest Labs' FLUX.2 [pro] — the "Studio Pro"
+ * preset. Confirmed via its OpenAPI spec: `image_urls` + `image_size`
+ * (accepts 'auto' here, unlike its generate sibling).
+ */
+export async function editFluxImage({ prompt, imageUrls }) {
+  const urls = Array.isArray(imageUrls) ? imageUrls : [imageUrls];
+  if (!urls.length || !urls[0]) throw new Error('editFluxImage requires at least one source image URL.');
+  const submitted = await submitFalJob(MODEL_EDIT_STUDIO, {
+    prompt,
+    image_urls: urls,
+    image_size: 'auto',
     output_format: 'png',
   });
   return pollFalJob(submitted);

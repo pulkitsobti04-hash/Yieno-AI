@@ -2,7 +2,7 @@
  * Yieno AI Platform — Proprietary Source Code
  * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
-import { transformImage } from '../services/novaApi.js';
+import { transformImage, getEditQualityPricing } from '../services/novaApi.js';
 import { buildToolPageShell, bindToolPageBack } from './ToolPageShell.js';
 import { icon } from '../services/icons.js';
 import { refreshCredits } from './HeaderPanel.js';
@@ -79,8 +79,37 @@ export function mountLiveImageToolPage(container, tool) {
   let currentResultUrl = null;
   let isProcessing = false;
 
-  const creditCost = tool.credits || 2;
-  const creditButtonText = `Transform Image — ${creditCost} credit${creditCost > 1 ? 's' : ''}`;
+  // Same tier selector as Create Image (see ImageStudio.js's QUALITY_TIERS)
+  // — `fallbackCost` only shown until the real, server-configured price
+  // loads (getEditQualityPricing() below); Premium varies by tool (Upscale
+  // forces 4K, so it's pricier — see api/_lib/credits.js's editPremium
+  // comment). Upscale excludes Sharp Detail and Studio Pro: neither of
+  // those models' edit endpoints has a resolution knob, so they can't
+  // actually deliver a higher-resolution result there — offering them
+  // would be misleading (matches api/image-tools.js's allowedTiersFor()).
+  const ALL_QUALITY_TIERS = [
+    { id: 'standard', label: 'Standard',        fallbackCost: tool.credits || 2 },
+    { id: 'premium',  label: 'Premium Quality', fallbackCost: tool.id === 'upscale' ? 4 : 2 },
+    { id: 'sharp',    label: 'Sharp Detail',    fallbackCost: 6 },
+    { id: 'creative', label: 'Creative',        fallbackCost: 1 },
+    { id: 'studio',   label: 'Studio Pro',      fallbackCost: 1 },
+  ];
+  const QUALITY_TIERS = tool.id === 'upscale'
+    ? ALL_QUALITY_TIERS.filter(t => t.id !== 'sharp' && t.id !== 'studio')
+    : ALL_QUALITY_TIERS;
+  let selectedQuality = 'standard';
+  let qualityPricing = null; // real server-fetched { standard, premium, sharp, creative, studio } once loaded
+
+  function tierCost(tierId) {
+    const real = qualityPricing?.[tierId];
+    if (typeof real === 'number') return real;
+    return QUALITY_TIERS.find(t => t.id === tierId)?.fallbackCost ?? 1;
+  }
+
+  function creditButtonText() {
+    const cost = tierCost(selectedQuality);
+    return `Transform Image — ${cost} credit${cost > 1 ? 's' : ''}`;
+  }
 
   root.innerHTML = `
     <div class="image-mode-wrap">
@@ -136,6 +165,20 @@ export function mountLiveImageToolPage(container, tool) {
           </div>
         </div>`}
 
+        <div class="field-inline" style="margin-top: 14px;">
+          <div class="image-field-label-row">
+            <label class="image-field-label">Quality</label>
+            <span class="image-field-hint">Pick a tier before generating</span>
+          </div>
+          <div class="aspect-picker-grid" id="quality-picker" role="radiogroup" aria-label="Quality tier">
+            ${QUALITY_TIERS.map(t => `
+              <button class="aspect-chip${t.id === selectedQuality ? ' active' : ''}" data-quality="${t.id}" type="button" role="radio" aria-checked="${t.id === selectedQuality}">
+                <span class="aspect-chip-ratio">${t.label}</span>
+                <span class="aspect-chip-sub" data-quality-cost="${t.id}">${tierCost(t.id)} credit${tierCost(t.id) > 1 ? 's' : ''}</span>
+              </button>`).join('')}
+          </div>
+        </div>
+
         <div class="image-mode-divider"></div>
 
           <div class="image-prompt-field">
@@ -143,7 +186,7 @@ export function mountLiveImageToolPage(container, tool) {
             <label class="image-field-label">2. Transformation Instruction</label>
             <div style="display: flex; align-items: center; gap: 8px;">
               <span class="image-keyboard-badge" title="Press Ctrl+Enter or Cmd+Enter to transform">⌘/Ctrl + ↵</span>
-              <span class="image-field-hint">1 credit</span>
+              <span class="image-field-hint" id="transform-cost-hint">${tierCost(selectedQuality)} credit${tierCost(selectedQuality) > 1 ? 's' : ''}</span>
             </div>
           </div>
           <textarea class="prompt-textarea" id="transform-prompt-input" placeholder="${config.placeholder} (Press Ctrl+Enter to transform)" rows="3"></textarea>
@@ -152,7 +195,7 @@ export function mountLiveImageToolPage(container, tool) {
         <div class="image-mode-actions" style="margin-top: 16px;">
           <button class="nm-generate" id="btn-transform-generate">
             <span class="nm-surge" aria-hidden="true"></span>
-            ${icon('zap', 16)} Transform Image — 1 credit
+            ${icon('zap', 16)} ${creditButtonText()}
           </button>
           <a class="image-template-link" href="/image" data-view="image">← All Image tools</a>
         </div>
@@ -187,6 +230,41 @@ export function mountLiveImageToolPage(container, tool) {
       btn.classList.add('active');
       selectedStrength = parseFloat(btn.dataset.strength) || 0.24;
     });
+  });
+
+  function refreshCostDisplay() {
+    const hint = root.querySelector('#transform-cost-hint');
+    if (hint) {
+      const cost = tierCost(selectedQuality);
+      hint.textContent = `${cost} credit${cost > 1 ? 's' : ''}`;
+    }
+    if (!isProcessing) generateBtn.innerHTML = `<span class="nm-surge" aria-hidden="true"></span>${icon('zap', 16)} ${creditButtonText()}`;
+  }
+
+  root.querySelectorAll('#quality-picker .aspect-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      selectedQuality = btn.dataset.quality;
+      root.querySelectorAll('#quality-picker .aspect-chip').forEach(b => {
+        const active = b === btn;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-checked', String(active));
+      });
+      refreshCostDisplay();
+    });
+  });
+
+  // Real per-tier credit costs load async — chips render first with the
+  // hand-written fallback estimate so the UI isn't blank, then patch in the
+  // confirmed real numbers once fetched. Never fabricated as final truth.
+  getEditQualityPricing(tool.id).then((pricing) => {
+    qualityPricing = pricing;
+    root.querySelectorAll('#quality-picker [data-quality-cost]').forEach(el => {
+      const cost = tierCost(el.dataset.qualityCost);
+      el.textContent = `${cost} credit${cost > 1 ? 's' : ''}`;
+    });
+    refreshCostDisplay();
+  }).catch((err) => {
+    console.warn('Could not load real quality-tier pricing, using fallback estimates:', err?.message || err);
   });
 
   function prepareImageBase64(fileOrBlob) {
@@ -315,14 +393,14 @@ export function mountLiveImageToolPage(container, tool) {
     startSynthesisTimer(resultView, () => isProcessing, () => {
       isProcessing = false;
       generateBtn.disabled = false;
-      generateBtn.innerHTML = `<span class="nm-surge" aria-hidden="true"></span>${icon('zap', 16)} ${creditButtonText}`;
+      generateBtn.innerHTML = `<span class="nm-surge" aria-hidden="true"></span>${icon('zap', 16)} ${creditButtonText()}`;
       emptyView.style.display = 'flex';
       resultView.style.display = 'none';
     });
 
     try {
       const userPrompt = promptInput.value.trim() || config.defaultPrompt;
-      const { imageUrl, usedFallback, fallbackReason } = await transformImage(tool.id, currentSourceB64, userPrompt, { strength: selectedStrength });
+      const { imageUrl, usedFallback, fallbackReason } = await transformImage(tool.id, currentSourceB64, userPrompt, { strength: selectedStrength, quality: selectedQuality });
       currentResultUrl = imageUrl;
 
       resultView.innerHTML = `
@@ -403,7 +481,7 @@ export function mountLiveImageToolPage(container, tool) {
       if (err?.needsAuth) {
         document.dispatchEvent(new CustomEvent('auth:open'));
       } else if (err?.status === 402 || (typeof err?.error === 'string' && err.error.includes('credit')) || (typeof err?.message === 'string' && err.message.includes('credit'))) {
-        showOutOfCreditsModal(tool.credits || 2);
+        showOutOfCreditsModal(tierCost(selectedQuality));
       } else {
         const errorText = typeof err?.error === 'string' ? err.error : (typeof err?.message === 'string' ? err.message : 'Could not process image. Please try again.');
         document.dispatchEvent(new CustomEvent('toast:show', {
@@ -418,7 +496,7 @@ export function mountLiveImageToolPage(container, tool) {
       isProcessing = false;
       stopSynthesisTimer();
       generateBtn.disabled = false;
-      generateBtn.innerHTML = `<span class="nm-surge" aria-hidden="true"></span>${icon('zap', 16)} ${creditButtonText}`;
+      generateBtn.innerHTML = `<span class="nm-surge" aria-hidden="true"></span>${icon('zap', 16)} ${creditButtonText()}`;
       refreshCredits();
     }
   });

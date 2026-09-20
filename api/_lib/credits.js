@@ -39,6 +39,22 @@ export const CREDIT_COSTS = {
   // 1 credit (the same nominal ~$0.08 unit as the base "image" tier)
   // covers with margin.
   imageStudio: 1,
+  // Premium Quality (nano-banana-pro/edit) on the edit tools (Change
+  // Background, Expand, Edit Image, Face Swap, Image Variations) — these
+  // request the default 1K/2K resolution like their Standard tier already
+  // does, so real cost is $0.15/image (not the $0.30 4K rate) -> 2 credits.
+  // Upscale is the one exception: it forces 4K regardless of tier, so it
+  // reuses imagePremium (4 credits) above instead of this value — see
+  // api/image-tools.js's creditTypeFor().
+  editPremium: 2,
+  // Sharp Detail / Creative / Studio Pro don't expose a resolution knob on
+  // their edit endpoints the way Nano Banana does (GPT Image 2 and FLUX.2
+  // [pro] use fixed image_size presets, Grok Imagine tops out at 2K) — so
+  // their real per-image cost doesn't vary by which tool calls them, and
+  // imageSharp/imageCreative/imageStudio above are reused as-is for every
+  // edit tool too, upscale included (upscale won't get truly higher
+  // resolution from those three tiers specifically — a real limitation of
+  // those models' edit endpoints, not a pricing gap).
   imageVariations: 1,     // Creative variations (1 credit)
   changeBg: 2,            // AI Background Remover & Swap (2 credits)
   editImage: 2,           // Targeted Inpaint & Draw/Edit (2 credits)
