@@ -23,7 +23,7 @@ import { applyCors } from './_lib/cors.js';
 import { resolveIdentity } from './_lib/identify.js';
 import { moderatePrompt } from './_lib/moderate.js';
 import { deductCredits, refundCredits, reserveImageQuota, releaseImageQuota, CREDIT_COSTS } from './_lib/credits.js';
-import { editNanoBananaImage, editGptImage, editGrokImage, editFluxImage } from './_lib/falai.js';
+import { editNanoBananaImage, editGptImage, editGrokImage, editFluxImage, MAX_POLL_MS_UPSCALE } from './_lib/falai.js';
 import { expandEditPrompt } from './_lib/groq.js';
 import { uploadBuffer, generationKey } from './_lib/storage.js';
 import { getSupabase } from './_lib/supabase.js';
@@ -155,6 +155,7 @@ export default async function handler(req, res) {
       prompt: checked.prompt,
       imageUrls: [sourceUrl],
       resolution: tool === 'upscale' ? UPSCALE_RESOLUTION : undefined,
+      maxPollMs: tool === 'upscale' ? MAX_POLL_MS_UPSCALE : undefined,
     });
     const falImageUrl = images[0].url;
 

@@ -63,10 +63,18 @@ const MODEL_EDIT_SHARP = 'openai/gpt-image-2/edit';
 const MODEL_EDIT_CREATIVE = 'xai/grok-imagine-image/quality/edit';
 const MODEL_EDIT_STUDIO = 'fal-ai/flux-2-pro/edit';
 
-// Keeps the internal poll loop safely inside Vercel's 30s function budget
-// (see vercel.json) alongside the moderation/credit/upload work around it.
+// Keeps the internal poll loop safely inside Vercel's function budget (see
+// vercel.json) alongside the moderation/credit/upload work around it.
 const POLL_INTERVAL_MS = 1200;
 const MAX_POLL_MS = 22000;
+// Upscale forces 4K output, which real-world testing showed routinely
+// exceeds 22s (the request never even reached a logged completion/error —
+// it was still hanging past 56s client-side). api/image-tools.js passes
+// this explicitly for tool==='upscale' via editNanoBananaImage/
+// editGrokImage's `maxPollMs` param. Paired with vercel.json's
+// api/image-tools.js maxDuration raised to 60s, this leaves ~15s of
+// headroom for the moderation/credit/upload/download work around the poll.
+export const MAX_POLL_MS_UPSCALE = 45000;
 
 export function getFalApiKey() {
   // FAL_AI_API_KEY included because that's the actual name the key got set
@@ -154,9 +162,9 @@ async function submitFalJob(modelId, input) {
   return { requestId: json.request_id, statusUrl: json.status_url, responseUrl: json.response_url };
 }
 
-async function pollFalJob({ statusUrl, responseUrl }) {
+async function pollFalJob({ statusUrl, responseUrl }, maxPollMs = MAX_POLL_MS) {
   const headers = authHeaders();
-  const deadline = Date.now() + MAX_POLL_MS;
+  const deadline = Date.now() + maxPollMs;
 
   while (Date.now() < deadline) {
     const statusRes = await fetch(statusUrl, { headers, signal: AbortSignal.timeout(10000) });
@@ -201,7 +209,7 @@ async function pollFalJob({ statusUrl, responseUrl }) {
     await new Promise(r => setTimeout(r, POLL_INTERVAL_MS));
   }
 
-  throw new Error(`fal.ai generation timed out after ${MAX_POLL_MS / 1000}s (Nano Banana 2 is usually fast — this likely means the queue is backed up right now).`);
+  throw new Error(`fal.ai generation timed out after ${maxPollMs / 1000}s (Nano Banana 2 is usually fast — this likely means the queue is backed up right now).`);
 }
 
 /**
@@ -315,7 +323,7 @@ export async function generateGrokImage({ prompt, aspectRatio = 'auto', numImage
  * must be real, publicly-fetchable HTTPS URLs (fal.ai fetches them
  * server-side), not base64/data-URIs. Returns the raw fal.ai `images` array.
  */
-export async function editNanoBananaImage({ prompt, imageUrls, aspectRatio = 'auto', resolution = '1K', premium = false }) {
+export async function editNanoBananaImage({ prompt, imageUrls, aspectRatio = 'auto', resolution = '1K', premium = false, maxPollMs }) {
   const urls = Array.isArray(imageUrls) ? imageUrls : [imageUrls];
   if (!urls.length || !urls[0]) {
     throw new Error('editNanoBananaImage requires at least one source image URL.');
@@ -328,7 +336,7 @@ export async function editNanoBananaImage({ prompt, imageUrls, aspectRatio = 'au
     num_images: 1,
     output_format: 'png',
   });
-  return pollFalJob(submitted);
+  return pollFalJob(submitted, maxPollMs);
 }
 
 /**
@@ -358,7 +366,7 @@ export async function editGptImage({ prompt, imageUrls }) {
  * only 1k/2k (no 4K) — always requests '2k', same reasoning as its generate
  * sibling.
  */
-export async function editGrokImage({ prompt, imageUrls }) {
+export async function editGrokImage({ prompt, imageUrls, maxPollMs }) {
   const urls = Array.isArray(imageUrls) ? imageUrls : [imageUrls];
   if (!urls.length || !urls[0]) throw new Error('editGrokImage requires at least one source image URL.');
   const submitted = await submitFalJob(MODEL_EDIT_CREATIVE, {
@@ -368,7 +376,7 @@ export async function editGrokImage({ prompt, imageUrls }) {
     num_images: 1,
     output_format: 'jpeg',
   });
-  return pollFalJob(submitted);
+  return pollFalJob(submitted, maxPollMs);
 }
 
 /**

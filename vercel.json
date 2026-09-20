@@ -10,7 +10,7 @@
       "maxDuration": 30
     },
     "api/image-tools.js": {
-      "maxDuration": 30
+      "maxDuration": 60
     }
   },
   "rewrites": [
