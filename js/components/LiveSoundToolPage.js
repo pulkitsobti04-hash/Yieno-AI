@@ -15,6 +15,11 @@ import { refreshCredits } from './HeaderPanel.js';
 import { showOutOfCreditsModal } from '../services/creditsModal.js';
 import { synthesisHudHTML, startSynthesisTimer, stopSynthesisTimer } from '../services/synthesisHud.js';
 import { SPEECH_TEMPLATES, SOUND_EFFECT_TEMPLATES } from '../data/soundTemplates.js';
+import { previewButtonHTML, bindPreviewButtons, stopPreview } from '../services/audioPreview.js';
+
+// Pre-generated once per voice (static files, zero API cost per play) — see
+// voice-previews/. Filenames are the lowercased voice name.
+const voicePreviewSrc = (voice) => `/voice-previews/${voice.toLowerCase()}.mp3`;
 
 const TTS_CHAR_CAP = 500;
 const SFX_DURATION_CAP = 10;
@@ -67,6 +72,7 @@ export function mountLiveSoundToolPage(container, tool) {
     capLabel: '',
   };
   const isSpeech = tool.id === 'textToSpeech';
+  stopPreview(); // a clip left playing from another Sound page shouldn't follow the user here
 
   container.innerHTML = buildToolPageShell({
     eyebrow: 'Sound',
@@ -109,8 +115,11 @@ export function mountLiveSoundToolPage(container, tool) {
               ${icon('chevron-down', 14)}
             </button>
             <ul class="custom-select-menu" role="listbox" hidden>
-              ${TTS_VOICES.map(v => `<li class="custom-select-option${v === 'Rachel' ? ' selected' : ''}" role="option" data-value="${v}" aria-selected="${v === 'Rachel'}">${v}</li>`).join('')}
+              ${TTS_VOICES.map(v => `<li class="custom-select-option custom-select-option--voice${v === 'Rachel' ? ' selected' : ''}" role="option" data-value="${v}" aria-selected="${v === 'Rachel'}"><span>${v}</span>${previewButtonHTML({ src: voicePreviewSrc(v), ariaLabel: `Preview ${v} voice` })}</li>`).join('')}
             </ul>
+          </div>
+          <div style="margin-top:8px" id="sound-voice-preview-selected">
+            ${previewButtonHTML({ src: voicePreviewSrc('Rachel'), label: 'Hear this voice', ariaLabel: 'Hear the selected voice' })}
           </div>
         </div>` : ''}
 
@@ -199,6 +208,10 @@ export function mountLiveSoundToolPage(container, tool) {
       opt.addEventListener('click', () => {
         selectedVoice = opt.dataset.value;
         trigger.querySelector('.custom-select-value').textContent = selectedVoice;
+        // Keep the "Hear this voice" button pointed at the newly picked voice.
+        stopPreview();
+        const selBtn = root.querySelector('#sound-voice-preview-selected [data-preview-src]');
+        if (selBtn) selBtn.dataset.previewSrc = voicePreviewSrc(selectedVoice);
         voiceSelect.querySelectorAll('.custom-select-option').forEach(o => {
           o.classList.toggle('selected', o === opt);
           o.setAttribute('aria-selected', String(o === opt));
@@ -208,6 +221,7 @@ export function mountLiveSoundToolPage(container, tool) {
       });
     });
     document.addEventListener('click', () => { menu.hidden = true; trigger.setAttribute('aria-expanded', 'false'); });
+    bindPreviewButtons(voiceSelect.parentElement);
   }
 
   function setButtonState(state) {
