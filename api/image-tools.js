@@ -25,7 +25,7 @@ import { moderatePrompt } from './_lib/moderate.js';
 import { deductCredits, refundCredits, reserveImageQuota, releaseImageQuota, CREDIT_COSTS } from './_lib/credits.js';
 import { editNanoBananaImage, editGptImage, editGrokImage, editFluxImage, MAX_POLL_MS_UPSCALE } from './_lib/falai.js';
 import { expandEditPrompt } from './_lib/groq.js';
-import { uploadBuffer, generationKey } from './_lib/storage.js';
+import { uploadBuffer, generationKey, isOwnedStorageUrl } from './_lib/storage.js';
 import { getSupabase } from './_lib/supabase.js';
 
 const EDIT_TIERS = {
@@ -97,10 +97,22 @@ export default async function handler(req, res) {
   const identity = await resolveIdentity(req);
   if (!identity) return res.status(401).json({ error: 'Sign in to transform images.' });
 
-  const { tool, imageB64, prompt = '' } = req.body || {};
+  const { tool, imageB64, sourceImageUrl, prompt = '' } = req.body || {};
   const cfg = TOOL_CONFIG[tool];
-  if (!cfg || !imageB64 || typeof imageB64 !== 'string') {
+  // The source is either an uploaded image (base64) or — for "Refine this
+  // image" — the URL of a file already in the caller's own storage folder, which
+  // is passed straight through with no re-upload (and no downscale). A URL wins
+  // if both are sent.
+  const hasUrl = typeof sourceImageUrl === 'string' && sourceImageUrl.length > 0;
+  const hasB64 = typeof imageB64 === 'string' && imageB64.length > 0;
+  if (!cfg || (!hasUrl && !hasB64)) {
     return res.status(400).json({ error: 'A valid tool and source image are required.' });
+  }
+  // Checked before quota/credits so a rejected URL never costs anything. The
+  // edit provider fetches this URL server-side, so it must be provably the
+  // caller's own file — see isOwnedStorageUrl().
+  if (hasUrl && !isOwnedStorageUrl(sourceImageUrl, identity.userId)) {
+    return res.status(400).json({ error: "That image can't be used as a source." });
   }
 
   const qualityKey = req.body?.quality || 'standard';
@@ -110,7 +122,7 @@ export default async function handler(req, res) {
   }
 
   // Maximum payload cap: ~15MB base64 string to protect serverless memory
-  if (imageB64.length > 15 * 1024 * 1024) {
+  if (!hasUrl && imageB64.length > 15 * 1024 * 1024) {
     return res.status(413).json({ error: 'Image is too large. Maximum size is 10MB.' });
   }
 
@@ -147,9 +159,14 @@ export default async function handler(req, res) {
     // Nano Banana 2's edit endpoint needs a real hosted URL for the source
     // image (it fetches server-side; base64/data-URIs aren't accepted), so
     // upload the browser's base64 image to Supabase Storage first to get one.
-    const cleanB64 = imageB64.includes(',') ? imageB64.split(',')[1] : imageB64;
-    const sourceBuffer = Buffer.from(cleanB64, 'base64');
-    const sourceUrl = await uploadBuffer(sourceBuffer, generationKey(identity.userId, 'image-input', 'png'), 'image/png');
+    // A "Refine" source is already such a URL (validated above), so it skips
+    // the round trip entirely.
+    let sourceUrl = sourceImageUrl;
+    if (!hasUrl) {
+      const cleanB64 = imageB64.includes(',') ? imageB64.split(',')[1] : imageB64;
+      const sourceBuffer = Buffer.from(cleanB64, 'base64');
+      sourceUrl = await uploadBuffer(sourceBuffer, generationKey(identity.userId, 'image-input', 'png'), 'image/png');
+    }
 
     const images = await edit({
       prompt: checked.prompt,

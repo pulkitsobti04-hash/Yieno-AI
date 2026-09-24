@@ -1932,7 +1932,7 @@ function renderView(view, options = {}) {
           } else if (tool.section === 'video') {
             mountLiveVideoToolPage(target, tool);
           } else if (tool.section === 'image') {
-            mountLiveImageToolPage(target, tool);
+            mountLiveImageToolPage(target, tool, options);
           } else if (tool.section === 'sound') {
             // createMusic has its own explicit route/case above
             // ('sound-create' -> mountSoundStudio) since it needs the

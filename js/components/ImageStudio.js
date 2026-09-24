@@ -7,7 +7,7 @@
 // this file has no provider-specific logic, so switching AI providers never
 // requires a change here.
 import { animate } from '../motion.js';
-import { generateImage, getImageQualityPricing } from '../services/novaApi.js';
+import { generateImage, getImageQualityPricing, isRefinableImageUrl } from '../services/novaApi.js';
 import { getAccount, refreshCredits } from './HeaderPanel.js';
 import { showOutOfCreditsModal } from '../services/creditsModal.js';
 import { icon } from '../services/icons.js';
@@ -417,6 +417,7 @@ function renderImageResults(errorState = null) {
           <a href="${r.url}" download="yieno-${itemAspect.replace(':', '-')}-${Date.now()}.png" target="_blank" rel="noopener noreferrer" class="btn-icon" title="Download" aria-label="Download">${icon('download', 15)}</a>
           <button class="btn-icon" data-regen-index="${i}" title="Regenerate" aria-label="Regenerate">${icon('refresh-cw', 15)}</button>
           <button class="btn-icon" data-copy-index="${i}" title="Copy prompt" aria-label="Copy prompt">${icon('copy', 15)}</button>
+          ${isRefinableImageUrl(r.url) ? `<button class="btn-icon image-refine-btn" data-refine-index="${i}" title="Refine this image — describe a change and edit it" aria-label="Refine this image">${icon('edit-3', 15)}<span>Refine</span></button>` : ''}
         </div>
         <p class="image-result-prompt">${r.prompt}</p>
       </div>`;
@@ -739,6 +740,17 @@ function bindExampleStripTiles() {
 }
 
 function bindResultActions() {
+  // "Refine this image": opens Edit Image with this result already loaded as
+  // the source (passed as a URL — no re-upload, full resolution). The follow-up
+  // is a normal Edit Image generation, priced by whichever tier is picked there.
+  pageEl.querySelectorAll('[data-refine-index]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const item = imageResults[parseInt(btn.dataset.refineIndex, 10)];
+      if (!item?.url) return;
+      document.dispatchEvent(new CustomEvent('nav:navigate', { detail: { view: 'image-edit', sourceImageUrl: item.url } }));
+    });
+  });
+
   pageEl.querySelectorAll('[data-copy-index]').forEach(btn => {
     btn.addEventListener('click', async () => {
       const item = imageResults[parseInt(btn.dataset.copyIndex, 10)];

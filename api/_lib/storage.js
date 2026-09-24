@@ -9,9 +9,44 @@ import { getSupabase } from './supabase.js';
 
 const BUCKET = 'generations';
 
+// The per-user folder every one of this user's files lives in.
+function userFolder(userId) {
+  return userId.replace(/[^a-zA-Z0-9:_-]/g, '_');
+}
+
 export function generationKey(userId, type, ext) {
-  const safeId = userId.replace(/[^a-zA-Z0-9:_-]/g, '_');
-  return `${safeId}/${type}-${Date.now()}.${ext}`;
+  return `${userFolder(userId)}/${type}-${Date.now()}.${ext}`;
+}
+
+/**
+ * True only if `url` is a public file inside THIS user's own folder of our own
+ * generations bucket — i.e. something generationKey() produced for them (a
+ * Create Image result, an earlier edit's output, ...). Used to accept a
+ * client-supplied source image URL for "Refine this image" without letting a
+ * user point the server at someone else's file or at an arbitrary address
+ * (the URL is later fetched server-side by the edit provider).
+ *
+ * Deliberately strict: same origin as our Supabase project (so a lookalike
+ * host like <project>.supabase.co.evil.com fails), no userinfo/query/hash, the
+ * exact bucket + user-folder prefix, and a single plain filename after it —
+ * no slashes, dots-only segments, or percent-encoded traversal.
+ */
+export function isOwnedStorageUrl(url, userId, supabaseUrl = process.env.SUPABASE_URL) {
+  try {
+    if (typeof url !== 'string' || url.length > 2048 || !supabaseUrl || typeof userId !== 'string' || !userId) return false;
+    const u = new URL(url);
+    if (u.origin !== new URL(supabaseUrl).origin) return false;
+    if (u.username || u.password || u.search || u.hash) return false;
+    // Reject encoded dots/slashes/backslashes outright rather than decoding
+    // and hoping every later hop decodes them the same way.
+    if (/%2e|%2f|%5c/i.test(u.pathname)) return false;
+    const prefix = `/storage/v1/object/public/generations/${userFolder(userId)}/`;
+    if (!u.pathname.startsWith(prefix)) return false;
+    const filename = u.pathname.slice(prefix.length);
+    return /^[A-Za-z0-9._-]+$/.test(filename) && !filename.includes('..');
+  } catch {
+    return false;
+  }
 }
 
 export async function uploadBuffer(buffer, key, contentType) {

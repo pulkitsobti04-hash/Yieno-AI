@@ -2,7 +2,7 @@
  * Yieno AI Platform — Proprietary Source Code
  * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
-import { transformImage, getEditQualityPricing } from '../services/novaApi.js';
+import { transformImage, getEditQualityPricing, isRefinableImageUrl } from '../services/novaApi.js';
 import { buildToolPageShell, bindToolPageBack } from './ToolPageShell.js';
 import { icon } from '../services/icons.js';
 import { refreshCredits } from './HeaderPanel.js';
@@ -56,7 +56,14 @@ const TOOL_CONFIGS = {
   },
 };
 
-export function mountLiveImageToolPage(container, tool) {
+/**
+ * @param {HTMLElement} container
+ * @param {object} tool  toolsConfig.js entry
+ * @param {{ sourceImageUrl?: string }} [options]  from navigate(): `sourceImageUrl`
+ *   opens the page with that image already in the source slot ("Refine this
+ *   image" from Create Image) — see setRemoteSource() below.
+ */
+export function mountLiveImageToolPage(container, tool, options = {}) {
   const config = TOOL_CONFIGS[tool.id] || {
     title: tool.title,
     tagline: tool.desc,
@@ -75,6 +82,11 @@ export function mountLiveImageToolPage(container, tool) {
 
   const root = container.querySelector('#mode-workspace');
   let currentSourceB64 = null;
+  // Set instead of currentSourceB64 when the source is an image already in our
+  // storage (Refine): sent to the server as a URL, so it's used at full
+  // resolution with no re-upload — unlike uploads/presets, which prepareImageBase64
+  // shrinks to 512px.
+  let currentSourceRemoteUrl = null;
   let currentSourceUrl = null;
   let currentResultUrl = null;
   let isProcessing = false;
@@ -134,6 +146,8 @@ export function mountLiveImageToolPage(container, tool) {
             <button type="button" class="live-tool-remove-btn" id="btn-remove-source" title="Remove image">${icon('x', 14)}</button>
           </div>
         </div>
+
+        <p class="image-field-note" id="refine-note" style="display:none;margin-top:10px">Refining your generated image — its full resolution is used. Describe what to change below; each refinement is a new generation, charged like any Edit Image.</p>
 
         <!-- Sample Presets Strip -->
         <div class="live-tool-presets-section">
@@ -308,14 +322,31 @@ export function mountLiveImageToolPage(container, tool) {
   function setSourceImage(url, base64) {
     currentSourceUrl = url;
     currentSourceB64 = base64;
+    currentSourceRemoteUrl = null; // any upload/preset replaces a refine source
     thumbImg.src = url;
     uploadContent.style.display = 'none';
     thumbWrap.style.display = 'block';
   }
 
+  // Uses an already-hosted image (a Create Image result, or an earlier edit's
+  // output) as the source without fetching or re-encoding it.
+  function setRemoteSource(url) {
+    currentSourceUrl = url;
+    currentSourceB64 = null;
+    currentSourceRemoteUrl = url;
+    thumbImg.src = url;
+    uploadContent.style.display = 'none';
+    thumbWrap.style.display = 'block';
+    const note = root.querySelector('#refine-note');
+    if (note) note.style.display = 'block';
+  }
+
   function clearSourceImage() {
     currentSourceUrl = null;
     currentSourceB64 = null;
+    currentSourceRemoteUrl = null;
+    const note = root.querySelector('#refine-note');
+    if (note) note.style.display = 'none';
     fileInput.value = '';
     thumbImg.src = '';
     thumbWrap.style.display = 'none';
@@ -369,10 +400,19 @@ export function mountLiveImageToolPage(container, tool) {
     }
   });
 
+  // "Refine this image" from Create Image: open with that image already loaded
+  // and the cursor in the instruction box. Only our own hosted images qualify
+  // (the server re-verifies it's this user's file); anything else just opens
+  // the normal empty page.
+  if (isRefinableImageUrl(options?.sourceImageUrl)) {
+    setRemoteSource(options.sourceImageUrl);
+    promptInput.focus();
+  }
+
   generateBtn.addEventListener('click', async () => {
     if (isProcessing) return;
 
-    if (!currentSourceB64) {
+    if (!currentSourceB64 && !currentSourceRemoteUrl) {
       document.dispatchEvent(new CustomEvent('toast:show', {
         detail: {
           type: 'error',
@@ -403,7 +443,7 @@ export function mountLiveImageToolPage(container, tool) {
 
     try {
       const userPrompt = promptInput.value.trim() || config.defaultPrompt;
-      const { imageUrl, usedFallback, fallbackReason } = await transformImage(tool.id, currentSourceB64, userPrompt, { strength: selectedStrength, quality: selectedQuality });
+      const { imageUrl, usedFallback, fallbackReason } = await transformImage(tool.id, currentSourceB64, userPrompt, { strength: selectedStrength, quality: selectedQuality, sourceImageUrl: currentSourceRemoteUrl });
       currentResultUrl = imageUrl;
 
       resultView.innerHTML = `
@@ -435,6 +475,10 @@ export function mountLiveImageToolPage(container, tool) {
               <button class="btn btn-secondary btn-sm" id="btn-retransform">
                 ${icon('refresh-cw', 14)} Retry
               </button>
+              ${isRefinableImageUrl(imageUrl) ? `
+              <button class="btn btn-secondary btn-sm" id="btn-refine-again" title="Use this result as the new source and describe another change">
+                ${icon('edit-3', 14)} Refine again
+              </button>` : ''}
               <button class="btn btn-ghost btn-sm" id="btn-copy-tool-prompt" title="Copy prompt">
                 ${icon('copy', 14)} Copy Prompt
               </button>
@@ -445,6 +489,18 @@ export function mountLiveImageToolPage(container, tool) {
 
       resultView.querySelector('#btn-retransform')?.addEventListener('click', () => {
         generateBtn.click();
+      });
+
+      // Chain another edit: this result becomes the source (in-page, no
+      // navigation, no re-upload). The next Generate is a new, separately
+      // charged generation like any other.
+      resultView.querySelector('#btn-refine-again')?.addEventListener('click', () => {
+        setRemoteSource(imageUrl);
+        promptInput.value = '';
+        emptyView.style.display = 'flex';
+        resultView.style.display = 'none';
+        promptInput.focus();
+        promptInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
 
       resultView.querySelector('#btn-copy-tool-prompt')?.addEventListener('click', async () => {

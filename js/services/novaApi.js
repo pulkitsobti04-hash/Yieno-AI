@@ -95,10 +95,35 @@ export async function generateImage(prompt, options = {}) {
   return { imageUrl: data.imageUrl, credits_deducted: data.credits_deducted, near_capacity: data.near_capacity };
 }
 
+/**
+ * Whether an image URL can be used as a "Refine this image" source: only files
+ * in our own generations storage (what Create Image and every edit tool save
+ * results to) — api/image-tools.js re-checks that the file is also in the
+ * caller's OWN folder. A result that fell back to a provider URL (a rare
+ * upload failure) is not refinable.
+ */
+export function isRefinableImageUrl(url) {
+  return typeof url === 'string' && url.includes('/storage/v1/object/public/generations/');
+}
+
+/**
+ * Runs an edit tool. The source is normally a base64 image (`imageB64`, from an
+ * upload or preset); pass `options.sourceImageUrl` instead to refine an image
+ * that's already in the user's storage — the server uses that URL directly, so
+ * nothing is re-uploaded or downscaled.
+ */
 export async function transformImage(tool, imageB64, prompt = '', options = {}) {
+  const sourceImageUrl = options?.sourceImageUrl || undefined;
   const data = await apiFetch('/api/image-tools', {
     method: 'POST',
-    body: JSON.stringify({ tool, imageB64, prompt, strength: options?.strength, quality: options?.quality || 'standard' }),
+    body: JSON.stringify({
+      tool,
+      imageB64: sourceImageUrl ? undefined : imageB64,
+      sourceImageUrl,
+      prompt,
+      strength: options?.strength,
+      quality: options?.quality || 'standard',
+    }),
   });
   return { imageUrl: data.imageUrl, usedFallback: !!data.usedFallback, fallbackReason: data.fallbackReason || null };
 }
