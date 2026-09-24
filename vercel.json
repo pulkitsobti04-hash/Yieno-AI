@@ -11,6 +11,12 @@
     },
     "api/image-tools.js": {
       "maxDuration": 60
+    },
+    "api/sound.js": {
+      "maxDuration": 30
+    },
+    "api/sound-tools.js": {
+      "maxDuration": 30
     }
   },
   "rewrites": [

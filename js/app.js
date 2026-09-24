@@ -28,6 +28,8 @@ import {
 import { initParticleField, stopParticleField } from './services/particleField.js';
 import { mountStudioHub, mountStudioSection } from './components/StudioSection.js';
 import { mountImageStudio }             from './components/ImageStudio.js';
+import { mountSoundStudio }             from './components/SoundStudio.js';
+import { mountLiveSoundToolPage }       from './components/LiveSoundToolPage.js';
 import { mountGatedToolPage }           from './components/GatedToolPage.js';
 import { mountLiveImageToolPage }       from './components/LiveImageToolPage.js';
 import { mountLiveVideoToolPage }       from './components/LiveVideoToolPage.js';
@@ -1680,7 +1682,7 @@ function buildFooter() {
 // ---------------------------------------------------------------- Router
 
 const VIEWS = [
-  'discovery', 'studio', 'image', 'image-create', 'video', 'templates', 'library', 'chat', 'pricing', 'settings', 'help',
+  'discovery', 'studio', 'image', 'image-create', 'video', 'sound', 'templates', 'library', 'chat', 'pricing', 'settings', 'help',
   'model-video-engine', 'model-image-generation', 'model-music-sync',
   'docs', 'status', 'about', 'privacy', 'terms', 'refund', 'contact', 'not-found',
   // Gated tool pages — routed and nav-linked now (see toolsConfig.js), built
@@ -1688,6 +1690,9 @@ const VIEWS = [
   // "still being built" stub instead of a blank page.
   'video-text', 'video-frame', 'video-smart-shot', 'video-edit', 'video-motion', 'video-lip-sync', 'video-relight',
   'image-variations', 'image-upscale', 'image-expand', 'image-edit', 'image-background', 'image-face-swap',
+  // Sound — all three tools are fully live (see toolsConfig.js), unlike the
+  // gated rows above.
+  'sound-create', 'sound-speech', 'sound-effects',
 ];
 
 // Two layouts, one shell: MARKETING views (home + informational/legal pages)
@@ -1797,6 +1802,15 @@ function renderView(view, options = {}) {
       break;
     case 'video':
       mountStudioSection(target, 'video');
+      break;
+    case 'sound':
+      // Section landing — a grid of every Sound tool (all three fully
+      // live). Mirrors 'image'/'video' above; Create Music's own composer
+      // lives at its own route, 'sound-create', not inline on this page.
+      mountStudioSection(target, 'sound');
+      break;
+    case 'sound-create':
+      mountSoundStudio(target);
       break;
     case 'templates':
       mountTemplates(target, options);
@@ -1919,6 +1933,13 @@ function renderView(view, options = {}) {
             mountLiveVideoToolPage(target, tool);
           } else if (tool.section === 'image') {
             mountLiveImageToolPage(target, tool);
+          } else if (tool.section === 'sound') {
+            // createMusic has its own explicit route/case above
+            // ('sound-create' -> mountSoundStudio) since it needs the
+            // richer two-tier composer; textToSpeech/soundEffects land
+            // here since they're flat single-model tools, same shape as
+            // LiveImageToolPage.js's edit tools.
+            mountLiveSoundToolPage(target, tool);
           } else if (tool.status === 'soon') {
             mountGatedToolPage(target, tool);
           } else {

@@ -71,6 +71,36 @@ export const CREDIT_COSTS = {
   motionSync: 20,         // Motion Synchronization (20 credits)
   lipSync: 20,            // Neural Lip Sync (20 credits)
   relight: 20,            // Cinematic Video Relighting (20 credits)
+
+  // ---- Sound Generation ----
+  // "Standard" Create Music preset (fal-ai/minimax-music/v1.5, not named in
+  // any user-facing text) — confirmed real cost $0.03/generation on its
+  // fal.ai model page. 2 credits (₹10 at 1 credit = ₹5) against a real cost
+  // of ~₹2.87 (at ₹95.7/$1) is a ~71% margin.
+  createMusic: 2,
+  // "Premium Quality" Create Music preset (fal-ai/elevenlabs/music, not
+  // named in any user-facing text) — confirmed real cost $0.60/output-audio-
+  // minute, rounded up to the nearest minute, on its fal.ai model page. We
+  // always request a fixed music_length_ms of 60000 (60s, see
+  // api/_lib/falai.js's generateElevenLabsMusic) specifically so this is a
+  // known, predictable ₹57.42/generation (1 billed minute) rather than a
+  // guess — the API has no fixed default duration otherwise. 30 credits
+  // (₹150) against that real cost is a ~62% margin, in the same 60-70% band
+  // as the Image section's Premium/Sharp tiers.
+  createMusicPremium: 30,
+  // Text to Speech (fal-ai/elevenlabs/tts/eleven-v3) — confirmed real cost
+  // $0.10 per 1,000 characters on its fal.ai model page. Capped server-side
+  // at 500 characters per generation (see api/sound-tools.js) rather than
+  // scaling price with length, matching the Image section's flat
+  // "Generate — X credits" pattern: worst case at the cap is $0.05 (₹4.79).
+  // 2 credits (₹10) against that is a ~52% margin.
+  textToSpeech: 2,
+  // Sound Effects (fal-ai/elevenlabs/sound-effects/v2) — confirmed real cost
+  // $0.002/second on its fal.ai model page. Capped server-side at 10 seconds
+  // per clip (see api/sound-tools.js), same flat-price reasoning as above:
+  // worst case at the cap is $0.02 (₹1.91). 1 credit (₹5) against that is a
+  // ~62% margin.
+  soundEffects: 1,
 };
 
 export async function deductCredits(userId, type) {
@@ -162,6 +192,62 @@ export async function releaseImageQuota(userId) {
   const supabase = getSupabase();
   await supabase.rpc('release_daily_quota', { p_identity: userId, p_kind: 'image' });
   await supabase.rpc('release_daily_quota', { p_identity: 'global', p_kind: 'image' });
+}
+
+// Sound generation quota — a per-user daily cap AND a site-wide daily cap,
+// same shape as reserveImageQuota()/releaseImageQuota() above (separate
+// 'audio' kind in daily_usage, which has no fixed enum — see
+// supabase/schema.sql — so no migration was needed for this part, only for
+// generations.type). Reuses the same "paying user" signal (plan='pro' or an
+// image_credits_daily balance above the free per-user cap) to raise the cap,
+// since that's a platform-wide fact about the account, not an image-specific
+// one.
+export async function reserveAudioQuota(userId) {
+  const perUserCap = parseInt(process.env.DAILY_FREE_AUDIO_GENERATIONS || '15');
+  const globalCap  = parseInt(process.env.MAX_DAILY_AUDIO_GENERATIONS || '500');
+  const supabase = getSupabase();
+
+  let userCap = perUserCap;
+  try {
+    const { data: userRow } = await supabase
+      .from('users')
+      .select('image_credits_daily, plan')
+      .eq('id', userId)
+      .maybeSingle();
+    const hasPurchasedBalance = typeof userRow?.image_credits_daily === 'number'
+      && userRow.image_credits_daily > parseInt(process.env.DAILY_FREE_GENERATIONS || '10');
+    if (userRow?.plan === 'pro' || hasPurchasedBalance) {
+      userCap = Math.max(userCap, globalCap);
+    }
+  } catch {}
+
+  const { data: userOk, error: e1 } = await supabase.rpc('reserve_daily_quota', {
+    p_identity: userId, p_kind: 'audio', p_cap: userCap,
+  });
+  if (e1) throw e1;
+  if (!userOk) return { result: 'USER_CAP' };
+
+  const { data: globalOk, error: e2 } = await supabase.rpc('reserve_daily_quota', {
+    p_identity: 'global', p_kind: 'audio', p_cap: globalCap,
+  });
+  if (e2) {
+    await supabase.rpc('release_daily_quota', { p_identity: userId, p_kind: 'audio' });
+    throw e2;
+  }
+  if (!globalOk) {
+    await supabase.rpc('release_daily_quota', { p_identity: userId, p_kind: 'audio' });
+    return { result: 'GLOBAL_CAP' };
+  }
+
+  return { result: 'OK' };
+}
+
+// Only call this after reserveAudioQuota() returned 'OK' — see
+// releaseImageQuota()'s comment above, same reasoning.
+export async function releaseAudioQuota(userId) {
+  const supabase = getSupabase();
+  await supabase.rpc('release_daily_quota', { p_identity: userId, p_kind: 'audio' });
+  await supabase.rpc('release_daily_quota', { p_identity: 'global', p_kind: 'audio' });
 }
 
 // Chat quota — independent of image budget, per-user daily cap.

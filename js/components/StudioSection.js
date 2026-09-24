@@ -24,6 +24,11 @@ const COPY = {
     title: 'AI Assistant & Prompt Engineer',
     sub: 'Your always-on creative collaborator for prompt engineering, brainstorming, and design briefs.',
   },
+  sound: {
+    eyebrow: 'GENERATIVE SOUND SUITE',
+    title: 'AI Music, Speech & Sound Tools',
+    sub: 'Generate original music from a prompt, turn text into natural spoken audio, and create short sound effects — all in seconds.',
+  },
 };
 
 // Separate from COPY above (which also feeds each section page's own header
@@ -359,6 +364,7 @@ export function mountStudioSection(container, section) {
   const tools = toolsForSection(section);
   const isImage = section === 'image';
   const isVideo = section === 'video';
+  const isSound = section === 'sound';
 
   let extra = '';
   if (isImage) {
@@ -388,6 +394,10 @@ export function mountStudioSection(container, section) {
           ${isVideo ? `
             <a class="btn btn-primary btn-md" href="/video/text" data-view="video-text">
               ${icon('video', 14)} Open Video Studio
+            </a>` : ''}
+          ${isSound ? `
+            <a class="btn btn-primary btn-md" href="/sound/create" data-view="sound-create">
+              ${icon('music', 14)} Open Sound Studio
             </a>` : ''}
         </div>
       </header>
@@ -448,6 +458,38 @@ const STUDIO_SUITES = [
   },
 ];
 
+// Sound has no photo stills to collage (audio has nothing to show as a
+// still), so its card builds the same 3-panel strip out of abstract audio
+// visuals instead — animated bars, speaker rings, a sine wave — each on its
+// own gradient, sized like the photo tiles (see .studio-suite-panel in
+// css/styles.css). Inserted before Chat so the hub reads Image, Video, Sound,
+// Chat, same order as the nav dropdown.
+const SOUND_BAR_HEIGHTS = [0.5, 0.9, 0.65, 1, 0.7, 0.95, 0.55, 0.85, 0.6, 0.8, 0.45];
+function soundPanelsHTML() {
+  const bars = SOUND_BAR_HEIGHTS
+    .map((h, i) => `<i style="height:${Math.round(h * 110)}px;animation-delay:${(i * 0.08).toFixed(2)}s"></i>`)
+    .join('');
+  return `
+    <div class="studio-suite-panel studio-suite-panel--violet"><div class="studio-suite-panel-inner ssp-bars">${bars}</div></div>
+    <div class="studio-suite-panel studio-suite-panel--cyan"><div class="studio-suite-panel-inner ssp-rings"></div></div>
+    <div class="studio-suite-panel studio-suite-panel--pink"><div class="studio-suite-panel-inner">
+      <svg width="130" height="60" viewBox="0 0 120 60" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M2 30 Q12 2 22 30 T42 30 T62 30 T82 30 T102 30 T118 30"/></svg>
+    </div></div>`;
+}
+
+STUDIO_SUITES.splice(2, 0, {
+  id: 'sound',
+  route: '/sound',
+  view: 'sound',
+  tag: '3 Tools · Live',
+  isLive: true,
+  title: 'Sound Studio',
+  desc: 'Create original music from a prompt, turn text into natural spoken audio, and generate sound effects in seconds.',
+  images: [],
+  panels: true,
+  action: 'Open Sound Studio',
+});
+
 export function mountStudioHub(container) {
   container.innerHTML = `
     <div class="creator-wrap view-enter nm-studio-section studio-hub-page">
@@ -462,6 +504,7 @@ export function mountStudioHub(container) {
         <div class="studio-hub-stats-row">
           <span class="studio-hub-stat-pill">${icon('image', 13)} 7 Image Tools</span>
           <span class="studio-hub-stat-pill">${icon('video', 13)} 7 Video Tools</span>
+          <span class="studio-hub-stat-pill">${icon('music', 13)} 3 Sound Tools</span>
           <span class="studio-hub-stat-pill">${icon('layers', 13)} 40+ Templates</span>
           <span class="studio-hub-stat-pill">${icon('message-square', 13)} Yieno AI Assistant</span>
         </div>
@@ -474,6 +517,7 @@ export function mountStudioHub(container) {
             <div class="studio-suite-media">
               <div class="studio-suite-collage">
                 ${suite.images.map(img => `<img src="${img}" alt="${suite.title}" loading="lazy" />`).join('')}
+                ${suite.panels ? soundPanelsHTML() : ''}
               </div>
               <span class="studio-suite-badge${suite.isLive ? ' studio-suite-badge--live' : ''}">${suite.tag}</span>
             </div>

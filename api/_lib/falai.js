@@ -395,3 +395,163 @@ export async function editFluxImage({ prompt, imageUrls }) {
   });
   return pollFalJob(submitted);
 }
+
+// ── Sound (Create Music, Text to Speech, Sound Effects) ────────────────
+//
+// Confirmed directly against fal.ai's own live OpenAPI specs before writing
+// this (not guessed), same as every model above:
+//   - Model IDs: 'fal-ai/minimax-music/v1.5' (text-to-music, "Standard"),
+//     'fal-ai/elevenlabs/music' (text-to-music, "Premium Quality"),
+//     'fal-ai/elevenlabs/tts/eleven-v3' (text-to-speech),
+//     'fal-ai/elevenlabs/sound-effects/v2' (text-to-sound-effect).
+//   - MiniMax Music v1.5 pricing confirmed on its model page: $0.03/
+//     generation. Its input schema genuinely requires BOTH `prompt` (the
+//     actual lyrics, 10-600 chars, supports [verse]/[chorus]/etc section
+//     tags) AND `lyrics_prompt` (a separate style/genre-control field,
+//     10-3000 chars, confusingly named) — there is no single free-text box
+//     for this model, unlike ElevenLabs Music below. See
+//     js/components/SoundStudio.js for how the UI splits these two fields.
+//   - ElevenLabs Music pricing confirmed on its model page: $0.60 per
+//     output-audio-minute, rounded up to the nearest minute. Its
+//     `music_length_ms` field has NO fixed default (confirmed via its
+//     parameter description: "if not provided, the model will choose a
+//     length based on the prompt") — so generateElevenLabsMusic() always
+//     sends a fixed 60000 (60s = 1 billed minute) explicitly, making the
+//     real cost per generation a known $0.60 rather than an unpredictable
+//     model-chosen length. api/_lib/credits.js's createMusicPremium (30
+//     credits) is priced against exactly this fixed duration.
+//   - ElevenLabs TTS (Eleven v3) pricing confirmed on its model page: $0.10
+//     per 1,000 characters. Default voice is "Rachel"; other confirmed
+//     presets include Aria, Roger, Sarah, Laura, Charlie, George, Callum,
+//     River, Liam, Charlotte, Alice, Matilda, Will, Jessica, Eric, Chris,
+//     Brian, Daniel, Lily, Bill.
+//   - ElevenLabs Sound Effects v2 pricing confirmed on its model page:
+//     $0.002/second. `duration_seconds` accepts 0.5-22s; the model
+//     auto-determines a length if omitted.
+//   - All four return `{ audio: { url, content_type, file_name, file_size } }`
+//     (a single File object, NOT an `images` array) — see pollFalAudioJob()
+//     below, a sibling of pollFalJob() that reads `audio` instead of
+//     `images`.
+const MODEL_MUSIC_STANDARD = 'fal-ai/minimax-music/v1.5';
+const MODEL_MUSIC_PREMIUM = 'fal-ai/elevenlabs/music';
+const MODEL_TTS = 'fal-ai/elevenlabs/tts/eleven-v3';
+const MODEL_SOUND_EFFECTS = 'fal-ai/elevenlabs/sound-effects/v2';
+
+// ElevenLabs Music has no fixed default length (see comment above) — this
+// fixed 60s is what api/_lib/credits.js's createMusicPremium price is built
+// on. Changing this value without re-deriving that price would silently
+// break the pricing math.
+const ELEVENLABS_MUSIC_LENGTH_MS = 60000;
+
+// Sibling of pollFalJob() (above) for the four audio models, which return a
+// single `{ audio: {...} }` File object rather than an `images` array.
+async function pollFalAudioJob({ statusUrl, responseUrl }, maxPollMs = MAX_POLL_MS) {
+  const headers = authHeaders();
+  const deadline = Date.now() + maxPollMs;
+
+  while (Date.now() < deadline) {
+    const statusRes = await fetch(statusUrl, { headers, signal: AbortSignal.timeout(10000) });
+    const statusText = await statusRes.text();
+    let status;
+    try {
+      status = JSON.parse(statusText);
+    } catch {
+      throw new Error(`fal.ai status check returned an unparseable response (${statusRes.status}): ${statusText.slice(0, 300)}`);
+    }
+    if (!statusRes.ok) {
+      const msg = extractFalErrorMessage(status?.detail) || extractFalErrorMessage(status?.error);
+      throw new Error(msg || `fal.ai status check failed with HTTP ${statusRes.status}: ${statusText.slice(0, 300)}`);
+    }
+    if (status.error || status.error_type) {
+      throw new Error(extractFalErrorMessage(status.error) || `fal.ai job failed (${status.error_type})`);
+    }
+
+    if (status.status === 'COMPLETED') {
+      const resultRes = await fetch(responseUrl, { headers, signal: AbortSignal.timeout(15000) });
+      const resultText = await resultRes.text();
+      let result;
+      try {
+        result = JSON.parse(resultText);
+      } catch {
+        throw new Error(`fal.ai result fetch returned an unparseable response (${resultRes.status}): ${resultText.slice(0, 300)}`);
+      }
+      if (!resultRes.ok) {
+        const msg = extractFalErrorMessage(result?.detail) || extractFalErrorMessage(result?.error);
+        throw new Error(msg || `fal.ai result fetch failed with HTTP ${resultRes.status}: ${resultText.slice(0, 300)}`);
+      }
+      if (result.error || result.error_type) {
+        throw new Error(extractFalErrorMessage(result.error) || `fal.ai generation failed (${result.error_type})`);
+      }
+      if (!result.audio?.url) {
+        throw new Error(`fal.ai returned no audio output: ${resultText.slice(0, 300)}`);
+      }
+      return result.audio;
+    }
+
+    await new Promise(r => setTimeout(r, POLL_INTERVAL_MS));
+  }
+
+  throw new Error(`fal.ai generation timed out after ${maxPollMs / 1000}s.`);
+}
+
+/**
+ * Text-to-music via MiniMax Music v1.5 — the "Standard" Create Music preset.
+ * Requires real lyrics (`prompt`) separately from a style/genre description
+ * (`lyricsPrompt`) — see the file-header comment above for why these can't
+ * be collapsed into one field. Returns `{ url, content_type, file_name,
+ * file_size }`.
+ */
+export async function generateMiniMaxMusic({ lyrics, style }) {
+  if (!lyrics || !style) {
+    throw new Error('generateMiniMaxMusic requires both lyrics and a style description.');
+  }
+  const submitted = await submitFalJob(MODEL_MUSIC_STANDARD, {
+    prompt: lyrics,
+    lyrics_prompt: style,
+  });
+  return pollFalAudioJob(submitted);
+}
+
+/**
+ * Text-to-music via ElevenLabs Music — the "Premium Quality" Create Music
+ * preset. Always generates a fixed ELEVENLABS_MUSIC_LENGTH_MS (60s) clip —
+ * see that constant's comment for why. Returns `{ url, content_type,
+ * file_name, file_size }`.
+ */
+export async function generateElevenLabsMusic({ prompt, instrumental = false }) {
+  const submitted = await submitFalJob(MODEL_MUSIC_PREMIUM, {
+    prompt,
+    music_length_ms: ELEVENLABS_MUSIC_LENGTH_MS,
+    force_instrumental: !!instrumental,
+  });
+  return pollFalAudioJob(submitted);
+}
+
+/**
+ * Text-to-speech via ElevenLabs Eleven v3. `text` is expected to already be
+ * capped by the caller (api/sound-tools.js caps at 500 chars — see
+ * api/_lib/credits.js's textToSpeech comment for why that cap exists).
+ * Returns `{ url, content_type, file_name, file_size }`.
+ */
+export async function generateElevenLabsTTS({ text, voice = 'Rachel' }) {
+  const submitted = await submitFalJob(MODEL_TTS, {
+    text,
+    voice,
+  });
+  return pollFalAudioJob(submitted);
+}
+
+/**
+ * Text-to-sound-effect via ElevenLabs Sound Effects v2. `durationSeconds` is
+ * expected to already be capped by the caller (api/sound-tools.js caps at
+ * 10s — see api/_lib/credits.js's soundEffects comment for why); clamped
+ * again here defensively against the model's real 0.5-22s range.
+ * Returns `{ url, content_type, file_name, file_size }`.
+ */
+export async function generateElevenLabsSoundEffects({ text, durationSeconds }) {
+  const submitted = await submitFalJob(MODEL_SOUND_EFFECTS, {
+    text,
+    ...(durationSeconds ? { duration_seconds: Math.min(Math.max(Number(durationSeconds), 0.5), 22) } : {}),
+  });
+  return pollFalAudioJob(submitted);
+}

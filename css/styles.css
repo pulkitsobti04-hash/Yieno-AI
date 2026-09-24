@@ -12169,12 +12169,18 @@ body:has(.nm-tpl-search input:hover, .nm-tpl-search input:focus, .nm-tpl-filter-
   border-radius: 999px;
 }
 
-/* 3 Major Suite Portals */
+/* Major Suite Portals (Image, Video, Sound, Chat) */
 .studio-suites-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 20px;
   margin-bottom: 48px;
+}
+
+@media (max-width: 1200px) {
+  .studio-suites-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 @media (max-width: 900px) {
@@ -12224,6 +12230,59 @@ body:has(.nm-tpl-search input:hover, .nm-tpl-search input:focus, .nm-tpl-filter-
   transition: transform 0.35s ease;
 }
 
+/* Sound card: abstract audio panels standing in for photo tiles. Same 180px
+   square footprint as the photo <img>s so the strip crops identically. */
+.studio-suite-panel {
+  flex: 0 0 180px;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.studio-suite-panel--violet { background: linear-gradient(135deg, #3b1d8f, #8b5cf6); }
+.studio-suite-panel--cyan   { background: linear-gradient(135deg, #0e3a5c, #22d3ee); }
+.studio-suite-panel--pink   { background: linear-gradient(135deg, #7a1d5e, #f472b6); }
+
+.studio-suite-panel-inner {
+  display: grid;
+  place-items: center;
+  transition: transform 0.35s ease;
+}
+.studio-suite-card:hover .studio-suite-panel-inner {
+  transform: scale(1.05);
+}
+
+.ssp-bars {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+}
+.ssp-bars i {
+  width: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.9);
+  animation: ssp-pulse 1.1s ease-in-out infinite;
+}
+@keyframes ssp-pulse {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+
+.ssp-rings {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 0 14px rgba(255, 255, 255, 0.18), 0 0 0 30px rgba(255, 255, 255, 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ssp-bars i { animation: none; transform: scaleY(0.8); }
+  .studio-suite-panel-inner { transition: none; }
+  .studio-suite-card:hover .studio-suite-panel-inner { transform: none; }
+}
+
 .studio-suite-card:hover .studio-suite-collage img {
   transform: scale(1.05);
 }
@@ -12242,8 +12301,12 @@ body:has(.nm-tpl-search input:hover, .nm-tpl-search input:focus, .nm-tpl-filter-
   backdrop-filter: blur(8px);
 }
 
+/* The green tint alone is translucent, so over a bright photo (the Video
+   card's skyline) the green-on-light text was unreadable. Layering the same
+   tint over a dark scrim keeps the look while guaranteeing contrast no
+   matter what's behind the badge. */
 .studio-suite-badge--live {
-  background: rgba(34, 197, 94, 0.18);
+  background: linear-gradient(rgba(34, 197, 94, 0.18), rgba(34, 197, 94, 0.18)), rgba(10, 10, 14, 0.85);
   border-color: rgba(34, 197, 94, 0.45);
   color: #4ade80;
 }

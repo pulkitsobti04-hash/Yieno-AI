@@ -102,6 +102,26 @@ export const ROUTE_MAP = {
     title: 'Face Swap' + SUFFIX,
     description: 'Swap faces between two images — built and ready, launching soon.',
   },
+  sound: {
+    path: '/sound',
+    title: 'Sound' + SUFFIX,
+    description: 'Every sound tool in one place — Create Music, Text to Speech, Sound Effects. All live today.',
+  },
+  'sound-create': {
+    path: '/sound/create',
+    title: 'Create Music' + SUFFIX,
+    description: 'Generate a song or instrumental from a prompt. The credit cost is shown before you generate.',
+  },
+  'sound-speech': {
+    path: '/sound/speech',
+    title: 'Text to Speech' + SUFFIX,
+    description: 'Turn text into natural spoken audio with a choice of voices.',
+  },
+  'sound-effects': {
+    path: '/sound/effects',
+    title: 'Sound Effects' + SUFFIX,
+    description: 'Generate a short sound effect or foley clip from a text prompt.',
+  },
   templates: {
     path: '/templates',
     title: 'Templates' + SUFFIX,

@@ -63,6 +63,8 @@ const PATHS = {
   expand: '<rect x="7.5" y="7.5" width="9" height="9" rx="1"/><path d="M3 9V3.5A.5.5 0 0 1 3.5 3H9M21 9V3.5a.5.5 0 0 0-.5-.5H15M3 15v5.5a.5.5 0 0 0 .5.5H9M21 15v5.5a.5.5 0 0 1-.5.5H15"/>',
   'edit-3': '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   users: '<path d="M17 20.5v-1.7a3.6 3.6 0 0 0-3.6-3.6H6.6A3.6 3.6 0 0 0 3 18.8v1.7"/><circle cx="9.8" cy="7.6" r="3.6"/><path d="M21 20.5v-1.7a3.6 3.6 0 0 0-2.7-3.5"/><path d="M15.2 4.2a3.6 3.6 0 0 1 0 6.9"/>',
+  music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  'volume-2': '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>',
 };
 
 /**

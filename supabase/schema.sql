@@ -24,12 +24,15 @@ create table if not exists public.users (
 );
 
 -- ── Generations ────────────────────────────────────────────────────
--- Covers images today, video later — named generically on purpose so video
--- doesn't need its own parallel table when it ships.
+-- Covers images, video, and audio (Sound section: Create Music, Text to
+-- Speech, Sound Effects) — named generically on purpose so a new media kind
+-- doesn't need its own parallel table when it ships. See
+-- supabase/migrations/20260923_sound_audio_type.sql for how 'audio' was
+-- added to an already-deployed project without dropping this table.
 create table if not exists public.generations (
   id            uuid primary key default gen_random_uuid(),
   user_id       uuid not null references public.users(id) on delete cascade,
-  type          text not null check (type in ('image', 'video')),
+  type          text not null check (type in ('image', 'video', 'audio')),
   prompt        text not null,
   output_url    text,
   status        text not null default 'pending' check (status in ('pending', 'complete', 'failed')),

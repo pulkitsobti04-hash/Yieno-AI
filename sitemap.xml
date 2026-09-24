@@ -5,6 +5,8 @@
   <url><loc>https://yieno-ai.vercel.app/image</loc></url>
   <url><loc>https://yieno-ai.vercel.app/image/create</loc></url>
   <url><loc>https://yieno-ai.vercel.app/video</loc></url>
+  <url><loc>https://yieno-ai.vercel.app/sound</loc></url>
+  <url><loc>https://yieno-ai.vercel.app/sound/create</loc></url>
   <url><loc>https://yieno-ai.vercel.app/templates</loc></url>
   <url><loc>https://yieno-ai.vercel.app/chat</loc></url>
   <url><loc>https://yieno-ai.vercel.app/pricing</loc></url>

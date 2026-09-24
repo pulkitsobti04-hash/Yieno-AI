@@ -117,6 +117,77 @@ export async function getEditQualityPricing(tool) {
 }
 
 /**
+ * Real, currently-configured credit cost per Create Music quality tier —
+ * same real-pricing pattern as getImageQualityPricing().
+ * @returns {Promise<Record<string, number>>} e.g. { standard: 2, premium: 30 }
+ */
+export async function getSoundQualityPricing() {
+  const res = await fetch('/api/sound');
+  if (!res.ok) throw new Error(`Could not load pricing (${res.status})`);
+  const data = await res.json();
+  return data.pricing || {};
+}
+
+/**
+ * Generates a music clip via /api/sound. Standard (MiniMax Music v1.5) needs
+ * `lyrics` + `style` (two real, separate required fields — see
+ * api/_lib/falai.js); Premium Quality (ElevenLabs Music) needs one free-text
+ * `prompt` + optional `instrumental` toggle. Only send the fields the
+ * selected tier actually uses.
+ * @returns {Promise<{ audioUrl: string, credits_deducted?: number }>}
+ */
+export async function generateMusic(options = {}) {
+  const data = await apiFetch('/api/sound', {
+    method: 'POST',
+    body: JSON.stringify({
+      quality: options?.quality || 'standard',
+      lyrics: options?.lyrics,
+      style: options?.style,
+      prompt: options?.prompt,
+      instrumental: !!options?.instrumental,
+    }),
+  });
+  return { audioUrl: data.audioUrl, credits_deducted: data.credits_deducted };
+}
+
+/**
+ * Real, currently-configured credit cost for a Sound tool (Text to Speech,
+ * Sound Effects) — each has exactly one price (no tier selector), but the
+ * response shape matches getEditQualityPricing()'s for consistency.
+ * @returns {Promise<Record<string, number>>} e.g. { standard: 2 }
+ */
+export async function getSoundToolPricing(tool) {
+  const res = await fetch(`/api/sound-tools?tool=${encodeURIComponent(tool)}`);
+  if (!res.ok) throw new Error(`Could not load pricing (${res.status})`);
+  const data = await res.json();
+  return data.pricing || {};
+}
+
+/**
+ * Generates spoken audio via /api/sound-tools (tool: 'textToSpeech').
+ * @returns {Promise<{ audioUrl: string, credits_deducted?: number }>}
+ */
+export async function generateSpeech(text, voice = 'Rachel') {
+  const data = await apiFetch('/api/sound-tools', {
+    method: 'POST',
+    body: JSON.stringify({ tool: 'textToSpeech', text, voice }),
+  });
+  return { audioUrl: data.audioUrl, credits_deducted: data.credits_deducted };
+}
+
+/**
+ * Generates a sound effect clip via /api/sound-tools (tool: 'soundEffects').
+ * @returns {Promise<{ audioUrl: string, credits_deducted?: number }>}
+ */
+export async function generateSoundEffect(text, durationSeconds = 10) {
+  const data = await apiFetch('/api/sound-tools', {
+    method: 'POST',
+    body: JSON.stringify({ tool: 'soundEffects', text, durationSeconds }),
+  });
+  return { audioUrl: data.audioUrl, credits_deducted: data.credits_deducted };
+}
+
+/**
  * Submits a video generation job via /api/video and polls /api/video-status
  * until completed or failed.
  * Supports both signatures:

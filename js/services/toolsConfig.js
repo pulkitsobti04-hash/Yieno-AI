@@ -99,6 +99,23 @@ export const TOOLS = {
     title: 'Face Swap', desc: 'Swap faces between images',
     icon: 'users', fields: ['sourceImage', 'faceImage'], credits: 3,
   },
+
+  // ---- SOUND — LIVE now ----------------------------------------------
+  createMusic: {
+    status: 'live', section: 'sound', view: 'sound-create', route: '/sound/create',
+    title: 'Create Music', desc: 'Generate a song or instrumental from a prompt',
+    icon: 'music', fields: ['lyrics', 'style', 'prompt'], credits: 2,
+  },
+  textToSpeech: {
+    status: 'live', section: 'sound', view: 'sound-speech', route: '/sound/speech',
+    title: 'Text to Speech', desc: 'Turn text into natural spoken audio',
+    icon: 'mic', fields: ['text', 'voice'], credits: 2,
+  },
+  soundEffects: {
+    status: 'live', section: 'sound', view: 'sound-effects', route: '/sound/effects',
+    title: 'Sound Effects', desc: 'Generate a short effect or foley clip from a prompt',
+    icon: 'volume-2', fields: ['text'], credits: 1,
+  },
 };
 
 export function isLive(toolId) {

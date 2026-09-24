@@ -32,6 +32,7 @@ const SIDEBAR_GROUPS = [
   { label: 'Create', items: [
     { view: 'image', label: 'Image', icon: 'image' },
     { view: 'video', label: 'Video', icon: 'video', soon: true },
+    { view: 'sound', label: 'Sound', icon: 'music' },
     { view: 'chat',  label: 'Chat',  icon: 'chat' },
   ]},
   { label: 'Library', items: [
@@ -68,6 +69,7 @@ function iconSvg(name) {
     image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5-9 9"/>',
     video: '<rect x="2" y="5" width="15" height="14" rx="2"/><path d="m17 10 5-3v10l-5-3"/>',
     user: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>',
+    music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
   };
   return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ''}</svg>`;
 }

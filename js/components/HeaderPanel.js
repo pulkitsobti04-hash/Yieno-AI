@@ -32,6 +32,7 @@ import { mountSelect } from '../services/uiComponents.js';
 const CREATE_SECTIONS = [
   { view: 'image', icon: 'image',           title: 'Image', desc: 'Generate & edit images' },
   { view: 'video', icon: 'video',           title: 'Video', desc: 'AI video tools' },
+  { view: 'sound', icon: 'music',           title: 'Sound', desc: 'Music, voice & effects' },
   { view: 'chat',  icon: 'message-square',  title: 'Chat',  desc: 'AI assistant — free' },
 ];
 
@@ -61,6 +62,9 @@ const FALLBACK_ACCOUNT = {
     upscale: 3,
     faceSwap: 3,
     video: 25,
+    createMusic: 2,
+    textToSpeech: 2,
+    soundEffects: 1,
     chat: 0,
   },
 };
@@ -70,6 +74,9 @@ const RATE_LABELS = {
   changeBg: 'Change Background',
   upscale: '4K/8K AI Upscale',
   faceSwap: 'Face Swap',
+  createMusic: 'Create Music',
+  textToSpeech: 'Text to Speech',
+  soundEffects: 'Sound Effects',
   video: '1080p AI Video',
   chat: 'AI Chat Assistant',
 };
@@ -164,7 +171,7 @@ function buildNavbarLinks(activeView) {
     <div class="nm-nav-links">
       <a class="nm-navbar-link${activeView === 'discovery' ? ' active' : ''}" href="/" data-view="discovery">Explore</a>
       <div class="nm-nav-dropdown-wrap nm-tools-menu" id="nm-tools-menu">
-        <a class="nm-navbar-link nm-tools-trigger${['image', 'video', 'chat', 'studio'].includes(activeView) ? ' active' : ''}" href="${viewToPath('studio')}" data-view="studio" aria-haspopup="menu" aria-expanded="false">
+        <a class="nm-navbar-link nm-tools-trigger${['image', 'video', 'sound', 'chat', 'studio'].includes(activeView) ? ' active' : ''}" href="${viewToPath('studio')}" data-view="studio" aria-haspopup="menu" aria-expanded="false">
           Studio ${icon('chevron-down', 13)}
         </a>
         <div class="nm-tools-mega" role="menu">
