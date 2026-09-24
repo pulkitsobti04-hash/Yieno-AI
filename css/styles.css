@@ -4059,13 +4059,6 @@ body {
 .sound-preview-btn:hover { background: rgba(139, 92, 246, 0.24); border-color: rgba(139, 92, 246, 0.7); }
 .sound-preview-btn.is-playing { background: #8b5cf6; border-color: #8b5cf6; color: #fff; }
 .sound-preview-btn:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
-.sound-sample-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-}
 
 /* Pinned to the panel bottom via margin-top:auto — if the right-hand
    result grid ever grows taller than this column's own content (e.g. a

@@ -23,7 +23,6 @@ import { icon } from '../services/icons.js';
 import { synthesisHudHTML, startSynthesisTimer, stopSynthesisTimer } from '../services/synthesisHud.js';
 import { MUSIC_TEMPLATES_STANDARD, MUSIC_TEMPLATES_PREMIUM } from '../data/soundTemplates.js';
 import { buildToolPageShell, bindToolPageBack } from './ToolPageShell.js';
-import { previewButtonHTML, bindPreviewButtons, stopPreview } from '../services/audioPreview.js';
 
 // `id` must match a key in api/sound.js's QUALITY_TIERS. `fallbackCost` is
 // only shown until the real, server-configured price loads (see
@@ -109,14 +108,6 @@ function buildMusicMode() {
                 <span class="aspect-chip-ratio">${t.label}</span>
                 <span class="aspect-chip-sub" data-quality-cost="${t.id}">${musicTierCost(t.id)} credit${musicTierCost(t.id) > 1 ? 's' : ''}</span>
               </button>`).join('')}
-          </div>
-          <!-- Pre-generated once from the same song brief (the "Upbeat
-               background music" starter template), so the two clips are a
-               fair like-for-like comparison. Static files — no API cost per play. -->
-          <div class="sound-sample-row">
-            <span class="image-field-hint">Hear the difference — same song, 15s:</span>
-            ${previewButtonHTML({ src: '/sound-previews/create-music-standard.mp3', label: 'Standard sample', ariaLabel: 'Play the Standard quality sample' })}
-            ${previewButtonHTML({ src: '/sound-previews/create-music-premium.mp3', label: 'Premium Quality sample', ariaLabel: 'Play the Premium Quality sample' })}
           </div>
         </div>
 
@@ -318,8 +309,6 @@ function bindMusicModeEvents() {
 
   pageEl.querySelector('#btn-music-generate')?.addEventListener('click', triggerMusicGenerate);
   bindTemplateCards();
-  stopPreview();
-  bindPreviewButtons(pageEl.querySelector('.sound-sample-row'));
 }
 
 function bindTemplateCards() {
