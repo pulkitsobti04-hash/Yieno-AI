@@ -8,23 +8,21 @@
 // requires a change here.
 import { animate } from '../motion.js';
 import { generateImage, getImageQualityPricing, isRefinableImageUrl } from '../services/novaApi.js';
-import { getAccount, refreshCredits } from './HeaderPanel.js';
+import { refreshCredits } from './HeaderPanel.js';
 import { showOutOfCreditsModal } from '../services/creditsModal.js';
 import { icon } from '../services/icons.js';
-import { synthesisHudHTML, startSynthesisTimer, stopSynthesisTimer } from '../services/synthesisHud.js';
 import { TEMPLATES } from '../data/templates.js';
 import { buildToolPageShell, bindToolPageBack } from './ToolPageShell.js';
 
-// A small, hand-picked spread across categories (same picks as the landing
-// page's hero/showcase — see DiscoveryFeed.js) so a new user can generate
-// in seconds without leaving the composer.
-const FEATURED_TEMPLATE_IDS = [
-  'product-sneaker-studio', 'portrait-cinematic-closeup', 'social-flatlay',
-  'art-cyberpunk-city', 'food-burger-closeup', 'fashion-editorial-pose',
+// Starter templates shown as one masonry below the workspace. Tile shapes cycle
+// so the columns stay uneven (the point of a masonry). Clicking one fills the
+// prompt box — see bindTemplateTiles().
+const STUDIO_TEMPLATE_IDS = [
+  'product-sneaker-studio', 'portrait-cinematic-closeup', 'social-flatlay', 'art-cyberpunk-city',
+  'food-burger-closeup', 'fashion-editorial-pose', 'interior-cozy-cafe', '3d-product-pedestal',
 ];
-const FEATURED_TEMPLATES = FEATURED_TEMPLATE_IDS
-  .map(id => TEMPLATES.find(t => t.id === id))
-  .filter(Boolean);
+const STUDIO_TEMPLATE_SHAPES = ['tall', 'square', 'wide', 'tall', 'square', 'wide', 'tall', 'square'];
+const STUDIO_TEMPLATES = STUDIO_TEMPLATE_IDS.map(id => TEMPLATES.find(t => t.id === id)).filter(Boolean);
 
 const MAX_CHARS = 2000;
 
@@ -77,15 +75,6 @@ const IMAGE_ASPECT_RATIOS = [
   { id: '21:9', label: '21:9', name: 'Cinematic',      platform: 'Ultrawide',     suffix: ', 21:9 ultra-widescreen cinematic panoramic ratio, anamorphic lens shot' },
 ];
 
-// A different, wider spread than the "start from a template" chip row above
-// (FEATURED_TEMPLATES) — this is a pure showcase strip, not another set of
-// quick-fill shortcuts, so it deliberately doesn't reuse the same six.
-const EXAMPLE_STRIP_IDS = [
-  'art-cyberpunk-city', 'product-perfume-bottle', 'portrait-studio-headshot', 'interior-cozy-cafe',
-  'food-dessert-plating', 'fashion-streetwear', 'logo-emblem-badge', 'social-story-bg',
-];
-const EXAMPLE_STRIP = EXAMPLE_STRIP_IDS.map(id => TEMPLATES.find(t => t.id === id)).filter(Boolean);
-
 let pageEl           = null;
 let imagePrompt      = '';
 let imageStyle       = '';
@@ -94,8 +83,10 @@ let imageAspect      = '1:1';
 let imageQuality     = 'standard';
 let imageQualityPricing = null; // real server-fetched { standard, premium, sharp, creative } once loaded
 let imageGenerating  = false;
-let imageResults     = []; // [{ url, prompt }]
-let customSelectGlobalBound = false;
+let imageResults     = []; // [{ url, prompt, aspect, batch }]
+let imageBatchCounter = 0;   // increments per finished generation run; results carry their batch id
+let activeBatch      = null; // batch shown on the canvas (null = newest)
+let engineOpen       = false; // quality + count panel folded by default
 
 // Real cost for one image at the given tier — prefers the server-fetched
 // price (see getImageQualityPricing()) and only falls back to the
@@ -113,11 +104,6 @@ function imageCostLabel() {
     : ` Generate — ${total} credit${total > 1 ? 's' : ''}`;
 }
 
-function imageCostHint() {
-  const total = imageTierCost(imageQuality) * imageCount;
-  return `${total} credit${total > 1 ? 's' : ''}`;
-}
-
 const STYLE_MODIFIERS = [
   { label: '📸 8K Photoreal', snippet: ', 8k resolution, ultra-detailed, photorealistic, cinematic lighting, sharp focus' },
   { label: '🎬 Cinematic 35mm', snippet: ', shot on 35mm film, anamorphic lens, shallow depth of field, color graded' },
@@ -128,27 +114,33 @@ const STYLE_MODIFIERS = [
   { label: '💎 3D Octane', snippet: ', 3D octane render, raytracing reflections, subsurface scattering, dramatic studio lighting' },
 ];
 
+// ── Workspace ────────────────────────────────────────────────────────────
+// Left: a sticky control rail ordered by importance — prompt, then Generate
+// (so the primary action is always in the first screen), then Style + Aspect
+// ("look"), then Engine (quality + count) folded behind a one-line summary.
+// Right: a canvas that lays results out for the size of the batch (1 large,
+// 2 side by side, 4 as 2x2), shows sized skeleton tiles while generating, and
+// keeps earlier batches in a history strip instead of stacking them.
+
+const engineTierLabel = () => QUALITY_TIERS.find(t => t.id === imageQuality)?.label || '';
+const engineSummaryText = () => `${engineTierLabel()} · ${imageCount} image${imageCount > 1 ? 's' : ''}`;
+const activeStyleLabel = () => (IMAGE_STYLES.find(s => s.id === imageStyle) || IMAGE_STYLES[0]).label;
+
 function buildImageMode() {
-  const activeStyle = IMAGE_STYLES.find(s => s.id === imageStyle) || IMAGE_STYLES[0];
   return `
-    <div class="image-mode-wrap">
-      <div class="image-mode-controls nm-panel">
+    <div class="image-mode-wrap studio-layout">
+      <div class="image-mode-controls nm-panel studio-rail">
         <div class="image-prompt-field">
-          <div class="image-field-label-row">
-            <div class="image-field-label-left" style="display: flex; align-items: center; gap: 8px;">
-              <label class="image-field-label">Your prompt</label>
+          <div class="image-field-label-row studio-prompt-head">
+            <label class="image-field-label" for="image-prompt-input">Your prompt</label>
+            <div class="studio-prompt-tools">
               <button type="button" class="btn-prompt-magic" id="btn-surprise-prompt" title="Randomize a creative prompt">
                 ${icon('sparkles', 12)} Surprise me
               </button>
-            </div>
-            <div class="image-field-label-right" style="display: flex; align-items: center; gap: 8px;">
-              <span class="image-keyboard-badge" title="Press Ctrl+Enter or Cmd+Enter to generate">⌘/Ctrl + ↵</span>
-              <span class="image-field-hint" id="image-cost-hint">${imageCostHint()}</span>
+              <span class="image-keyboard-badge studio-kbd" title="Press Ctrl+Enter or Cmd+Enter to generate">⌘/Ctrl + ↵</span>
             </div>
           </div>
-          <textarea class="prompt-textarea" id="image-prompt-input" placeholder="Describe the image you want… (Press Ctrl+Enter to generate)" maxlength="${MAX_CHARS}">${imagePrompt}</textarea>
-          
-          <!-- Quick Aesthetic Modifiers Rail -->
+          <textarea class="prompt-textarea" id="image-prompt-input" placeholder="Describe the image you want…" maxlength="${MAX_CHARS}">${imagePrompt}</textarea>
           <div class="prompt-modifier-rail">
             ${STYLE_MODIFIERS.map(m => `
               <button type="button" class="prompt-modifier-chip" data-append-modifier="${m.snippet.replace(/"/g, '&quot;')}">
@@ -158,35 +150,32 @@ function buildImageMode() {
           </div>
         </div>
 
-        <div class="image-mode-divider"></div>
-
-        <div class="image-style-thumbs" id="image-style-thumbs" role="radiogroup" aria-label="Style">
-          ${IMAGE_STYLES.map(s => `
-            <button class="image-style-thumb${s.id === imageStyle ? ' active' : ''}" type="button" data-style="${s.id}" role="radio" aria-checked="${s.id === imageStyle}">
-              ${s.thumb ? `<img src="${s.thumb}" alt="" loading="lazy">` : `<span class="image-style-thumb-blank">${icon('wand', 15)}</span>`}
-              <em>${s.label}</em>
-            </button>`).join('')}
+        <div class="studio-command">
+          <button class="nm-generate" id="btn-image-generate">
+            <span class="nm-surge" aria-hidden="true"></span>${icon('zap', 16)}${imageCostLabel()}
+          </button>
         </div>
 
-        <div class="field-inline">
-          <label class="image-field-label">Style</label>
-          <div class="custom-select" id="image-style-select">
-            <button type="button" class="custom-select-trigger" aria-haspopup="listbox" aria-expanded="false">
-              <span class="custom-select-value">${activeStyle.label}</span>
-              ${icon('chevron-down', 14)}
-            </button>
-            <ul class="custom-select-menu" role="listbox" hidden>
-              ${IMAGE_STYLES.map(s => `<li class="custom-select-option${s.id === imageStyle ? ' selected' : ''}" role="option" data-value="${s.id}" aria-selected="${s.id === imageStyle}">${s.label}</li>`).join('')}
-            </ul>
-          </div>
-        </div>
-
-        <div class="field-inline" style="margin-top: 14px;">
+        <div class="studio-group">
           <div class="image-field-label-row">
-            <label class="image-field-label">Aspect Ratio</label>
-            <span class="image-field-hint">Optimized for social platforms</span>
+            <span class="image-field-label" id="lbl-style">Style</span>
+            <span class="image-field-hint" id="image-style-name">${activeStyleLabel()}</span>
           </div>
-          <div class="aspect-picker-grid" id="aspect-picker" role="radiogroup" aria-label="Aspect ratio">
+          <div class="image-style-thumbs" id="image-style-thumbs" role="radiogroup" aria-labelledby="lbl-style">
+            ${IMAGE_STYLES.map(s => `
+              <button class="image-style-thumb${s.id === imageStyle ? ' active' : ''}" type="button" data-style="${s.id}" role="radio" aria-checked="${s.id === imageStyle}">
+                ${s.thumb ? `<img src="${s.thumb}" alt="" loading="lazy">` : `<span class="image-style-thumb-blank">${icon('wand', 15)}</span>`}
+                <em>${s.label}</em>
+              </button>`).join('')}
+          </div>
+        </div>
+
+        <div class="studio-group">
+          <div class="image-field-label-row">
+            <span class="image-field-label" id="lbl-aspect">Aspect ratio</span>
+            <span class="image-field-hint">For social platforms</span>
+          </div>
+          <div class="aspect-picker-grid" id="aspect-picker" role="radiogroup" aria-labelledby="lbl-aspect">
             ${IMAGE_ASPECT_RATIOS.map(r => `
               <button class="aspect-chip${r.id === imageAspect ? ' active' : ''}" data-aspect="${r.id}" type="button" role="radio" aria-checked="${r.id === imageAspect}">
                 <div class="aspect-chip-box aspect-box--${r.id.replace(':', '-')}"></div>
@@ -196,121 +185,62 @@ function buildImageMode() {
           </div>
         </div>
 
-        <div class="field-inline" style="margin-top: 14px;">
-          <div class="image-field-label-row">
-            <label class="image-field-label">Quality</label>
-            <span class="image-field-hint">Pick a tier before generating</span>
-          </div>
-          <div class="aspect-picker-grid" id="quality-picker" role="radiogroup" aria-label="Quality tier">
-            ${QUALITY_TIERS.map(t => `
-              <button class="aspect-chip${t.id === imageQuality ? ' active' : ''}" data-quality="${t.id}" type="button" role="radio" aria-checked="${t.id === imageQuality}">
-                <span class="aspect-chip-ratio">${t.label}</span>
-                <span class="aspect-chip-sub" data-quality-cost="${t.id}">${imageTierCost(t.id)} credit${imageTierCost(t.id) > 1 ? 's' : ''}</span>
-              </button>`).join('')}
-          </div>
-        </div>
-
-        <div class="field-inline" style="margin-top: 14px;">
-          <div class="image-field-label-row">
-            <label class="image-field-label">Number of Images</label>
-            <span class="image-field-hint" id="image-batch-hint">${imageCount} render${imageCount > 1 ? 's' : ''}</span>
-          </div>
-          <div class="count-picker count-picker--full" id="count-picker">
-            ${[1, 2, 4].map(n => `<button class="count-btn count-btn--wide${n === imageCount ? ' active' : ''}" data-count="${n}" type="button">${n} Image${n > 1 ? 's' : ''}</button>`).join('')}
-          </div>
-        </div>
-
-        <div class="image-mode-divider"></div>
-
-        <div class="image-mode-actions">
-          <button class="nm-generate" id="btn-image-generate">
-            <span class="nm-surge" aria-hidden="true"></span>${icon('zap', 16)}${imageCostLabel()}
+        <div class="studio-engine${engineOpen ? ' is-open' : ''}" id="studio-engine">
+          <button type="button" class="studio-engine-summary" id="btn-engine-toggle" aria-expanded="${engineOpen}" aria-controls="studio-engine-panel">
+            <span class="image-field-label">Engine</span>
+            <span class="studio-engine-text" id="engine-summary-text">${engineSummaryText()}</span>
+            <span class="studio-engine-chevron">${icon('chevron-down', 14)}</span>
           </button>
-          <a class="image-template-link" href="/templates" data-view="templates">Use a template →</a>
-        </div>
-      </div>
-
-      <div class="image-results-area nm-panel" id="image-results-area"></div>
-    </div>
-    <div class="studio-inspiration-section">
-      <div class="studio-inspiration-header">
-        <div>
-          <span class="studio-inspiration-eyebrow">CREATIVE INSPIRATION</span>
-          <h2 class="studio-inspiration-title">Starter Templates & Visual Prompts</h2>
-        </div>
-        <a class="studio-browse-all-link" href="/templates" data-view="templates">
-          Explore all templates ${icon('arrow-right', 13)}
-        </a>
-      </div>
-
-      <!-- Quick Template Rail -->
-      <div class="studio-template-rail">
-        ${FEATURED_TEMPLATES.map(t => `
-          <button class="studio-template-card" type="button" data-featured-tpl="${t.id}" title="${t.title}">
-            <div class="studio-template-thumb">
-              <img src="${t.preview}" alt="${t.title}" loading="lazy" />
-              <span class="studio-template-tag">${t.category}</span>
-            </div>
-            <div class="studio-template-info">
-              <span class="studio-template-name">${t.title}</span>
-              <span class="studio-template-action">${icon('plus', 12)} Use prompt</span>
-            </div>
-          </button>
-        `).join('')}
-      </div>
-
-      <!-- Curated Prompt Cards Grid -->
-      <div class="studio-prompt-grid-wrap">
-        <div class="studio-prompt-grid-header">
-          <span class="studio-prompt-grid-label">${icon('sparkles', 13)} Quick prompt starters (click to insert)</span>
-        </div>
-        <div class="studio-prompt-cards-grid">
-          ${IMAGE_PROMPT_SUGGESTIONS.map(s => `
-            <button class="studio-prompt-card" type="button" data-fill-prompt="${s.text.replace(/"/g, '&quot;')}">
-              <div class="studio-prompt-card-top">
-                <span class="studio-prompt-card-badge">${icon(s.icon || 'sparkles', 12)} ${s.tag}</span>
-                <span class="studio-prompt-card-arrow">${icon('arrow-up-right', 13)}</span>
+          <div class="studio-engine-panel" id="studio-engine-panel"${engineOpen ? '' : ' hidden'}>
+            <div class="studio-group">
+              <div class="image-field-label-row">
+                <span class="image-field-label" id="lbl-quality">Quality</span>
+                <span class="image-field-hint">Pick a tier before generating</span>
               </div>
-              <p class="studio-prompt-card-text">&ldquo;${s.text}&rdquo;</p>
-            </button>
-          `).join('')}
+              <div class="aspect-picker-grid" id="quality-picker" role="radiogroup" aria-labelledby="lbl-quality">
+                ${QUALITY_TIERS.map(t => `
+                  <button class="aspect-chip${t.id === imageQuality ? ' active' : ''}" data-quality="${t.id}" type="button" role="radio" aria-checked="${t.id === imageQuality}">
+                    <span class="aspect-chip-ratio">${t.label}</span>
+                    <span class="aspect-chip-sub" data-quality-cost="${t.id}">${imageTierCost(t.id)} credit${imageTierCost(t.id) > 1 ? 's' : ''}</span>
+                  </button>`).join('')}
+              </div>
+            </div>
+            <div class="studio-group">
+              <div class="image-field-label-row">
+                <span class="image-field-label" id="lbl-count">Number of images</span>
+                <span class="image-field-hint" id="image-batch-hint">${imageCount} render${imageCount > 1 ? 's' : ''}</span>
+              </div>
+              <div class="count-picker count-picker--full" id="count-picker" role="radiogroup" aria-labelledby="lbl-count">
+                ${[1, 2, 4].map(n => `<button class="count-btn count-btn--wide${n === imageCount ? ' active' : ''}" data-count="${n}" type="button">${n} Image${n > 1 ? 's' : ''}</button>`).join('')}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
+
+      <div class="image-results-area nm-panel studio-canvas" id="image-results-area" aria-live="polite"></div>
     </div>
 
-    <section class="image-examples-strip">
-      <div class="studio-inspiration-header" style="margin-bottom:16px">
+    <section class="hub-section studio-templates">
+      <div class="hub-section-head">
         <div>
-          <span class="studio-inspiration-eyebrow">COMMUNITY SPOTLIGHT</span>
-          <h2 class="studio-inspiration-title">What creators are generating</h2>
+          <span class="section-eyebrow">TEMPLATES</span>
+          <h2>Start from a template</h2>
         </div>
+        <a class="hub-link" href="/templates" data-view="templates">Browse all ${TEMPLATES.length} templates ${icon('arrow-right', 13)}</a>
       </div>
-      <div class="nm-img-examples-grid">
-        ${EXAMPLE_STRIP.map(t => `
-          <button class="nm-img-example-tile" type="button" data-example-tile="${t.id}" aria-label="${t.title} — use this prompt">
-            <img src="${t.preview}" alt="${t.title}" loading="lazy">
-            <span class="nm-img-example-overlay"><em>${t.prompt}</em></span>
+      <div class="hub-masonry">
+        ${STUDIO_TEMPLATES.map((t, i) => `
+          <button class="hub-tpl hub-tpl--${STUDIO_TEMPLATE_SHAPES[i % STUDIO_TEMPLATE_SHAPES.length]}" type="button" data-fill-tpl="${t.id}" aria-label="${t.title} — use this prompt">
+            <img src="${t.preview}" alt="" loading="lazy">
+            <span class="hub-tpl-cap">
+              <span class="hub-tpl-cat">${t.category}</span>
+              <span class="hub-tpl-title">${t.title}</span>
+              <span class="hub-tpl-use">Use this prompt ${icon('arrow-right', 12)}</span>
+            </span>
           </button>`).join('')}
       </div>
     </section>`;
-}
-
-function bindFeaturedTemplatesStrip() {
-  pageEl.querySelectorAll('[data-featured-tpl]').forEach(chip => {
-    chip.addEventListener('click', () => {
-      const tmpl = FEATURED_TEMPLATES.find(t => t.id === chip.dataset.featuredTpl);
-      const ta = pageEl.querySelector('#image-prompt-input');
-      if (!tmpl || !ta) return;
-      ta.value = tmpl.prompt;
-      imagePrompt = ta.value;
-      ta.focus();
-      ta.setSelectionRange(ta.value.length, ta.value.length);
-    });
-  });
-  pageEl.querySelector('.nm-hero-tpl-more')?.addEventListener('click', (e) => {
-    e.preventDefault();
-    document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'templates' }));
-  });
 }
 
 function setImageButtonState(state) {
@@ -340,32 +270,107 @@ function ensureSpinKeyframes() {
   }
 }
 
-const DASHBOARD_STARTERS = [
-  { id: '1', title: 'Cyberpunk Cyberware', tag: 'Sci-Fi', prompt: 'Cyberpunk cyberware character portrait, neon glow, reflective chrome, 8k', img: '/template-previews/art-cyberpunk-city.jpg' },
-  { id: '2', title: 'Studio Product Shot', tag: 'E-Commerce', prompt: 'Matte black luxury sneaker floating on pedestal, studio rim lighting, 4k', img: '/template-previews/product-sneaker-studio.jpg' },
-  { id: '3', title: 'Cinematic Drone Pan', tag: 'Cinematic', prompt: 'Cinematic mountain landscape at golden hour, misty valley, 35mm film', img: '/template-previews/cinematic-city-dusk.jpg' },
+// A few real starters for the empty canvas. Clicking one fills the prompt box —
+// it never spends credits on its own; the user still presses Generate.
+const CANVAS_STARTERS = [
+  { title: 'Cyberpunk Cyberware', tag: 'Sci-Fi', prompt: 'Cyberpunk cyberware character portrait, neon glow, reflective chrome, 8k', img: '/template-previews/art-cyberpunk-city.jpg' },
+  { title: 'Studio Product Shot', tag: 'E-Commerce', prompt: 'Matte black luxury sneaker floating on pedestal, studio rim lighting, 4k', img: '/template-previews/product-sneaker-studio.jpg' },
+  { title: 'Cinematic Skyline', tag: 'Cinematic', prompt: 'Cinematic mountain landscape at golden hour, misty valley, 35mm film', img: '/template-previews/cinematic-city-dusk.jpg' },
 ];
 
-// Synthesis loading HUD (radar spinner + elapsed timer + step pills) now
-// lives in ../services/synthesisHud.js, shared with LiveImageToolPage.js —
-// see that module for the timer/stepper logic previously duplicated here.
+// ── Generation timer (status line under the skeletons) ───────────────────
+let genTimer = null;
+let genStartedAt = 0;
+
+function startGenTimer() {
+  stopGenTimer();
+  genStartedAt = Date.now();
+  genTimer = setInterval(updateGenStatus, 1000);
+}
+function stopGenTimer() {
+  if (genTimer) { clearInterval(genTimer); genTimer = null; }
+}
+function updateGenStatus() {
+  const seconds = genStartedAt ? Math.max(0, Math.floor((Date.now() - genStartedAt) / 1000)) : 0;
+  const el = pageEl?.querySelector('#studio-gen-elapsed');
+  if (el) el.textContent = `${seconds}s`;
+  const warn = pageEl?.querySelector('#studio-gen-warn');
+  // Same escape hatch the shared loading screen gave: after 15s, offer to give
+  // up waiting (this only resets the page — an in-flight request still finishes).
+  if (warn && !warn.innerHTML && seconds >= 15) {
+    warn.innerHTML = `<span>Taking longer than usual.</span><button type="button" class="nm-synthesis-cancel-btn" id="btn-cancel-gen">Cancel &amp; try again</button>`;
+    warn.querySelector('#btn-cancel-gen')?.addEventListener('click', () => {
+      imageGenerating = false;
+      stopGenTimer();
+      setImageButtonState('idle');
+      renderImageResults();
+    });
+  }
+}
+
+// On phones/tablets the canvas sits below the form, so without this the user
+// taps Generate and sees nothing happen. (Side by side on desktop: no-op.)
+function revealCanvasIfStacked() {
+  if (!window.matchMedia?.('(max-width: 960px)').matches) return;
+  pageEl?.querySelector('#image-results-area')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function aspectRatioCss(aspectId) {
+  const [w, h] = String(aspectId).split(':').map(Number);
+  return { css: `${w || 1} / ${h || 1}`, num: (w || 1) / (h || 1) };
+}
+const gridClassFor = (n) => (n <= 1 ? 'is-one' : n === 2 ? 'is-two' : 'is-many');
+
+function skeletonHTML() {
+  const { css, num } = aspectRatioCss(imageAspect);
+  return `
+    <div class="studio-canvas-grid ${gridClassFor(imageCount)}" style="--ratio:${num}">
+      ${Array.from({ length: imageCount }, () => `<div class="studio-skel" style="aspect-ratio:${css}"></div>`).join('')}
+    </div>
+    <div class="studio-gen-status">
+      <span class="studio-gen-dot" aria-hidden="true"></span>
+      <span>Generating ${imageCount} image${imageCount > 1 ? 's' : ''}…</span>
+      <span class="studio-gen-elapsed" id="studio-gen-elapsed">0s</span>
+      <div class="studio-gen-warn" id="studio-gen-warn"></div>
+    </div>`;
+}
+
+function resultCardHTML(r, i) {
+  const itemAspect = r.aspect || '1:1';
+  const ratioCss = itemAspect.replace(':', ' / ');
+  return `
+    <div class="image-result-card image-result--${itemAspect.replace(':', '-')}" style="--item-aspect: ${ratioCss};">
+      <div class="image-result-media-wrap" style="aspect-ratio: ${ratioCss};">
+        <img src="${r.url}" alt="${r.prompt.replace(/"/g, '&quot;')}" loading="lazy" style="aspect-ratio: ${ratioCss};" />
+        <div class="image-result-badge">${itemAspect}</div>
+      </div>
+      <div class="image-result-actions">
+        <a href="${r.url}" download="yieno-${itemAspect.replace(':', '-')}-${Date.now()}.png" target="_blank" rel="noopener noreferrer" class="btn-icon" title="Download" aria-label="Download">${icon('download', 15)}</a>
+        <button class="btn-icon" data-regen-index="${i}" title="Regenerate" aria-label="Regenerate">${icon('refresh-cw', 15)}</button>
+        <button class="btn-icon" data-copy-index="${i}" title="Copy prompt" aria-label="Copy prompt">${icon('copy', 15)}</button>
+        ${isRefinableImageUrl(r.url) ? `<button class="btn-icon image-refine-btn" data-refine-index="${i}" title="Refine this image — describe a change and edit it" aria-label="Refine this image">${icon('edit-3', 15)}<span>Refine</span></button>` : ''}
+      </div>
+      <p class="image-result-prompt">${r.prompt}</p>
+    </div>`;
+}
 
 function renderImageResults(errorState = null) {
   const area = pageEl?.querySelector('#image-results-area');
   if (!area) return;
 
   if (imageGenerating) {
-    area.innerHTML = synthesisHudHTML();
+    area.innerHTML = skeletonHTML();
+    updateGenStatus();
     return;
   }
 
   if (errorState) {
     area.innerHTML = `
       <div class="nm-error-recovery-box">
-        <h4>Synthesis Interrupted</h4>
+        <h4>Generation failed</h4>
         <p>${errorState.message || 'The network connection was momentarily interrupted. Your credits were not deducted.'}</p>
         <button class="nm-retry-btn" type="button" id="btn-image-retry">
-          ${icon('zap', 13)} Retry Generation
+          ${icon('zap', 13)} Try again
         </button>
       </div>`;
     area.querySelector('#btn-image-retry')?.addEventListener('click', triggerImageGenerate);
@@ -374,54 +379,58 @@ function renderImageResults(errorState = null) {
 
   if (!imageResults.length) {
     area.innerHTML = `
-      <div class="nm-empty-dashboard-wrap">
-        <h3 class="nm-empty-dashboard-title">No creations yet</h3>
-        <p class="nm-empty-dashboard-sub">Select a community preset below to run your first render instantly:</p>
-        <div class="nm-starter-presets-grid">
-          ${DASHBOARD_STARTERS.map(preset => `
-            <div class="nm-starter-preset-card" data-starter-prompt="${preset.prompt.replace(/"/g, '&quot;')}">
-              <img class="nm-starter-preset-thumb" src="${preset.img}" alt="${preset.title}" loading="lazy" />
-              <div class="nm-starter-preset-info">
-                <span class="nm-starter-preset-tag">${preset.tag}</span>
-                <span class="nm-starter-preset-name">${preset.title}</span>
-              </div>
-            </div>
-          `).join('')}
+      <div class="studio-empty">
+        <div class="studio-empty-icon">${icon('image', 26)}</div>
+        <h3>Your images will appear here</h3>
+        <p>Describe what you want on the left, or start from one of these:</p>
+        <div class="studio-empty-starters">
+          ${CANVAS_STARTERS.map(s => `
+            <button type="button" class="studio-starter" data-starter-prompt="${s.prompt.replace(/"/g, '&quot;')}">
+              <img src="${s.img}" alt="" loading="lazy">
+              <span class="studio-starter-tag">${s.tag}</span>
+              <span class="studio-starter-name">${s.title}</span>
+            </button>`).join('')}
         </div>
       </div>`;
-
-    area.querySelectorAll('.nm-starter-preset-card').forEach(card => {
+    area.querySelectorAll('.studio-starter').forEach(card => {
       card.addEventListener('click', () => {
-        const p = card.dataset.starterPrompt;
         const ta = pageEl?.querySelector('#image-prompt-input');
-        if (ta && p) {
-          ta.value = p;
-          imagePrompt = p;
-          triggerImageGenerate();
-        }
+        if (!ta) return;
+        ta.value = card.dataset.starterPrompt;
+        imagePrompt = ta.value;
+        ta.focus();
+        ta.setSelectionRange(ta.value.length, ta.value.length);
       });
     });
     return;
   }
 
-  area.innerHTML = imageResults.map((r, i) => {
-    const itemAspect = r.aspect || '1:1';
-    const ratioCss = itemAspect.replace(':', ' / ');
-    return `
-      <div class="image-result-card image-result--${itemAspect.replace(':', '-')}" style="--item-aspect: ${ratioCss};">
-        <div class="image-result-media-wrap" style="aspect-ratio: ${ratioCss};">
-          <img src="${r.url}" alt="${r.prompt.replace(/"/g, '&quot;')}" loading="lazy" style="aspect-ratio: ${ratioCss};" />
-          <div class="image-result-badge">${itemAspect}</div>
+  // Newest batch is the canvas; every batch (newest first) gets a history thumb.
+  const batches = [...new Set(imageResults.map(r => r.batch))].sort((a, b) => b - a);
+  const current = batches.includes(activeBatch) ? activeBatch : batches[0];
+  const items = imageResults.map((r, i) => ({ r, i })).filter(x => x.r.batch === current);
+  const { num } = aspectRatioCss(items[0]?.r.aspect || '1:1');
+
+  area.innerHTML = `
+    <div class="studio-canvas-grid ${gridClassFor(items.length)}" style="--ratio:${num}">
+      ${items.map(({ r, i }) => resultCardHTML(r, i)).join('')}
+    </div>
+    ${batches.length > 1 ? `
+      <div class="studio-history">
+        <span class="studio-history-label">Earlier this session</span>
+        <div class="studio-history-row">
+          ${batches.map(bn => {
+            const first = imageResults.find(r => r.batch === bn);
+            const count = imageResults.filter(r => r.batch === bn).length;
+            return `<button type="button" class="studio-history-thumb${bn === current ? ' active' : ''}" data-batch="${bn}" aria-label="Show ${count} image${count > 1 ? 's' : ''} from this batch" aria-pressed="${bn === current}">
+              <img src="${first.url}" alt="" loading="lazy">${count > 1 ? `<span class="studio-history-count">${count}</span>` : ''}
+            </button>`;
+          }).join('')}
         </div>
-        <div class="image-result-actions">
-          <a href="${r.url}" download="yieno-${itemAspect.replace(':', '-')}-${Date.now()}.png" target="_blank" rel="noopener noreferrer" class="btn-icon" title="Download" aria-label="Download">${icon('download', 15)}</a>
-          <button class="btn-icon" data-regen-index="${i}" title="Regenerate" aria-label="Regenerate">${icon('refresh-cw', 15)}</button>
-          <button class="btn-icon" data-copy-index="${i}" title="Copy prompt" aria-label="Copy prompt">${icon('copy', 15)}</button>
-          ${isRefinableImageUrl(r.url) ? `<button class="btn-icon image-refine-btn" data-refine-index="${i}" title="Refine this image — describe a change and edit it" aria-label="Refine this image">${icon('edit-3', 15)}<span>Refine</span></button>` : ''}
-        </div>
-        <p class="image-result-prompt">${r.prompt}</p>
-      </div>`;
-  }).join('');
+      </div>` : ''}`;
+  area.querySelectorAll('.studio-history-thumb').forEach(btn => {
+    btn.addEventListener('click', () => { activeBatch = parseInt(btn.dataset.batch, 10); renderImageResults(); });
+  });
   bindResultActions();
 }
 
@@ -432,12 +441,9 @@ async function triggerImageGenerate() {
   imagePrompt = prompt;
   imageGenerating = true;
   setImageButtonState('generating');
+  startGenTimer(); // before render: the status line reads genStartedAt
   renderImageResults();
-  startSynthesisTimer(pageEl, () => imageGenerating, () => {
-    imageGenerating = false;
-    setImageButtonState('idle');
-    renderImageResults();
-  });
+  revealCanvasIfStacked();
 
   const styleSuffix = IMAGE_STYLES.find(s => s.id === imageStyle)?.suffix || '';
   const aspectSuffix = IMAGE_ASPECT_RATIOS.find(r => r.id === imageAspect)?.suffix || '';
@@ -461,7 +467,9 @@ async function triggerImageGenerate() {
     }
 
     if (results.length > 0) {
-      imageResults = [...results, ...imageResults].slice(0, 24);
+      const batch = ++imageBatchCounter;
+      activeBatch = null; // show the newest batch
+      imageResults = [...results.map(r => ({ ...r, batch })), ...imageResults].slice(0, 24);
       document.dispatchEvent(new CustomEvent('toast:show', {
         detail: {
           type: 'success',
@@ -483,55 +491,30 @@ async function triggerImageGenerate() {
       document.dispatchEvent(new CustomEvent('toast:show', {
         detail: { type: 'error', title: 'Generation failed', message: err?.error || err?.message || 'Something went wrong. Credits were refunded.' },
       }));
+      imageGenerating = false;
+      stopGenTimer();
+      setImageButtonState('idle');
       renderImageResults({ message: err?.error || err?.message || 'Generation timed out. Please try again.' });
+      refreshCredits();
       return;
     }
   } finally {
     imageGenerating = false;
-    stopSynthesisTimer();
+    stopGenTimer();
     setImageButtonState('idle');
-    const area = pageEl?.querySelector('#image-results-area');
-    if (!area?.querySelector('.nm-error-recovery-box')) {
-      renderImageResults();
-    }
+    if (!pageEl?.querySelector('.nm-error-recovery-box')) renderImageResults();
     refreshCredits();
   }
 }
 
-// A themed dropdown standing in for <select> — native selects can't be
-// styled (browser-drawn option list), which is the whole point of this
-// pass, so it's rebuilt as a trigger + option list instead.
-function bindCustomSelect(root, onChange) {
-  if (!root) return;
-  const trigger = root.querySelector('.custom-select-trigger');
-  const menu = root.querySelector('.custom-select-menu');
-  const valueEl = root.querySelector('.custom-select-value');
-
-  const close = () => { menu.hidden = true; trigger.setAttribute('aria-expanded', 'false'); root.classList.remove('open'); };
-  const open = () => { closeAllCustomSelects(); menu.hidden = false; trigger.setAttribute('aria-expanded', 'true'); root.classList.add('open'); };
-
-  trigger.addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (menu.hidden) open(); else close();
-  });
-
-  menu.querySelectorAll('.custom-select-option').forEach(opt => {
-    opt.addEventListener('click', () => {
-      menu.querySelectorAll('.custom-select-option').forEach(o => {
-        o.classList.toggle('selected', o === opt);
-        o.setAttribute('aria-selected', String(o === opt));
-      });
-      valueEl.textContent = opt.textContent;
-      close();
-      onChange(opt.dataset.value);
-    });
-  });
-
-  root._closeCustomSelect = close;
-}
-
-function closeAllCustomSelects() {
-  pageEl?.querySelectorAll('.custom-select.open').forEach(root => root._closeCustomSelect?.());
+// Engine summary line + the Generate button + cost stay in step whenever the
+// quality tier or image count changes.
+function refreshEngineUi() {
+  const text = pageEl?.querySelector('#engine-summary-text');
+  if (text) text.textContent = engineSummaryText();
+  const batchHint = pageEl?.querySelector('#image-batch-hint');
+  if (batchHint) batchHint.textContent = `${imageCount} render${imageCount > 1 ? 's' : ''}`;
+  setImageButtonState('idle');
 }
 
 function bindImageModeEvents() {
@@ -547,7 +530,7 @@ function bindImageModeEvents() {
 
   pageEl.querySelector('#btn-surprise-prompt')?.addEventListener('click', () => {
     const pool = [
-      ...IMAGE_PROMPT_SUGGESTIONS,
+      ...IMAGE_PROMPT_SUGGESTIONS.map(s => s.text),
       'Cinematic anime warrior standing at the edge of a rain-soaked neon skyscraper, 8k',
       'High-end perfume bottle resting on black volcanic stone, red liquid reflections, studio rim light',
       'Ultra-realistic portrait of an astronaut floating above Earth, reflective gold visor, sunrise glow',
@@ -566,30 +549,21 @@ function bindImageModeEvents() {
     }
   });
 
-  bindCustomSelect(pageEl.querySelector('#image-style-select'), (value) => {
-    imageStyle = value;
-    pageEl.querySelectorAll('.image-style-thumb').forEach(b => {
-      const active = b.dataset.style === value;
-      b.classList.toggle('active', active);
-      b.setAttribute('aria-checked', String(active));
-    });
+  // Engine (quality + count) folds behind a one-line summary.
+  const engineBtn = pageEl.querySelector('#btn-engine-toggle');
+  engineBtn?.addEventListener('click', () => {
+    engineOpen = !engineOpen;
+    engineBtn.setAttribute('aria-expanded', String(engineOpen));
+    pageEl.querySelector('#studio-engine')?.classList.toggle('is-open', engineOpen);
+    const panel = pageEl.querySelector('#studio-engine-panel');
+    if (panel) panel.hidden = !engineOpen;
   });
-
-  if (!customSelectGlobalBound) {
-    customSelectGlobalBound = true;
-    document.addEventListener('click', () => closeAllCustomSelects());
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAllCustomSelects(); });
-  }
 
   pageEl.querySelectorAll('#count-picker .count-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       imageCount = parseInt(btn.dataset.count, 10);
       pageEl.querySelectorAll('#count-picker .count-btn').forEach(b => b.classList.toggle('active', b === btn));
-      setImageButtonState('idle');
-      const hint = pageEl.querySelector('#image-cost-hint');
-      if (hint) hint.textContent = imageCostHint();
-      const batchHint = pageEl.querySelector('#image-batch-hint');
-      if (batchHint) batchHint.textContent = `${imageCount} render${imageCount > 1 ? 's' : ''}`;
+      refreshEngineUi();
     });
   });
 
@@ -601,9 +575,7 @@ function bindImageModeEvents() {
         b.classList.toggle('active', active);
         b.setAttribute('aria-checked', String(active));
       });
-      setImageButtonState('idle');
-      const hint = pageEl.querySelector('#image-cost-hint');
-      if (hint) hint.textContent = imageCostHint();
+      refreshEngineUi();
     });
   });
 
@@ -619,12 +591,26 @@ function bindImageModeEvents() {
   });
 
   pageEl.querySelector('#btn-image-generate')?.addEventListener('click', triggerImageGenerate);
-  bindFeaturedTemplatesStrip();
+  bindTemplateTiles();
   bindImageStyleThumbs();
-  bindPromptIdeaChips();
-  bindExampleStripTiles();
   bindPromptModifiers();
   bindHorizontalScrollRails();
+}
+
+// Template tiles fill the prompt box (they never generate on their own).
+function bindTemplateTiles() {
+  pageEl.querySelectorAll('[data-fill-tpl]').forEach(tile => {
+    tile.addEventListener('click', () => {
+      const tmpl = TEMPLATES.find(t => t.id === tile.dataset.fillTpl);
+      const ta = pageEl.querySelector('#image-prompt-input');
+      if (!tmpl || !ta) return;
+      ta.value = tmpl.prompt;
+      imagePrompt = ta.value;
+      ta.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      ta.focus({ preventScroll: true });
+      ta.setSelectionRange(ta.value.length, ta.value.length);
+    });
+  });
 }
 
 function bindPromptModifiers() {
@@ -691,50 +677,15 @@ function bindHorizontalScrollRails() {
   });
 }
 
-// The visual thumbnail row and the "Style" dropdown both drive the same
-// `imageStyle` state (see IMAGE_STYLES) — picking one keeps the other in
-// sync rather than leaving two controls silently disagreeing.
+// Style is a single thumbnail row (a duplicate dropdown used to mirror it).
 function bindImageStyleThumbs() {
   const thumbs = pageEl.querySelectorAll('.image-style-thumb');
   thumbs.forEach(btn => {
     btn.addEventListener('click', () => {
       imageStyle = btn.dataset.style;
       thumbs.forEach(b => { b.classList.toggle('active', b === btn); b.setAttribute('aria-checked', String(b === btn)); });
-
-      const style = IMAGE_STYLES.find(s => s.id === imageStyle) || IMAGE_STYLES[0];
-      const select = pageEl.querySelector('#image-style-select');
-      select?.querySelector('.custom-select-value')?.replaceChildren(document.createTextNode(style.label));
-      select?.querySelectorAll('.custom-select-option').forEach(opt => {
-        const selected = opt.dataset.value === imageStyle;
-        opt.classList.toggle('selected', selected);
-        opt.setAttribute('aria-selected', String(selected));
-      });
-    });
-  });
-}
-
-function bindPromptIdeaChips() {
-  pageEl.querySelectorAll('[data-fill-prompt]').forEach(chip => {
-    chip.addEventListener('click', () => {
-      const ta = pageEl.querySelector('#image-prompt-input');
-      if (!ta) return;
-      ta.value = chip.dataset.fillPrompt;
-      imagePrompt = ta.value;
-      ta.focus();
-    });
-  });
-}
-
-function bindExampleStripTiles() {
-  pageEl.querySelectorAll('[data-example-tile]').forEach(tile => {
-    tile.addEventListener('click', () => {
-      const tmpl = EXAMPLE_STRIP.find(t => t.id === tile.dataset.exampleTile);
-      const ta = pageEl.querySelector('#image-prompt-input');
-      if (!tmpl || !ta) return;
-      ta.value = tmpl.prompt;
-      imagePrompt = ta.value;
-      ta.focus();
-      ta.setSelectionRange(ta.value.length, ta.value.length);
+      const name = pageEl.querySelector('#image-style-name');
+      if (name) name.textContent = (IMAGE_STYLES.find(s => s.id === imageStyle) || IMAGE_STYLES[0]).label;
     });
   });
 }
@@ -775,10 +726,12 @@ function bindResultActions() {
       if (!item) return;
 
       imageGenerating = true;
+      startGenTimer();
       renderImageResults();
       try {
         const { imageUrl } = await generateImage(item.prompt, { quality: imageQuality });
-        imageResults = [{ url: imageUrl, prompt: item.prompt, aspect: item.aspect || imageAspect }, ...imageResults].slice(0, 24);
+        activeBatch = null;
+        imageResults = [{ url: imageUrl, prompt: item.prompt, aspect: item.aspect || imageAspect, batch: ++imageBatchCounter }, ...imageResults].slice(0, 24);
       } catch (err) {
         if (err?.needsAuth) {
           document.dispatchEvent(new CustomEvent('auth:open'));
@@ -791,6 +744,7 @@ function bindResultActions() {
         }
       } finally {
         imageGenerating = false;
+        stopGenTimer();
         renderImageResults();
         refreshCredits();
       }
@@ -840,8 +794,6 @@ export function mountImageStudio(container, options = {}) {
       const cost = imageTierCost(el.dataset.qualityCost);
       el.textContent = `${cost} credit${cost > 1 ? 's' : ''}`;
     });
-    const hint = pageEl.querySelector('#image-cost-hint');
-    if (hint) hint.textContent = imageCostHint();
     if (!imageGenerating) setImageButtonState('idle');
   }).catch((err) => {
     console.warn('Could not load real quality-tier pricing, using fallback estimates:', err?.message || err);

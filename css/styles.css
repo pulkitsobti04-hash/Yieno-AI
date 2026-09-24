@@ -16119,3 +16119,167 @@ input::-ms-reveal,
   }
 }
 
+/* ============================================================
+   CREATE IMAGE WORKSPACE — control rail + adaptive canvas
+   (colours: existing tokens only; this is layout, spacing and behaviour)
+   ============================================================ */
+.studio-layout {
+  grid-template-columns: minmax(380px, 440px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 960px) {
+  .studio-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Sticky rail: Generate stays reachable while you scroll a tall result set.
+   position:sticky needs no ancestor to be a scroll container, and the app
+   wrappers use overflow-x:hidden, which forces overflow-y:auto and turns them
+   into one. On this page they use overflow-x:clip instead (same clipping, no
+   scroll container). Scoped with :has() so no other page changes. */
+#nm-app-shell:has(.studio-layout),
+#content-area:has(.studio-layout),
+.creator-wrap:has(.studio-layout) { overflow-x: clip; }
+/* html AND body both carry overflow-x:hidden !important — with both set, body
+   itself becomes a (never-scrolling) scroll container, which is what stops
+   position:sticky working anywhere on the site. clip keeps the same
+   no-horizontal-scroll guarantee without that side effect. */
+body:has(.studio-layout) { overflow-x: clip !important; }
+@media (min-width: 961px) {
+  .studio-rail {
+    position: sticky;
+    top: 76px;
+    max-height: calc(100vh - 92px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+
+.studio-rail { gap: 16px; padding: 20px; }
+.studio-group { display: flex; flex-direction: column; gap: 10px; }
+.studio-command { display: flex; flex-direction: column; }
+.studio-prompt-head { align-items: center; gap: 8px; flex-wrap: wrap; }
+.studio-prompt-tools { display: flex; align-items: center; gap: 8px; }
+@media (hover: none) { .studio-kbd { display: none; } }   /* no keyboard on touch devices */
+
+/* Style: one compact row of thumbnails (the duplicate dropdown is gone). */
+.studio-rail .image-style-thumbs { display: flex; flex-wrap: nowrap; gap: 6px; }
+.studio-rail .image-style-thumb { flex: 1 1 0; min-width: 0; width: auto; gap: 5px; }
+.studio-rail .image-style-thumb img,
+.studio-rail .image-style-thumb-blank { width: 100%; height: auto; aspect-ratio: 1; border-radius: 10px; }
+.studio-rail .image-style-thumb em {
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-style: normal; font-size: 10.5px;
+}
+.studio-rail .image-style-thumb.active em { color: var(--text-primary); }
+
+/* Engine (quality + count) folded behind a one-line summary. */
+.studio-engine { border: 1px solid var(--border); border-radius: 12px; background: var(--bg-elevated); }
+.studio-engine-summary {
+  width: 100%; min-height: 48px; padding: 0 14px;
+  display: flex; align-items: center; gap: 12px;
+  color: var(--text-primary); font-family: var(--font); text-align: left; border-radius: 12px;
+}
+.studio-engine-summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.studio-engine-text { flex: 1; font-size: 13px; font-weight: 600; }
+.studio-engine-chevron { display: grid; color: var(--text-muted); transition: transform .2s ease; }
+.studio-engine.is-open .studio-engine-chevron { transform: rotate(180deg); }
+.studio-engine-panel { display: flex; flex-direction: column; gap: 18px; padding: 16px 14px 18px; border-top: 1px solid var(--border); }
+.studio-engine-panel[hidden] { display: none; }
+
+/* Canvas */
+.image-results-area.studio-canvas {
+  scroll-margin-top: 76px;   /* clears the fixed header when scrolled into view */
+  display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start;
+  gap: 20px; padding: 20px;
+  min-height: calc(100vh - 210px);   /* reserved up front so results landing does not jump the page */
+}
+@media (max-width: 960px) { .image-results-area.studio-canvas { min-height: 320px; padding: 16px; } }
+.studio-canvas-grid { display: grid; gap: 16px; width: 100%; }
+.studio-canvas-grid.is-one {
+  grid-template-columns: minmax(0, 1fr);
+  /* one large image, never taller than the viewport allows */
+  max-width: min(560px, calc((100vh - 260px) * var(--ratio, 1)));
+  margin: 0 auto;
+}
+.studio-canvas-grid.is-two,
+.studio-canvas-grid.is-many { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.studio-canvas-grid .image-result-card { max-width: none; width: 100%; }
+.studio-canvas-grid .image-result-media-wrap { max-height: none; }
+
+.studio-skel {
+  width: 100%; border-radius: 14px; border: 1px solid var(--border);
+  background: linear-gradient(100deg, var(--bg-elevated) 30%, rgba(255,255,255,.06) 50%, var(--bg-elevated) 70%);
+  background-size: 200% 100%;
+  animation: studio-shimmer 1.4s linear infinite;
+}
+@keyframes studio-shimmer { to { background-position: -200% 0; } }
+.studio-gen-status { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 13px; color: var(--text-muted); }
+.studio-gen-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: studio-pulse 1.2s ease-in-out infinite; }
+@keyframes studio-pulse { 50% { opacity: .35; } }
+.studio-gen-elapsed { font-family: var(--font-mono); color: var(--text-faint); }
+.studio-gen-warn { display: flex; align-items: center; gap: 10px; }
+.studio-gen-warn:empty { display: none; }
+
+.studio-history { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px solid var(--border); }
+.studio-history-label { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+.studio-history-row { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 4px; scrollbar-width: thin; }
+.studio-history-thumb {
+  position: relative; flex: 0 0 auto; width: 56px; height: 56px; padding: 0;
+  border-radius: 10px; overflow: hidden; cursor: pointer; background: none;
+  border: 2px solid transparent; outline: 1px solid var(--border); outline-offset: -1px;
+  transition: border-color .15s ease, transform .15s ease;
+}
+.studio-history-thumb:hover { transform: translateY(-2px); }
+.studio-history-thumb.active { border-color: var(--accent); }
+.studio-history-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.studio-history-count {
+  position: absolute; right: 3px; bottom: 3px; padding: 1px 5px; border-radius: 5px;
+  background: rgba(11,10,15,.8); color: #fff; font-size: 10px; font-weight: 700;
+}
+
+/* Empty canvas */
+.studio-empty { margin: auto; width: 100%; max-width: 560px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 12px 0; }
+.studio-empty-icon {
+  width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; margin-bottom: 4px;
+  color: var(--accent); background: rgba(139,92,246,.08); border: 1px solid rgba(139,92,246,.2);
+}
+.studio-empty h3 { margin: 4px 0 0; font-size: 17px; color: var(--text-primary); }
+.studio-empty p { margin: 0; font-size: 14px; color: var(--text-muted); }
+.studio-empty-starters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: 100%; margin-top: 16px; }
+.studio-starter {
+  position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px;
+  aspect-ratio: 4 / 5; padding: 0 0 10px; overflow: hidden; text-align: left; cursor: pointer;
+  border-radius: 12px; border: 1px solid var(--border); background: var(--bg-elevated); color: var(--text-primary);
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.studio-starter:hover { border-color: var(--accent-line); box-shadow: 0 0 24px rgba(139,92,246,.16); }
+.studio-starter img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .5s cubic-bezier(.16,1,.3,1); }
+.studio-starter:hover img { transform: scale(1.05); }
+.studio-starter::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(11,10,15,.92), rgba(11,10,15,0) 62%); }
+.studio-starter-tag, .studio-starter-name { position: relative; z-index: 1; padding: 0 10px; }
+.studio-starter-tag { font-family: var(--font-mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.62); }
+.studio-starter-name { font-size: 13px; font-weight: 600; }
+
+/* #mode-workspace is a flex container, so without an explicit width this
+   section shrank to its content (tiles ~80px wide) instead of the page width. */
+.studio-templates { margin-top: 56px; width: 100%; max-width: 1240px; box-sizing: border-box; }
+.studio-templates .hub-masonry { width: 100%; }
+
+/* Touch: comfortable tap targets (44px) and no cramped rails */
+@media (pointer: coarse) {
+  .studio-rail .prompt-modifier-chip { min-height: 44px; padding: 0 14px; }
+  .studio-rail .btn-prompt-magic { min-height: 40px; padding: 0 12px; }
+  .studio-rail .count-btn { height: 44px; }
+  .studio-rail .aspect-chip { min-height: 56px; }
+  .studio-history-thumb { width: 60px; height: 60px; }
+}
+@media (max-width: 640px) {
+  .studio-rail { padding: 16px; gap: 14px; }
+  .studio-empty-starters { display: flex; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 6px; scrollbar-width: thin; }
+  .studio-starter { flex: 0 0 132px; scroll-snap-align: start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-skel, .studio-gen-dot { animation: none; }
+  .studio-starter img, .studio-history-thumb, .studio-engine-chevron { transition: none; }
+}
