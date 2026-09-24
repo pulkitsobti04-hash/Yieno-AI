@@ -9,12 +9,19 @@
 // would add here except latency.
 import { getSupabaseClient } from './supabaseClient.js';
 
-export async function getMyGenerations() {
+/**
+ * @param {{ limit?: number }} [opts] `limit` caps the rows fetched (newest
+ *   first) — the Studio hub's "Jump back in" only needs a handful; the Library
+ *   passes nothing and gets everything, as before.
+ */
+export async function getMyGenerations({ limit } = {}) {
   const client = await getSupabaseClient();
-  const { data, error } = await client
+  let query = client
     .from('generations')
     .select('id, type, prompt, output_url, status, credits_spent, created_at')
     .order('created_at', { ascending: false });
+  if (limit) query = query.limit(limit);
+  const { data, error } = await query;
   if (error) throw error;
   return data ?? [];
 }

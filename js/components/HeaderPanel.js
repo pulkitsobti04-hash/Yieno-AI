@@ -31,7 +31,9 @@ import { mountSelect } from '../services/uiComponents.js';
 // desktop dropdown and mobile drawer can never list different sections.
 const CREATE_SECTIONS = [
   { view: 'image', icon: 'image',           title: 'Image', desc: 'Generate & edit images' },
-  { view: 'video', icon: 'video',           title: 'Video', desc: 'AI video tools' },
+  // noStatus: no green "live" dot — Video's backend is currently a stub that
+  // returns 503, so the dropdown makes no claim either way.
+  { view: 'video', icon: 'video',           title: 'Video', desc: 'AI video tools', noStatus: true },
   { view: 'sound', icon: 'music',           title: 'Sound', desc: 'Music, voice & effects' },
   { view: 'chat',  icon: 'message-square',  title: 'Chat',  desc: 'AI assistant — free' },
 ];
@@ -179,7 +181,7 @@ function buildNavbarLinks(activeView) {
             <a class="nm-tools-item" href="${viewToPath(s.view)}" data-view="${s.view}" role="menuitem">
               <span class="nm-tools-item-icon">${icon(s.icon, 16)}</span>
               <span><strong>${s.title} Studio</strong><small>${s.desc}</small></span>
-              ${s.soon ? '<em>Beta</em>' : '<span class="nm-tools-live-dot"></span>'}
+              ${s.soon ? '<em>Beta</em>' : s.noStatus ? '' : '<span class="nm-tools-live-dot"></span>'}
             </a>`).join('')}
           <a class="nm-tools-mega-footer" href="${viewToPath('studio')}" data-view="studio" role="menuitem">
             All-in-One Studio Hub ${icon('arrow-right', 13)}

@@ -7,6 +7,10 @@ import { icon } from '../services/icons.js';
 import { toolsForSection } from '../services/toolsConfig.js';
 import { TEMPLATES } from '../data/templates.js';
 import { SHOWCASE_VIDEOS } from '../data/showcaseVideos.js';
+import { viewToPath } from '../services/routes.js';
+import { getCurrentUser } from '../services/supabaseClient.js';
+import { getMyGenerations } from '../services/generations.js';
+import { getAccount, refreshCredits } from './HeaderPanel.js';
 
 const COPY = {
   image: {
@@ -31,29 +35,6 @@ const COPY = {
   },
 };
 
-// Separate from COPY above (which also feeds each section page's own header
-// tagline) — the hub cards get their own short one-liner so a copy tweak
-// here can never accidentally change /image, /video or /chat's page copy.
-const HUB_CARD_COPY = {
-  image: 'Create & refine images',
-  video: 'AI video tools',
-  chat: 'Yieno AI Assistant',
-};
-
-// A different spread than the home page's featured templates, purely so the
-// hub's "Templates" teaser doesn't show the exact same four thumbnails a
-// visitor may have just seen on Home.
-const STUDIO_TEASER_TEMPLATE_IDS = ['product-perfume-bottle', 'portrait-golden-hour', 'interior-cozy-cafe', 'fashion-streetwear'];
-const STUDIO_TEASER_TEMPLATES = STUDIO_TEASER_TEMPLATE_IDS.map(id => TEMPLATES.find(t => t.id === id)).filter(Boolean);
-
-// The hub's "Examples" showcase — a different 6-template spread than the
-// Templates teaser row above, so the hub page never shows the same
-// thumbnail twice. Real renders (see templates.js), same as everywhere else.
-const HUB_SHOWCASE_TEMPLATE_IDS = [
-  'art-cyberpunk-city', '3d-product-pedestal', 'cinematic-city-dusk',
-  'logo-tech-startup', 'food-pizza-overhead', 'portrait-studio-dramatic',
-];
-const HUB_SHOWCASE_TEMPLATES = HUB_SHOWCASE_TEMPLATE_IDS.map(id => TEMPLATES.find(t => t.id === id)).filter(Boolean);
 // One real, on-theme image per tool card — chosen to instantly communicate
 // what that tool does, not just "a photo": 'duo' pairs two real images side
 // by side (variations / a start→end frame / a before-after edit), 'framed'
@@ -411,194 +392,283 @@ export function mountStudioSection(container, section) {
   if (isVideo) bindVideoTiles(container);
   animate(container.querySelectorAll('.studio-section-hero, .nm-studio-tool-card, .nm-img-presets-section, .nm-video-presets-section, .nm-video-showcase-section'), { opacity: [0, 1], y: [16, 0] }, { delay: i => i * .04, duration: .35 });
 }
-const FEATURED_STUDIO_TOOLS = [
-  { id: 'createImage', title: 'Create Image', desc: 'Generate high-res imagery from text prompts', icon: 'image', route: '/image/create', view: 'image-create', status: 'live' },
-  { id: 'changeBg', title: 'Change Background', desc: 'Isolate foreground and repaint backdrops', icon: 'refresh-cw', route: '/image/background', view: 'image-background', status: 'live' },
-  { id: 'imageVariations', title: 'Image Variations', desc: 'Generate creative variations preserving subject', icon: 'shuffle', route: '/image/variations', view: 'image-variations', status: 'live' },
-  { id: 'upscale', title: 'Image Upscale', desc: 'Enhance micro-textures, sharpness & detail', icon: 'maximize', route: '/image/upscale', view: 'image-upscale', status: 'live' },
-  { id: 'expand', title: 'Expand Canvas', desc: 'Outpaint and extend aspect ratios smoothly', icon: 'expand', route: '/image/expand', view: 'image-expand', status: 'live' },
-  { id: 'faceSwap', title: 'Face Swap', desc: 'Seamless identity blending and photorealism', icon: 'users', route: '/image/face-swap', view: 'image-face-swap', status: 'live' },
-  { id: 'textToVideo', title: 'Text to Video', desc: 'Generate cinematic motion clips from text', icon: 'video', route: '/video/text', view: 'video-text', status: 'live' },
-  { id: 'aiChat', title: 'AI Assistant', desc: 'Collaborate with intelligent Yieno AI', icon: 'message-square', route: '/chat', view: 'chat', status: 'live' },
-];
+// ── Studio hub (/studio) ────────────────────────────────────────────────
+// A control centre rather than a landing page: a slim console bar (real credit
+// balance), four studio cards with deliberately different weight (Image and
+// Video are the flagships, Sound and Chat the compact row), the user's own
+// recent creations, one masonry of starter templates, and a typographic index
+// of every tool. Nothing here is a claim the product can't back: counts come
+// from toolsConfig.js / TEMPLATES, "Jump back in" is the user's real Library
+// data, and no studio is labelled "Live" (Video's backend is currently a stub,
+// so the card states only how many tools it has).
 
-const STUDIO_SUITES = [
-  {
-    id: 'image',
-    route: '/image',
-    view: 'image',
-    tag: '7 Tools · Live',
-    isLive: true,
-    title: 'Image Studio',
-    desc: 'Generate photorealistic imagery, isolate subjects, change backgrounds, create variations, and upscale to ultra-HD.',
-    images: ['/template-previews/product-perfume-bottle.jpg', '/template-previews/art-cyberpunk-city.jpg', '/template-previews/portrait-golden-hour.jpg'],
-    action: 'Open Image Studio',
-  },
-  {
-    id: 'video',
-    route: '/video',
-    view: 'video',
-    tag: '7 Tools · Live',
-    isLive: true,
-    title: 'Video Studio',
-    desc: 'Transform text and image keyframes into fluid video scenes, camera motion, and cinematic sequences.',
-    images: ['/template-previews/cinematic-city-dusk.jpg', '/template-previews/fashion-streetwear.jpg', '/template-previews/thumbnail-travel-vlog.jpg'],
-    action: 'Open Video Studio',
-  },
-  {
-    id: 'chat',
-    route: '/chat',
-    view: 'chat',
-    tag: 'Yieno AI · Live',
-    isLive: true,
-    title: 'Yieno AI Assistant',
-    desc: 'Collaborate with an intelligent prompt engineer to brainstorm concepts, craft high-performing prompts, and format film-grade briefs.',
-    images: ['/template-previews/logo-tech-startup.jpg'],
-    action: 'Open Yieno AI',
-  },
+// Template picks for the masonry — a spread of shapes/subjects, no logo tiles.
+const HUB_TEMPLATE_IDS = [
+  'product-perfume-bottle', 'portrait-golden-hour', 'interior-cozy-cafe', 'fashion-streetwear',
+  'art-cyberpunk-city', '3d-product-pedestal', 'cinematic-city-dusk', 'food-pizza-overhead',
 ];
+// Tile shapes cycle so the columns stay uneven — the point of a masonry.
+const HUB_TEMPLATE_SHAPES = ['tall', 'square', 'wide', 'tall', 'square', 'tall', 'wide', 'square'];
+const HUB_TEMPLATES = HUB_TEMPLATE_IDS.map(id => TEMPLATES.find(t => t.id === id)).filter(Boolean);
+const HUB_HERO = TEMPLATES.find(t => t.id === 'cinematic-desert-hero') || TEMPLATES[0];
+const HUB_VIDEO_CLIP = '/videos/showcase/video_01_tokyo_drone.mp4';
+const HUB_VIDEO_POSTER = '/template-previews/cinematic-city-dusk.jpg';
 
-// Sound has no photo stills to collage (audio has nothing to show as a
-// still), so its card builds the same 3-panel strip out of abstract audio
-// visuals instead — animated bars, speaker rings, a sine wave — each on its
-// own gradient, sized like the photo tiles (see .studio-suite-panel in
-// css/styles.css). Inserted before Chat so the hub reads Image, Video, Sound,
-// Chat, same order as the nav dropdown.
-const SOUND_BAR_HEIGHTS = [0.5, 0.9, 0.65, 1, 0.7, 0.95, 0.55, 0.85, 0.6, 0.8, 0.45];
-function soundPanelsHTML() {
-  const bars = SOUND_BAR_HEIGHTS
-    .map((h, i) => `<i style="height:${Math.round(h * 110)}px;animation-delay:${(i * 0.08).toFixed(2)}s"></i>`)
-    .join('');
-  return `
-    <div class="studio-suite-panel studio-suite-panel--violet"><div class="studio-suite-panel-inner ssp-bars">${bars}</div></div>
-    <div class="studio-suite-panel studio-suite-panel--cyan"><div class="studio-suite-panel-inner ssp-rings"></div></div>
-    <div class="studio-suite-panel studio-suite-panel--pink"><div class="studio-suite-panel-inner">
-      <svg width="130" height="60" viewBox="0 0 120 60" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M2 30 Q12 2 22 30 T42 30 T62 30 T82 30 T102 30 T118 30"/></svg>
-    </div></div>`;
+function escAttr(value) {
+  return String(value ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 }
 
-STUDIO_SUITES.splice(2, 0, {
-  id: 'sound',
-  route: '/sound',
-  view: 'sound',
-  tag: '3 Tools · Live',
-  isLive: true,
-  title: 'Sound Studio',
-  desc: 'Create original music from a prompt, turn text into natural spoken audio, and generate sound effects in seconds.',
-  images: [],
-  panels: true,
-  action: 'Open Sound Studio',
-});
+function toolChips(section) {
+  return toolsForSection(section)
+    .map(t => `<a class="hub-chip" href="${t.route}" data-view="${t.view}">${t.title}</a>`)
+    .join('');
+}
+
+// Deterministic, uneven bar heights (percent) for the waveform — looks like
+// audio without being random on every visit.
+function waveformBars(count) {
+  return Array.from({ length: count }, (_, i) => {
+    const h = 22 + Math.round(Math.abs(Math.sin(i * 0.55) * Math.cos(i * 0.21)) * 70);
+    return `<i style="--h:${h};--d:${(i * 0.06).toFixed(2)}s"></i>`;
+  }).join('');
+}
+
+function recentTileHTML(g) {
+  const type = g.type === 'video' ? 'video' : g.type === 'audio' ? 'audio' : 'image';
+  const iconName = type === 'video' ? 'video' : type === 'audio' ? 'music' : 'image';
+  const label = escAttr((g.prompt || '').slice(0, 90));
+  let media;
+  if (type === 'video') media = `<video src="${escAttr(g.output_url)}#t=0.1" muted playsinline preload="metadata"></video>`;
+  else if (type === 'audio') media = `<div class="hub-recent-audio"><div class="hub-recent-bars">${waveformBars(18)}</div><span>${label}</span></div>`;
+  else media = `<img src="${escAttr(g.output_url)}" alt="" loading="lazy">`;
+  return `
+    <a class="hub-recent-tile hub-recent-tile--${type}" href="/library" data-view="library" title="${label}">
+      ${media}
+      <span class="hub-recent-type" aria-label="${type}">${icon(iconName, 13)}</span>
+    </a>`;
+}
+
+// The signed-in user's latest finished generations, straight from the same
+// query the Library page uses. Hidden entirely if it can't load — the hub
+// never shows an error for an optional section.
+async function loadRecent(container) {
+  const section = container.querySelector('#hub-recent');
+  const rail = container.querySelector('#hub-recent-rail');
+  if (!section || !rail) return;
+  try {
+    const rows = await getMyGenerations({ limit: 12 });
+    if (!container.querySelector('#hub-recent')) return; // navigated away meanwhile
+    const done = rows.filter(g => g.status === 'complete' && g.output_url).slice(0, 6);
+    rail.innerHTML = done.length
+      ? done.map(recentTileHTML).join('')
+      : `<p class="hub-recent-empty">Nothing here yet. Whatever you create will show up here.</p>`;
+    bind(rail);
+    section.hidden = false;
+    section.classList.add('is-visible');
+  } catch (err) {
+    console.warn('[hub] could not load recent creations:', err?.message || err);
+  }
+}
+
+// The landing CTA lives in the app-wide footer (rendered once, not per page),
+// so the hub hides it for signed-in users and must put it back when the user
+// leaves — otherwise it would stay hidden on every other page too. The router
+// keeps each view mounted and just sets display:none on the ones you navigate
+// away from, so "left the hub" means the container was hidden (or removed or
+// re-rendered), not only removed. One watcher at a time.
+let footerCtaWatcher = null;
+function hideFooterCta(container) {
+  const cta = document.querySelector('.nm-footer-hero-cta');
+  if (!cta) return;
+  footerCtaWatcher?.disconnect();
+  cta.style.display = 'none';
+  const hubGone = () => !container.isConnected || container.style.display === 'none' || !container.querySelector('.studio-hub-page');
+  const obs = new MutationObserver(() => {
+    if (hubGone()) { cta.style.display = ''; obs.disconnect(); if (footerCtaWatcher === obs) footerCtaWatcher = null; }
+  });
+  obs.observe(container, { childList: true, attributes: true, attributeFilter: ['style'] });
+  if (container.parentNode) obs.observe(container.parentNode, { childList: true });
+  footerCtaWatcher = obs;
+}
+
+async function hydrateHubAccount(container) {
+  const slot = container.querySelector('#hub-account');
+  if (!slot) return;
+  let user = null;
+  try { user = await getCurrentUser(); } catch { /* treated as signed out */ }
+  if (!container.querySelector('.studio-hub-page')) return;
+
+  if (!user) {
+    slot.innerHTML = `<button type="button" class="hub-signin" id="hub-signin">Sign in — 10 free credits daily</button>`;
+    slot.querySelector('#hub-signin')?.addEventListener('click', () => document.dispatchEvent(new CustomEvent('auth:open')));
+    return;
+  }
+
+  hideFooterCta(container);
+  let acct = getAccount();
+  if (typeof acct?.credits !== 'number') {
+    try { await refreshCredits(); acct = getAccount(); } catch { /* fall through to no balance */ }
+  }
+  if (!container.querySelector('.studio-hub-page')) return;
+  if (typeof acct?.credits === 'number') {
+    slot.innerHTML = `
+      <a class="hub-credits" href="/pricing" data-view="pricing" title="Credit balance — view plans">
+        <span class="hub-credits-dot" aria-hidden="true"></span>
+        <strong>${acct.credits}</strong><span>/ ${acct.max} credits</span>
+      </a>`;
+    bind(slot);
+  }
+  loadRecent(container);
+}
+
+// Scroll-triggered reveal with a light stagger (--i set in the markup). Under
+// reduced motion — or without IntersectionObserver — everything just shows.
+function setupHubReveal(root) {
+  const items = [...root.querySelectorAll('[data-reveal]')];
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || !('IntersectionObserver' in window)) { items.forEach(el => el.classList.add('is-visible')); return; }
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('is-visible'); io.unobserve(e.target); } });
+  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+  items.forEach(el => io.observe(el));
+}
+
+// The Video card's clip loops muted but only while on screen (and never under
+// reduced motion); the Sound card's waveform only animates while in view.
+function setupHubMedia(root) {
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const video = root.querySelector('.hub-card-video');
+  const sound = root.querySelector('.hub-card--sound');
+  if (video && reduce) { video.removeAttribute('autoplay'); video.pause(); }
+  if (!('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.target === video && !reduce) { e.isIntersecting ? video.play().catch(() => {}) : video.pause(); }
+      if (e.target === sound) sound.classList.toggle('is-inview', e.isIntersecting);
+    });
+  }, { threshold: 0.25 });
+  if (video) io.observe(video);
+  if (sound) io.observe(sound);
+}
 
 export function mountStudioHub(container) {
+  const imageTools = toolsForSection('image').length;
+  const videoTools = toolsForSection('video').length;
+  const soundTools = toolsForSection('sound').length;
+
+  const indexCol = (title, view, section, extra = '') => `
+    <div>
+      <h3><a href="${viewToPath(view)}" data-view="${view}">${title}</a></h3>
+      <ul>
+        ${toolsForSection(section).map(t => `<li><a href="${t.route}" data-view="${t.view}">${t.title}</a>${t.status !== 'live' ? '<em>Soon</em>' : ''}</li>`).join('')}
+        ${extra}
+      </ul>
+    </div>`;
+
   container.innerHTML = `
-    <div class="creator-wrap view-enter nm-studio-section studio-hub-page">
-      <header class="studio-hub-header">
-        <div class="studio-hub-hero-badge">
-          ${icon('sparkles', 13)} ALL-IN-ONE CREATIVE STUDIO
+    <div class="creator-wrap view-enter nm-studio-section studio-hub-page hub">
+      <header class="hub-bar">
+        <div>
+          <span class="section-eyebrow">STUDIO</span>
+          <h1 class="hub-title">Studio</h1>
+          <p class="hub-sub">Choose a studio to start creating.</p>
         </div>
-        <h1 class="studio-hub-title">Next-Gen AI Creation Suite</h1>
-        <p class="studio-hub-sub">
-          Generate photorealistic artwork, manipulate backgrounds with subject locks, create cinematic video motion, and collaborate with AI in one seamless workspace.
-        </p>
-        <div class="studio-hub-stats-row">
-          <span class="studio-hub-stat-pill">${icon('image', 13)} 7 Image Tools</span>
-          <span class="studio-hub-stat-pill">${icon('video', 13)} 7 Video Tools</span>
-          <span class="studio-hub-stat-pill">${icon('music', 13)} 3 Sound Tools</span>
-          <span class="studio-hub-stat-pill">${icon('layers', 13)} 40+ Templates</span>
-          <span class="studio-hub-stat-pill">${icon('message-square', 13)} Yieno AI Assistant</span>
-        </div>
+        <div class="hub-account" id="hub-account"></div>
       </header>
 
-      <!-- 3 Major Studio Suite Cards -->
-      <div class="studio-suites-grid">
-        ${STUDIO_SUITES.map(suite => `
-          <a class="studio-suite-card" href="${suite.route}" data-view="${suite.view}">
-            <div class="studio-suite-media">
-              <div class="studio-suite-collage">
-                ${suite.images.map(img => `<img src="${img}" alt="${suite.title}" loading="lazy" />`).join('')}
-                ${suite.panels ? soundPanelsHTML() : ''}
-              </div>
-              <span class="studio-suite-badge${suite.isLive ? ' studio-suite-badge--live' : ''}">${suite.tag}</span>
-            </div>
-            <div class="studio-suite-body">
-              <h2>${suite.title}</h2>
-              <p>${suite.desc}</p>
-              <span class="studio-suite-link">${suite.action} ${icon('arrow-right', 14)}</span>
-            </div>
-          </a>
-        `).join('')}
+      <div class="hub-grid">
+        <article class="hub-card hub-card--image" data-reveal style="--i:0">
+          ${HUB_HERO ? `<img class="hub-card-bg" src="${HUB_HERO.preview}" alt="" loading="lazy">` : ''}
+          <div class="hub-card-shade" aria-hidden="true"></div>
+          <div class="hub-card-body">
+            <span class="hub-pill">Image · ${imageTools} tools</span>
+            <h2><a class="hub-card-main" href="/image" data-view="image">Image Studio</a></h2>
+            <p>Generate images from a prompt, then refine, extend, upscale or swap the background.</p>
+            <div class="hub-chips">${toolChips('image')}</div>
+          </div>
+        </article>
+
+        <article class="hub-card hub-card--video" data-reveal style="--i:1">
+          <video class="hub-card-bg hub-card-video" src="${HUB_VIDEO_CLIP}" poster="${HUB_VIDEO_POSTER}" muted loop playsinline autoplay preload="metadata" aria-hidden="true"></video>
+          <div class="hub-card-shade" aria-hidden="true"></div>
+          <div class="hub-card-body">
+            <span class="hub-pill">Video · ${videoTools} tools</span>
+            <h2><a class="hub-card-main" href="/video" data-view="video">Video Studio</a></h2>
+            <p>Turn a prompt or a pair of frames into motion.</p>
+          </div>
+        </article>
+
+        <article class="hub-card hub-card--sound" data-reveal style="--i:0">
+          <div class="hub-sound-viz" aria-hidden="true">${waveformBars(30)}</div>
+          <div class="hub-card-body">
+            <span class="hub-pill">Sound · ${soundTools} tools</span>
+            <h2><a class="hub-card-main" href="/sound" data-view="sound">Sound Studio</a></h2>
+            <p>Music from a prompt, natural speech and sound effects.</p>
+            <div class="hub-chips">${toolChips('sound')}</div>
+          </div>
+        </article>
+
+        <article class="hub-card hub-card--chat" data-reveal style="--i:1">
+          <div class="hub-chat-motif" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="hub-card-body">
+            <span class="hub-pill">Free to use</span>
+            <h2><a class="hub-card-main" href="/chat" data-view="chat">Yieno AI Assistant</a></h2>
+            <p>Brainstorm ideas and tighten your prompts before you generate.</p>
+          </div>
+        </article>
       </div>
 
-      <!-- Quick Direct Tool Launcher -->
-      <section class="studio-launcher-section">
-        <div class="nm-studio-stub-head">
+      <section class="hub-section hub-recent" id="hub-recent" data-reveal hidden>
+        <div class="hub-section-head">
           <div>
-            <span class="section-eyebrow">QUICK LAUNCH</span>
-            <h2>Direct Tool Shortcuts</h2>
+            <span class="section-eyebrow">JUMP BACK IN</span>
+            <h2>Your latest creations</h2>
           </div>
-          <a href="/image" data-view="image">View all image tools ${icon('arrow-right', 13)}</a>
+          <a class="hub-link" href="/library" data-view="library">Open Library ${icon('arrow-right', 13)}</a>
         </div>
-        <div class="studio-launcher-grid">
-          ${FEATURED_STUDIO_TOOLS.map(tool => `
-            <a class="studio-launcher-card" href="${tool.route}" data-view="${tool.view}">
-              <div class="studio-launcher-top">
-                <span class="studio-launcher-icon">${icon(tool.icon, 16)}</span>
-                <span class="studio-launcher-tag${tool.status === 'live' ? ' studio-launcher-tag--live' : ''}">${tool.status === 'live' ? 'Live' : 'Soon'}</span>
-              </div>
-              <h3>${tool.title}</h3>
-              <p>${tool.desc}</p>
-              <span class="studio-launcher-action">Launch ${icon('arrow-up-right', 13)}</span>
-            </a>
-          `).join('')}
-        </div>
+        <div class="hub-recent-rail" id="hub-recent-rail"></div>
       </section>
 
-      <!-- Templates Teaser -->
-      <section class="nm-studio-stub-section">
-        <div class="nm-studio-stub-head">
+      <section class="hub-section" data-reveal>
+        <div class="hub-section-head">
           <div>
-            <span class="section-eyebrow">READY-TO-USE PRESETS</span>
-            <h2>Starter Templates</h2>
+            <span class="section-eyebrow">TEMPLATES</span>
+            <h2>Start from a template</h2>
           </div>
-          <a href="/templates" data-view="templates">Browse all 40+ templates ${icon('arrow-right', 13)}</a>
+          <a class="hub-link" href="/templates" data-view="templates">Browse all ${TEMPLATES.length} templates ${icon('arrow-right', 13)}</a>
         </div>
-        <div class="studio-hub-templates-rail">
-          ${STUDIO_TEASER_TEMPLATES.map(t => `
-            <button class="studio-template-card" type="button" data-preset-id="${t.id}" title="${t.title}">
-              <div class="studio-template-thumb">
-                <img src="${t.preview}" alt="${t.title}" loading="lazy" />
-                <span class="studio-template-tag">${t.category}</span>
-              </div>
-              <div class="studio-template-info">
-                <span class="studio-template-name">${t.title}</span>
-                <span class="studio-template-action">${icon('zap', 12)} Use prompt</span>
-              </div>
-            </button>
-          `).join('')}
-        </div>
-      </section>
-
-      <!-- Real Renders Showcase -->
-      <section class="nm-studio-stub-section">
-        <div class="nm-studio-stub-head">
-          <div>
-            <span class="section-eyebrow">COMMUNITY SPOTLIGHT</span>
-            <h2>Real Renders From the Studio</h2>
-          </div>
-          <a href="/templates" data-view="templates">See full gallery ${icon('arrow-right', 13)}</a>
-        </div>
-        <p class="nm-img-section-sub">Every image below is a real render from the studio. Hover to preview prompt, click to create.</p>
-        <div class="nm-img-examples-grid nm-studio-hub-showcase">
-          ${HUB_SHOWCASE_TEMPLATES.map(t => `
-            <button class="nm-img-example-tile" type="button" data-preset-id="${t.id}" aria-label="${t.title} — use this prompt">
-              <img src="${t.preview}" alt="${t.title}" loading="lazy">
-              <span class="nm-img-example-overlay"><em>${t.prompt}</em></span>
+        <div class="hub-masonry">
+          ${HUB_TEMPLATES.map((t, i) => `
+            <button class="hub-tpl hub-tpl--${HUB_TEMPLATE_SHAPES[i % HUB_TEMPLATE_SHAPES.length]}" type="button" data-preset-id="${t.id}" data-reveal style="--i:${i % 4}" aria-label="${escAttr(t.title)} — open in Image Studio with this prompt">
+              <img src="${t.preview}" alt="" loading="lazy">
+              <span class="hub-tpl-cap">
+                <span class="hub-tpl-cat">${t.category}</span>
+                <span class="hub-tpl-title">${t.title}</span>
+                <span class="hub-tpl-use">Use this prompt ${icon('arrow-right', 12)}</span>
+              </span>
             </button>`).join('')}
         </div>
       </section>
+
+      <nav class="hub-index" aria-label="All tools" data-reveal>
+        ${indexCol('Image', 'image', 'image')}
+        ${indexCol('Video', 'video', 'video')}
+        ${indexCol('Sound', 'sound', 'sound')}
+        <div>
+          <h3><a href="${viewToPath('chat')}" data-view="chat">Assistant</a></h3>
+          <ul>
+            <li><a href="${viewToPath('chat')}" data-view="chat">Yieno AI Chat</a></li>
+            <li><a href="${viewToPath('templates')}" data-view="templates">Templates</a></li>
+            <li><a href="${viewToPath('library')}" data-view="library">Library</a></li>
+          </ul>
+        </div>
+      </nav>
     </div>`;
+
   bind(container);
   bindPresetTiles(container);
-  animate(container.querySelectorAll('.studio-hub-header, .studio-suite-card, .studio-launcher-card, .nm-studio-stub-section'), { opacity: [0, 1], y: [16, 0] }, { delay: i => i * .04, duration: .36 });
+  const root = container.querySelector('.studio-hub-page');
+  setupHubReveal(root);
+  setupHubMedia(root);
+  hydrateHubAccount(container);
 }
