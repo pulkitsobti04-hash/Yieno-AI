@@ -44,7 +44,14 @@ export default function handler(req, res) {
       try {
         const snapshot = readFileSync(join(process.cwd(), 'prerendered', file), 'utf8');
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
-        res.setHeader('Cache-Control', 'public, max-age=300');
+        // `private`, not `public`: the CDN keys this response by URL only, so a
+        // public snapshot answered to ONE crawler was then served to every real
+        // browser on that URL for 5 minutes — and for routes with no snapshot
+        // of their own (/studio, /image, /sound, …) that snapshot is the home
+        // page, which crashes the app's router (blank page). Vary is a second
+        // guard for any cache that does honour it.
+        res.setHeader('Cache-Control', 'private, max-age=300');
+        res.setHeader('Vary', 'User-Agent');
         res.status(200).send(snapshot);
         return;
       } catch (err) {
@@ -62,5 +69,6 @@ export default function handler(req, res) {
   // new deployments, because the function itself never told Vercel — or any
   // shared/CDN cache in front of it — that its output must never be cached.
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+  res.setHeader('Vary', 'User-Agent');
   res.status(200).send(html);
 }
