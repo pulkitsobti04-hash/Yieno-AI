@@ -465,7 +465,10 @@ export function mountLiveVideoToolPage(container, tool) {
     } catch (err) {
       if (err?.needsAuth) {
         document.dispatchEvent(new CustomEvent('auth:open'));
-      } else if (err?.status === 402 || (err?.error && err.error.includes('credit')) || (err?.message && err.message.includes('credit'))) {
+      } else if (err?.status === 402) {
+        // Only a real "payment required" response opens the paywall (a 503
+        // whose text said "no credits were charged" used to match on the word
+        // "credit" and show a top-up modal for an outage).
         showOutOfCreditsModal(config.credits);
       } else {
         document.dispatchEvent(new CustomEvent('toast:show', {

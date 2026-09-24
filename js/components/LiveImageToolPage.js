@@ -539,7 +539,11 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
       resultView.style.display = 'none';
       if (err?.needsAuth) {
         document.dispatchEvent(new CustomEvent('auth:open'));
-      } else if (err?.status === 402 || (typeof err?.error === 'string' && err.error.includes('credit')) || (typeof err?.message === 'string' && err.message.includes('credit'))) {
+      } else if (err?.status === 402) {
+        // Only a real "payment required" response opens the paywall. This used
+        // to also match any error text containing the word "credit", so a
+        // provider outage whose message said "no credits were charged" sent
+        // users to a top-up screen for a service that was simply down.
         showOutOfCreditsModal(tierCost(selectedQuality));
       } else {
         const errorText = typeof err?.error === 'string' ? err.error : (typeof err?.message === 'string' ? err.message : 'Could not process image. Please try again.');
