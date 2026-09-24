@@ -3813,7 +3813,11 @@ body {
   margin: 0 auto;
 }
 @media (max-width: 960px) {
-  .image-mode-wrap { grid-template-columns: 1fr; }
+  /* minmax(0, 1fr), not 1fr: a bare 1fr is minmax(auto, 1fr), so the column
+     grew to the widest child's min-content (Create Image's empty-state preset
+     cards, ~909px) instead of the container — the whole composer rendered
+     ~2.5x too wide on a phone and was clipped by overflow-x:hidden. */
+  .image-mode-wrap { grid-template-columns: minmax(0, 1fr); }
 }
 .nm-panel {
   background: var(--bg-surface);
@@ -4583,7 +4587,7 @@ body {
 .nm-chat-helper-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0 2px; }
 
 @media (max-width: 980px) {
-  .image-mode-wrap { grid-template-columns: 1fr; }
+  .image-mode-wrap { grid-template-columns: minmax(0, 1fr); }
   .creator-panels { grid-template-columns: 1fr; }
 }
 
