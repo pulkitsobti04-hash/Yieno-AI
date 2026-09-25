@@ -159,7 +159,7 @@ async function submitFalJob(modelId, input) {
   if (!json.status_url || !json.response_url) {
     throw new Error(`fal.ai submit response is missing status_url/response_url: ${text.slice(0, 300)}`);
   }
-  return { requestId: json.request_id, statusUrl: json.status_url, responseUrl: json.response_url };
+  return { requestId: json.request_id, statusUrl: json.status_url, responseUrl: json.response_url, cancelUrl: json.cancel_url || null };
 }
 
 async function pollFalJob({ statusUrl, responseUrl }, maxPollMs = MAX_POLL_MS) {
@@ -415,7 +415,7 @@ export async function editFluxImage({ prompt, imageUrls }) {
 //     output-audio-minute, rounded up to the nearest minute. Its
 //     `music_length_ms` field has NO fixed default (confirmed via its
 //     parameter description: "if not provided, the model will choose a
-//     length based on the prompt") — so generateElevenLabsMusic() always
+//     length based on the prompt") — so startElevenLabsMusic() always
 //     sends a fixed 60000 (60s = 1 billed minute) explicitly, making the
 //     real cost per generation a known $0.60 rather than an unpredictable
 //     model-chosen length. api/_lib/credits.js's createMusicPremium (30
@@ -494,37 +494,105 @@ async function pollFalAudioJob({ statusUrl, responseUrl }, maxPollMs = MAX_POLL_
   throw new Error(`fal.ai generation timed out after ${maxPollMs / 1000}s.`);
 }
 
+// ── Create Music: submit-then-poll ─────────────────────────────────────
+// Music is the one Sound tool that can't finish inside a single request:
+// measured against the live models, MiniMax Music v1.5 takes ~89s and
+// ElevenLabs Music ~14s, versus a 22s poll budget and a 30s function limit.
+// So these two only SUBMIT and return the queue handle ({ requestId,
+// statusUrl, responseUrl, cancelUrl }); api/sound.js stores it server-side on
+// the generation row and api/sound-status.js checks it later via
+// checkFalAudioJob() — see api/_lib/soundJobs.js.
+
 /**
- * Text-to-music via MiniMax Music v1.5 — the "Standard" Create Music preset.
- * Requires real lyrics (`prompt`) separately from a style/genre description
- * (`lyricsPrompt`) — see the file-header comment above for why these can't
- * be collapsed into one field. Returns `{ url, content_type, file_name,
- * file_size }`.
+ * Submits a "Standard" Create Music job (MiniMax Music v1.5). Requires real
+ * lyrics (`prompt`) separately from a style/genre description
+ * (`lyrics_prompt`) — see the file-header comment above for why these can't
+ * be collapsed into one field. Returns the queue handle immediately.
  */
-export async function generateMiniMaxMusic({ lyrics, style }) {
+export async function startMiniMaxMusic({ lyrics, style }) {
   if (!lyrics || !style) {
-    throw new Error('generateMiniMaxMusic requires both lyrics and a style description.');
+    throw new Error('startMiniMaxMusic requires both lyrics and a style description.');
   }
-  const submitted = await submitFalJob(MODEL_MUSIC_STANDARD, {
+  return submitFalJob(MODEL_MUSIC_STANDARD, {
     prompt: lyrics,
     lyrics_prompt: style,
   });
-  return pollFalAudioJob(submitted);
 }
 
 /**
- * Text-to-music via ElevenLabs Music — the "Premium Quality" Create Music
- * preset. Always generates a fixed ELEVENLABS_MUSIC_LENGTH_MS (60s) clip —
- * see that constant's comment for why. Returns `{ url, content_type,
- * file_name, file_size }`.
+ * Submits a "Premium Quality" Create Music job (ElevenLabs Music). Always
+ * requests a fixed ELEVENLABS_MUSIC_LENGTH_MS (60s) clip — see that
+ * constant's comment for why. Returns the queue handle immediately.
  */
-export async function generateElevenLabsMusic({ prompt, instrumental = false }) {
-  const submitted = await submitFalJob(MODEL_MUSIC_PREMIUM, {
+export async function startElevenLabsMusic({ prompt, instrumental = false }) {
+  return submitFalJob(MODEL_MUSIC_PREMIUM, {
     prompt,
     music_length_ms: ELEVENLABS_MUSIC_LENGTH_MS,
     force_instrumental: !!instrumental,
   });
-  return pollFalAudioJob(submitted);
+}
+
+/**
+ * One non-blocking look at a submitted audio job. Never throws — returns:
+ *   { state: 'pending', stage: 'queued' | 'composing' }
+ *   { state: 'completed', audio: { url, content_type, ... } }
+ *   { state: 'failed', error }   — the job itself failed (or the provider
+ *                                   rejected the handle); safe to refund
+ *   { state: 'unknown' }         — a network blip / provider 5xx / 429: says
+ *                                   nothing about the job, so callers must
+ *                                   NOT treat it as a failure (refunding on a
+ *                                   transient blip would give away a song
+ *                                   that then finishes anyway)
+ */
+export async function checkFalAudioJob({ statusUrl, responseUrl }) {
+  const headers = authHeaders();
+
+  let statusRes, status;
+  try {
+    statusRes = await fetch(statusUrl, { headers, signal: AbortSignal.timeout(10000) });
+    status = await statusRes.json().catch(() => null);
+  } catch {
+    return { state: 'unknown' };
+  }
+  if (!statusRes.ok) {
+    if (statusRes.status >= 500 || statusRes.status === 429) return { state: 'unknown' };
+    const msg = extractFalErrorMessage(status?.detail) || extractFalErrorMessage(status?.error);
+    return { state: 'failed', error: new Error(msg || `fal.ai status check failed with HTTP ${statusRes.status}`) };
+  }
+  if (status?.error || status?.error_type) {
+    return { state: 'failed', error: new Error(extractFalErrorMessage(status.error) || `fal.ai job failed (${status.error_type})`) };
+  }
+  if (status?.status !== 'COMPLETED') {
+    return { state: 'pending', stage: status?.status === 'IN_QUEUE' ? 'queued' : 'composing' };
+  }
+
+  let resultRes, result;
+  try {
+    resultRes = await fetch(responseUrl, { headers, signal: AbortSignal.timeout(15000) });
+    result = await resultRes.json().catch(() => null);
+  } catch {
+    return { state: 'unknown' };
+  }
+  if (!resultRes.ok) {
+    if (resultRes.status >= 500 || resultRes.status === 429) return { state: 'unknown' };
+    const msg = extractFalErrorMessage(result?.detail) || extractFalErrorMessage(result?.error);
+    return { state: 'failed', error: new Error(msg || `fal.ai result fetch failed with HTTP ${resultRes.status}`) };
+  }
+  if (result?.error || result?.error_type) {
+    return { state: 'failed', error: new Error(extractFalErrorMessage(result.error) || `fal.ai generation failed (${result.error_type})`) };
+  }
+  if (!result?.audio?.url) {
+    return { state: 'failed', error: new Error('fal.ai returned no audio output') };
+  }
+  return { state: 'completed', audio: result.audio };
+}
+
+/** Best-effort cancel of a queued/running job (a no-op if it already finished). Never throws. */
+export async function cancelFalJob(cancelUrl) {
+  if (!cancelUrl) return;
+  try {
+    await fetch(cancelUrl, { method: 'PUT', headers: authHeaders(), signal: AbortSignal.timeout(8000) });
+  } catch {}
 }
 
 /**

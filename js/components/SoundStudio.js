@@ -16,11 +16,10 @@
 // image-specific styling, and reusing them keeps Sound visually consistent
 // with Image/Video without a new stylesheet.
 import { animate } from '../motion.js';
-import { generateMusic, getSoundQualityPricing } from '../services/novaApi.js';
+import { submitMusic, pollMusic, getSoundQualityPricing } from '../services/novaApi.js';
 import { refreshCredits } from './HeaderPanel.js';
 import { showOutOfCreditsModal } from '../services/creditsModal.js';
 import { icon } from '../services/icons.js';
-import { synthesisHudHTML, startSynthesisTimer, stopSynthesisTimer } from '../services/synthesisHud.js';
 import { MUSIC_TEMPLATES_STANDARD, MUSIC_TEMPLATES_PREMIUM } from '../data/soundTemplates.js';
 import { buildToolPageShell, bindToolPageBack } from './ToolPageShell.js';
 
@@ -43,6 +42,24 @@ let musicPrompt     = '';
 let musicInstrumental = false;
 let musicGenerating = false;
 let musicResults    = []; // [{ url, label }]
+let musicError      = null; // { message, noRetry? } shown in place of the results
+let musicJob        = null; // the job currently being watched: { generationId, quality, label, credits, startedAt }
+let watchToken      = 0;    // bumped to cancel a running watchJob() (stop watching / new job / leaving the page)
+let hudTimer        = null;
+let hudStage        = 'queued';
+
+// A Create Music job runs on the server for 15s–2min, so the browser only
+// watches it. Remembering the job id lets a refresh or a return visit pick the
+// track back up instead of losing it (see resumeSavedJob()).
+const JOB_KEY = 'yieno:sound:music-job';
+function saveJob(job) { try { localStorage.setItem(JOB_KEY, JSON.stringify(job)); } catch {} }
+function clearJob() { try { localStorage.removeItem(JOB_KEY); } catch {} }
+function loadJob() {
+  try {
+    const job = JSON.parse(localStorage.getItem(JOB_KEY) || 'null');
+    return job && typeof job.generationId === 'string' ? job : null;
+  } catch { return null; }
+}
 
 function musicTierCost(tierId) {
   const real = musicPricing?.[tierId];
@@ -164,23 +181,89 @@ function setMusicButtonState(state) {
   }
 }
 
-function renderMusicResults(errorState = null) {
+// Loading screen for a music job. Reuses the shared synthesis HUD's markup and
+// classes, but its own copy: the shared one narrates an image render ("latent
+// diffusion") and is timed for a ~15s job, while a song takes 15s–2min.
+function musicHudHTML() {
+  const eta = musicJob?.quality === 'premium'
+    ? 'Usually about 15–30 seconds.'
+    : 'Usually 1–2 minutes — you can keep this page open.';
+  return `
+    <div class="nm-synthesis-hud" id="nm-synthesis-hud">
+      <div class="nm-synthesis-scanline" aria-hidden="true"></div>
+      <div class="nm-synthesis-radar" aria-hidden="true"></div>
+      <h3 class="nm-synthesis-title" id="music-hud-title">Sending your brief…</h3>
+      <p class="nm-synthesis-sub" id="music-hud-sub">${eta}</p>
+      <span class="nm-synthesis-elapsed" id="music-hud-elapsed">0s elapsed</span>
+      <div class="nm-synthesis-warning-wrap" id="music-hud-warn"></div>
+    </div>`;
+}
+
+function updateMusicHud() {
+  const hud = pageEl?.querySelector('#nm-synthesis-hud');
+  if (!hud) return;
+  const startedAt = musicJob?.startedAt || Date.now();
+  const seconds = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
+  const title = pageEl.querySelector('#music-hud-title');
+  const elapsed = pageEl.querySelector('#music-hud-elapsed');
+  if (title && musicJob?.generationId) {
+    title.textContent = hudStage === 'queued' ? 'Waiting in line…' : 'Composing your track…';
+  }
+  if (elapsed) elapsed.textContent = `${seconds}s elapsed`;
+
+  const warn = pageEl.querySelector('#music-hud-warn');
+  if (warn && !warn.innerHTML && seconds >= 25) {
+    warn.innerHTML = `
+      <div class="nm-synthesis-warning">
+        <span>Music takes a little while. If it fails, your credits are refunded automatically.</span>
+        <button type="button" class="nm-synthesis-cancel-btn" id="btn-music-stop-watching">Stop watching</button>
+      </div>`;
+    warn.querySelector('#btn-music-stop-watching')?.addEventListener('click', stopWatching);
+  }
+}
+
+function startHudTimer() {
+  stopHudTimer();
+  hudStage = 'queued';
+  hudTimer = setInterval(updateMusicHud, 1000);
+}
+function stopHudTimer() {
+  if (hudTimer) { clearInterval(hudTimer); hudTimer = null; }
+}
+
+// "Stop watching" only stops THIS page polling — the job keeps running on the
+// server (it can't be cancelled from here), so say so, keep the job id saved,
+// and let the user pick the track up later.
+function stopWatching() {
+  watchToken++;
+  stopHudTimer();
+  musicGenerating = false;
+  setMusicButtonState('idle');
+  renderMusicResults();
+  document.dispatchEvent(new CustomEvent('toast:show', {
+    detail: { type: 'info', title: 'Still generating', message: 'Your track keeps generating in the background. Reopen this page to pick it up — if it fails, your credits are refunded automatically.' },
+  }));
+}
+
+function renderMusicResults() {
   const area = pageEl?.querySelector('#music-results-area');
   if (!area) return;
 
   if (musicGenerating) {
-    area.innerHTML = synthesisHudHTML();
+    area.innerHTML = musicHudHTML();
+    updateMusicHud();
     return;
   }
 
-  if (errorState) {
+  if (musicError) {
     area.innerHTML = `
       <div class="nm-error-recovery-box">
-        <h4>Synthesis Interrupted</h4>
-        <p>${errorState.message || 'Something went wrong. Your credits were not deducted.'}</p>
+        <h4>${musicError.noRetry ? 'Still Generating' : 'Generation Failed'}</h4>
+        <p>${musicError.message}</p>
+        ${musicError.noRetry ? '' : `
         <button class="nm-retry-btn" type="button" id="btn-music-retry">
-          ${icon('zap', 13)} Retry Generation
-        </button>
+          ${icon('zap', 13)} Try Again
+        </button>`}
       </div>`;
     area.querySelector('#btn-music-retry')?.addEventListener('click', triggerMusicGenerate);
     return;
@@ -203,6 +286,67 @@ function renderMusicResults(errorState = null) {
       </div>
       <p class="image-result-prompt">${r.label}</p>
     </div>`).join('');
+}
+
+/**
+ * Watches one submitted job until it finishes. Shared by a fresh generate and
+ * by resuming a saved job after a refresh/return visit (`resumed: true`, which
+ * stays quiet when it can't help — never pops a sign-in modal on page load).
+ */
+async function watchJob(job, { resumed = false } = {}) {
+  const token = ++watchToken;
+  musicJob = job;
+  musicError = null;
+  musicGenerating = true;
+  setMusicButtonState('generating');
+  startHudTimer();
+  renderMusicResults();
+
+  try {
+    const res = await pollMusic(job.generationId, {
+      onStage: (stage) => { if (token === watchToken) { hudStage = stage; updateMusicHud(); } },
+      shouldContinue: () => token === watchToken,
+    });
+    if (token !== watchToken) return; // stopped watching, or superseded by a newer job
+    if (res?.audioUrl) {
+      clearJob();
+      musicResults = [{ url: res.audioUrl, label: job.label }, ...musicResults].slice(0, 12);
+      document.dispatchEvent(new CustomEvent('toast:show', {
+        detail: { type: 'success', title: 'Track ready!', message: `${job.credits ?? musicTierCost(job.quality)} credit(s) used` },
+      }));
+    }
+  } catch (err) {
+    if (token !== watchToken) return;
+    if (err?.jobFailed) {
+      clearJob(); // server already refunded
+      musicError = { message: err.error };
+      document.dispatchEvent(new CustomEvent('toast:show', { detail: { type: 'error', title: 'Generation failed', message: err.error } }));
+    } else if (err?.timedOut) {
+      musicError = { message: err.error, noRetry: true }; // job id stays saved so a return visit resumes it
+    } else if (err?.needsAuth) {
+      if (!resumed) document.dispatchEvent(new CustomEvent('auth:open')); // keep the saved job; they may sign in
+    } else if (err?.status === 404) {
+      clearJob(); // not this account's job (or gone) — nothing to resume
+    } else if (!resumed) {
+      musicError = { message: err?.error || err?.message || "We couldn't check on your track. It may still be generating — reopen this page in a moment.", noRetry: true };
+    }
+  } finally {
+    if (token === watchToken) {
+      musicGenerating = false;
+      stopHudTimer();
+      setMusicButtonState('idle');
+      renderMusicResults();
+      refreshCredits();
+    }
+  }
+}
+
+// Picks a track back up after a refresh or return visit. The server decides
+// what happened while the user was away: finished (shown now), failed (already
+// refunded), or still going.
+function resumeSavedJob() {
+  const saved = loadJob();
+  if (saved && !musicGenerating) watchJob(saved, { resumed: true });
 }
 
 async function triggerMusicGenerate() {
@@ -234,52 +378,43 @@ async function triggerMusicGenerate() {
     genArgs = { quality: 'premium', prompt, instrumental: musicInstrumental };
   }
 
+  const token = ++watchToken;
+  const label = genArgs.quality === 'standard' ? musicLyrics.split('\n')[0] : musicPrompt;
+  musicJob = { quality: genArgs.quality, label, startedAt: Date.now() }; // no generationId yet — HUD says "Sending your brief…"
+  musicError = null;
   musicGenerating = true;
   setMusicButtonState('generating');
+  startHudTimer();
   renderMusicResults();
-  startSynthesisTimer(pageEl, () => musicGenerating, () => {
-    musicGenerating = false;
-    setMusicButtonState('idle');
-    renderMusicResults();
-  });
 
+  let sub;
   try {
-    const res = await generateMusic(genArgs);
-    if (res?.audioUrl) {
-      const label = musicQuality === 'standard' ? musicLyrics.split('\n')[0] : musicPrompt;
-      musicResults = [{ url: res.audioUrl, label }, ...musicResults].slice(0, 12);
-      document.dispatchEvent(new CustomEvent('toast:show', {
-        detail: { type: 'success', title: 'Track ready!', message: `${res.credits_deducted ?? musicTierCost(musicQuality)} credit(s) used` },
-      }));
-    } else {
-      throw new Error('Music generation failed. Credits were refunded.');
-    }
+    sub = await submitMusic(genArgs);
   } catch (err) {
+    if (token !== watchToken) return;
+    stopHudTimer();
+    musicGenerating = false;
+    musicJob = null;
     if (err?.needsAuth) {
       document.dispatchEvent(new CustomEvent('auth:open'));
     } else if (err?.status === 402) {
       showOutOfCreditsModal();
     } else {
-      document.dispatchEvent(new CustomEvent('toast:show', {
-        detail: { type: 'error', title: 'Generation failed', message: err?.error || err?.message || 'Something went wrong. Credits were refunded.' },
-      }));
-      renderMusicResults({ message: err?.error || err?.message || 'Generation failed. Please try again.' });
-      musicGenerating = false;
-      stopSynthesisTimer();
-      setMusicButtonState('idle');
-      refreshCredits();
-      return;
+      const message = err?.error || err?.message || 'Something went wrong. You have not been charged.';
+      musicError = { message };
+      document.dispatchEvent(new CustomEvent('toast:show', { detail: { type: 'error', title: 'Generation failed', message } }));
     }
-  } finally {
-    musicGenerating = false;
-    stopSynthesisTimer();
     setMusicButtonState('idle');
-    const area = pageEl?.querySelector('#music-results-area');
-    if (!area?.querySelector('.nm-error-recovery-box')) {
-      renderMusicResults();
-    }
+    renderMusicResults();
     refreshCredits();
+    return;
   }
+
+  if (token !== watchToken) return;
+  const job = { generationId: sub.generationId, quality: genArgs.quality, label, credits: sub.credits_deducted, startedAt: musicJob.startedAt };
+  saveJob(job);
+  refreshCredits(); // credits were deducted at submit
+  await watchJob(job);
 }
 
 function bindMusicModeEvents() {
@@ -340,7 +475,7 @@ export function mountSoundStudio(container) {
     eyebrow: 'Sound',
     title: 'Create music.',
     sub: 'Describe a song or instrumental, pick a tier, and generate.',
-    metaLine: 'AI music generation  ·  Standard: lyrics + style  ·  Premium Quality: one prompt, 60s track',
+    metaLine: 'AI music generation  ·  Standard: lyrics + style, length varies with your prompt  ·  Premium Quality: one prompt, fixed 60-second track',
     bodyId: 'mode-workspace',
   });
   bindToolPageBack(container, 'sound');
@@ -350,6 +485,11 @@ export function mountSoundStudio(container) {
   bindMusicModeEvents();
 
   renderMusicResults();
+  // Coming back mid-job (refresh, or navigated away and returned): a watcher
+  // that's still running just needs its button state restored on the new DOM;
+  // otherwise pick a saved job back up from where the server left it.
+  if (musicGenerating) setMusicButtonState('generating');
+  else resumeSavedJob();
 
   animate(container.querySelectorAll('.studio-header'), { opacity: [0, 1], y: [18, 0] }, { duration: 0.42, easing: [0.16, 1, 0.3, 1] });
 

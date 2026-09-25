@@ -37,6 +37,7 @@ create table if not exists public.generations (
   output_url    text,
   status        text not null default 'pending' check (status in ('pending', 'complete', 'failed')),
   credits_spent integer not null default 0,
+  provider_job  jsonb,  -- async music jobs only; see migrations/20260924_generations_provider_job.sql
   created_at    timestamptz not null default now()
 );
 

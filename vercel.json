@@ -17,6 +17,9 @@
     },
     "api/sound-tools.js": {
       "maxDuration": 30
+    },
+    "api/sound-status.js": {
+      "maxDuration": 30
     }
   },
   "rewrites": [

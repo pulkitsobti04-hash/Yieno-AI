@@ -82,7 +82,7 @@ export const CREDIT_COSTS = {
   // named in any user-facing text) — confirmed real cost $0.60/output-audio-
   // minute, rounded up to the nearest minute, on its fal.ai model page. We
   // always request a fixed music_length_ms of 60000 (60s, see
-  // api/_lib/falai.js's generateElevenLabsMusic) specifically so this is a
+  // api/_lib/falai.js's startElevenLabsMusic) specifically so this is a
   // known, predictable ₹57.42/generation (1 billed minute) rather than a
   // guess — the API has no fixed default duration otherwise. 30 credits
   // (₹150) against that real cost is a ~62% margin, in the same 60-70% band

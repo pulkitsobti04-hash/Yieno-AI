@@ -665,7 +665,9 @@ function openLibraryDetailModal(item, target) {
           ${item.status === 'complete' && item.output_url
             ? (item.type === 'video'
                 ? `<video src="${item.output_url}" controls autoplay loop playsinline></video>`
-                : `<img src="${item.output_url}" alt="${(item.prompt || '').replace(/"/g, '&quot;')}" />`)
+                : item.type === 'audio'
+                  ? `<div class="nm-lib-modal-empty-visual" style="gap:18px">${icon('music', 48)}<audio src="${item.output_url}" controls style="width:min(360px,100%)"></audio></div>`
+                  : `<img src="${item.output_url}" alt="${(item.prompt || '').replace(/"/g, '&quot;')}" />`)
             : `<div class="nm-lib-modal-empty-visual">${icon(cfg.pulse ? 'zap' : 'alert-triangle', 48)}<p>Generation ${cfg.label}</p></div>`
           }
         </div>
@@ -702,11 +704,11 @@ function openLibraryDetailModal(item, target) {
               </div>
               <div class="nm-lib-meta-cell">
                 <span class="nm-lib-meta-k">Output Format</span>
-                <span class="nm-lib-meta-v">${item.type === 'video' ? 'MP4 Video' : 'PNG Image'}</span>
+                <span class="nm-lib-meta-v">${item.type === 'video' ? 'MP4 Video' : item.type === 'audio' ? 'MP3 Audio' : 'PNG Image'}</span>
               </div>
               <div class="nm-lib-meta-cell">
                 <span class="nm-lib-meta-k">Resolution</span>
-                <span class="nm-lib-meta-v">${item.type === 'video' ? '720p HD' : '1024 × 1024'}</span>
+                <span class="nm-lib-meta-v">${item.type === 'video' ? '720p HD' : item.type === 'audio' ? '—' : '1024 × 1024'}</span>
               </div>
               <div class="nm-lib-meta-cell">
                 <span class="nm-lib-meta-k">Generation ID</span>
@@ -717,7 +719,7 @@ function openLibraryDetailModal(item, target) {
 
           <div class="nm-lib-modal-bottom-actions">
             ${item.output_url ? `
-              <a href="${item.output_url}" download="yieno-${item.id}.${item.type === 'video' ? 'mp4' : 'png'}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="flex:1">
+              <a href="${item.output_url}" download="yieno-${item.id}.${item.type === 'video' ? 'mp4' : item.type === 'audio' ? 'mp3' : 'png'}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="flex:1">
                 ${icon('download', 15)} Download HD
               </a>
             ` : ''}
@@ -754,7 +756,7 @@ function openLibraryDetailModal(item, target) {
 
   modal.querySelector('#btn-lib-modal-remix')?.addEventListener('click', () => {
     closeLibraryDetailModal();
-    navigate({ view: 'image-create', initialPrompt: item.prompt || '' });
+    navigate(item.type === 'audio' ? { view: 'sound' } : { view: 'image-create', initialPrompt: item.prompt || '' });
   });
 
   modal.querySelector('#btn-lib-modal-delete')?.addEventListener('click', async () => {
@@ -831,7 +833,9 @@ function buildLibraryPage(state) {
           const media = item.status === 'complete' && item.output_url
             ? (item.type === 'video'
                 ? `<video src="${item.output_url}" muted loop playsinline preload="metadata"></video>`
-                : `<img src="${item.output_url}" alt="${(item.prompt || '').slice(0, 80)}" loading="lazy" />`)
+                : item.type === 'audio'
+                  ? `<div class="nm-library-thumb-empty" aria-hidden="true">${icon('music', 28)}</div>`
+                  : `<img src="${item.output_url}" alt="${(item.prompt || '').slice(0, 80)}" loading="lazy" />`)
             : `<div class="nm-library-thumb-empty" aria-hidden="true">${icon(cfg.pulse ? 'zap' : 'alert-triangle', 28)}</div>`;
           return `
             <div class="library-card glass" data-id="${item.id}" tabindex="0" role="button" aria-label="Open details for generation ${item.id}">
@@ -922,7 +926,9 @@ function bindLibraryEvents(target) {
       e.stopPropagation();
       const id = btn.dataset.id;
       const item = currentLibraryGenerations.find(g => String(g.id) === String(id));
-      if (item?.prompt) {
+      if (item?.type === 'audio') {
+        navigate({ view: 'sound' });
+      } else if (item?.prompt) {
         navigate({ view: 'image-create', initialPrompt: item.prompt });
       }
     });

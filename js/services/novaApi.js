@@ -154,14 +154,15 @@ export async function getSoundQualityPricing() {
 }
 
 /**
- * Generates a music clip via /api/sound. Standard (MiniMax Music v1.5) needs
- * `lyrics` + `style` (two real, separate required fields — see
- * api/_lib/falai.js); Premium Quality (ElevenLabs Music) needs one free-text
- * `prompt` + optional `instrumental` toggle. Only send the fields the
- * selected tier actually uses.
- * @returns {Promise<{ audioUrl: string, credits_deducted?: number }>}
+ * Step 1 of Create Music: submits a job via /api/sound and returns as soon as
+ * it's queued (a song takes 15s–2min, longer than one request can wait — see
+ * api/sound.js). Standard needs `lyrics` + `style` (two real, separate
+ * required fields — see api/_lib/falai.js); Premium Quality needs one
+ * free-text `prompt` + optional `instrumental` toggle. Only send the fields
+ * the selected tier actually uses. Credits are deducted here.
+ * @returns {Promise<{ generationId: string, credits_deducted?: number }>}
  */
-export async function generateMusic(options = {}) {
+export async function submitMusic(options = {}) {
   const data = await apiFetch('/api/sound', {
     method: 'POST',
     body: JSON.stringify({
@@ -172,7 +173,51 @@ export async function generateMusic(options = {}) {
       instrumental: !!options?.instrumental,
     }),
   });
-  return { audioUrl: data.audioUrl, credits_deducted: data.credits_deducted };
+  return { generationId: data.generationId, credits_deducted: data.credits_deducted };
+}
+
+// Client-side wait limit for one Create Music job. The server enforces its own
+// 15-minute cutoff (api/_lib/soundJobs.js STALE_MS) and refunds anything still
+// unfinished then — so giving up here at 10 minutes never strands credits.
+export const MUSIC_POLL_TIMEOUT_MS = 10 * 60 * 1000;
+
+/**
+ * Step 2 of Create Music: polls /api/sound-status until the job finishes.
+ * Resolves `{ audioUrl }` on success, or `null` if `shouldContinue()` turned
+ * false (the caller stopped watching). Rejects with:
+ *   - `{ jobFailed: true, error }`  the job failed; credits already refunded
+ *   - `{ timedOut: true, error }`   gave up waiting; the server keeps going
+ *   - the raw apiFetch error (needsAuth / 404 / repeated network failure)
+ * A few consecutive network blips are tolerated — a blip says nothing about
+ * the job, which the server owns.
+ * @param {string} generationId
+ * @param {{ onStage?: (stage: string) => void, shouldContinue?: () => boolean, timeoutMs?: number }} [opts]
+ */
+export async function pollMusic(generationId, { onStage, shouldContinue = () => true, timeoutMs = MUSIC_POLL_TIMEOUT_MS } = {}) {
+  const started = Date.now();
+  let consecutiveErrors = 0;
+
+  while (shouldContinue()) {
+    if (Date.now() - started > timeoutMs) {
+      throw { timedOut: true, error: "This is taking longer than usual. Your track keeps generating — reopen this page in a few minutes to pick it up. If it fails, your credits are refunded automatically." };
+    }
+    try {
+      const s = await apiFetch(`/api/sound-status?generationId=${encodeURIComponent(generationId)}`, { method: 'GET' });
+      consecutiveErrors = 0;
+      if (s.status === 'complete' && s.audioUrl) return { audioUrl: s.audioUrl };
+      if (s.status === 'failed') {
+        throw { jobFailed: true, error: s.error || 'Music generation failed. Your credits have been refunded.' };
+      }
+      onStage?.(s.stage);
+    } catch (err) {
+      if (err?.jobFailed) throw err;
+      if (err?.needsAuth || err?.status === 401 || err?.status === 400 || err?.status === 404) throw err;
+      if (++consecutiveErrors >= 6) throw err;
+    }
+    // Poll every 3s for the first minute, then ease off to 5s.
+    await new Promise(r => setTimeout(r, Date.now() - started < 60_000 ? 3000 : 5000));
+  }
+  return null;
 }
 
 /**

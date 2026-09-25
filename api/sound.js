@@ -2,31 +2,37 @@
  * Yieno AI Platform — Proprietary Source Code
  * Copyright © 2025-2026 Yieno AI. All Rights Reserved.
  */
-// api/sound.js — POST { lyrics, style, prompt, instrumental, quality } →
-// generates a music clip via the fal.ai model tied to `quality` and returns
-// a permanently-hosted audio URL. The real model names never appear in any
-// response this handler sends — see QUALITY_TIERS below and
-// api/_lib/falai.js for the confirmed model IDs/pricing/schema per tier.
+// api/sound.js — Create Music. Two-step (submit-then-poll) because a song
+// can't finish inside one request: measured live, Standard (MiniMax Music
+// v1.5) takes ~89s and Premium (ElevenLabs Music) ~14s, against a 30s
+// function limit.
 //
-// Standard (MiniMax Music v1.5) and Premium Quality (ElevenLabs Music) take
-// genuinely different real inputs — Standard needs real lyrics AND a
-// separate style/genre field, Premium takes one free-text prompt (see
-// api/_lib/falai.js's file-header comment) — so this handler reads both
-// shapes from the body rather than forcing one field name across both.
+//   GET                       → { pricing: { standard, premium } }
+//   POST { quality, lyrics, style, prompt, instrumental }
+//                             → 202 { generationId, credits_deducted }
+//   (then poll GET /api/sound-status?generationId=… — see api/sound-status.js)
 //
-// Same control flow as api/image.js: deduct-upfront, refund-on-failure, no
-// fallback to a different model if the selected tier's fal.ai call fails.
+// The real model names never appear in any response — see QUALITY_TIERS
+// below and api/_lib/falai.js for the confirmed model IDs/pricing/schema per
+// tier. Standard and Premium Quality take genuinely different real inputs
+// (Standard: real lyrics AND a separate style/genre field; Premium: one
+// free-text prompt), so this handler reads both shapes from the body.
+//
+// Billing is unchanged from the synchronous Image pattern — deduct-upfront,
+// refund-on-failure, no fallback to a different model — except that the
+// "failure" can now happen later, inside api/_lib/soundJobs.js, which owns
+// the pending → complete/failed transition (and its idempotent refund).
 import { applyCors } from './_lib/cors.js';
 import { resolveIdentity } from './_lib/identify.js';
 import { moderatePrompt } from './_lib/moderate.js';
 import { deductCredits, refundCredits, reserveAudioQuota, releaseAudioQuota, CREDIT_COSTS } from './_lib/credits.js';
-import { generateMiniMaxMusic, generateElevenLabsMusic } from './_lib/falai.js';
-import { rehostFalResult } from './_lib/storage.js';
+import { startMiniMaxMusic, startElevenLabsMusic, cancelFalJob } from './_lib/falai.js';
+import { resolveStaleJobs } from './_lib/soundJobs.js';
 import { getSupabase } from './_lib/supabase.js';
 
 const QUALITY_TIERS = {
-  standard: { creditType: 'createMusic', generate: (a) => generateMiniMaxMusic({ lyrics: a.lyrics, style: a.style }) },
-  premium:  { creditType: 'createMusicPremium', generate: (a) => generateElevenLabsMusic({ prompt: a.prompt, instrumental: a.instrumental }) },
+  standard: { creditType: 'createMusic', start: (a) => startMiniMaxMusic({ lyrics: a.lyrics, style: a.style }) },
+  premium:  { creditType: 'createMusicPremium', start: (a) => startElevenLabsMusic({ prompt: a.prompt, instrumental: a.instrumental }) },
 };
 
 export default async function handler(req, res) {
@@ -66,7 +72,7 @@ export default async function handler(req, res) {
   // Each tier has its own required real fields (see file header) — validate
   // and moderate whichever ones this tier actually uses, and build one
   // combined string for the `generations.prompt` column / moderation check.
-  let generateArgs;
+  let startArgs;
   let promptForRecord;
   if (qualityKey === 'standard') {
     const lyricsMod = moderatePrompt(req.body?.lyrics);
@@ -74,15 +80,22 @@ export default async function handler(req, res) {
     const styleMod = moderatePrompt(req.body?.style);
     if (!styleMod.ok) return res.status(400).json({ error: `Style: ${styleMod.error}` });
     if (lyricsMod.prompt.length < 10) return res.status(400).json({ error: 'Lyrics must be at least 10 characters.' });
+    if (lyricsMod.prompt.length > 600) return res.status(400).json({ error: 'Lyrics must be 600 characters or fewer.' });
     if (styleMod.prompt.length < 10) return res.status(400).json({ error: 'Style description must be at least 10 characters.' });
-    generateArgs = { lyrics: lyricsMod.prompt, style: styleMod.prompt };
+    startArgs = { lyrics: lyricsMod.prompt, style: styleMod.prompt };
     promptForRecord = `${lyricsMod.prompt}\n\n[style] ${styleMod.prompt}`;
   } else {
     const mod = moderatePrompt(req.body?.prompt);
     if (!mod.ok) return res.status(400).json({ error: mod.error });
-    generateArgs = { prompt: mod.prompt, instrumental: !!req.body?.instrumental };
+    startArgs = { prompt: mod.prompt, instrumental: !!req.body?.instrumental };
     promptForRecord = mod.prompt;
   }
+
+  // Settle any of this user's own abandoned jobs first (closed the tab
+  // mid-generation and never came back): refunds a stuck credit, or files a
+  // finished track into their Library. Best-effort — never blocks or fails
+  // this request.
+  await resolveStaleJobs(userId);
 
   let quota;
   try {
@@ -123,33 +136,39 @@ export default async function handler(req, res) {
     credits_spent: deducted.amount,
   }).select('id').single();
 
-  try {
-    const audio = await tier.generate(generateArgs);
-    // rehostFalResult() retries the source fetch once and only falls back to
-    // fal.ai's direct URL once that source has been confirmed reachable (an
-    // upload-side hiccup on our end); if the source itself is dead, it
-    // throws FAL_RESULT_UNREACHABLE, which the catch below turns into a
-    // refund and an honest error instead of a silent charge.
-    const url = await rehostFalResult(audio.url, userId, 'audio', 'sound');
-
-    await supabase.from('generations')
-      .update({ status: 'complete', output_url: url })
-      .eq('id', pendingRow?.id);
-
-    res.status(200).json({
-      audioUrl: url,
-      credits_deducted: deducted.amount,
-    });
-  } catch (err) {
-    console.error('[fal.ai Music Generation Error]:', err?.message || err);
+  // Refunds + releases + marks the row failed. Used only for failures that
+  // happen right here in the submit step (before any job exists to settle).
+  const abort = async (logLabel, err, clientMessage) => {
+    console.error(`[fal.ai Music Submit Error] ${logLabel}:`, err?.message || err);
     await refundCredits(userId, deducted.amount, pendingRow?.id ?? null);
     await releaseAudioQuota(userId);
-    await supabase.from('generations').update({ status: 'failed' }).eq('id', pendingRow?.id);
-    const errorText = err?.code === 'FAL_RESULT_UNREACHABLE'
-      ? "The generated music could not be retrieved. Please try again — you haven't been charged."
-      : (typeof err?.message === 'string' ? err.message : (typeof err === 'string' ? err : 'Music generation failed. Credits refunded.'));
-    res.status(502).json({
-      error: errorText,
-    });
+    if (pendingRow?.id) await supabase.from('generations').update({ status: 'failed' }).eq('id', pendingRow.id);
+    res.status(502).json({ error: clientMessage });
+  };
+
+  let job;
+  try {
+    job = await tier.start(startArgs);
+  } catch (err) {
+    return abort('submit', err, 'Music generation failed to start. Your credits have been refunded.');
   }
+
+  // Without the saved handle nothing could ever finish or refund this job —
+  // so if that write fails, cancel it at the provider and refund now.
+  if (!pendingRow?.id) {
+    await cancelFalJob(job.cancelUrl);
+    return abort('no generation row', new Error('generations insert failed'), 'Music generation failed to start. Your credits have been refunded.');
+  }
+  const { error: saveErr } = await supabase.from('generations')
+    .update({ provider_job: { tier: qualityKey, requestId: job.requestId, statusUrl: job.statusUrl, responseUrl: job.responseUrl, cancelUrl: job.cancelUrl } })
+    .eq('id', pendingRow.id);
+  if (saveErr) {
+    await cancelFalJob(job.cancelUrl);
+    return abort('save provider_job', saveErr, 'Music generation failed to start. Your credits have been refunded.');
+  }
+
+  res.status(202).json({
+    generationId: pendingRow.id,
+    credits_deducted: deducted.amount,
+  });
 }
