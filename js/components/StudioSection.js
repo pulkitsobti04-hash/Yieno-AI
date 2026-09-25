@@ -6,7 +6,7 @@ import { animate } from '../motion.js';
 import { icon } from '../services/icons.js';
 import { toolsForSection } from '../services/toolsConfig.js';
 import { TEMPLATES } from '../data/templates.js';
-import { SHOWCASE_VIDEOS } from '../data/showcaseVideos.js';
+import { mountVideoLanding } from './VideoLanding.js';
 import { viewToPath } from '../services/routes.js';
 import { getCurrentUser } from '../services/supabaseClient.js';
 import { getMyGenerations } from '../services/generations.js';
@@ -40,9 +40,7 @@ const COPY = {
 // by side (variations / a start→end frame / a before-after edit), 'framed'
 // pads + borders a single image to read as an extendable canvas (Expand),
 // 'cutout' drops one image over a checkerboard backdrop to read as
-// background-removed (Change Background). Video tools carry `sample: true` —
-// video generation isn't wired yet, so those stills get a small "Sample" tag
-// (see card()) rather than ever reading as real tool output.
+// background-removed (Change Background).
 const TOOL_MEDIA = {
   createImage:     { treatment: 'hero',   images: ['/template-previews/product-perfume-bottle.jpg'] },
   imageVariations: { treatment: 'duo',    images: ['/template-previews/portrait-cinematic-closeup.jpg', '/template-previews/portrait-golden-hour.jpg'] },
@@ -52,13 +50,6 @@ const TOOL_MEDIA = {
   changeBg:        { treatment: 'cutout', images: ['/template-previews/product-sneaker-studio.jpg'] },
   faceSwap:        { treatment: 'hero',   images: ['/template-previews/portrait-studio-headshot.jpg'] },
 
-  textToVideo:  { treatment: 'video', video: '/videos/showcase/video_01_tokyo_drone.mp4', model: 'Cinema Pro 4K' },
-  frameToVideo: { treatment: 'video', video: '/videos/showcase/video_03_cyberpunk_portrait.mp4', model: 'Motion Director' },
-  smartShot:    { treatment: 'video', video: '/videos/showcase/video_08_hypercar_drift.mp4', model: 'Smart Cine 4K' },
-  editVideo:    { treatment: 'video', video: '/videos/showcase/video_09_anime_samurai.mp4', model: 'Neural Inpaint' },
-  motionSync:   { treatment: 'video', video: '/videos/showcase/video_07_alpine_villa.mp4', model: 'Motion Sync Pro' },
-  lipSync:      { treatment: 'video', video: '/videos/showcase/video_05_paris_runway.mp4', model: 'AudioSync Pro' },
-  relight:      { treatment: 'video', video: '/videos/showcase/video_02_sneaker_orbit.mp4', model: 'Volumetric Light' },
 };
 const MEDIA_CLASS = { duo: ' nm-studio-card-media--duo', framed: ' nm-studio-card-media--framed', cutout: ' nm-studio-card-media--cutout' };
 
@@ -182,16 +173,7 @@ function card(tool) {
   const alt = `${tool.title} preview`;
   
   let inner = '';
-  if (media?.treatment === 'video' && media.video) {
-    inner = `
-      <video src="${media.video}" muted loop playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover"></video>
-      <div class="nm-studio-card-badges">
-        <span class="nm-studio-card-icon-pill">${icon(tool.icon, 14)}</span>
-        <span class="nm-studio-live-tag" style="background:rgba(139,92,246,0.3);border:1px solid rgba(139,92,246,0.5);color:#c4b5fd">
-          ${media.model || '1080p HD'}
-        </span>
-      </div>`;
-  } else if (media?.treatment === 'duo') {
+  if (media?.treatment === 'duo') {
     inner = `
       <img src="${media.images[0]}" alt="${alt}" loading="lazy">
       <img src="${media.images[1]}" alt="${alt}" loading="lazy">
@@ -235,123 +217,16 @@ function card(tool) {
     </a>`;
 }
 
-const VIDEO_CAMERA_PRESETS = [
-  { id: 'fpv-drone', title: 'FPV Drone Dive', prompt: 'Cinematic FPV drone diving through futuristic skyscrapers at dusk, neon lighting, sweeping motion blur, 4k 60fps', desc: 'Sweeping high-speed aerial descent', icon: 'navigation' },
-  { id: 'smooth-pan', title: 'Horizontal Pan', prompt: 'Slow cinematic horizontal pan across a tranquil mountain lake at sunrise, mist rising from water, 8k film still', desc: 'Smooth tripod horizontal pan', icon: 'move' },
-  { id: 'dolly-zoom', title: 'Dolly Zoom In', prompt: 'Dramatic dolly zoom in on a cyberpunk character standing in rainy alley, glowing neon reflections, anamorphic lens', desc: 'Dramatic focal zoom into subject', icon: 'maximize-2' },
-  { id: 'hyperlapse', title: 'Night Hyperlapse', prompt: 'High speed hyperlapse over Tokyo highway junction at midnight, light trails, vibrant cityscape reflections', desc: 'Volumetric motion blur & light trails', icon: 'zap' },
-  { id: 'slowmo', title: '120fps Slow Motion', prompt: 'Macro slow motion 120fps of a single water droplet hitting illuminated liquid crystal, fluid ripples, pristine lighting', desc: 'Fluid macro physics capture', icon: 'activity' },
-  { id: 'orbital', title: '360° Orbital Path', prompt: 'Seamless 360 degree orbital camera sweep around luxury sports car in dark studio, dramatic rim highlights', desc: 'Smooth rotational subject orbit', icon: 'rotate-cw' },
-];
-
-const VIDEO_SAMPLE_SHOWCASE = [
-  { id: 'show-1', video: '/videos/show1/01.mp4', title: 'Cinematic City Flight', prompt: 'Cinematic drone hyperlapse over Tokyo at night, glowing neon traffic ribbons, 4k', dur: '5s · 1080p' },
-  { id: 'show-2', video: '/videos/show1/04.mp4', title: 'Fluid Particle Splash', prompt: 'Slow motion close-up of water splashing on glowing hot lava rock, macro lens', dur: '5s · 1080p' },
-  { id: 'show-3', video: '/videos/show1/09.mp4', title: 'Misty Redwood Forest', prompt: 'FPV drone racing through a lush misty redwood forest at sunrise, cinematic lighting', dur: '5s · 1080p' },
-  { id: 'show-4', video: '/videos/show1/13.mp4', title: 'Hyperdrive Warp', prompt: 'Futuristic cybernetic spacecraft entering hyperspace, star streaks and particle nebula', dur: '5s · 1080p' },
-];
-
-function videoCameraPresetsSection() {
-  return `
-    <section class="nm-video-presets-section">
-      <div class="nm-studio-stub-head">
-        <div>
-          <span class="section-eyebrow">CAMERA PHYSICS</span>
-          <h2>Directed Camera Movements</h2>
-        </div>
-        <a href="/video/text" data-view="video-text">Open Video Studio ${icon('arrow-right', 13)}</a>
-      </div>
-      <p class="nm-img-section-sub">Select a camera movement preset to open Text to Video with dynamic motion physics pre-configured.</p>
-      <div class="nm-video-camera-grid">
-        ${VIDEO_CAMERA_PRESETS.map(c => `
-          <button class="nm-video-camera-card" type="button" data-video-prompt="${c.prompt.replace(/"/g, '&quot;')}" title="${c.title}">
-            <div class="nm-video-camera-top">
-              <span class="nm-video-camera-icon">${icon(c.icon, 16)}</span>
-              <span class="nm-video-camera-tag">Preset</span>
-            </div>
-            <h3>${c.title}</h3>
-            <p>${c.desc}</p>
-            <span class="nm-video-camera-action">${icon('zap', 12)} Direct Scene</span>
-          </button>`).join('')}
-      </div>
-    </section>`;
-}
-
-function videoShowcaseSection() {
-  return `
-    <section class="nm-video-showcase-section">
-      <div class="nm-studio-stub-head">
-        <div>
-          <span class="section-eyebrow">CINEMA SHOWCASE</span>
-          <h2>AI Video Showcase & Prompts</h2>
-        </div>
-        <a href="/templates" data-view="video-templates">Explore all 11+ video templates ${icon('arrow-right', 13)}</a>
-      </div>
-      <p class="nm-img-section-sub">Real 1080p clips generated in Yieno AI Video Studio. Hover to play preview.</p>
-      <div class="nm-video-showcase-grid">
-        ${SHOWCASE_VIDEOS.map(s => `
-          <div class="nm-video-showcase-card">
-            <div class="nm-video-showcase-media">
-              <video src="${s.videoUrl}" muted loop playsinline preload="metadata"></video>
-              <span class="nm-video-showcase-badge">${s.duration}s · ${s.aspectRatio}</span>
-            </div>
-            <div class="nm-video-showcase-info">
-              <h4>${s.title}</h4>
-              <p>&ldquo;${s.prompt}&rdquo;</p>
-              <button class="btn-video-showcase-use" type="button" data-video-prompt="${s.prompt.replace(/"/g, '&quot;')}">
-                ${icon('zap', 12)} Remix in Studio
-              </button>
-            </div>
-          </div>`).join('')}
-      </div>
-    </section>`;
-}
-
-function bindVideoTiles(container) {
-  container.querySelectorAll('.nm-video-camera-card').forEach(b => {
-    b.addEventListener('click', () => {
-      document.dispatchEvent(new CustomEvent('nav:navigate', {
-        detail: { view: 'video-text', initialPrompt: b.dataset.videoPrompt },
-      }));
-    });
-  });
-
-  container.querySelectorAll('.btn-video-showcase-use').forEach(b => {
-    b.addEventListener('click', () => {
-      document.dispatchEvent(new CustomEvent('nav:navigate', {
-        detail: { view: 'video-text', initialPrompt: b.dataset.videoPrompt },
-      }));
-    });
-  });
-
-  container.querySelectorAll('.nm-studio-card-media video').forEach(v => {
-    const card = v.closest('.nm-studio-tool-card');
-    card?.addEventListener('mouseenter', () => { v.play().catch(() => {}); });
-    card?.addEventListener('mouseleave', () => { v.pause(); v.currentTime = 0; });
-  });
-
-  container.querySelectorAll('.nm-video-showcase-media video').forEach(v => {
-    v.closest('.nm-video-showcase-card')?.addEventListener('mouseenter', () => {
-      v.play().catch(() => {});
-    });
-    v.closest('.nm-video-showcase-card')?.addEventListener('mouseleave', () => {
-      v.pause();
-    });
-  });
-}
-
 export function mountStudioSection(container, section) {
+  if (section === 'video') { mountVideoLanding(container); return; }
   const copy = COPY[section];
   const tools = toolsForSection(section);
   const isImage = section === 'image';
-  const isVideo = section === 'video';
   const isSound = section === 'sound';
 
   let extra = '';
   if (isImage) {
     extra = `${imagePresetsSection()}${imageTemplatesStripSection()}${imageExamplesSection()}`;
-  } else if (isVideo) {
-    extra = `${videoCameraPresetsSection()}${videoShowcaseSection()}`;
   }
 
   container.innerHTML = `
@@ -372,10 +247,6 @@ export function mountStudioSection(container, section) {
             <a class="btn btn-secondary btn-md" href="/templates" data-view="templates">
               ${icon('layers', 14)} Browse Templates
             </a>` : ''}
-          ${isVideo ? `
-            <a class="btn btn-primary btn-md" href="/video/text" data-view="video-text">
-              ${icon('video', 14)} Open Video Studio
-            </a>` : ''}
           ${isSound ? `
             <a class="btn btn-primary btn-md" href="/sound/create" data-view="sound-create">
               ${icon('music', 14)} Open Sound Studio
@@ -389,8 +260,7 @@ export function mountStudioSection(container, section) {
 
   bind(container);
   if (isImage) bindPresetTiles(container);
-  if (isVideo) bindVideoTiles(container);
-  animate(container.querySelectorAll('.studio-section-hero, .nm-studio-tool-card, .nm-img-presets-section, .nm-video-presets-section, .nm-video-showcase-section'), { opacity: [0, 1], y: [16, 0] }, { delay: i => i * .04, duration: .35 });
+  animate(container.querySelectorAll('.studio-section-hero, .nm-studio-tool-card, .nm-img-presets-section'), { opacity: [0, 1], y: [16, 0] }, { delay: i => i * .04, duration: .35 });
 }
 // ── Studio hub (/studio) ────────────────────────────────────────────────
 // A control centre rather than a landing page: a slim console bar (real credit

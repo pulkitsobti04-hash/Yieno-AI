@@ -2,483 +2,399 @@
  * Yieno AI Platform — Proprietary Source Code
  * Copyright © 2025-2026 Yieno AI. All Rights Reserved.
  */
-// js/components/LiveVideoToolPage.js — Dedicated interactive creation studio
-// for all specialized video tools (Frame to Video, Smart Shot, Edit Video,
-// Motion Sync, Lip Sync, Relight Video).
+// js/components/LiveVideoToolPage.js — the six specialised video tool pages
+// (Frame to Video, Smart Shot, Edit Video, Motion Sync, Lip Sync, Relight).
+// Same workspace as Text to Video / Create Image: a sticky control rail
+// (uploads, prompt, Generate) and an adaptive canvas. Uploads validate type and
+// size and show a real preview (thumbnail / first frame / filename) with a
+// remove button. While VIDEO_GENERATION_AVAILABLE is false, Generate stays
+// disabled behind a notice. The clip on the canvas is a curated SAMPLE and is
+// labelled as one.
+
 import { animate } from '../motion.js';
 import { icon } from '../services/icons.js';
 import { generateVideo } from '../services/novaApi.js';
 import { refreshCredits } from './HeaderPanel.js';
 import { showOutOfCreditsModal } from '../services/creditsModal.js';
 import { buildToolPageShell, bindToolPageBack } from './ToolPageShell.js';
+import { VIDEO_GENERATION_AVAILABLE, VIDEO_UNAVAILABLE_NOTICE } from '../services/toolsConfig.js';
+import { SHOWCASE_VIDEOS, videoPoster } from '../data/showcaseVideos.js';
 
-const VIDEO_TOOL_CONFIGS = {
+const KINDS = {
+  image: { accept: 'image/png,image/jpeg,image/webp', label: 'PNG, JPG or WebP', max: 10, test: (f) => /^image\/(png|jpeg|webp)$/.test(f.type) },
+  video: { accept: 'video/mp4,video/quicktime,video/webm', label: 'MP4, MOV or WebM', max: 50, test: (f) => /^video\/(mp4|quicktime|webm)$/.test(f.type) },
+  audio: { accept: 'audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/x-m4a', label: 'MP3, WAV or M4A', max: 20, test: (f) => /^audio\/(mpeg|mp3|wav|x-wav|mp4|x-m4a|m4a)$/.test(f.type) },
+};
+
+// prompt: 'required' | 'optional' | 'none'. kinds lists every accepted kind for
+// an input (e.g. lip sync takes a portrait image or a clip).
+const TOOL_CONFIGS = {
   frameToVideo: {
-    title: 'Frame to Video',
-    subtitle: 'Animate high-fidelity video between keyframes with smooth neural motion interpolation.',
-    model: 'Motion Director · Neural Engine',
-    credits: 25,
+    lede: 'Start from a still and describe how it moves.',
     inputs: [
-      { id: 'startFrame', label: 'Start Frame (Required)', hint: 'PNG or JPG keyframe', iconName: 'image' },
-      { id: 'endFrame', label: 'End Frame (Optional)', hint: 'Target keyframe for seamless transition', iconName: 'layers' },
+      { id: 'start', label: 'Start frame', kinds: ['image'], required: true },
+      { id: 'end', label: 'End frame', kinds: ['image'], required: false },
     ],
-    sampleVideo: '/videos/showcase/video_03_cyberpunk_portrait.mp4',
-    defaultPrompt: 'Close-up cinematic portrait of cybernetic nomad in rain, neon glowing ocular implants blinking in slow motion, anamorphic bokeh, 4k photoreal',
-    samples: [
-      { label: 'Cyber Nomad', aspect: '9:16', motion: 'Ocular Blink & Rain', videoUrl: '/videos/showcase/video_03_cyberpunk_portrait.mp4', prompt: 'Close-up cinematic portrait of cybernetic nomad in rain, neon glowing ocular implants blinking in slow motion, anamorphic bokeh, 4k photoreal' },
-      { label: 'Lava Slow-Mo', aspect: '16:9', motion: '120fps Fluid Dynamics', videoUrl: '/videos/showcase/video_04_lava_macro.mp4', prompt: 'Ultra-macro 120fps slow-motion of glowing molten volcanic gold and obsidian lava cooling and fracturing, high-contrast embers, 8k' },
-      { label: 'Sneaker 360', aspect: '1:1', motion: 'Smooth 360 Orbit', videoUrl: '/videos/showcase/video_02_sneaker_orbit.mp4', prompt: '360-degree slow orbit around futuristic cyberpunk neon holographic sneaker hovering over mirror dark glass, studio lighting, hyperrealistic 8k' },
+    prompt: 'required', promptLabel: 'Motion', placeholder: 'Describe how the scene moves…', aspect: true, camera: true,
+    sample: 'video_03_cyberpunk_portrait',
+    examples: [
+      'Close-up portrait in rain, neon light flickering in the eyes, slow push-in, shallow depth of field',
+      'Molten gold and obsidian cooling and fracturing, glowing embers drifting upward, macro slow motion',
     ],
   },
   smartShot: {
-    title: 'Smart Shot',
-    subtitle: 'Direct cinematic multi-camera shots with automated shot choreography and volumetric physics.',
-    model: 'Smart Cine 4K Engine',
-    credits: 25,
+    lede: 'Describe a shot and let the camera move with it.',
     inputs: [],
-    sampleVideo: '/videos/showcase/video_08_hypercar_drift.mp4',
-    defaultPrompt: 'Apex hypercar drifting around a wet mountain hairpin turn at sunset, tire smoke and sparks flying, cinematic 4k action cinematography',
-    samples: [
-      { label: 'Hypercar Drift', aspect: '16:9', motion: 'High-Speed Action Cam', videoUrl: '/videos/showcase/video_08_hypercar_drift.mp4', prompt: 'Apex hypercar drifting around a wet mountain hairpin turn at sunset, tire smoke and sparks flying, cinematic 4k action film cinematography' },
-      { label: 'Tokyo FPV Drone', aspect: '16:9', motion: 'FPV Skyscraper Dive', videoUrl: '/videos/showcase/video_01_tokyo_drone.mp4', prompt: 'Cinematic FPV drone shot flying through neo-Tokyo streets at night, vibrant neon reflections on rain-slicked asphalt, 4k volumetric lighting' },
-      { label: 'Espresso Pour', aspect: '1:1', motion: 'Macro Velvet Crema', videoUrl: '/videos/showcase/video_11_espresso_pour.mp4', prompt: 'Cinematic macro slow motion of thick golden espresso pouring into transparent crystal glass with creamy crema layer forming, cafe commercial 4k' },
+    prompt: 'required', promptLabel: 'Shot', placeholder: 'Describe the shot, the subject and the camera move…', aspect: true, camera: true,
+    sample: 'video_08_hypercar_drift',
+    examples: [
+      'Hypercar drifting around a wet mountain hairpin at sunset, tyre smoke and sparks, low tracking shot',
+      'FPV drone diving through neon-lit streets at night, reflections on wet asphalt',
+      'Macro pour of golden espresso into a crystal glass, crema forming, slow motion',
     ],
   },
   editVideo: {
-    title: 'Edit Video',
-    subtitle: 'Transform, restyle, or inpaint elements within existing video clips using natural language.',
-    model: 'Neural Inpaint Engine',
-    credits: 20,
-    inputs: [
-      { id: 'sourceClip', label: 'Source Video Clip (Required)', hint: 'MP4 or MOV up to 50MB', iconName: 'film' },
-    ],
-    sampleVideo: '/videos/showcase/video_09_anime_samurai.mp4',
-    defaultPrompt: 'Transform the scene into a traditional anime cel-shaded aesthetic with thunderstorm lightning effects and cherry blossoms',
-    samples: [
-      { label: 'Anime Cel Restyle', aspect: '16:9', motion: 'Lightning Inpaint', videoUrl: '/videos/showcase/video_09_anime_samurai.mp4', prompt: 'Epic anime style battle-ready samurai standing in bamboo forest under thunderstorm, cherry blossom petals flying, lightning flashes, 4k cinematic' },
-      { label: 'Wagyu Flame Grill', aspect: '1:1', motion: 'Volumetric Smoke', videoUrl: '/videos/showcase/video_06_flame_burger.mp4', prompt: 'Gourmet juicy wagyu burger with melted smoked cheddar, slow motion open-fire flame grilling with sizzling juices, luxury food commercial style, 4k' },
-      { label: 'Bioluminescent Reef', aspect: '16:9', motion: 'Glow Inpaint', videoUrl: '/videos/showcase/video_10_crystal_coral.mp4', prompt: 'Bioluminescent jellyfish swimming through underwater crystal coral reef at midnight, glowing cyan and violet particles, deep ocean documentary' },
+    lede: 'Upload a clip and describe the change you want.',
+    inputs: [{ id: 'source', label: 'Source clip', kinds: ['video'], required: true }],
+    prompt: 'required', promptLabel: 'Change', placeholder: 'Describe what should change in the clip…', aspect: false, camera: false,
+    sample: 'video_09_anime_samurai',
+    examples: [
+      'Restyle the scene as a cel-shaded anime with thunderstorm lightning and drifting cherry blossoms',
+      'Turn the daytime scene into a rainy night with glowing neon signs',
     ],
   },
   motionSync: {
-    title: 'Motion Sync',
-    subtitle: 'Transfer complex motion dynamics from a reference clip onto any character or object.',
-    model: 'Neural Motion Transfer Engine',
-    credits: 20,
+    lede: 'Move a subject the way a reference clip moves.',
     inputs: [
-      { id: 'targetSubject', label: 'Target Subject (Required)', hint: 'Photo of person, product, or character', iconName: 'user' },
-      { id: 'motionReference', label: 'Motion Reference Clip (Required)', hint: 'Video demonstrating target choreography', iconName: 'activity' },
+      { id: 'subject', label: 'Subject', kinds: ['image'], required: true },
+      { id: 'reference', label: 'Motion reference', kinds: ['video'], required: true },
     ],
-    sampleVideo: '/videos/showcase/video_07_alpine_villa.mp4',
-    defaultPrompt: 'Architectural drone sweep over a minimalist glass luxury villa on a snow-covered Swiss mountain cliff during golden hour sunset, photorealistic 8k',
-    samples: [
-      { label: 'Alpine Villa Flyby', aspect: '16:9', motion: 'Architectural Sweep', videoUrl: '/videos/showcase/video_07_alpine_villa.mp4', prompt: 'Architectural drone sweep over a minimalist glass luxury villa on a snow-covered Swiss mountain cliff during golden hour sunset, photorealistic 8k' },
-      { label: 'Catwalk Runway', aspect: '9:16', motion: 'Strut Choreography', videoUrl: '/videos/showcase/video_05_paris_runway.mp4', prompt: 'Haute couture high fashion runway show in Paris Grand Palais, models walking in iridescent flowing silk robes, cinematic strobe lighting, 4k slow motion' },
-      { label: 'Hairpin Drift Sync', aspect: '16:9', motion: 'Lateral Inertia', videoUrl: '/videos/showcase/video_08_hypercar_drift.mp4', prompt: 'Hypercar drifting around a wet mountain hairpin turn at sunset, tire smoke, sparks flying, motion blur, cinematic 4k action cinematography' },
-    ],
+    prompt: 'optional', promptLabel: 'Notes', placeholder: 'Optional: anything to keep or avoid…', aspect: false, camera: false,
+    sample: 'video_07_alpine_villa',
+    examples: [],
   },
   lipSync: {
-    title: 'Lip Sync Studio',
-    subtitle: 'Synchronise character mouth and facial expressions to voice recordings with zero latency.',
-    model: 'AudioSync Pro Neural Engine',
-    credits: 20,
+    lede: 'Match a face to a voice recording.',
     inputs: [
-      { id: 'faceSubject', label: 'Character Portrait / Clip (Required)', hint: 'Frontal or 3/4 face shot', iconName: 'user' },
-      { id: 'audioTrack', label: 'Voice Audio Track (Required)', hint: 'MP3 or WAV voice recording', iconName: 'mic' },
+      { id: 'face', label: 'Face', kinds: ['image', 'video'], required: true },
+      { id: 'audio', label: 'Voice recording', kinds: ['audio'], required: true },
     ],
-    sampleVideo: '/videos/showcase/video_05_paris_runway.mp4',
-    defaultPrompt: 'Haute couture model speaking with natural facial phoneme articulation, expressive eye blinks and subtle micro-movements, 4k',
-    samples: [
-      { label: 'Runway Speech', aspect: '9:16', motion: 'Phoneme Timing', videoUrl: '/videos/showcase/video_05_paris_runway.mp4', prompt: 'Haute couture model speaking with natural facial phoneme articulation, expressive eye blinks and subtle head micro-movements, 4k slow motion' },
-      { label: 'Nomad Monologue', aspect: '9:16', motion: 'Ocular Sync Dialogue', videoUrl: '/videos/showcase/video_03_cyberpunk_portrait.mp4', prompt: 'Close-up cinematic portrait of cybernetic nomad delivering authoritative dialogue, glowing ocular implants, rain on face, 4k' },
-      { label: 'Samurai Vow', aspect: '16:9', motion: 'Dramatic Delivery', videoUrl: '/videos/showcase/video_09_anime_samurai.mp4', prompt: 'Epic samurai warrior reciting sacred battle vow in thunderstorm, thunder flashes, realistic facial expression, 4k cinematic' },
-    ],
+    prompt: 'none', aspect: false, camera: false,
+    sample: 'video_05_paris_runway',
+    examples: [],
   },
   relight: {
-    title: 'Relight Video',
-    subtitle: 'Reposition studio light sources, add volumetric rays, and adjust cinematic color grading.',
-    model: 'Volumetric Studio Lighting Engine',
-    credits: 20,
-    inputs: [
-      { id: 'sourceSubject', label: 'Source Video or Still (Required)', hint: 'Subject to illuminate', iconName: 'sun' },
-    ],
-    sampleVideo: '/videos/showcase/video_02_sneaker_orbit.mp4',
-    defaultPrompt: '360-degree slow orbit around futuristic cyberpunk neon holographic sneaker hovering over mirror dark glass, dual cyan and magenta volumetric lights, 8k',
-    samples: [
-      { label: 'Neon Cyberpunk Studio', aspect: '1:1', motion: 'Cyan & Magenta Rims', videoUrl: '/videos/showcase/video_02_sneaker_orbit.mp4', prompt: '360-degree slow orbit around futuristic cyberpunk neon holographic sneaker hovering over mirror dark glass, studio lighting, hyperrealistic 8k' },
-      { label: 'Sunset Golden Hour', aspect: '16:9', motion: 'Warm Direct Sun', videoUrl: '/videos/showcase/video_07_alpine_villa.mp4', prompt: 'Brutalist glass luxury villa illuminated with warm golden hour direct sunlight, soft long shadows and glowing snow, photorealistic 8k' },
-      { label: 'Volcanic Radiance', aspect: '16:9', motion: 'Incandescent Embers', videoUrl: '/videos/showcase/video_04_lava_macro.mp4', prompt: 'Ultra-macro 120fps slow-motion of glowing molten volcanic gold and obsidian lava with high-contrast radiant ember illumination, 8k documentary' },
+    lede: 'Change the lighting of a clip or a still.',
+    inputs: [{ id: 'source', label: 'Source', kinds: ['video', 'image'], required: true }],
+    prompt: 'required', promptLabel: 'Lighting', placeholder: 'Describe the light you want…', aspect: false, camera: false,
+    sample: 'video_02_sneaker_orbit',
+    examples: [
+      'Warm golden-hour sunlight from the left with long soft shadows',
+      'Dual cyan and magenta rim lights on a dark background, light haze',
     ],
   },
 };
 
+const ASPECTS = [
+  { id: '16:9', platform: 'YouTube / Web' },
+  { id: '9:16', platform: 'Reels / Shorts' },
+  { id: '1:1', platform: 'Post / Feed' },
+];
 const CAMERA_CHIPS = [
-  { label: '🚁 FPV Drone', snippet: ', dynamic FPV drone forward flight' },
-  { label: '📐 360 Orbit', snippet: ', 360 degree orbital camera sweep' },
-  { label: '🔍 Slow Zoom', snippet: ', slow dramatic zoom-in' },
-  { label: '⚡ Hyperlapse', snippet: ', high-speed motion blur hyperlapse' },
-  { label: '🌊 120fps Slow-Mo', snippet: ', ultra slow motion 120fps capture' },
-  { label: '🎥 Tracking Pan', snippet: ', horizontal tracking pan' },
+  { label: 'FPV drone', icon: 'plane', snippet: ', dynamic FPV drone forward flight' },
+  { label: '360 orbit', icon: 'rotate-cw', snippet: ', 360 degree orbital camera sweep' },
+  { label: 'Slow zoom', icon: 'zoom-in', snippet: ', slow dramatic zoom-in' },
+  { label: 'Slow motion', icon: 'timer', snippet: ', ultra slow motion capture' },
+  { label: 'Tracking pan', icon: 'move-horizontal', snippet: ', horizontal tracking pan' },
 ];
 
+const arKey = (r) => r.replace(':', '-');
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const fmtSize = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+const kindOf = (file) => (file.type.startsWith('image/') ? 'image' : file.type.startsWith('video/') ? 'video' : 'audio');
+
+function acceptFor(inp) { return inp.kinds.map(k => KINDS[k].accept).join(','); }
+function hintFor(inp) {
+  const max = Math.max(...inp.kinds.map(k => KINDS[k].max));
+  return `${inp.kinds.map(k => KINDS[k].label).join(' or ')} · up to ${max} MB`;
+}
+
+// Returns an error string, or '' when the file is acceptable for this input.
+export function validateUpload(file, inp) {
+  const kind = inp.kinds.find(k => KINDS[k].test(file));
+  if (!kind) return `That file type is not supported. Use ${inp.kinds.map(k => KINDS[k].label).join(' or ')}.`;
+  if (file.size > KINDS[kind].max * 1048576) return `That file is ${fmtSize(file.size)}. The limit is ${KINDS[kind].max} MB.`;
+  if (file.size === 0) return 'That file is empty.';
+  return '';
+}
+
+function uploadHTML(inp) {
+  const iconName = inp.kinds.includes('audio') && inp.kinds.length === 1 ? 'mic' : inp.kinds[0] === 'video' ? 'film' : 'image';
+  return `
+    <div class="studio-group vup" data-input="${inp.id}">
+      <div class="image-field-label-row">
+        <span class="image-field-label">${inp.label}${inp.required ? '' : ' (optional)'}</span>
+        <span class="image-field-hint">${inp.required ? 'Required' : 'Optional'}</span>
+      </div>
+      <label class="vup-drop" data-drop>
+        <input type="file" class="vup-input" accept="${acceptFor(inp)}" aria-label="${inp.label}">
+        <span class="vup-drop-icon">${icon(iconName, 20)}</span>
+        <span class="vup-drop-title">Choose or drop a file</span>
+        <span class="vup-drop-hint">${hintFor(inp)}</span>
+      </label>
+      <div class="vup-file" hidden>
+        <span class="vup-thumb"></span>
+        <span class="vup-meta"><span class="vup-name"></span><span class="vup-size"></span></span>
+        <button type="button" class="vup-remove" aria-label="Remove ${inp.label}">${icon('trash', 15)}</button>
+      </div>
+      <p class="vup-error" role="alert" hidden></p>
+    </div>`;
+}
+
 export function mountLiveVideoToolPage(container, tool) {
-  const config = VIDEO_TOOL_CONFIGS[tool.id] || {
-    title: tool.title,
-    subtitle: tool.desc,
-    model: 'Cinema Video Engine',
-    credits: tool.credits || 25,
-    inputs: [],
-    sampleVideo: '/videos/showcase/video_01_tokyo_drone.mp4',
-    defaultPrompt: `Cinematic ${tool.title} shot with volumetric lighting, 4k ultra-detailed`,
-    samples: [],
-  };
+  const cfg = TOOL_CONFIGS[tool.id] || { inputs: [], prompt: 'required', promptLabel: 'Prompt', placeholder: 'Describe what you want…', aspect: true, camera: false, sample: SHOWCASE_VIDEOS[0].id, examples: [], lede: tool.desc };
+  const credits = tool.credits || 25;
+  const clip = SHOWCASE_VIDEOS.find(v => v.id === cfg.sample) || SHOWCASE_VIDEOS[0];
+
+  const files = {};        // inputId -> { file, url }
+  let aspect = '16:9';
+  let generating = false;
+  let resultUrl = null;
+  let timer = null;
+  let startedAt = 0;
 
   container.innerHTML = buildToolPageShell({
-    eyebrow: `VIDEO STUDIO // ${config.title.toUpperCase()}`,
-    title: `${config.title}.`,
-    sub: `${config.subtitle}`,
-    metaLine: `${config.model} · 1080p HD · ${config.credits} Credits`,
+    eyebrow: 'Video',
+    title: `${tool.title}.`,
+    sub: cfg.lede,
+    metaLine: `${credits} credits per video`,
     bodyId: 'video-tool-workspace',
   });
   bindToolPageBack(container, 'video');
 
   const root = container.querySelector('#video-tool-workspace');
-  let currentPrompt = config.defaultPrompt;
-  let currentAspect = config.samples?.[0]?.aspect || '16:9';
-  let isGenerating = false;
+  const promptId = 'vt-prompt';
 
   root.innerHTML = `
-    <div class="image-mode-wrap" style="margin-top:20px;align-items:stretch">
-      <!-- Left Controls Panel -->
-      <div class="image-mode-controls nm-panel">
-        
-        <!-- Upload inputs if tool requires -->
-        ${config.inputs.map(inp => `
-          <div class="video-tool-upload-block">
-            <div class="image-field-label-row" style="display:flex;justify-content:space-between;margin-bottom:6px">
-              <label class="image-field-label" style="font-size:12.5px;font-weight:700;color:var(--text)">${inp.label}</label>
-              <span class="image-field-hint" style="font-size:11px;color:var(--muted)">${inp.hint}</span>
-            </div>
-            <label class="live-tool-upload-box" style="border:2px dashed var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;background:var(--field);transition:border-color .15s ease">
-              <input type="file" accept="image/*,video/*,audio/*" class="live-tool-file-input" style="display:none">
-              <div style="font-size:22px;color:var(--accent);margin-bottom:6px">${icon(inp.iconName || 'upload-cloud', 22)}</div>
-              <p style="font-size:12.5px;font-weight:600;color:var(--text);margin:0">Upload or drag media</p>
-              <span style="font-size:11px;color:var(--muted);margin-top:2px">${inp.hint}</span>
-            </label>
+    <div class="image-mode-wrap studio-layout">
+      <div class="image-mode-controls nm-panel studio-rail vid-rail">
+        ${cfg.inputs.length > 1 ? `<div class="vup-pair">${cfg.inputs.map(uploadHTML).join('')}</div>` : cfg.inputs.map(uploadHTML).join('')}
+
+        ${cfg.prompt === 'none' ? '' : `
+        <div class="image-prompt-field">
+          <div class="image-field-label-row studio-prompt-head">
+            <label class="image-field-label" for="${promptId}">${cfg.promptLabel}${cfg.prompt === 'optional' ? ' (optional)' : ''}</label>
+            ${cfg.examples.length ? `
+            <div class="studio-prompt-tools">
+              <button type="button" class="btn-prompt-magic" id="vt-surprise" title="Fill in an example">${icon('sparkles', 12)} Example</button>
+            </div>` : ''}
           </div>
-        `).join('')}
+          <textarea class="prompt-textarea" id="${promptId}" placeholder="${esc(cfg.placeholder)}" maxlength="2000"></textarea>
+          ${cfg.camera ? `
+          <div class="prompt-modifier-rail" aria-label="Camera movement">
+            ${CAMERA_CHIPS.map(m => `<button type="button" class="prompt-modifier-chip" data-append="${esc(m.snippet)}">${icon(m.icon, 13)} ${m.label}</button>`).join('')}
+          </div>` : ''}
+        </div>`}
 
-        <!-- Quick Video Motion Presets -->
-        ${config.samples?.length ? `
-          <div class="video-tool-samples-block">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-              <label class="image-field-label" style="font-size:12px;font-weight:700;color:var(--muted);margin:0">
-                🎬 Cinematic Motion Presets:
-              </label>
-              <span style="font-size:11px;color:var(--accent);font-weight:600">Click to preview</span>
-            </div>
-            <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:6px">
-              ${config.samples.map((s, idx) => `
-                <button type="button" class="btn-video-sample-preset" data-idx="${idx}" style="display:flex;align-items:center;gap:7px;padding:7px 12px;border-radius:9px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.1);color:var(--text);font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .15s ease">
-                  <span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:5px;background:rgba(139,92,246,0.2);color:var(--accent)">
-                    ${icon('video', 12)}
-                  </span>
-                  <span>${s.label}</span>
-                  <span style="font-size:10px;padding:2px 5px;border-radius:4px;background:rgba(255,255,255,0.08);color:var(--muted)">${s.aspect}</span>
-                </button>
-              `).join('')}
-            </div>
-          </div>
-        ` : ''}
+        ${VIDEO_GENERATION_AVAILABLE ? '' : `
+        <div class="studio-notice" role="status">
+          <span class="studio-notice-icon">${icon('info', 16)}</span>
+          <p>${VIDEO_UNAVAILABLE_NOTICE}</p>
+        </div>`}
 
-        <!-- Prompt Textarea -->
-        <div class="video-tool-prompt-block">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-            <label class="image-field-label" style="font-size:12.5px;font-weight:700;color:var(--text)">Scene &amp; Motion Direction</label>
-            <button type="button" class="btn-prompt-magic" id="btn-tool-surprise-prompt" style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:var(--accent);background:rgba(139,92,246,0.12);border:1px solid rgba(139,92,246,0.25);padding:3px 8px;border-radius:6px;cursor:pointer">
-              ${icon('sparkles', 11)} Surprise me
-            </button>
-          </div>
-          <textarea id="video-tool-prompt-input" class="prompt-textarea" style="width:100%;height:100px;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--text);font-size:13.5px;resize:vertical" placeholder="Describe the scene choreography, camera motion, and action…">${currentPrompt}</textarea>
-        </div>
-
-        <!-- Camera Modifier Chips -->
-        <div class="prompt-modifier-rail" style="display:flex;flex-wrap:wrap;gap:6px">
-          <span class="modifier-rail-label" style="font-size:11.5px;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:4px">${icon('video', 12)} Camera:</span>
-          ${CAMERA_CHIPS.map(c => `
-            <button type="button" class="prompt-modifier-chip btn-tool-cam-chip" data-snippet="${c.snippet.replace(/"/g, '&quot;')}" style="font-size:11.5px;padding:4px 9px;border-radius:6px;background:var(--field);border:1px solid var(--line);color:var(--text-secondary);cursor:pointer">
-              ${c.label}
-            </button>
-          `).join('')}
-        </div>
-
-        <!-- Aspect Ratio Selector -->
-        <div>
-          <label class="image-field-label" style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;display:block">Aspect Ratio</label>
-          <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:8px">
-            <button type="button" class="aspect-card${currentAspect === '16:9' ? ' active' : ''} btn-tool-aspect" data-aspect="16:9" style="padding:8px;border-radius:8px;background:var(--field);border:1px solid ${currentAspect === '16:9' ? 'var(--accent)' : 'var(--line)'};color:${currentAspect === '16:9' ? '#fff' : 'var(--muted)'};font-size:12px;font-weight:600;cursor:pointer;text-align:center">16:9 Cinema</button>
-            <button type="button" class="aspect-card${currentAspect === '9:16' ? ' active' : ''} btn-tool-aspect" data-aspect="9:16" style="padding:8px;border-radius:8px;background:var(--field);border:1px solid ${currentAspect === '9:16' ? 'var(--accent)' : 'var(--line)'};color:${currentAspect === '9:16' ? '#fff' : 'var(--muted)'};font-size:12px;font-weight:600;cursor:pointer;text-align:center">9:16 Reel</button>
-            <button type="button" class="aspect-card${currentAspect === '1:1' ? ' active' : ''} btn-tool-aspect" data-aspect="1:1" style="padding:8px;border-radius:8px;background:var(--field);border:1px solid ${currentAspect === '1:1' ? 'var(--accent)' : 'var(--line)'};color:${currentAspect === '1:1' ? '#fff' : 'var(--muted)'};font-size:12px;font-weight:600;cursor:pointer;text-align:center">1:1 Square</button>
-          </div>
-        </div>
-
-        <!-- Generate Button -->
-        <div style="margin-top:auto;padding-top:12px">
-          <button type="button" class="btn-generate btn-generate--prominent" id="btn-tool-generate-video" style="width:100%;padding:14px;border-radius:12px;background:linear-gradient(135deg, var(--accent), #7c3aed);color:#fff;font-size:14px;font-weight:700;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 4px 16px rgba(139,92,246,0.3)">
-            <span>${icon('zap', 15)} Generate ${config.title}</span>
-            <span style="font-size:11px;background:rgba(0,0,0,0.3);padding:3px 8px;border-radius:6px;border:1px solid rgba(255,255,255,0.2)">${config.credits} credits</span>
+        <div class="studio-command">
+          <button class="nm-generate" id="vt-generate" type="button"${VIDEO_GENERATION_AVAILABLE ? '' : ' disabled aria-disabled="true"'}>
+            <span class="nm-surge" aria-hidden="true"></span>${icon('film', 16)} <span id="vt-generate-label"></span>
           </button>
+          <p class="studio-hint" id="vt-missing" hidden></p>
         </div>
+
+        ${cfg.aspect ? `
+        <div class="studio-group">
+          <div class="image-field-label-row">
+            <span class="image-field-label" id="vt-lbl-aspect">Aspect ratio</span>
+            <span class="image-field-hint">5 second clip</span>
+          </div>
+          <div class="aspect-picker-grid vid-aspect-grid" id="vt-aspect" role="radiogroup" aria-labelledby="vt-lbl-aspect">
+            ${ASPECTS.map(a => `
+              <button class="aspect-chip${a.id === aspect ? ' active' : ''}" data-aspect="${a.id}" type="button" role="radio" aria-checked="${a.id === aspect}">
+                <div class="aspect-chip-box aspect-box--${arKey(a.id)}"></div>
+                <span class="aspect-chip-ratio">${a.id}</span>
+                <span class="aspect-chip-sub">${a.platform}</span>
+              </button>`).join('')}
+          </div>
+        </div>` : ''}
       </div>
 
-      <!-- Right Preview Stage -->
-      <div class="video-preview-stage nm-panel">
-        <div class="preview-header-bar">
-          <div style="display:flex;align-items:center;gap:8px">
-            <span style="width:8px;height:8px;border-radius:50%;background:#10b981"></span>
-            <span style="font-size:12.5px;font-weight:700;color:var(--text)">Live Preview Canvas</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:6px">
-            <span style="font-size:10.5px;font-weight:700;color:#fff;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);padding:3px 8px;border-radius:6px">1080p Cinema</span>
-            <span style="font-size:10.5px;font-weight:700;color:#c4b5fd;background:rgba(139,92,246,0.25);border:1px solid rgba(139,92,246,0.45);padding:3px 8px;border-radius:6px" id="tool-aspect-badge">${currentAspect}</span>
-            <span style="font-size:10.5px;font-weight:700;color:#c4b5fd;background:rgba(139,92,246,0.18);border:1px solid rgba(139,92,246,0.35);padding:3px 8px;border-radius:6px">
-              ${config.model}
-            </span>
-          </div>
-        </div>
+      <div class="image-results-area nm-panel studio-canvas" id="vt-canvas" aria-live="polite"></div>
+    </div>`;
 
-        <div class="preview-video-viewport" id="tool-video-viewport" style="flex:1;min-height:420px;position:relative;background:transparent;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:24px">
-          <video id="tool-preview-video" src="${config.sampleVideo}" muted loop playsinline autoplay preload="metadata" style="max-height:420px;max-width:100%;width:auto;height:auto;object-fit:contain;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,0.4), 0 0 20px rgba(139,92,246,0.12);border:1px solid rgba(255,255,255,0.08);display:block"></video>
-          
-          <!-- Generating Loading Overlay -->
-          <div id="tool-generating-overlay" style="display:none;position:absolute;inset:0;background:rgba(10,12,18,0.92);backdrop-filter:blur(10px);flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:10">
-            <div class="spinner" style="width:48px;height:48px;border:3px solid rgba(139,92,246,0.2);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite"></div>
-            <div style="text-align:center">
-              <h4 style="font-size:16px;font-weight:700;color:#fff;margin:0 0 4px">Synthesizing ${config.title}</h4>
-              <p style="font-size:12.5px;color:var(--muted);margin:0">Computing neural motion vectors via ${config.model}…</p>
-            </div>
-          </div>
-        </div>
+  const $ = (s) => root.querySelector(s);
+  const ta = $(`#${promptId}`);
 
-        <div class="preview-footer-bar" style="padding:14px 20px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:14px;background:rgba(255,255,255,0.015)">
-          <div style="font-size:12.5px;color:var(--text-secondary);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="tool-footer-prompt" title="${currentPrompt}">
-            &ldquo;${currentPrompt}&rdquo;
-          </div>
-          <div style="display:flex;gap:8px;flex-shrink:0">
-            <button type="button" class="btn btn-secondary btn-sm" id="btn-tool-copy-prompt" style="padding:6px 12px;font-size:12px;border-radius:8px">
-              ${icon('copy', 13)} Copy Prompt
-            </button>
-            <a href="${config.sampleVideo}" download="yieno-${tool.id}.mp4" class="btn btn-primary btn-sm" id="btn-tool-download-link" style="padding:6px 12px;font-size:12px;border-radius:8px;display:inline-flex;align-items:center;gap:6px">
-              ${icon('download', 13)} Download 1080p
-            </a>
-          </div>
-        </div>
-      </div>
-    </div>
-  `;
-
-  // Bind Events
-  const promptInput = root.querySelector('#video-tool-prompt-input');
-  const previewVideo = root.querySelector('#tool-preview-video');
-  const viewport = root.querySelector('#tool-video-viewport');
-  const footerPrompt = root.querySelector('#tool-footer-prompt');
-  const downloadLink = root.querySelector('#btn-tool-download-link');
-  const generateBtn = root.querySelector('#btn-tool-generate-video');
-  const genOverlay = root.querySelector('#tool-generating-overlay');
-
-  if (previewVideo) {
-    previewVideo.play().catch(() => {});
+  // ── Requirements → button label / hint ────────────────────────────────
+  function missingInputs() {
+    return cfg.inputs.filter(i => i.required && !files[i.id]).map(i => i.label.toLowerCase());
+  }
+  function missingReason() {
+    const m = missingInputs();
+    if (m.length) return `Add ${m.join(' and ')} to continue.`;
+    if (cfg.prompt === 'required' && !(ta?.value || '').trim()) return 'Describe what you want to continue.';
+    return '';
+  }
+  function refreshCommand() {
+    const label = $('#vt-generate-label');
+    if (label) label.textContent = generating ? 'Generating…' : `Generate video · ${credits} credits`;
+    const hint = $('#vt-missing');
+    const reason = VIDEO_GENERATION_AVAILABLE ? missingReason() : '';
+    if (hint) { hint.hidden = !reason; hint.textContent = reason; }
+    const btn = $('#vt-generate');
+    if (btn && VIDEO_GENERATION_AVAILABLE) btn.disabled = generating || !!missingReason();
   }
 
-  if (viewport && previewVideo) {
-    viewport.addEventListener('mouseenter', () => {
-      previewVideo.play().catch(() => {});
-    });
-    viewport.addEventListener('mousemove', () => {
-      if (previewVideo.paused) {
-        previewVideo.play().catch(() => {});
-      }
-    });
-    viewport.addEventListener('click', () => {
-      if (previewVideo.paused) {
-        previewVideo.play().catch(() => {});
-      } else {
-        previewVideo.pause();
-      }
-    });
+  // ── Canvas ────────────────────────────────────────────────────────────
+  function updateElapsed() {
+    const el = $('#vt-elapsed');
+    if (el) el.textContent = `${Math.max(0, Math.floor((Date.now() - startedAt) / 1000))}s`;
   }
-
-  promptInput?.addEventListener('input', () => {
-    currentPrompt = promptInput.value;
-    if (footerPrompt) footerPrompt.textContent = `“${currentPrompt}”`;
-  });
-
-  // Sample presets click
-  root.querySelectorAll('.btn-video-sample-preset').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const s = config.samples[btn.dataset.idx];
-      if (!s || !promptInput) return;
-      
-      promptInput.value = s.prompt;
-      currentPrompt = s.prompt;
-      if (footerPrompt) footerPrompt.textContent = `“${currentPrompt}”`;
-      
-      if (previewVideo && s.videoUrl) {
-        previewVideo.src = s.videoUrl;
-        previewVideo.play().catch(() => {});
-      }
-      if (downloadLink && s.videoUrl) {
-        downloadLink.href = s.videoUrl;
-      }
-      if (s.aspect) {
-        currentAspect = s.aspect;
-        root.querySelectorAll('.btn-tool-aspect').forEach(b => {
-          const active = b.dataset.aspect === s.aspect;
-          b.style.borderColor = active ? 'var(--accent)' : 'var(--line)';
-          b.style.color = active ? '#fff' : 'var(--muted)';
-        });
-        const aspectBadge = root.querySelector('#tool-aspect-badge');
-        if (aspectBadge) aspectBadge.textContent = s.aspect;
-      }
-      
-      root.querySelectorAll('.btn-video-sample-preset').forEach(b => {
-        b.style.borderColor = b === btn ? 'var(--accent)' : 'rgba(255,255,255,0.1)';
-        b.style.background = b === btn ? 'rgba(139,92,246,0.15)' : 'rgba(255,255,255,0.03)';
-      });
-
-      animate(promptInput, { scale: [0.98, 1] }, { duration: 0.2 });
-    });
-  });
-
-  // Surprise me button
-  root.querySelector('#btn-tool-surprise-prompt')?.addEventListener('click', () => {
-    if (config.samples?.length && promptInput) {
-      const randomIdx = Math.floor(Math.random() * config.samples.length);
-      const s = config.samples[randomIdx];
-      
-      promptInput.value = s.prompt;
-      currentPrompt = s.prompt;
-      if (footerPrompt) footerPrompt.textContent = `“${currentPrompt}”`;
-      
-      if (previewVideo && s.videoUrl) {
-        previewVideo.src = s.videoUrl;
-        previewVideo.play().catch(() => {});
-      }
-      if (downloadLink && s.videoUrl) {
-        downloadLink.href = s.videoUrl;
-      }
-      if (s.aspect) {
-        currentAspect = s.aspect;
-        root.querySelectorAll('.btn-tool-aspect').forEach(b => {
-          const active = b.dataset.aspect === s.aspect;
-          b.style.borderColor = active ? 'var(--accent)' : 'var(--line)';
-          b.style.color = active ? '#fff' : 'var(--muted)';
-        });
-        const aspectBadge = root.querySelector('#tool-aspect-badge');
-        if (aspectBadge) aspectBadge.textContent = s.aspect;
-      }
-
-      root.querySelectorAll('.btn-video-sample-preset').forEach((b, idx) => {
-        b.style.borderColor = idx === randomIdx ? 'var(--accent)' : 'rgba(255,255,255,0.1)';
-        b.style.background = idx === randomIdx ? 'rgba(139,92,246,0.15)' : 'rgba(255,255,255,0.03)';
-      });
-
-      animate(promptInput, { scale: [0.98, 1] }, { duration: 0.2 });
-    }
-  });
-
-  // Camera chip appenders
-  root.querySelectorAll('.btn-tool-cam-chip').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const snippet = btn.dataset.snippet;
-      if (!promptInput || !snippet) return;
-      promptInput.value = (promptInput.value.trim() + snippet).trim();
-      currentPrompt = promptInput.value;
-      if (footerPrompt) footerPrompt.textContent = `“${currentPrompt}”`;
-      promptInput.focus();
-    });
-  });
-
-  // Aspect ratio cards
-  root.querySelectorAll('.btn-tool-aspect').forEach(btn => {
-    btn.addEventListener('click', () => {
-      currentAspect = btn.dataset.aspect;
-      root.querySelectorAll('.btn-tool-aspect').forEach(b => {
-        const active = b === btn;
-        b.style.borderColor = active ? 'var(--accent)' : 'var(--line)';
-        b.style.color = active ? '#fff' : 'var(--muted)';
-      });
-    });
-  });
-
-  // Copy prompt button
-  root.querySelector('#btn-tool-copy-prompt')?.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(currentPrompt);
-      document.dispatchEvent(new CustomEvent('toast:show', {
-        detail: { type: 'success', title: 'Prompt copied to clipboard!' },
-      }));
-    } catch {
-      // Ignore
-    }
-  });
-
-  // Generate Video Trigger
-  generateBtn?.addEventListener('click', async () => {
-    if (isGenerating) return;
-    const prompt = (promptInput?.value || currentPrompt).trim();
-    if (!prompt) {
-      document.dispatchEvent(new CustomEvent('toast:show', {
-        detail: { type: 'error', title: 'Prompt required', message: 'Please describe the scene to generate.' },
-      }));
+  function renderCanvas() {
+    const area = $('#vt-canvas');
+    if (!area) return;
+    if (generating) {
+      area.innerHTML = `
+        <div class="vid-stage vid-stage--${arKey(aspect)}"><div class="studio-skel vid-skel"></div></div>
+        <div class="studio-gen-status"><span class="studio-gen-dot" aria-hidden="true"></span><span>Generating your video…</span><span class="studio-gen-elapsed" id="vt-elapsed">0s</span></div>`;
+      updateElapsed();
       return;
     }
-
-    isGenerating = true;
-    if (genOverlay) genOverlay.style.display = 'flex';
-    if (generateBtn) generateBtn.disabled = true;
-
-    try {
-      const res = await generateVideo({
-        prompt,
-        aspectRatio: currentAspect,
-        duration: 5,
-        tool: tool.id,
-      });
-
-      refreshCredits();
-
-      const finalVideoUrl = res?.videoUrl || res?.outputUrl;
-      if (finalVideoUrl) {
-        if (previewVideo) {
-          previewVideo.src = finalVideoUrl;
-          previewVideo.controls = true;
-          previewVideo.play().catch(() => {});
-        }
-        if (downloadLink) {
-          downloadLink.href = finalVideoUrl;
-        }
-        document.dispatchEvent(new CustomEvent('toast:show', {
-          detail: { type: 'success', title: 'Video generated successfully!' },
-        }));
-      }
-    } catch (err) {
-      if (err?.needsAuth) {
-        document.dispatchEvent(new CustomEvent('auth:open'));
-      } else if (err?.status === 402) {
-        // Only a real "payment required" response opens the paywall (a 503
-        // whose text said "no credits were charged" used to match on the word
-        // "credit" and show a top-up modal for an outage).
-        showOutOfCreditsModal(config.credits);
-      } else {
-        document.dispatchEvent(new CustomEvent('toast:show', {
-          detail: { type: 'error', title: 'Generation failed', message: err?.error || err?.message || 'Server error' },
-        }));
-      }
-    } finally {
-      isGenerating = false;
-      if (genOverlay) genOverlay.style.display = 'none';
-      if (generateBtn) generateBtn.disabled = false;
+    if (resultUrl) {
+      area.innerHTML = `
+        <figure class="vid-stage vid-stage--${arKey(aspect)}">
+          <video src="${resultUrl}" controls playsinline loop autoplay muted></video>
+          <figcaption class="vid-stage-tag">Your video</figcaption>
+        </figure>
+        <div class="vid-stage-actions"><a class="btn btn-secondary btn-md" href="${resultUrl}" download target="_blank" rel="noopener noreferrer">${icon('download', 14)} Download</a></div>`;
+      return;
     }
+    area.innerHTML = `
+      <figure class="vid-stage vid-stage--${arKey(clip.aspectRatio)}">
+        <video src="${clip.videoUrl}" poster="${videoPoster(clip)}" controls playsinline loop preload="none" disablepictureinpicture></video>
+        <figcaption class="vid-stage-tag">Sample clip</figcaption>
+      </figure>
+      <div class="vid-stage-meta">
+        <div class="vid-stage-copy">
+          <span class="vid-eyebrow">Sample inspiration</span>
+          <h3>${esc(clip.title)}</h3>
+          <p class="vid-stage-note">A sample clip for reference. It was not made with this tool, and your result will appear here.</p>
+        </div>
+      </div>`;
+  }
+
+  // ── Uploads ───────────────────────────────────────────────────────────
+  function thumbFor(file, url) {
+    const kind = kindOf(file);
+    if (kind === 'image') return `<img src="${url}" alt="">`;
+    if (kind === 'video') return `<video src="${url}#t=0.1" muted playsinline preload="metadata"></video>`;
+    return icon('file-audio', 22);
+  }
+  function showError(block, msg) {
+    const el = block.querySelector('.vup-error');
+    el.textContent = msg;
+    el.hidden = !msg;
+  }
+  function clearFile(id, block) {
+    const cur = files[id];
+    if (cur) { URL.revokeObjectURL(cur.url); delete files[id]; }
+    block.querySelector('.vup-file').hidden = true;
+    block.querySelector('[data-drop]').hidden = false;
+    block.querySelector('.vup-input').value = '';
+    showError(block, '');
+    refreshCommand();
+  }
+  function acceptFile(inp, block, file) {
+    const err = validateUpload(file, inp);
+    if (err) { showError(block, err); block.querySelector('.vup-input').value = ''; return; }
+    showError(block, '');
+    const prev = files[inp.id];
+    if (prev) { URL.revokeObjectURL(prev.url); }
+    const url = URL.createObjectURL(file);
+    files[inp.id] = { file, url };
+    block.querySelector('.vup-thumb').innerHTML = thumbFor(file, url);
+    block.querySelector('.vup-name').textContent = file.name;
+    block.querySelector('.vup-size').textContent = fmtSize(file.size);
+    block.querySelector('.vup-file').hidden = false;
+    block.querySelector('[data-drop]').hidden = true;
+    refreshCommand();
+  }
+
+  cfg.inputs.forEach(inp => {
+    const block = $(`.vup[data-input="${inp.id}"]`);
+    const input = block.querySelector('.vup-input');
+    const drop = block.querySelector('[data-drop]');
+    input.addEventListener('change', () => { if (input.files[0]) acceptFile(inp, block, input.files[0]); });
+    block.querySelector('.vup-remove').addEventListener('click', () => clearFile(inp.id, block));
+    ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('is-over'); }));
+    ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('is-over'); }));
+    drop.addEventListener('drop', (e) => { const f = e.dataTransfer?.files?.[0]; if (f) acceptFile(inp, block, f); });
   });
+
+  // ── Prompt, chips, aspect ─────────────────────────────────────────────
+  ta?.addEventListener('input', refreshCommand);
+  ta?.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); generate(); } });
+  let exampleIdx = 0;
+  $('#vt-surprise')?.addEventListener('click', () => {
+    if (!ta) return;
+    ta.value = cfg.examples[exampleIdx++ % cfg.examples.length];
+    ta.focus();
+    refreshCommand();
+    animate(ta, { scale: [0.98, 1] }, { duration: 0.2 });
+  });
+  root.querySelectorAll('[data-append]').forEach(btn => btn.addEventListener('click', () => {
+    const snippet = btn.dataset.append;
+    if (!ta || ta.value.includes(snippet.trim())) return;
+    ta.value = (ta.value.trim() + snippet).replace(/^,\s*/, '');
+    ta.focus();
+    refreshCommand();
+  }));
+  root.querySelectorAll('#vt-aspect .aspect-chip').forEach(btn => btn.addEventListener('click', () => {
+    aspect = btn.dataset.aspect;
+    root.querySelectorAll('#vt-aspect .aspect-chip').forEach(b => { b.classList.toggle('active', b === btn); b.setAttribute('aria-checked', String(b === btn)); });
+  }));
+
+  // ── Generate (only reachable once VIDEO_GENERATION_AVAILABLE is true) ──
+  const toDataUrl = (file) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+
+  async function generate() {
+    if (!VIDEO_GENERATION_AVAILABLE || generating || missingReason()) return;
+    generating = true;
+    startedAt = Date.now();
+    timer = setInterval(updateElapsed, 1000);
+    refreshCommand();
+    renderCanvas();
+    if (window.matchMedia?.('(max-width: 960px)').matches) $('#vt-canvas')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    try {
+      const opts = { aspectRatio: aspect, duration: 5, tool: tool.id };
+      if (files.start) opts.startFrame = await toDataUrl(files.start.file);
+      if (files.end) opts.endFrame = await toDataUrl(files.end.file);
+      const res = await generateVideo({ prompt: (ta?.value || '').trim(), ...opts });
+      resultUrl = res?.videoUrl || res?.outputUrl || null;
+      if (resultUrl) document.dispatchEvent(new CustomEvent('toast:show', { detail: { type: 'success', title: 'Video ready', message: `${credits} credits used.` } }));
+    } catch (err) {
+      if (err?.needsAuth) document.dispatchEvent(new CustomEvent('auth:open'));
+      else if (err?.status === 402) showOutOfCreditsModal(credits);
+      else document.dispatchEvent(new CustomEvent('toast:show', { detail: { type: 'error', title: 'Generation failed', message: err?.error || err?.message || 'Something went wrong. Your credits were refunded.' } }));
+    } finally {
+      generating = false;
+      clearInterval(timer); timer = null;
+      refreshCommand();
+      renderCanvas();
+      refreshCredits();
+    }
+  }
+  $('#vt-generate')?.addEventListener('click', generate);
+
+  refreshCommand();
+  renderCanvas();
+  animate(container.querySelectorAll('.studio-header'), { opacity: [0, 1], y: [18, 0] }, { duration: 0.42, easing: [0.16, 1, 0.3, 1] });
+
 }

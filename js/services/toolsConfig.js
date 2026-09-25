@@ -118,6 +118,12 @@ export const TOOLS = {
   },
 };
 
+// Single switch for every video generation tool. The /api/video backend is
+// currently a stub, so while this is false the video pages disable Generate
+// and show VIDEO_UNAVAILABLE_NOTICE. Flip to true once the backend is real.
+export const VIDEO_GENERATION_AVAILABLE = false;
+export const VIDEO_UNAVAILABLE_NOTICE = 'Video generation is currently unavailable while we upgrade our rendering pipelines.';
+
 export function isLive(toolId) {
   return TOOLS[toolId]?.status === 'live';
 }

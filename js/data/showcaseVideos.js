@@ -2,9 +2,13 @@
  * Yieno AI Platform — Proprietary Source Code
  * Copyright © 2025-2026 Yieno AI. All Rights Reserved.
  */
-// js/data/showcaseVideos.js — curated showcase videos generated natively
-// with Yieno AI's video engine. Static, already-generated files — unaffected
-// by which AI provider is currently wired up server-side.
+// js/data/showcaseVideos.js — curated SAMPLE clips used as inspiration on the
+// video pages. They were generated earlier with a third-party video model, are
+// static files, and are NOT output of the current (unavailable) video pipeline.
+// The UI must always label them as samples. Posters live in
+// /videos/showcase/posters/<id>.jpg (see videoPoster()).
+
+export const videoPoster = (item) => `/videos/showcase/posters/${item.id}.jpg`;
 
 export const SHOWCASE_VIDEOS = [
   {
