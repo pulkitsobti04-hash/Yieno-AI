@@ -14,7 +14,7 @@ import { icon } from '../services/icons.js';
 import { TEMPLATES } from '../data/templates.js';
 import { buildToolPageShell, bindToolPageBack } from './ToolPageShell.js';
 import { synthesisHudHTML, startSynthesisTimer, stopSynthesisTimer } from '../services/synthesisHud.js';
-import { IMAGE_PROMPT_MAX, promptCounterHTML, bindPromptCounter, wouldExceedPromptLimit } from '../services/promptCounter.js';
+import { IMAGE_PROMPT_MAX, promptMaxlengthAttr, promptCounterHTML, bindPromptCounter, wouldExceedPromptLimit } from '../services/promptCounter.js';
 
 // Starter templates shown as one masonry below the workspace. Tile shapes cycle
 // so the columns stay uneven (the point of a masonry). Clicking one fills the
@@ -142,7 +142,7 @@ function buildImageMode() {
               <span class="image-keyboard-badge studio-kbd" title="Press Ctrl+Enter or Cmd+Enter to generate">⌘/Ctrl + ↵</span>
             </div>
           </div>
-          <textarea class="prompt-textarea" id="image-prompt-input" placeholder="Describe the image you want…" maxlength="${MAX_CHARS}">${imagePrompt}</textarea>
+          <textarea class="prompt-textarea" id="image-prompt-input" placeholder="Describe the image you want…" ${promptMaxlengthAttr()}>${imagePrompt}</textarea>
           ${promptCounterHTML('image-char-count')}
           <div class="prompt-modifier-rail">
             ${STYLE_MODIFIERS.map(m => `

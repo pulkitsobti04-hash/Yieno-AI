@@ -8,11 +8,17 @@
 // style / aspect text the client appends after typing can never push an
 // allowed prompt over the server limit.
 
-export const IMAGE_PROMPT_MAX = 4000;
+// No prompt limit for now (was 4,000). Set back to a number to re-enable the cap;
+// the counter, the textarea maxlength and the chip check all follow this value.
+export const IMAGE_PROMPT_MAX = Infinity;
+export const HAS_PROMPT_LIMIT = Number.isFinite(IMAGE_PROMPT_MAX);
+
+/** Attribute string for the textarea: a maxlength only when a limit exists. */
+export const promptMaxlengthAttr = () => (HAS_PROMPT_LIMIT ? `maxlength="${IMAGE_PROMPT_MAX}"` : '');
 
 /** Counter markup: a right-aligned "0 / 4000" under the textarea. */
 export function promptCounterHTML(id) {
-  return `<div class="studio-count-row"><span class="studio-count" id="${id}" aria-live="polite">0 / ${IMAGE_PROMPT_MAX}</span></div>`;
+  return `<div class="studio-count-row"><span class="studio-count" id="${id}" aria-live="polite">${HAS_PROMPT_LIMIT ? `0 / ${IMAGE_PROMPT_MAX}` : '0 characters'}</span></div>`;
 }
 
 /**
@@ -25,9 +31,11 @@ export function bindPromptCounter(textarea, counter) {
   const sync = () => {
     if (!textarea || !counter) return;
     const n = textarea.value.length;
-    counter.textContent = `${n.toLocaleString('en-US')} / ${IMAGE_PROMPT_MAX.toLocaleString('en-US')}`;
-    counter.classList.toggle('is-near', n >= IMAGE_PROMPT_MAX * 0.9 && n < IMAGE_PROMPT_MAX);
-    counter.classList.toggle('is-full', n >= IMAGE_PROMPT_MAX);
+    counter.textContent = HAS_PROMPT_LIMIT
+      ? `${n.toLocaleString('en-US')} / ${IMAGE_PROMPT_MAX.toLocaleString('en-US')}`
+      : `${n.toLocaleString('en-US')} character${n === 1 ? '' : 's'}`;
+    counter.classList.toggle('is-near', HAS_PROMPT_LIMIT && n >= IMAGE_PROMPT_MAX * 0.9 && n < IMAGE_PROMPT_MAX);
+    counter.classList.toggle('is-full', HAS_PROMPT_LIMIT && n >= IMAGE_PROMPT_MAX);
   };
   textarea?.addEventListener('input', sync);
   sync();

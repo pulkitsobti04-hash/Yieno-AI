@@ -14,7 +14,10 @@ const MAX_PROMPT_LEN = 2000;
 // style/aspect text the client appends (~160 chars), so anything the client lets
 // a user type is always accepted. Well under the lowest real model limit
 // (Grok Imagine: 8,000 characters).
-export const IMAGE_PROMPT_MAX_SERVER = 4500;
+// Currently unlimited (was 4,500) to match the client. Note Grok Imagine still
+// rejects prompts over 8,000 characters upstream (the request fails and credits
+// are refunded).
+export const IMAGE_PROMPT_MAX_SERVER = Infinity;
 
 // Deliberately narrow — real-world abuse (CSAM, non-consensual sexual content
 // of real people, etc.) needs a proper moderation API; this is a cheap first
