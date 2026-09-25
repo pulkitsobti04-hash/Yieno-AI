@@ -13,6 +13,8 @@ import { showOutOfCreditsModal } from '../services/creditsModal.js';
 import { icon } from '../services/icons.js';
 import { TEMPLATES } from '../data/templates.js';
 import { buildToolPageShell, bindToolPageBack } from './ToolPageShell.js';
+import { synthesisHudHTML, startSynthesisTimer, stopSynthesisTimer } from '../services/synthesisHud.js';
+import { IMAGE_PROMPT_MAX, promptCounterHTML, bindPromptCounter, wouldExceedPromptLimit } from '../services/promptCounter.js';
 
 // Starter templates shown as one masonry below the workspace. Tile shapes cycle
 // so the columns stay uneven (the point of a masonry). Clicking one fills the
@@ -24,7 +26,7 @@ const STUDIO_TEMPLATE_IDS = [
 const STUDIO_TEMPLATE_SHAPES = ['tall', 'square', 'wide', 'tall', 'square', 'wide', 'tall', 'square'];
 const STUDIO_TEMPLATES = STUDIO_TEMPLATE_IDS.map(id => TEMPLATES.find(t => t.id === id)).filter(Boolean);
 
-const MAX_CHARS = 2000;
+const MAX_CHARS = IMAGE_PROMPT_MAX;
 
 // Style presets are prompt-engineering suffixes, not provider-specific.
 const IMAGE_STYLES = [
@@ -70,7 +72,7 @@ const IMAGE_ASPECT_RATIOS = [
   { id: '1:1',  label: '1:1',  name: 'Square',         platform: 'Post / Feed',  suffix: ', 1:1 square ratio, centered composition' },
   { id: '9:16', label: '9:16', name: 'Stories & Reels', platform: 'Reels / Shorts', suffix: ', vertical portrait orientation, 9:16 aspect ratio, full height composition' },
   { id: '16:9', label: '16:9', name: 'Landscape',      platform: 'YouTube / Web', suffix: ', wide landscape orientation, 16:9 aspect ratio, widescreen cinematic shot' },
-  { id: '4:5',  label: '4:5',  name: 'Portrait',       platform: 'Instagram',     suffix: ', 4:5 vertical portrait composition, instagram feed framed' },
+  { id: '4:5',  label: '4:5',  name: 'Portrait',       platform: 'Instagram',     suffix: ', 4:5 vertical portrait composition' },
   { id: '3:4',  label: '3:4',  name: 'Vertical',       platform: 'Pinterest',     suffix: ', 3:4 portrait orientation, aesthetic vertical framing' },
   { id: '21:9', label: '21:9', name: 'Cinematic',      platform: 'Ultrawide',     suffix: ', 21:9 ultra-widescreen cinematic panoramic ratio, anamorphic lens shot' },
 ];
@@ -141,6 +143,7 @@ function buildImageMode() {
             </div>
           </div>
           <textarea class="prompt-textarea" id="image-prompt-input" placeholder="Describe the image you want…" maxlength="${MAX_CHARS}">${imagePrompt}</textarea>
+          ${promptCounterHTML('image-char-count')}
           <div class="prompt-modifier-rail">
             ${STYLE_MODIFIERS.map(m => `
               <button type="button" class="prompt-modifier-chip" data-append-modifier="${m.snippet.replace(/"/g, '&quot;')}">
@@ -278,34 +281,14 @@ const CANVAS_STARTERS = [
   { title: 'Cinematic Skyline', tag: 'Cinematic', prompt: 'Cinematic mountain landscape at golden hour, misty valley, 35mm film', img: '/template-previews/cinematic-city-dusk.jpg' },
 ];
 
-// ── Generation timer (status line under the skeletons) ───────────────────
-let genTimer = null;
-let genStartedAt = 0;
-
-function startGenTimer() {
+// ── Generating screen: the shared 3-step HUD (js/services/synthesisHud.js) ──
+const stopGenTimer = stopSynthesisTimer;
+function cancelGeneration() {
+  // Only resets this page — an in-flight request still finishes server-side.
+  imageGenerating = false;
   stopGenTimer();
-  genStartedAt = Date.now();
-  genTimer = setInterval(updateGenStatus, 1000);
-}
-function stopGenTimer() {
-  if (genTimer) { clearInterval(genTimer); genTimer = null; }
-}
-function updateGenStatus() {
-  const seconds = genStartedAt ? Math.max(0, Math.floor((Date.now() - genStartedAt) / 1000)) : 0;
-  const el = pageEl?.querySelector('#studio-gen-elapsed');
-  if (el) el.textContent = `${seconds}s`;
-  const warn = pageEl?.querySelector('#studio-gen-warn');
-  // Same escape hatch the shared loading screen gave: after 15s, offer to give
-  // up waiting (this only resets the page — an in-flight request still finishes).
-  if (warn && !warn.innerHTML && seconds >= 15) {
-    warn.innerHTML = `<span>Taking longer than usual.</span><button type="button" class="nm-synthesis-cancel-btn" id="btn-cancel-gen">Cancel &amp; try again</button>`;
-    warn.querySelector('#btn-cancel-gen')?.addEventListener('click', () => {
-      imageGenerating = false;
-      stopGenTimer();
-      setImageButtonState('idle');
-      renderImageResults();
-    });
-  }
+  setImageButtonState('idle');
+  renderImageResults();
 }
 
 // On phones/tablets the canvas sits below the form, so without this the user
@@ -320,20 +303,6 @@ function aspectRatioCss(aspectId) {
   return { css: `${w || 1} / ${h || 1}`, num: (w || 1) / (h || 1) };
 }
 const gridClassFor = (n) => (n <= 1 ? 'is-one' : n === 2 ? 'is-two' : 'is-many');
-
-function skeletonHTML() {
-  const { css, num } = aspectRatioCss(imageAspect);
-  return `
-    <div class="studio-canvas-grid ${gridClassFor(imageCount)}" style="--ratio:${num}">
-      ${Array.from({ length: imageCount }, () => `<div class="studio-skel" style="aspect-ratio:${css}"></div>`).join('')}
-    </div>
-    <div class="studio-gen-status">
-      <span class="studio-gen-dot" aria-hidden="true"></span>
-      <span>Generating ${imageCount} image${imageCount > 1 ? 's' : ''}…</span>
-      <span class="studio-gen-elapsed" id="studio-gen-elapsed">0s</span>
-      <div class="studio-gen-warn" id="studio-gen-warn"></div>
-    </div>`;
-}
 
 function resultCardHTML(r, i) {
   const itemAspect = r.aspect || '1:1';
@@ -354,13 +323,31 @@ function resultCardHTML(r, i) {
     </div>`;
 }
 
+// The card box is first sized from the ratio the user asked for, but a model
+// can return a slightly different shape (e.g. 3:4 for a 4:5 request), and
+// object-fit:cover then crops the picture. Once each image has loaded, resize
+// its box to the image's real dimensions so the whole picture is always shown.
+function fitCardsToImages(area) {
+  const grid = area.querySelector('.studio-canvas-grid');
+  area.querySelectorAll('.image-result-media-wrap img').forEach((img, i) => {
+    const apply = () => {
+      if (!img.naturalWidth || !img.naturalHeight) return;
+      const ratio = `${img.naturalWidth} / ${img.naturalHeight}`;
+      img.style.aspectRatio = ratio;
+      img.parentElement.style.aspectRatio = ratio;
+      if (i === 0 && grid) grid.style.setProperty('--ratio', String(img.naturalWidth / img.naturalHeight));
+    };
+    if (img.complete) apply(); else img.addEventListener('load', apply, { once: true });
+  });
+}
+
 function renderImageResults(errorState = null) {
   const area = pageEl?.querySelector('#image-results-area');
   if (!area) return;
 
   if (imageGenerating) {
-    area.innerHTML = skeletonHTML();
-    updateGenStatus();
+    area.innerHTML = synthesisHudHTML('image');
+    startSynthesisTimer(area, () => imageGenerating, cancelGeneration, 'image');
     return;
   }
 
@@ -398,6 +385,7 @@ function renderImageResults(errorState = null) {
         if (!ta) return;
         ta.value = card.dataset.starterPrompt;
         imagePrompt = ta.value;
+        ta.dispatchEvent(new Event('input'));
         ta.focus();
         ta.setSelectionRange(ta.value.length, ta.value.length);
       });
@@ -431,6 +419,7 @@ function renderImageResults(errorState = null) {
   area.querySelectorAll('.studio-history-thumb').forEach(btn => {
     btn.addEventListener('click', () => { activeBatch = parseInt(btn.dataset.batch, 10); renderImageResults(); });
   });
+  fitCardsToImages(area);
   bindResultActions();
 }
 
@@ -441,7 +430,6 @@ async function triggerImageGenerate() {
   imagePrompt = prompt;
   imageGenerating = true;
   setImageButtonState('generating');
-  startGenTimer(); // before render: the status line reads genStartedAt
   renderImageResults();
   revealCanvasIfStacked();
 
@@ -520,6 +508,7 @@ function refreshEngineUi() {
 function bindImageModeEvents() {
   const ta = pageEl.querySelector('#image-prompt-input');
   ta?.addEventListener('input', () => { imagePrompt = ta.value; });
+  bindPromptCounter(ta, pageEl.querySelector('#image-char-count'));
 
   ta?.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
@@ -544,6 +533,7 @@ function bindImageModeEvents() {
     if (ta) {
       ta.value = chosen;
       imagePrompt = chosen;
+      ta.dispatchEvent(new Event('input'));
       ta.focus();
       animate(ta, { scale: [0.98, 1] }, { duration: 0.2 });
     }
@@ -606,6 +596,7 @@ function bindTemplateTiles() {
       if (!tmpl || !ta) return;
       ta.value = tmpl.prompt;
       imagePrompt = ta.value;
+      ta.dispatchEvent(new Event('input'));
       ta.scrollIntoView({ behavior: 'smooth', block: 'center' });
       ta.focus({ preventScroll: true });
       ta.setSelectionRange(ta.value.length, ta.value.length);
@@ -623,12 +614,19 @@ function bindPromptModifiers() {
       if (!snippet) return;
 
       const current = ta.value.trim();
+      if (wouldExceedPromptLimit(current, snippet)) {
+        document.dispatchEvent(new CustomEvent('toast:show', {
+          detail: { type: 'error', title: 'Prompt is at its limit', message: `Prompts can be up to ${IMAGE_PROMPT_MAX.toLocaleString('en-US')} characters.` },
+        }));
+        return;
+      }
       if (!current) {
         ta.value = snippet.replace(/^,\s*/, '');
       } else if (!current.includes(snippet.trim())) {
         ta.value = current + snippet;
       }
       imagePrompt = ta.value;
+      ta.dispatchEvent(new Event('input'));
       ta.focus();
       ta.setSelectionRange(ta.value.length, ta.value.length);
 
@@ -726,7 +724,6 @@ function bindResultActions() {
       if (!item) return;
 
       imageGenerating = true;
-      startGenTimer();
       renderImageResults();
       try {
         const { imageUrl } = await generateImage(item.prompt, { quality: imageQuality });
@@ -776,7 +773,7 @@ export function mountImageStudio(container, options = {}) {
   if (options.initialPrompt) {
     imagePrompt = options.initialPrompt;
     const ta = container.querySelector('#image-prompt-input');
-    if (ta) { ta.value = options.initialPrompt; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+    if (ta) { ta.value = options.initialPrompt.slice(0, IMAGE_PROMPT_MAX); ta.dispatchEvent(new Event('input')); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
   }
 
   renderImageResults();

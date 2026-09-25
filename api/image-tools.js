@@ -21,11 +21,11 @@
 // tool keeps all five.
 import { applyCors } from './_lib/cors.js';
 import { resolveIdentity } from './_lib/identify.js';
-import { moderatePrompt } from './_lib/moderate.js';
+import { moderatePrompt, IMAGE_PROMPT_MAX_SERVER } from './_lib/moderate.js';
 import { deductCredits, refundCredits, reserveImageQuota, releaseImageQuota, CREDIT_COSTS } from './_lib/credits.js';
 import { editNanoBananaImage, editGptImage, editGrokImage, editFluxImage, MAX_POLL_MS_UPSCALE } from './_lib/falai.js';
 import { expandEditPrompt } from './_lib/groq.js';
-import { uploadBuffer, generationKey, isOwnedStorageUrl } from './_lib/storage.js';
+import { uploadBuffer, generationKey, rehostFalResult, isOwnedStorageUrl } from './_lib/storage.js';
 import { getSupabase } from './_lib/supabase.js';
 
 const EDIT_TIERS = {
@@ -115,6 +115,11 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "That image can't be used as a source." });
   }
 
+  // Checked before the prompt goes to Groq (expandEditPrompt) or costs anything.
+  if (typeof prompt === 'string' && prompt.trim().length > IMAGE_PROMPT_MAX_SERVER) {
+    return res.status(400).json({ error: `Prompt too long (max ${IMAGE_PROMPT_MAX_SERVER} characters).` });
+  }
+
   const qualityKey = req.body?.quality || 'standard';
   const edit = EDIT_TIERS[qualityKey];
   if (!edit || !allowedTiersFor(tool).includes(qualityKey)) {
@@ -134,7 +139,7 @@ export default async function handler(req, res) {
   }
 
   const rawPrompt = `${enrichedPrompt}, ${cfg.suffix}`;
-  const checked = moderatePrompt(rawPrompt);
+  const checked = moderatePrompt(rawPrompt, IMAGE_PROMPT_MAX_SERVER);
   if (!checked.ok) return res.status(400).json({ error: checked.error });
 
   const quota = await reserveImageQuota(identity.userId);
@@ -176,15 +181,12 @@ export default async function handler(req, res) {
     });
     const falImageUrl = images[0].url;
 
-    const imgRes = await fetch(falImageUrl);
-    if (!imgRes.ok) {
-      throw new Error(`Failed to download the edited image from fal.ai: HTTP ${imgRes.status}`);
-    }
-    const arrayBuffer = await imgRes.arrayBuffer();
-    const base64Out = Buffer.from(arrayBuffer).toString('base64');
-    const mimeTypeOut = imgRes.headers.get('content-type') || 'image/png';
-
-    const url = await uploadBuffer(Buffer.from(base64Out, 'base64'), generationKey(identity.userId, 'image', 'png'), mimeTypeOut);
+    // rehostFalResult() retries the source fetch once and only falls back to
+    // fal.ai's direct URL once that source has been confirmed reachable (an
+    // upload-side hiccup on our end); if the source itself is dead, it
+    // throws FAL_RESULT_UNREACHABLE, which the catch below turns into a
+    // refund and an honest error instead of a confusing generic one.
+    const url = await rehostFalResult(falImageUrl, identity.userId, 'image', `image-tools:${tool}`);
     await db.from('generations').update({ status: 'complete', output_url: url }).eq('id', row?.id);
 
     return res.status(200).json({
@@ -196,7 +198,9 @@ export default async function handler(req, res) {
     await refundCredits(identity.userId, charge.amount, row?.id ?? null);
     await releaseImageQuota(identity.userId);
     await db.from('generations').update({ status: 'failed' }).eq('id', row?.id);
-    const errorText = typeof err?.message === 'string' ? err.message : (typeof err === 'string' ? err : 'Image transformation failed. Credits refunded.');
+    const errorText = err?.code === 'FAL_RESULT_UNREACHABLE'
+      ? "The generated image could not be retrieved. Please try again — you haven't been charged."
+      : (typeof err?.message === 'string' ? err.message : (typeof err === 'string' ? err : 'Image transformation failed. Credits refunded.'));
     return res.status(502).json({ error: errorText });
   }
 }

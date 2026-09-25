@@ -18,6 +18,7 @@ import { VIDEO_GENERATION_AVAILABLE, VIDEO_UNAVAILABLE_NOTICE, TOOLS } from '../
 import { buildToolPageShell, bindToolPageBack } from './ToolPageShell.js';
 import { icon } from '../services/icons.js';
 import { SHOWCASE_VIDEOS, VIDEO_CATEGORIES, videoPoster } from '../data/showcaseVideos.js';
+import { synthesisHudHTML, startSynthesisTimer, stopSynthesisTimer } from '../services/synthesisHud.js';
 
 const VIDEO_COST = TOOLS.textToVideo.credits;
 const MAX_CHARS = 2000;
@@ -55,8 +56,6 @@ let generating = false;
 let generatedUrl = null;      // the user's own result, once generation is real
 let previewClip = SHOWCASE_VIDEOS[0];
 let activeCategory = 'All';
-let genTimer = null;
-let genStartedAt = 0;
 
 const arKey = (r) => r.replace(':', '-');
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
@@ -130,14 +129,8 @@ function renderCanvas() {
   if (!area) return;
 
   if (generating) {
-    area.innerHTML = `
-      <div class="vid-stage vid-stage--${arKey(videoAspect)}"><div class="studio-skel vid-skel"></div></div>
-      <div class="studio-gen-status">
-        <span class="studio-gen-dot" aria-hidden="true"></span>
-        <span>Generating your video…</span>
-        <span class="studio-gen-elapsed" id="studio-gen-elapsed">0s</span>
-      </div>`;
-    updateElapsed();
+    area.innerHTML = synthesisHudHTML('video');
+    startSynthesisTimer(area, () => generating, cancelGeneration, 'video');
     return;
   }
 
@@ -165,10 +158,11 @@ function renderCanvas() {
   area.querySelector('#btn-use-preview-prompt')?.addEventListener('click', () => applyPrompt(c.prompt, c.aspectRatio));
 }
 
-function updateElapsed() {
-  const s = genStartedAt ? Math.max(0, Math.floor((Date.now() - genStartedAt) / 1000)) : 0;
-  const el = pageEl?.querySelector('#studio-gen-elapsed');
-  if (el) el.textContent = `${s}s`;
+function cancelGeneration() {
+  generating = false;
+  stopSynthesisTimer();
+  setButtonState('idle');
+  renderCanvas();
 }
 
 function sampleTilesHTML() {
@@ -249,8 +243,6 @@ async function triggerVideoGenerate() {
   if (!prompt) return;
 
   generating = true;
-  genStartedAt = Date.now();
-  genTimer = setInterval(updateElapsed, 1000);
   setButtonState('generating');
   renderCanvas();
   if (window.matchMedia?.('(max-width: 960px)').matches) {
@@ -275,7 +267,7 @@ async function triggerVideoGenerate() {
     }
   } finally {
     generating = false;
-    clearInterval(genTimer); genTimer = null;
+    stopSynthesisTimer();
     setButtonState('idle');
     renderCanvas();
     refreshCredits();
@@ -374,7 +366,7 @@ export function mountVideoStudio(container, options = {}) {
   pageEl = container;
   generating = false;
   generatedUrl = null;
-  clearInterval(genTimer); genTimer = null;
+  stopSynthesisTimer();
 
   container.innerHTML = buildToolPageShell({
     eyebrow: 'Video',

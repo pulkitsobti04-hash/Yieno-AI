@@ -16489,3 +16489,12 @@ body:has(.studio-layout) { overflow-x: clip !important; }
 .vid-rail .prompt-textarea { min-height: 104px; }
 @media (max-width: 420px) { .vup-pair { grid-template-columns: minmax(0, 1fr); } .vup-pair .vup-drop-hint { display: block; } }
 .vup-pair .image-field-hint { display: none; }
+.nm-synthesis-stepper { margin-top: 16px; }
+.nm-synthesis-warning span { display: inline-flex; align-items: center; gap: 6px; }
+.studio-canvas-grid .image-result-media-wrap img { object-fit: contain; }
+
+/* Prompt length counter (Create Image + image tool pages) */
+.studio-count-row { display: flex; justify-content: flex-end; margin-top: 6px; }
+.studio-count { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.studio-count.is-near { color: #fcd34d; }
+.studio-count.is-full { color: #f87171; }

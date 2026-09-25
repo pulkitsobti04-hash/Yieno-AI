@@ -142,8 +142,18 @@ export async function reserveImageQuota(userId) {
       .eq('id', userId)
       .maybeSingle();
 
-    if (userRow?.plan === 'pro' || (userRow?.image_credits_daily && userRow.image_credits_daily > 0)) {
-      userCap = Math.max(userCap, userRow.image_credits_daily, 500);
+    // A free user's balance can never organically exceed perUserCap — the
+    // daily reset only raises it to greatest(current, allowance), it never
+    // adds to it (see deduct_credits() in supabase/schema.sql). So a balance
+    // above perUserCap can only come from a real purchase (add_credits) —
+    // that's the actual "is this a paying user" signal. Checking `> 0`
+    // instead (as before) was true for almost every account, since everyone
+    // starts at 10 — it floored nearly everyone's daily cap to 500,
+    // defeating the free-tier limit entirely.
+    const hasPurchasedBalance = typeof userRow?.image_credits_daily === 'number'
+      && userRow.image_credits_daily > perUserCap;
+    if (userRow?.plan === 'pro' || hasPurchasedBalance) {
+      userCap = Math.max(userCap, userRow.image_credits_daily, globalCap);
     }
   } catch {}
 

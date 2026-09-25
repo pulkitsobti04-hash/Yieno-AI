@@ -8,6 +8,7 @@ import { icon } from '../services/icons.js';
 import { refreshCredits } from './HeaderPanel.js';
 import { showOutOfCreditsModal } from '../services/creditsModal.js';
 import { synthesisHudHTML, startSynthesisTimer, stopSynthesisTimer } from '../services/synthesisHud.js';
+import { IMAGE_PROMPT_MAX, promptCounterHTML, bindPromptCounter } from '../services/promptCounter.js';
 
 const SAMPLE_PRESETS = [
   { id: 'perfume', label: 'Luxury Perfume', src: '/template-previews/product-perfume-bottle.jpg', prompt: 'Gold rim lighting, dramatic black pedestal reflections' },
@@ -206,7 +207,8 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
               <span class="image-field-hint" id="transform-cost-hint">${tierCost(selectedQuality)} credit${tierCost(selectedQuality) > 1 ? 's' : ''}</span>
             </div>
           </div>
-          <textarea class="prompt-textarea" id="transform-prompt-input" placeholder="${config.placeholder} (Press Ctrl+Enter to transform)" rows="3"></textarea>
+          <textarea class="prompt-textarea" id="transform-prompt-input" placeholder="${config.placeholder} (Press Ctrl+Enter to transform)" rows="3" maxlength="${IMAGE_PROMPT_MAX}"></textarea>
+          ${promptCounterHTML('transform-char-count')}
         </div>
 
         <div class="image-mode-actions" style="margin-top: 16px;">
@@ -235,6 +237,7 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
   const thumbImg = root.querySelector('#source-thumb-img');
   const removeBtn = root.querySelector('#btn-remove-source');
   const promptInput = root.querySelector('#transform-prompt-input');
+  bindPromptCounter(promptInput, root.querySelector('#transform-char-count'));
   const generateBtn = root.querySelector('#btn-transform-generate');
   const emptyView = root.querySelector('#transform-empty-view');
   const resultView = root.querySelector('#transform-result-view');
@@ -360,7 +363,8 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
       const { b64, previewUrl } = await prepareImageBase64(blob);
       setSourceImage(previewUrl, b64);
       if (suggestedPrompt && !promptInput.value.trim()) {
-        promptInput.value = suggestedPrompt;
+        promptInput.value = suggestedPrompt.slice(0, IMAGE_PROMPT_MAX);
+        promptInput.dispatchEvent(new Event('input'));
       }
     } catch (e) {
       console.warn('Preset load failed:', e);
@@ -497,6 +501,7 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
       resultView.querySelector('#btn-refine-again')?.addEventListener('click', () => {
         setRemoteSource(imageUrl);
         promptInput.value = '';
+        promptInput.dispatchEvent(new Event('input'));
         emptyView.style.display = 'flex';
         resultView.style.display = 'none';
         promptInput.focus();
