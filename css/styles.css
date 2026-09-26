@@ -16498,3 +16498,25 @@ body:has(.studio-layout) { overflow-x: clip !important; }
 .studio-count { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .studio-count.is-near { color: #fcd34d; }
 .studio-count.is-full { color: #f87171; }
+
+/* ── Image hub: tool grid closes cleanly, presets strip reads as a carousel ── */
+/* 7 tools: lead card spans two columns -> rows of 4 (2+1+1, then 1+1+1+1). */
+@media (min-width: 1200px) {
+  .nm-section-tool-grid > .nm-studio-tool-card:first-child:nth-last-child(7) { grid-column: span 2; }
+  .nm-section-tool-grid:has(> .nm-studio-tool-card:first-child:nth-last-child(7)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* Tablet (2 columns): lead spans the row, the other six pair up — no lone last card. */
+@media (max-width: 1199px) and (min-width: 768px) {
+  .nm-section-tool-grid > .nm-studio-tool-card:first-child:nth-last-child(7) { grid-column: 1 / -1; }
+  .nm-section-tool-grid > .nm-studio-tool-card:first-child:nth-last-child(7) ~ .nm-studio-tool-card:last-child { grid-column: auto; }
+}
+
+/* Presets strip: fade the right edge + snap, so the cut-off card reads as "scroll for more". */
+.nm-img-presets-row {
+  padding-right: 56px;
+  scroll-snap-type: x proximity;
+  scroll-padding-left: 0;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 64px), transparent 100%);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 64px), transparent 100%);
+}
+.nm-img-preset-card { scroll-snap-align: start; }
