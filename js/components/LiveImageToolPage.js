@@ -11,11 +11,11 @@ import { synthesisHudHTML, startSynthesisTimer, stopSynthesisTimer } from '../se
 import { IMAGE_PROMPT_MAX, promptMaxlengthAttr, promptCounterHTML, bindPromptCounter } from '../services/promptCounter.js';
 
 const SAMPLE_PRESETS = [
-  { id: 'perfume', label: 'Luxury Perfume', src: '/template-previews/product-perfume-bottle.jpg', prompt: 'Gold rim lighting, dramatic black pedestal reflections' },
-  { id: 'portrait', label: 'Studio Portrait', src: '/template-previews/portrait-studio-headshot.jpg', prompt: 'Cinematic 85mm portrait, warm golden hour tones' },
-  { id: 'sneaker', label: 'Sneaker', src: '/template-previews/product-sneaker-studio.jpg', prompt: 'Pastel studio lighting, soft shadows, floating angle' },
-  { id: 'watch', label: 'Macro Watch', src: '/template-previews/product-watch-macro.jpg', prompt: 'Brushed steel texture, high clarity macro view' },
-  { id: 'interior', label: 'Living Room', src: '/template-previews/interior-living-room.jpg', prompt: 'Sunlit modern minimalist loft architecture' },
+  { id: 'perfume', tag: 'Product', label: 'Luxury Perfume', src: '/template-previews/product-perfume-bottle.jpg', prompt: 'Gold rim lighting, dramatic black pedestal reflections' },
+  { id: 'portrait', tag: 'Portrait', label: 'Studio Portrait', src: '/template-previews/portrait-studio-headshot.jpg', prompt: 'Cinematic 85mm portrait, warm golden hour tones' },
+  { id: 'sneaker', tag: 'E-commerce', label: 'Sneaker', src: '/template-previews/product-sneaker-studio.jpg', prompt: 'Pastel studio lighting, soft shadows, floating angle' },
+  { id: 'watch', tag: 'Product', label: 'Macro Watch', src: '/template-previews/product-watch-macro.jpg', prompt: 'Brushed steel texture, high clarity macro view' },
+  { id: 'interior', tag: 'Interior', label: 'Living Room', src: '/template-previews/interior-living-room.jpg', prompt: 'Sunlit modern minimalist loft architecture' },
 ];
 
 const TOOL_CONFIGS = {
@@ -227,18 +227,17 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
       </div>
 
       <div class="image-results-area nm-panel studio-canvas" id="transform-results-area">
-        <div class="image-results-empty" id="transform-empty-view">
-          <div class="image-results-empty-icon">${icon(tool.icon || 'image', 28)}</div>
-          <p class="image-results-empty-title">Ready for ${config.title}</p>
-          <p class="image-results-empty-caption">Your result will appear here.</p>
-          <ol class="tool-empty-steps">
-            ${(config.how || ['Add an image', 'Describe what you want', 'Generate']).map((t, i) => `<li><span>${i + 1}</span>${t}</li>`).join('')}
-          </ol>
-          <div class="tool-empty-samples">
-            <span class="tool-empty-samples-label">No image handy? Start from a sample</span>
-            <div class="tool-empty-samples-row">
-              ${SAMPLE_PRESETS.map(p => `<button type="button" class="tool-empty-sample" data-empty-sample="${p.src}" title="${p.label}" aria-label="Use sample: ${p.label}"><img src="${p.src}" alt="" loading="lazy"></button>`).join('')}
-            </div>
+        <div class="studio-empty" id="transform-empty-view">
+          <div class="studio-empty-icon">${icon(tool.icon || 'image', 26)}</div>
+          <h3>Ready for ${config.title}</h3>
+          <p>${config.how ? config.how[0] : 'Add an image'} on the left, or start from one of these:</p>
+          <div class="studio-empty-starters">
+            ${SAMPLE_PRESETS.slice(0, 3).map(p => `
+              <button type="button" class="studio-starter" data-empty-sample="${p.src}" aria-label="Use sample: ${p.label}">
+                <img src="${p.src}" alt="" loading="lazy">
+                <span class="studio-starter-tag">${p.tag}</span>
+                <span class="studio-starter-name">${p.label}</span>
+              </button>`).join('')}
           </div>
         </div>
         <div class="live-tool-result-display" id="transform-result-view" style="display:none"></div>
