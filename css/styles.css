@@ -16535,3 +16535,24 @@ body:has(.studio-layout) { overflow-x: clip !important; }
 .nm-tpl-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
 @media (min-width: 641px) and (max-width: 1000px) { .nm-tpl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
 @media (max-width: 640px) { .nm-tpl-grid { grid-template-columns: minmax(0, 1fr) !important; } }
+
+/* ── Community spotlight: even rows + a legible hover scrim ── */
+.nm-img-examples-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 860px) { .nm-img-examples-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 400px) { .nm-img-examples-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Scrim starts higher and is opaque enough for light images (white backdrops, sunsets). */
+.nm-img-example-overlay {
+  flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 2px;
+  padding: 12px;
+  background: linear-gradient(180deg, rgba(0,0,0,0.10) 0%, rgba(0,0,0,0.62) 42%, rgba(0,0,0,0.92) 100%);
+}
+.nm-img-example-overlay em {
+  display: -webkit-box; -webkit-line-clamp: 4; line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: 12px; line-height: 1.4; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+}
+.nm-img-example-action { color: #c4b5fd; text-shadow: 0 1px 2px rgba(0,0,0,0.6); }
+.nm-img-example-overlay { align-items: stretch; box-sizing: border-box; }
+.nm-img-example-overlay em { width: 100%; min-width: 0; overflow-wrap: anywhere; }
+.nm-img-example-overlay .nm-img-example-action { margin-top: 4px; }
+.nm-img-example-overlay em { display: -webkit-box !important; }
