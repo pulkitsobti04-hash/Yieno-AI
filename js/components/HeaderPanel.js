@@ -170,7 +170,7 @@ function buildCreditsPopover() {
 // not a duplicate of every route in the app.
 function buildNavbarLinks(activeView) {
   return `
-    <div class="nm-nav-links">
+    <div class="nm-navbar-links">
       <a class="nm-navbar-link${activeView === 'discovery' ? ' active' : ''}" href="/" data-view="discovery">Explore</a>
       <div class="nm-nav-dropdown-wrap nm-tools-menu" id="nm-tools-menu">
         <a class="nm-navbar-link nm-tools-trigger${['image', 'video', 'sound', 'chat', 'studio'].includes(activeView) ? ' active' : ''}" href="${viewToPath('studio')}" data-view="studio" aria-haspopup="menu" aria-expanded="false">

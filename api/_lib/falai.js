@@ -231,19 +231,24 @@ export async function generateNanoBananaImage({ prompt, aspectRatio = 'auto', re
 }
 
 // Aspect-ratio id (matches ImageStudio.js's IMAGE_ASPECT_RATIOS) -> the
-// `image_size` preset enum shared identically by GPT Image 2 and FLUX.2
-// [pro] (confirmed via both models' OpenAPI specs): square_hd, square,
-// portrait_4_3, portrait_16_9, landscape_4_3, landscape_16_9 — GPT Image 2
-// additionally accepts 'auto', which FLUX.2 [pro] does not, so 'auto' isn't
-// used here; unmapped ratios (21:9, no ultrawide preset exists) fall back to
-// 'landscape_16_9' rather than guessing custom pixel dimensions.
+// `image_size` value for GPT Image 2 and FLUX.2 [pro]. Both accept either a
+// preset (square_hd, square, portrait_4_3, portrait_16_9, landscape_4_3,
+// landscape_16_9) or an explicit { width, height } (confirmed via both models'
+// OpenAPI schemas: multiples of 16; FLUX.2 [pro] max area 4,194,304 and max
+// edge 2560; GPT Image 2 aspect <= 3:1 and 655,360-8,294,400 pixels). No preset
+// exists for 4:5 or 21:9, and mapping them to the nearest preset returned the
+// wrong shape (4:5 came back 3:4, so the result card had to crop it), so those
+// two use exact custom sizes. Both are kept under 1 megapixel because FLUX.2 [pro]
+// bills per megapixel ($0.03 first MP + $0.015 each additional MP): the presets
+// they replace are 768x1024 (0.79 MP, for 4:5) and 1024x576 (0.59 MP, for 21:9),
+// so staying under 1 MP keeps them in the same first-MP billing band.
 const IMAGE_SIZE_PRESET_MAP = {
   '1:1': 'square_hd',
   '9:16': 'portrait_16_9',
   '16:9': 'landscape_16_9',
-  '4:5': 'portrait_4_3',
+  '4:5': { width: 832, height: 1040 },
   '3:4': 'portrait_4_3',
-  '21:9': 'landscape_16_9',
+  '21:9': { width: 1344, height: 576 },
 };
 
 // Aspect-ratio id -> Grok Imagine's `aspect_ratio` enum, confirmed via its

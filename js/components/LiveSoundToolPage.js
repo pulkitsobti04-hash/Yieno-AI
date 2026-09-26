@@ -277,11 +277,11 @@ export function mountLiveSoundToolPage(container, tool) {
     setButtonState('generating');
     emptyView.style.display = 'none';
     resultView.style.display = 'block';
-    resultView.innerHTML = synthesisHudHTML();
+    resultView.innerHTML = synthesisHudHTML('sound');
     startSynthesisTimer(resultsArea, () => isProcessing, () => {
       isProcessing = false;
       setButtonState('idle');
-    });
+    }, 'sound');
 
     try {
       const res = isSpeech

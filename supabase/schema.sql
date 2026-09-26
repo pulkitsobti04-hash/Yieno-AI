@@ -18,7 +18,7 @@ create table if not exists public.users (
   email                  text,
   plan                   text not null default 'free',
   image_credits_daily    integer not null default 10,
-  daily_reset_at         timestamptz not null default (now() + interval '24 hours'),
+  daily_reset_at         timestamptz not null default ((date_trunc('day', now() at time zone 'utc') + interval '1 day') at time zone 'utc'),
   free_videos_left       integer not null default 3,
   created_at             timestamptz not null default now()
 );
@@ -114,7 +114,7 @@ begin
 
   update public.users
   set image_credits_daily = greatest(image_credits_daily, v_allowance),
-      daily_reset_at      = now() + interval '24 hours'
+      daily_reset_at      = (date_trunc('day', now() at time zone 'utc') + interval '1 day') at time zone 'utc'
   where id = p_user_id
   and   (daily_reset_at is null or now() >= daily_reset_at);
 

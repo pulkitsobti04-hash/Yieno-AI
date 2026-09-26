@@ -5,7 +5,21 @@
 // api/_lib/groq.js — chat completions via Groq's OpenAI-compatible API.
 // Model list confirmed via console.groq.com/docs/models at build time.
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
-const CHAT_MODEL = process.env.GROQ_CHAT_MODEL || 'llama-3.3-70b-versatile';
+// Groq retires models without notice — llama-3.3-70b-versatile started
+// returning 404 model_not_found and every Groq feature (AI Chat, edit-prompt
+// translation, Create Image enhancement) silently fell back for weeks. Every
+// failure below is now logged (search Vercel logs for "[groq]"), and the model
+// can be swapped without a deploy via the GROQ_CHAT_MODEL env var.
+const CHAT_MODEL = process.env.GROQ_CHAT_MODEL || 'qwen/qwen3.8-27b';
+
+function logGroqFailure(fn, reason, extra = {}) {
+  console.error(`[groq] ${fn} failed (model ${CHAT_MODEL}): ${reason}`, Object.keys(extra).length ? extra : '');
+}
+
+async function logGroqHttpFailure(fn, res) {
+  const body = await res.json().catch(() => null);
+  logGroqFailure(fn, `HTTP ${res.status}`, { code: body?.error?.code, message: body?.error?.message });
+}
 
 const SYSTEM_PROMPT = `You are the friendly, expert Yieno AI assistant for the Yieno AI creative platform.
 You help creators generate high-quality AI images, videos, voiceovers, and write great prompts.
@@ -42,6 +56,7 @@ export async function streamChat(messages, onChunk) {
 
   if (!res.ok || !res.body) {
     const errBody = await res.json().catch(() => ({}));
+    logGroqFailure('streamChat', `HTTP ${res.status}`, { code: errBody.error?.code, message: errBody.error?.message });
     const err = new Error(errBody.error?.message || `Groq chat API error ${res.status}`);
     err.status = res.status;
     throw err;
@@ -118,23 +133,53 @@ Your task: Convert their command into a rich, cinema-grade visual scene descript
       if (text && text.length > 5) {
         return text.replace(/^["']|["']$/g, '');
       }
+      logGroqFailure('expandEditPrompt', 'empty completion', { finish: data?.choices?.[0]?.finish_reason });
+    } else {
+      await logGroqHttpFailure('expandEditPrompt', res);
     }
-  } catch {
-    // Fallback to raw instruction
+  } catch (err) {
+    logGroqFailure('expandEditPrompt', err?.name === 'TimeoutError' ? 'timeout' : (err?.message || err));
   }
   return instruction;
 }
 
+// ── Create Image prompt enhancement ─────────────────────────────────────
+// Only the text the user asked for may appear in the image, and poster / menu
+// / card style requests must come back balanced. Fal's image models take no
+// negative prompt, so both rules are phrased positively.
+
+// Used verbatim (a) as the fallback when Groq is unavailable or the prompt is
+// too long to rewrite, so the guardrails never depend on the LLM being up.
+const GUARDRAIL_LINE = 'Only the quoted text appears; no other text, prices or filler copy. Balanced composition, main subject fills the frame, no large empty areas.';
+
+// Poster-style request, or text the user put in (double or curly) quotes.
+// Straight single quotes are ignored on purpose: apostrophes ("Today's") would
+// false-match.
+const LAYOUT_WORDS = /\b(poster|menu|card|banner|flyer|cover|thumbnail|ad|advert|advertisement|billboard|invitation)\b/i;
+const QUOTED_TEXT = /["“”][^"“”]{2,}["“”]/;
+
+function needsGuardrail(prompt) {
+  return QUOTED_TEXT.test(prompt) || LAYOUT_WORDS.test(prompt);
+}
+
+function withGuardrailFallback(prompt) {
+  return needsGuardrail(prompt) ? `${prompt.trim()} ${GUARDRAIL_LINE}` : prompt;
+}
+
 /**
- * Master visual prompt enhancer for FLUX-1-schnell & Diffusion models.
- * Expands basic user prompts into cinema-grade, highly detailed, photorealistic prompts.
+ * Master visual prompt enhancer for Create Image. Expands short prompts into
+ * detailed prompts while preserving the subject and the user's exact quoted
+ * text. Prompts over 220 characters are treated as already crafted and are not
+ * rewritten; when the rewrite is skipped or Groq fails, the fixed guardrail
+ * line is appended (only if the prompt is poster-like or contains quoted text).
  */
 export async function enhanceGenerationPrompt(userPrompt, style = 'Photo') {
   const key = process.env.GROQ_API_KEY;
-  if (!key || !userPrompt || !userPrompt.trim()) return userPrompt;
+  if (!userPrompt || !userPrompt.trim()) return userPrompt;
+  if (!key) return withGuardrailFallback(userPrompt);
 
   // Preserve user-crafted long prompts (>220 chars)
-  if (userPrompt.trim().length > 220) return userPrompt;
+  if (userPrompt.trim().length > 220) return withGuardrailFallback(userPrompt);
 
   try {
     const res = await fetch(GROQ_URL, {
@@ -145,18 +190,18 @@ export async function enhanceGenerationPrompt(userPrompt, style = 'Photo') {
       },
       body: JSON.stringify({
         model: CHAT_MODEL,
-        max_tokens: 90,
-        temperature: 0.35,
+        max_tokens: 160,
+        temperature: 0.3,
         messages: [
           {
             role: 'system',
-            content: `You are an expert AI prompt engineer for FLUX-1-schnell and photorealistic diffusion models.
-Your job is to expand the user's idea into a single, masterfully detailed visual prompt.
+            content: `You rewrite a user's image idea into ONE prompt for a text-to-image model.
 Rules:
-1. Preserve 100% of the user's core subject, characters, action, and scene.
-2. Enrich with cinematic lighting, volumetric atmosphere, exact color grading, camera lens depth, and intricate surface textures.
-3. Match the visual aesthetic: ${style}.
-4. Output ONLY the raw enhanced prompt string in one sentence (max 40 words). No conversational text, no quotes.`,
+1. Preserve 100% of the user's subject, scene and action. Keep any text they put in quotes EXACTLY as written, and say where it goes.
+2. Enrich only with lighting, colour palette, lens/depth and surface texture. Never add objects, people, brands or settings they did not ask for. Match the aesthetic: ${style}.
+3. TEXT: the only readable text in the image is what the user explicitly asked for. Never invent extra words: no menu items, price lists, addresses, slogans, small print, placeholder or filler copy. Keep any headline short.
+4. LAYOUT (only for a poster, menu, card, banner, flyer, cover, ad, or text over an image): ask for a balanced composition where the main visual subject fills most of the frame as the hero, the headline is concise and sits in one clear zone, and there are no large empty areas and no cramped subject. Text and imagery are proportioned to each other, inside safe margins.
+5. Output one plain paragraph, max 60 words. No quotes around it, no explanation.`,
           },
           {
             role: 'user',
@@ -173,11 +218,12 @@ Rules:
       if (enhanced && enhanced.length > 10) {
         return enhanced.replace(/^["']|["']$/g, '');
       }
+      logGroqFailure('enhanceGenerationPrompt', 'empty completion', { finish: data?.choices?.[0]?.finish_reason });
+    } else {
+      await logGroqHttpFailure('enhanceGenerationPrompt', res);
     }
-  } catch {
-    // Fallback to original prompt
+  } catch (err) {
+    logGroqFailure('enhanceGenerationPrompt', err?.name === 'TimeoutError' ? 'timeout' : (err?.message || err));
   }
-  return userPrompt;
+  return withGuardrailFallback(userPrompt);
 }
-
-

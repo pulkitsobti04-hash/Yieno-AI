@@ -8,47 +8,54 @@ import { icon } from '../services/icons.js';
 import { refreshCredits } from './HeaderPanel.js';
 import { showOutOfCreditsModal } from '../services/creditsModal.js';
 import { synthesisHudHTML, startSynthesisTimer, stopSynthesisTimer } from '../services/synthesisHud.js';
+import { IMAGE_PROMPT_MAX, promptMaxlengthAttr, promptCounterHTML, bindPromptCounter } from '../services/promptCounter.js';
 
 const SAMPLE_PRESETS = [
-  { id: 'perfume', label: 'Luxury Perfume', src: '/template-previews/product-perfume-bottle.jpg', prompt: 'Gold rim lighting, dramatic black pedestal reflections' },
-  { id: 'portrait', label: 'Studio Portrait', src: '/template-previews/portrait-studio-headshot.jpg', prompt: 'Cinematic 85mm portrait, warm golden hour tones' },
-  { id: 'sneaker', label: 'Sneaker', src: '/template-previews/product-sneaker-studio.jpg', prompt: 'Pastel studio lighting, soft shadows, floating angle' },
-  { id: 'watch', label: 'Macro Watch', src: '/template-previews/product-watch-macro.jpg', prompt: 'Brushed steel texture, high clarity macro view' },
-  { id: 'interior', label: 'Living Room', src: '/template-previews/interior-living-room.jpg', prompt: 'Sunlit modern minimalist loft architecture' },
+  { id: 'perfume', tag: 'Product', label: 'Luxury Perfume', src: '/template-previews/product-perfume-bottle.jpg', prompt: 'Gold rim lighting, dramatic black pedestal reflections' },
+  { id: 'portrait', tag: 'Portrait', label: 'Studio Portrait', src: '/template-previews/portrait-studio-headshot.jpg', prompt: 'Cinematic 85mm portrait, warm golden hour tones' },
+  { id: 'sneaker', tag: 'E-commerce', label: 'Sneaker', src: '/template-previews/product-sneaker-studio.jpg', prompt: 'Pastel studio lighting, soft shadows, floating angle' },
+  { id: 'watch', tag: 'Product', label: 'Macro Watch', src: '/template-previews/product-watch-macro.jpg', prompt: 'Brushed steel texture, high clarity macro view' },
+  { id: 'interior', tag: 'Interior', label: 'Living Room', src: '/template-previews/interior-living-room.jpg', prompt: 'Sunlit modern minimalist loft architecture' },
 ];
 
 const TOOL_CONFIGS = {
   imageVariations: {
+    how: ['Add a source image', 'Optionally describe a direction, like a colour or mood', 'Get new versions that keep the original composition'],
     title: 'Image Variations',
     tagline: 'Create aesthetic, faithful variations of any source image.',
     placeholder: 'Optional creative direction (e.g. "Add vibrant neon hues and volumetric fog")',
     defaultPrompt: 'Create a stunning creative variation preserving core composition',
   },
   upscale: {
+    how: ['Add the image you want sharper', 'Optionally say which details matter, like eyes or fabric', 'Get a cleaner, higher-detail version to download'],
     title: 'Image Upscale',
     tagline: 'Enhance clarity, edge sharpness, and micro-details.',
     placeholder: 'Optional enhancement focus (e.g. "Sharpen eye reflections, fabric textures")',
     defaultPrompt: 'Ultra high-definition remaster with enhanced micro-details and textures',
   },
   expand: {
+    how: ['Add the image you want to extend', 'Describe what should appear around it', 'Get a wider canvas that continues the scene'],
     title: 'Expand Image',
     tagline: 'Outpaint and extend your canvas into wider aspect ratios seamlessly.',
     placeholder: 'Describe extended scene surroundings (e.g. "Lush garden and mountains in background")',
     defaultPrompt: 'Extend the environment naturally with seamless panoramic lighting',
   },
   editImage: {
+    how: ['Add the image you want to change', 'Describe the edit in a sentence', 'Get the same image with just that change'],
     title: 'Edit Image',
     tagline: 'Modify elements, colors, and styling using targeted text prompts.',
     placeholder: 'Describe your edit (e.g. "Change the jacket color to emerald velvet, add golden sunset lighting")',
     defaultPrompt: 'Edit the scene with cinematic precision',
   },
   changeBg: {
+    how: ['Add a photo with a clear subject', 'Describe the new background', 'Get your subject placed in the new scene'],
     title: 'Change Background',
     tagline: 'Isolate the foreground subject and generate an entirely new environment.',
     placeholder: 'Describe the new backdrop (e.g. "Tokyo cyberpunk street at night with neon puddles")',
     defaultPrompt: 'Place subject on a clean luxury studio background with dramatic rim lighting',
   },
   faceSwap: {
+    how: ['Add a portrait photo', 'Describe the styling or lighting you want', 'Get a refined, blended result'],
     title: 'Face Swap',
     tagline: 'Transform face features and style using AI reference blending.',
     placeholder: 'Describe styling or face lighting adjustments',
@@ -127,8 +134,8 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
   }
 
   root.innerHTML = `
-    <div class="image-mode-wrap">
-      <div class="image-mode-controls nm-panel">
+    <div class="image-mode-wrap studio-layout nm-tool-wrap">
+      <div class="image-mode-controls nm-panel studio-rail nm-tool-rail">
         <div class="image-field-label-row">
           <label class="image-field-label">1. Choose Source Image</label>
           <span class="image-field-hint">PNG, JPG, WebP</span>
@@ -206,7 +213,8 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
               <span class="image-field-hint" id="transform-cost-hint">${tierCost(selectedQuality)} credit${tierCost(selectedQuality) > 1 ? 's' : ''}</span>
             </div>
           </div>
-          <textarea class="prompt-textarea" id="transform-prompt-input" placeholder="${config.placeholder} (Press Ctrl+Enter to transform)" rows="3"></textarea>
+          <textarea class="prompt-textarea" id="transform-prompt-input" placeholder="${config.placeholder} (Press Ctrl+Enter to transform)" rows="3" ${promptMaxlengthAttr()}></textarea>
+          ${promptCounterHTML('transform-char-count')}
         </div>
 
         <div class="image-mode-actions" style="margin-top: 16px;">
@@ -218,11 +226,19 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
         </div>
       </div>
 
-      <div class="image-results-area nm-panel" id="transform-results-area">
-        <div class="image-results-empty" id="transform-empty-view">
-          <div class="image-results-empty-icon">${icon(tool.icon || 'image', 28)}</div>
-          <p class="image-results-empty-title">Ready for ${config.title}</p>
-          <p class="image-results-empty-caption">Upload an image or pick a sample preset on the left to start.</p>
+      <div class="image-results-area nm-panel studio-canvas" id="transform-results-area">
+        <div class="studio-empty" id="transform-empty-view">
+          <div class="studio-empty-icon">${icon(tool.icon || 'image', 26)}</div>
+          <h3>Ready for ${config.title}</h3>
+          <p>${config.how ? config.how[0] : 'Add an image'} on the left, or start from one of these:</p>
+          <div class="studio-empty-starters">
+            ${SAMPLE_PRESETS.slice(0, 3).map(p => `
+              <button type="button" class="studio-starter" data-empty-sample="${p.src}" aria-label="Use sample: ${p.label}">
+                <img src="${p.src}" alt="" loading="lazy">
+                <span class="studio-starter-tag">${p.tag}</span>
+                <span class="studio-starter-name">${p.label}</span>
+              </button>`).join('')}
+          </div>
         </div>
         <div class="live-tool-result-display" id="transform-result-view" style="display:none"></div>
       </div>
@@ -235,10 +251,14 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
   const thumbImg = root.querySelector('#source-thumb-img');
   const removeBtn = root.querySelector('#btn-remove-source');
   const promptInput = root.querySelector('#transform-prompt-input');
+  bindPromptCounter(promptInput, root.querySelector('#transform-char-count'));
   const generateBtn = root.querySelector('#btn-transform-generate');
   const emptyView = root.querySelector('#transform-empty-view');
   const resultView = root.querySelector('#transform-result-view');
   const resultsArea = root.querySelector('#transform-results-area');
+  root.querySelectorAll('[data-empty-sample]').forEach(btn => btn.addEventListener('click', () => {
+    root.querySelector(`.live-tool-preset-btn[data-preset-src="${btn.dataset.emptySample}"]`)?.click();
+  }));
 
   let selectedStrength = 0.24;
   root.querySelectorAll('#strength-picker button').forEach(btn => {
@@ -360,7 +380,8 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
       const { b64, previewUrl } = await prepareImageBase64(blob);
       setSourceImage(previewUrl, b64);
       if (suggestedPrompt && !promptInput.value.trim()) {
-        promptInput.value = suggestedPrompt;
+        promptInput.value = suggestedPrompt.slice(0, IMAGE_PROMPT_MAX);
+        promptInput.dispatchEvent(new Event('input'));
       }
     } catch (e) {
       console.warn('Preset load failed:', e);
@@ -497,6 +518,7 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
       resultView.querySelector('#btn-refine-again')?.addEventListener('click', () => {
         setRemoteSource(imageUrl);
         promptInput.value = '';
+        promptInput.dispatchEvent(new Event('input'));
         emptyView.style.display = 'flex';
         resultView.style.display = 'none';
         promptInput.focus();
