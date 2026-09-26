@@ -232,7 +232,7 @@ function buildImageMode() {
         </div>
         <a class="hub-link" href="/templates" data-view="templates">Browse all ${TEMPLATES.length} templates ${icon('arrow-right', 13)}</a>
       </div>
-      <div class="hub-masonry">
+      <div class="hub-masonry hub-masonry--grid">
         ${STUDIO_TEMPLATES.map((t, i) => `
           <button class="hub-tpl hub-tpl--${STUDIO_TEMPLATE_SHAPES[i % STUDIO_TEMPLATE_SHAPES.length]}" type="button" data-fill-tpl="${t.id}" aria-label="${t.title} — use this prompt">
             <img src="${t.preview}" alt="" loading="lazy">

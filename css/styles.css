@@ -16520,3 +16520,18 @@ body:has(.studio-layout) { overflow-x: clip !important; }
   mask-image: linear-gradient(90deg, #000 calc(100% - 64px), transparent 100%);
 }
 .nm-img-preset-card { scroll-snap-align: start; }
+
+/* ── Image templates: column counts that divide the item count, so no lone last card ── */
+/* Hub strip (8 cards): 4 across = 2 full rows; 2 across on smaller screens. */
+.studio-template-rail { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 900px) { .studio-template-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Create Image "Start from a template" (8 tiles): even grid instead of ragged CSS columns. */
+.hub-masonry.hub-masonry--grid { display: grid; column-count: auto; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.hub-masonry--grid .hub-tpl { margin: 0; aspect-ratio: 4 / 5; }
+@media (max-width: 900px) { .hub-masonry.hub-masonry--grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Templates page (40 image templates): 4 across, 2 on tablet; phone keeps its 1-column rule below. */
+.nm-tpl-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+@media (min-width: 641px) and (max-width: 1000px) { .nm-tpl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+@media (max-width: 640px) { .nm-tpl-grid { grid-template-columns: minmax(0, 1fr) !important; } }
