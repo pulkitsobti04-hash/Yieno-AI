@@ -16601,3 +16601,16 @@ body:has(.studio-layout) { overflow-x: clip !important; }
 /* Tool pages: results panel content centered too */
 .image-results-area.studio-canvas:has(.image-results-empty) { justify-content: center; }
 .creator-wrap:has(.image-mode-wrap) .hub-section-head { flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+
+/* ── Tool pages: informative empty state instead of a blank panel ── */
+.image-results-area:has(.tool-empty-steps) .image-results-empty { max-width: 460px; }
+.tool-empty-steps { list-style: none; margin: 20px 0 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.tool-empty-steps li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-elevated); font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
+.tool-empty-steps li span { flex: 0 0 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: rgb(var(--accent-rgb) / 0.16); color: var(--accent-text); font-size: 12px; font-weight: 700; }
+.tool-empty-samples { width: 100%; margin-top: 22px; }
+.tool-empty-samples-label { display: block; margin-bottom: 10px; font-size: 12px; color: var(--text-muted); }
+.tool-empty-samples-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.tool-empty-sample { padding: 0; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--bg); cursor: pointer; aspect-ratio: 1; transition: border-color .2s ease; }
+.tool-empty-sample:hover, .tool-empty-sample:focus-visible { border-color: var(--accent); outline: none; }
+.tool-empty-sample img { width: 100%; height: 100%; object-fit: cover; display: block; }
+@media (max-width: 640px) { .tool-empty-samples-row { grid-template-columns: repeat(5, minmax(0, 1fr)); } }

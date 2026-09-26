@@ -20,36 +20,42 @@ const SAMPLE_PRESETS = [
 
 const TOOL_CONFIGS = {
   imageVariations: {
+    how: ['Add a source image', 'Optionally describe a direction, like a colour or mood', 'Get new versions that keep the original composition'],
     title: 'Image Variations',
     tagline: 'Create aesthetic, faithful variations of any source image.',
     placeholder: 'Optional creative direction (e.g. "Add vibrant neon hues and volumetric fog")',
     defaultPrompt: 'Create a stunning creative variation preserving core composition',
   },
   upscale: {
+    how: ['Add the image you want sharper', 'Optionally say which details matter, like eyes or fabric', 'Get a cleaner, higher-detail version to download'],
     title: 'Image Upscale',
     tagline: 'Enhance clarity, edge sharpness, and micro-details.',
     placeholder: 'Optional enhancement focus (e.g. "Sharpen eye reflections, fabric textures")',
     defaultPrompt: 'Ultra high-definition remaster with enhanced micro-details and textures',
   },
   expand: {
+    how: ['Add the image you want to extend', 'Describe what should appear around it', 'Get a wider canvas that continues the scene'],
     title: 'Expand Image',
     tagline: 'Outpaint and extend your canvas into wider aspect ratios seamlessly.',
     placeholder: 'Describe extended scene surroundings (e.g. "Lush garden and mountains in background")',
     defaultPrompt: 'Extend the environment naturally with seamless panoramic lighting',
   },
   editImage: {
+    how: ['Add the image you want to change', 'Describe the edit in a sentence', 'Get the same image with just that change'],
     title: 'Edit Image',
     tagline: 'Modify elements, colors, and styling using targeted text prompts.',
     placeholder: 'Describe your edit (e.g. "Change the jacket color to emerald velvet, add golden sunset lighting")',
     defaultPrompt: 'Edit the scene with cinematic precision',
   },
   changeBg: {
+    how: ['Add a photo with a clear subject', 'Describe the new background', 'Get your subject placed in the new scene'],
     title: 'Change Background',
     tagline: 'Isolate the foreground subject and generate an entirely new environment.',
     placeholder: 'Describe the new backdrop (e.g. "Tokyo cyberpunk street at night with neon puddles")',
     defaultPrompt: 'Place subject on a clean luxury studio background with dramatic rim lighting',
   },
   faceSwap: {
+    how: ['Add a portrait photo', 'Describe the styling or lighting you want', 'Get a refined, blended result'],
     title: 'Face Swap',
     tagline: 'Transform face features and style using AI reference blending.',
     placeholder: 'Describe styling or face lighting adjustments',
@@ -224,7 +230,16 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
         <div class="image-results-empty" id="transform-empty-view">
           <div class="image-results-empty-icon">${icon(tool.icon || 'image', 28)}</div>
           <p class="image-results-empty-title">Ready for ${config.title}</p>
-          <p class="image-results-empty-caption">Upload an image or pick a sample preset on the left to start.</p>
+          <p class="image-results-empty-caption">Your result will appear here.</p>
+          <ol class="tool-empty-steps">
+            ${(config.how || ['Add an image', 'Describe what you want', 'Generate']).map((t, i) => `<li><span>${i + 1}</span>${t}</li>`).join('')}
+          </ol>
+          <div class="tool-empty-samples">
+            <span class="tool-empty-samples-label">No image handy? Start from a sample</span>
+            <div class="tool-empty-samples-row">
+              ${SAMPLE_PRESETS.map(p => `<button type="button" class="tool-empty-sample" data-empty-sample="${p.src}" title="${p.label}" aria-label="Use sample: ${p.label}"><img src="${p.src}" alt="" loading="lazy"></button>`).join('')}
+            </div>
+          </div>
         </div>
         <div class="live-tool-result-display" id="transform-result-view" style="display:none"></div>
       </div>
@@ -242,6 +257,9 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
   const emptyView = root.querySelector('#transform-empty-view');
   const resultView = root.querySelector('#transform-result-view');
   const resultsArea = root.querySelector('#transform-results-area');
+  root.querySelectorAll('[data-empty-sample]').forEach(btn => btn.addEventListener('click', () => {
+    root.querySelector(`.live-tool-preset-btn[data-preset-src="${btn.dataset.emptySample}"]`)?.click();
+  }));
 
   let selectedStrength = 0.24;
   root.querySelectorAll('#strength-picker button').forEach(btn => {
