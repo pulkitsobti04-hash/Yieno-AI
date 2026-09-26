@@ -24,7 +24,7 @@ import { resolveIdentity } from './_lib/identify.js';
 import { getSupabase } from './_lib/supabase.js';
 import { getPack } from './_lib/pricing.js';
 import { createOrder, verifyPaymentSignature } from './_lib/razorpay.js';
-import { getGlobalImageUsageToday } from './_lib/credits.js';
+import { getGlobalImageUsageToday, nextUtcMidnightIso } from './_lib/credits.js';
 
 async function handleCredits(req, res, identity) {
   try {
@@ -38,7 +38,7 @@ async function handleCredits(req, res, identity) {
       .maybeSingle();
 
     if (!data && !error) {
-      const resetAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+      const resetAt = nextUtcMidnightIso();
       const { data: newUser } = await supabase
         .from('users')
         .upsert({
@@ -62,9 +62,9 @@ async function handleCredits(req, res, identity) {
     const now = new Date();
     const resetAt = data?.daily_reset_at ? new Date(data.daily_reset_at) : null;
 
-    // Refresh credits if 24 hours have passed since last reset or if reset timestamp is missing
+    // Refresh credits once the reset time (next 00:00 UTC) has passed, or if it is missing
     if (!resetAt || now >= resetAt) {
-      const nextReset = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+      const nextReset = nextUtcMidnightIso();
       if (credits < planAllowance) {
         credits = planAllowance;
       }
@@ -83,7 +83,7 @@ async function handleCredits(req, res, identity) {
       credits,
       max,
       plan,
-      daily_reset_at: data?.daily_reset_at || new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+      daily_reset_at: data?.daily_reset_at || nextUtcMidnightIso(),
     });
   } catch (err) {
     res.status(200).json({ credits: 10, max: 10, plan: 'free' });

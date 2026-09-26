@@ -103,6 +103,11 @@ export const CREDIT_COSTS = {
   soundEffects: 1,
 };
 
+/** ISO timestamp of the next 00:00 UTC — the daily credit reset boundary the UI promises. */
+export function nextUtcMidnightIso(from = new Date()) {
+  return new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate() + 1)).toISOString();
+}
+
 export async function deductCredits(userId, type) {
   const amount = CREDIT_COSTS[type] ?? (type.includes('video') ? 25 : 1);
   const { data, error } = await getSupabase().rpc('deduct_credits', {
