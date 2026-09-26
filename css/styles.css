@@ -16556,3 +16556,18 @@ body:has(.studio-layout) { overflow-x: clip !important; }
 .nm-img-example-overlay em { width: 100%; min-width: 0; overflow-wrap: anywhere; }
 .nm-img-example-overlay .nm-img-example-action { margin-top: 4px; }
 .nm-img-example-overlay em { display: -webkit-box !important; }
+
+/* ── Image tool pages (Variations, Upscale, Expand, Edit, Change Background, Face Swap) ──
+   Same layout as Create Image (studio-layout / studio-rail / studio-canvas); presets were a
+   single narrow column because the markup class (-grid) had no CSS (only -row did). */
+.live-tool-presets-section { margin-top: 4px; }
+.live-tool-presets-label { margin-bottom: 8px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+.live-tool-presets-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.live-tool-presets-grid .live-tool-preset-btn { width: auto; min-width: 0; padding: 6px; }
+.live-tool-presets-grid .live-tool-preset-btn img { width: 100%; height: auto; aspect-ratio: 1; }
+.live-tool-presets-grid .live-tool-preset-btn:hover { transform: none; }
+@media (max-width: 640px) { .live-tool-presets-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* Tool pages have a tall form: keep the rail in normal flow (so the Transform button is reachable)
+   and let the preview panel stretch to the same height. */
+.image-mode-wrap.nm-tool-wrap { align-items: stretch; }
+.nm-tool-rail.studio-rail { position: static; max-height: none; overflow: visible; }

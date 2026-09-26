@@ -128,8 +128,8 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
   }
 
   root.innerHTML = `
-    <div class="image-mode-wrap">
-      <div class="image-mode-controls nm-panel">
+    <div class="image-mode-wrap studio-layout nm-tool-wrap">
+      <div class="image-mode-controls nm-panel studio-rail nm-tool-rail">
         <div class="image-field-label-row">
           <label class="image-field-label">1. Choose Source Image</label>
           <span class="image-field-hint">PNG, JPG, WebP</span>
@@ -220,7 +220,7 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
         </div>
       </div>
 
-      <div class="image-results-area nm-panel" id="transform-results-area">
+      <div class="image-results-area nm-panel studio-canvas" id="transform-results-area">
         <div class="image-results-empty" id="transform-empty-view">
           <div class="image-results-empty-icon">${icon(tool.icon || 'image', 28)}</div>
           <p class="image-results-empty-title">Ready for ${config.title}</p>
