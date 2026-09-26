@@ -16602,3 +16602,6 @@ body:has(.studio-layout) { overflow-x: clip !important; }
 .image-results-area.studio-canvas:has(.image-results-empty) { justify-content: center; }
 .creator-wrap:has(.image-mode-wrap) .hub-section-head { flex-direction: column; align-items: center; text-align: center; gap: 8px; }
 .studio-section-hero-badge { align-self: center; }
+@media (max-width: 960px) {
+  .studio-empty-starters { padding-right: 40px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent 100%); mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent 100%); }
+}
