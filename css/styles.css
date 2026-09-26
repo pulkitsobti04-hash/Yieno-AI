@@ -16601,3 +16601,4 @@ body:has(.studio-layout) { overflow-x: clip !important; }
 /* Tool pages: results panel content centered too */
 .image-results-area.studio-canvas:has(.image-results-empty) { justify-content: center; }
 .creator-wrap:has(.image-mode-wrap) .hub-section-head { flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+.studio-section-hero-badge { align-self: center; }
