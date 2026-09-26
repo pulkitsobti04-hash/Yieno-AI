@@ -16571,3 +16571,33 @@ body:has(.studio-layout) { overflow-x: clip !important; }
    and let the preview panel stretch to the same height. */
 .image-mode-wrap.nm-tool-wrap { align-items: stretch; }
 .nm-tool-rail.studio-rail { position: static; max-height: none; overflow: visible; }
+
+/* ── Image section: one centered 1240px column + centered page headers ── */
+.creator-wrap:has(.nm-section-tool-grid), .creator-wrap:has(.image-mode-wrap) { align-items: center; }
+.creator-wrap:has(.nm-section-tool-grid) > *, .creator-wrap:has(.image-mode-wrap) > * { width: 100%; max-width: 1240px; box-sizing: border-box; }
+
+/* Headers: back link top-left, title block centered */
+.studio-header { flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; }
+.studio-header-actions { order: -1; align-self: flex-start; }
+.studio-header-text { display: flex; flex-direction: column; align-items: center; }
+.studio-header-text p { margin-left: auto; margin-right: auto; }
+.creator-wrap:has(.image-mode-wrap) .studio-meta-line { text-align: center; }
+
+.studio-section-hero { flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.studio-section-hero-content { align-items: center; margin: 0 auto; }
+.studio-section-hero-actions { justify-content: center; }
+
+/* Hub cards: centered copy, credit pill under the title */
+.nm-studio-card-body { align-items: center; text-align: center; }
+.nm-studio-card-body > div:first-child { flex-direction: column; justify-content: center; gap: 8px; }
+.nm-studio-card-body p { min-height: 0; margin-bottom: 8px; }
+.nm-studio-card-link { justify-content: center; }
+
+/* Section headings on the hub (presets, templates, spotlight) */
+.nm-img-presets-section .nm-studio-stub-head, .nm-studio-stub-section .nm-studio-stub-head, .nm-img-examples-section .nm-studio-stub-head { flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+.nm-img-section-sub { text-align: center; }
+.nm-img-presets-row { justify-content: safe center; }
+
+/* Tool pages: results panel content centered too */
+.image-results-area.studio-canvas:has(.image-results-empty) { justify-content: center; }
+.creator-wrap:has(.image-mode-wrap) .hub-section-head { flex-direction: column; align-items: center; text-align: center; gap: 8px; }

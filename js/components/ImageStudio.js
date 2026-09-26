@@ -130,8 +130,8 @@ const activeStyleLabel = () => (IMAGE_STYLES.find(s => s.id === imageStyle) || I
 
 function buildImageMode() {
   return `
-    <div class="image-mode-wrap studio-layout">
-      <div class="image-mode-controls nm-panel studio-rail">
+    <div class="image-mode-wrap studio-layout nm-tool-wrap">
+      <div class="image-mode-controls nm-panel studio-rail nm-tool-rail">
         <div class="image-prompt-field">
           <div class="image-field-label-row studio-prompt-head">
             <label class="image-field-label" for="image-prompt-input">Your prompt</label>
