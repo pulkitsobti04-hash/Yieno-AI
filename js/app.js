@@ -1155,25 +1155,6 @@ function buildAboutPage() {
         </p>
       </div>
 
-      <div class="nm-about-stats-grid">
-        <div class="nm-about-stat-card">
-          <div class="nm-about-stat-num">2.4M+</div>
-          <div class="nm-about-stat-label">Visual Assets Generated</div>
-        </div>
-        <div class="nm-about-stat-card">
-          <div class="nm-about-stat-num">25,000+</div>
-          <div class="nm-about-stat-label">Active Creators & Teams</div>
-        </div>
-        <div class="nm-about-stat-card">
-          <div class="nm-about-stat-num">&lt; 1.5s</div>
-          <div class="nm-about-stat-label">Average Neural Latency</div>
-        </div>
-        <div class="nm-about-stat-card">
-          <div class="nm-about-stat-num">100%</div>
-          <div class="nm-about-stat-label">Commercial IP Ownership</div>
-        </div>
-      </div>
-
       <div class="nm-about-section">
         <h2>Why We Built Yieno AI</h2>
         <div class="nm-about-pillars">
@@ -1398,47 +1379,29 @@ function bindHelpEvents(target) {
 // ---------------------------------------------------------------- Platform Status Page
 
 function buildStatusPage() {
+  // No automated health-check/monitoring system exists behind this page (no
+  // uptime pings, no incident tracker) — every number that used to live here
+  // (90-day uptime %, per-service latency, a 30-bar "unbroken uptime" chart,
+  // a fabricated incident log) was invented copy, not measured data. This is
+  // a hand-maintained list of what's actually live instead.
   const SYSTEMS = [
-    { name: 'Image Synthesis Engine (8K Diffusion)', status: 'Operational', latency: '1.42s', uptime: '99.99%', desc: 'High-throughput cluster running photorealistic and styling checkpoints' },
-    { name: 'Yieno AI Assistant (Chat & Prompt Refiner)', status: 'Operational', latency: '140ms', uptime: '100.0%', desc: 'Intelligent prompt guidance and scene ideation LLM endpoint' },
-    { name: 'Cloud Asset Storage & Global Edge CDN', status: 'Operational', latency: '12ms', uptime: '99.98%', desc: 'Encrypted asset persistence and sub-second asset delivery in 120+ regions' },
-    { name: 'User Authentication & OAuth Services', status: 'Operational', latency: '18ms', uptime: '100.0%', desc: 'Google OAuth, email sign-in, and RBAC token issuance' },
-    { name: 'Payment Webhooks & Balance Sync (Razorpay)', status: 'Operational', latency: '65ms', uptime: '100.0%', desc: 'Instant credit pack delivery and transaction verification' },
-    { name: 'Video Motion Engine Cluster', status: 'Standby / Fleet Ready', latency: 'Queued', uptime: '100.0%', desc: 'Dedicated GPU clusters ready for video synthesis rollout' },
+    { name: 'Image Generation',              status: 'live',    desc: 'Text-to-image generation, upscaling, and style transforms.' },
+    { name: 'AI Prompt Assistant (Chat)',     status: 'live',    desc: 'In-app chat that helps you write and refine prompts.' },
+    { name: 'Asset Library',                  status: 'live',    desc: 'Generated images are saved to your account and available to download anytime.' },
+    { name: 'Sign-in (Google, Email, Phone)', status: 'live',    desc: 'Google OAuth, email/password, and phone OTP sign-in.' },
+    { name: 'Payments (Razorpay)',            status: 'live',    desc: 'Credit-pack purchases and balance top-ups.' },
+    { name: 'Video Generation',               status: 'standby', desc: 'Built and ready — launching once billing is funded.' },
   ];
 
   return `
     <div class="nm-status-page view-enter">
       <div class="nm-status-hero">
-        <div class="nm-status-live-badge">
-          <span class="footer-status-dot"></span>
-          <span>All Systems Operational</span>
-        </div>
         <h1 class="nm-status-title">Yieno AI Platform Status</h1>
-        <p class="nm-status-sub">Real-time performance metrics, neural GPU availability, and service health across global edge nodes.</p>
-      </div>
-
-      <div class="nm-status-metrics-bar">
-        <div class="nm-status-metric-card">
-          <span class="nm-status-metric-val">99.98%</span>
-          <span class="nm-status-metric-lbl">90-Day Uptime SLA</span>
-        </div>
-        <div class="nm-status-metric-card">
-          <span class="nm-status-metric-val">&lt; 1.5s</span>
-          <span class="nm-status-metric-lbl">Average 8K Render Speed</span>
-        </div>
-        <div class="nm-status-metric-card">
-          <span class="nm-status-metric-val">0</span>
-          <span class="nm-status-metric-lbl">Active Service Incidents</span>
-        </div>
-        <div class="nm-status-metric-card">
-          <span class="nm-status-metric-val">14ms</span>
-          <span class="nm-status-metric-lbl">Global CDN Latency</span>
-        </div>
+        <p class="nm-status-sub">What's live today. We don't have automated uptime monitoring or an incident tracker published yet, so this list is maintained by hand rather than measured.</p>
       </div>
 
       <div class="nm-status-systems-deck">
-        <h2>Core Infrastructure Health</h2>
+        <h2>What's Live</h2>
         <div class="nm-status-systems-grid">
           ${SYSTEMS.map(sys => `
             <div class="nm-status-system-card">
@@ -1447,16 +1410,9 @@ function buildStatusPage() {
                   <strong>${sys.name}</strong>
                   <p>${sys.desc}</p>
                 </div>
-                <span class="nm-status-pill-ok">● ${sys.status}</span>
-              </div>
-              <div class="nm-status-card-bottom">
-                <div class="nm-status-bars-preview" title="90-day unbroken uptime">
-                  ${Array(30).fill(0).map(() => `<span class="nm-status-mini-bar"></span>`).join('')}
-                </div>
-                <div class="nm-status-stats-row">
-                  <span>Latency: <strong>${sys.latency}</strong></span>
-                  <span>Uptime: <strong>${sys.uptime}</strong></span>
-                </div>
+                ${sys.status === 'live'
+                  ? `<span class="nm-status-pill-ok">● Live</span>`
+                  : `<span class="nm-status-pill-ok" style="background:rgba(255,255,255,0.06);color:var(--text-muted);border-color:var(--line)">● Standby</span>`}
               </div>
             </div>
           `).join('')}
@@ -1464,23 +1420,8 @@ function buildStatusPage() {
       </div>
 
       <div class="nm-status-incidents-section">
-        <h2>Past Incidents &amp; Maintenance Log</h2>
-        <div class="nm-status-incident-item">
-          <div class="nm-incident-date">July 14, 2026 · 02:00 UTC</div>
-          <div class="nm-incident-info">
-            <strong>Scheduled Database &amp; Payment Webhook Optimization</strong>
-            <p>Routine indexing and connection pool expansion. Zero downtime observed across active image studio sessions.</p>
-            <span class="nm-incident-resolved">✓ Completed &amp; Resolved</span>
-          </div>
-        </div>
-        <div class="nm-status-incident-item">
-          <div class="nm-incident-date">June 02, 2026 · 18:30 UTC</div>
-          <div class="nm-incident-info">
-            <strong>GPU Cluster Expansion &amp; Inpainting Acceleration</strong>
-            <p>Added 32 high-memory tensor nodes to the core diffusion cluster. Average generation latency dropped by 38%.</p>
-            <span class="nm-incident-resolved">✓ Completed &amp; Resolved</span>
-          </div>
-        </div>
+        <h2>Reporting a Problem</h2>
+        <p style="font-size:13px;color:var(--text-muted)">We don't have an automated incident log yet. If something looks broken, <a href="${viewToPath('contact')}" data-view="contact" class="nm-legal-link">contact us</a> and we'll look into it.</p>
       </div>
 
       <button class="nm-stub-back" data-view="discovery" type="button">&#8592; Back to home</button>
@@ -1665,10 +1606,6 @@ function buildFooter() {
             <span class="footer-brand-title">Yieno AI</span>
           </div>
           <p class="footer-brand-desc">The intelligent creative suite for next-generation visual assets, high-resolution imagery, and 4K commercial motion.</p>
-          <div class="footer-uptime-pill">
-            <span class="footer-status-dot"></span>
-            <span>99.98% Neural Uptime · 14ms Edge</span>
-          </div>
         </div>
 
         ${COLS.map(col => `
