@@ -57,19 +57,35 @@ import { init3DCursor } from './services/cursor3d.js';
 // out-of-credits modal (creditsModal.js). Video isn't sold — there's no
 // credit rate for it.
 
+// Roll-on disabled 2026-09-27 — no real credit-expiry mechanism exists
+// anywhere in the backend (grepped supabase/migrations/*.sql and
+// api/_lib/*.js: add_credits() only ever adds to image_credits_daily,
+// nothing ever expires it), so charging extra for "keeps your credits from
+// expiring" was charging for something that doesn't functionally happen.
+// This one flag gates every rollover/monthly-cycle-framed piece of copy
+// below (toggle UI, matrix column, FAQ entries, "/ month" framing) — flip
+// it back to true once real expiry is either built to match the pricing,
+// or the Roll-on pricing/copy is revisited to match the no-expiry reality.
+// Matching flag server-side: api/_lib/pricing.js's ROLLON_ENABLED (that one
+// actually blocks the purchase; this one just keeps the copy honest about
+// what's on offer while it's off).
+const ROLLON_ENABLED = false;
+
 function buildPricingPage(account = {}) {
   const plan = account.plan || 'free';
 
 
   const FAQS = [
-    {
-      q: 'How does 1 Month Roll-on work?',
-      a: 'With 1 Month Roll-on, any unused credits at the end of your billing cycle automatically roll over to the next month for 1 additional month. With standard No Rollover, unused monthly credits expire at cycle end.',
-    },
-    {
-      q: 'Can I switch between No Rollover and 1 Month Roll-on?',
-      a: 'Yes, you can choose either option when purchasing or renewing your plan at any time.',
-    },
+    ...(ROLLON_ENABLED ? [
+      {
+        q: 'How does 1 Month Roll-on work?',
+        a: 'With 1 Month Roll-on, any unused credits at the end of your billing cycle automatically roll over to the next month for 1 additional month. With standard No Rollover, unused monthly credits expire at cycle end.',
+      },
+      {
+        q: 'Can I switch between No Rollover and 1 Month Roll-on?',
+        a: 'Yes, you can choose either option when purchasing or renewing your plan at any time.',
+      },
+    ] : []),
     {
       q: 'What can I generate with my credits?',
       a: 'Your credits work across the entire creative suite: Image Studio (1 credit/render), Change Background (2 cr), Image Variations (1 cr), Expand Canvas (2 cr), 4K Upscale (3 cr), and Video Studio (25 cr/5s clip).',
@@ -91,7 +107,7 @@ function buildPricingPage(account = {}) {
       packIdNoRollover: 'starter',
       packIdRollon: 'starter-rollon',
       perCredit: '₹0.15 / credit',
-      features: ['2,000 Credits / month', 'Full Image & Upscale Suite', 'Video Studio Access', 'Commercial License Rights'],
+      features: ['2,000 Credits', 'Full Image & Upscale Suite', 'Video Studio Access', 'Commercial License Rights'],
       tag: 'Starter Tier',
     },
     {
@@ -105,7 +121,7 @@ function buildPricingPage(account = {}) {
       packIdRollon: 'creator-rollon',
       popular: true,
       perCredit: '₹0.11 / credit',
-      features: ['6,000 Credits / month', 'Full 4K Upscale & Video Access', 'Turbo Fast-Track GPU Queue', 'Commercial License Rights'],
+      features: ['6,000 Credits', 'Full 4K Upscale & Video Access', 'Turbo Fast-Track GPU Queue', 'Commercial License Rights'],
       tag: '🔥 Most Popular',
     },
     {
@@ -118,7 +134,7 @@ function buildPricingPage(account = {}) {
       packIdNoRollover: 'pro',
       packIdRollon: 'pro-rollon',
       perCredit: '₹0.09 / credit',
-      features: ['15,000 Credits / month', 'Priority Dedicated GPU Inference', 'Unlimited Neural Inpaint & Video', 'Full Commercial License'],
+      features: ['15,000 Credits', 'Priority Dedicated GPU Inference', 'Unlimited Neural Inpaint & Video', 'Full Commercial License'],
       tag: '⚡ Pro Power',
     },
     {
@@ -131,7 +147,7 @@ function buildPricingPage(account = {}) {
       packIdNoRollover: 'studio',
       packIdRollon: 'studio-rollon',
       perCredit: '₹0.08 / credit',
-      features: ['40,000 Credits / month', 'High-Volume Production Pipeline', 'VIP Concierge Support', 'Full Commercial Rights'],
+      features: ['40,000 Credits', 'High-Volume Production Pipeline', 'VIP Concierge Support', 'Full Commercial Rights'],
       tag: '🎬 Studio Scale',
     },
     {
@@ -144,7 +160,7 @@ function buildPricingPage(account = {}) {
       packIdNoRollover: 'business',
       packIdRollon: 'business-rollon',
       perCredit: '₹0.07 / credit',
-      features: ['100,000 Credits / month', 'Enterprise Scale & Bulk Capacity', 'Dedicated Queue & SLA Guarantee', 'Multi-Seat Commercial License'],
+      features: ['100,000 Credits', 'Enterprise Scale & Bulk Capacity', 'Dedicated Queue & SLA Guarantee', 'Multi-Seat Commercial License'],
       tag: '🏢 Enterprise Scale',
     },
   ];
@@ -168,14 +184,17 @@ function buildPricingPage(account = {}) {
     <div class="pricing-wrap view-enter">
       <header class="pricing-hero">
         <div class="pricing-hero-badge">
-          ${icon('sparkles', 13)} TRANSPARENT MONTHLY PLANS & ROLLOVER
+          ${icon('sparkles', 13)} ${ROLLON_ENABLED ? 'TRANSPARENT MONTHLY PLANS & ROLLOVER' : 'TRANSPARENT, ONE-TIME PRICING'}
         </div>
-        <h1 class="pricing-hero-title">Flexible Pricing. Real Rollover Value.</h1>
+        <h1 class="pricing-hero-title">${ROLLON_ENABLED ? 'Flexible Pricing. Real Rollover Value.' : 'Flexible Pricing. Credits That Never Expire.'}</h1>
         <p class="pricing-hero-sub">
-          Choose standard monthly billing, or add 1 Month Roll-on so unused credits roll over to your next month.
+          ${ROLLON_ENABLED
+            ? 'Choose standard monthly billing, or add 1 Month Roll-on so unused credits roll over to your next month.'
+            : 'One-time credit packs, paid via Razorpay. No subscriptions, no recurring charges — your credits stay in your balance until you use them.'}
         </p>
         ${balanceHtml}
 
+        ${ROLLON_ENABLED ? `
         <!-- Rollover Option Toggle -->
         <div class="nm-rollover-toggle-wrap">
           <div class="nm-rollover-toggle-inner" id="nm-pricing-toggle-group">
@@ -186,16 +205,16 @@ function buildPricingPage(account = {}) {
               <span class="nm-rollover-dot nm-rollover-dot--green">✓</span> 1 Month Roll-on
             </button>
           </div>
-        </div>
+        </div>` : ''}
       </header>
 
       <!-- Trust Pillars Strip -->
       <div class="pricing-trust-strip">
         <div class="pricing-trust-card">
-          <div class="pricing-trust-icon">${icon('refresh-cw', 18)}</div>
+          <div class="pricing-trust-icon">${ROLLON_ENABLED ? icon('refresh-cw', 18) : icon('check-circle', 18)}</div>
           <div>
-            <h4>1 Month Roll-on Available</h4>
-            <p>Keep unused credits active for an extra month.</p>
+            <h4>${ROLLON_ENABLED ? '1 Month Roll-on Available' : 'Credits Never Expire'}</h4>
+            <p>${ROLLON_ENABLED ? 'Keep unused credits active for an extra month.' : 'No monthly cycles — spend them whenever you like.'}</p>
           </div>
         </div>
         <div class="pricing-trust-card">
@@ -223,10 +242,10 @@ function buildPricingPage(account = {}) {
               <h3 class="pricing-tier-title">${tier.name}</h3>
               <div class="pricing-price-wrap">
                 <span class="pricing-currency">₹</span>
-                <span class="pricing-amount" data-price-norollover="${tier.priceNoRollover.replace('₹', '')}" data-price-rollon="${tier.priceRollon.replace('₹', '')}">${tier.priceNoRollover.replace('₹', '')}</span>
-                <span class="pricing-period">/ month</span>
+                <span class="pricing-amount" data-price-norollover="${tier.priceNoRollover.replace('₹', '')}"${ROLLON_ENABLED ? ` data-price-rollon="${tier.priceRollon.replace('₹', '')}"` : ''}>${tier.priceNoRollover.replace('₹', '')}</span>
+                ${ROLLON_ENABLED ? `<span class="pricing-period">/ month</span>` : ''}
               </div>
-              <div class="pricing-credits-badge">${tier.creditsFormatted} Credits / mo</div>
+              <div class="pricing-credits-badge">${tier.creditsFormatted} Credits${ROLLON_ENABLED ? ' / mo' : ''}</div>
               <div class="pricing-unit-rate">${tier.perCredit}</div>
             </div>
 
@@ -240,9 +259,9 @@ function buildPricingPage(account = {}) {
                 </li>`).join('')}
             </ul>
 
-            <button class="btn ${tier.popular ? 'btn-primary' : 'btn-secondary'} btn-full pricing-cta-btn nm-magnetic" 
-                    data-pack-norollover="${tier.packIdNoRollover}" 
-                    data-pack-rollon="${tier.packIdRollon}" 
+            <button class="btn ${tier.popular ? 'btn-primary' : 'btn-secondary'} btn-full pricing-cta-btn nm-magnetic"
+                    data-pack-norollover="${tier.packIdNoRollover}"
+                    ${ROLLON_ENABLED ? `data-pack-rollon="${tier.packIdRollon}"` : ''}
                     data-pack="${tier.packIdNoRollover}">
               ${icon('zap', 14)} <span class="cta-label">Get ${tier.name} — ${tier.priceNoRollover}</span>
             </button>
@@ -253,8 +272,8 @@ function buildPricingPage(account = {}) {
       <div class="nm-matrix-section">
         <div class="nm-matrix-head">
           <span class="section-eyebrow">OFFICIAL PLAN MATRIX</span>
-          <h2>Plan Comparison & Rollover Overview</h2>
-          <p>Full breakdown of credits and monthly rates across all tiers.</p>
+          <h2>${ROLLON_ENABLED ? 'Plan Comparison & Rollover Overview' : 'Plan Comparison'}</h2>
+          <p>${ROLLON_ENABLED ? 'Full breakdown of credits and monthly rates across all tiers.' : 'Full breakdown of credits and pack prices across all tiers.'}</p>
         </div>
 
         <div class="nm-matrix-table-wrap">
@@ -262,9 +281,9 @@ function buildPricingPage(account = {}) {
             <thead>
               <tr>
                 <th class="nm-th-plan">Plan</th>
-                <th>Price / Month<br><small>(No Rollover)</small></th>
-                <th>Credits / Month</th>
-                <th class="nm-th-rollon">Price / Month<br><span class="nm-badge-rollon">1 Month Roll-on</span></th>
+                <th>${ROLLON_ENABLED ? 'Price / Month<br><small>(No Rollover)</small>' : 'Price'}</th>
+                <th>${ROLLON_ENABLED ? 'Credits / Month' : 'Credits'}</th>
+                ${ROLLON_ENABLED ? `<th class="nm-th-rollon">Price / Month<br><span class="nm-badge-rollon">1 Month Roll-on</span></th>` : ''}
               </tr>
             </thead>
             <tbody>
@@ -276,7 +295,7 @@ function buildPricingPage(account = {}) {
                   </td>
                   <td class="nm-td-price">${row.noRollover}</td>
                   <td class="nm-td-credits"><strong>${row.credits}</strong></td>
-                  <td class="nm-td-rollon">${row.rollon}</td>
+                  ${ROLLON_ENABLED ? `<td class="nm-td-rollon">${row.rollon}</td>` : ''}
                 </tr>`).join('')}
             </tbody>
           </table>
@@ -284,6 +303,7 @@ function buildPricingPage(account = {}) {
 
         <!-- Rollover Rules Callout -->
         <div class="nm-rollover-rules-grid">
+          ${ROLLON_ENABLED ? `
           <div class="nm-rollover-rule-card nm-rollover-rule--norollover">
             <div class="nm-rule-icon">✕</div>
             <div>
@@ -297,7 +317,14 @@ function buildPricingPage(account = {}) {
               <h4>1 Month Roll-on</h4>
               <p>Unused credits are valid for 1 additional month. After that, they expire.</p>
             </div>
-          </div>
+          </div>` : `
+          <div class="nm-rollover-rule-card nm-rollover-rule--rollon">
+            <div class="nm-rule-icon nm-rule-icon--green">✓</div>
+            <div>
+              <h4>Credits Never Expire</h4>
+              <p>Every pack you buy is a one-time purchase. There's no billing cycle and nothing to roll over — your credits stay in your balance until you spend them.</p>
+            </div>
+          </div>`}
         </div>
       </div>
 
@@ -351,7 +378,7 @@ function buildPricingPage(account = {}) {
         <div class="pricing-faq-header">
           <span class="pricing-faq-badge">${icon('help-circle', 13)} COMMON QUESTIONS</span>
           <h2 class="pricing-faq-title">Frequently Asked Questions</h2>
-          <p class="pricing-faq-sub">Everything you need to know about plans, credits, and rollover rules.</p>
+          <p class="pricing-faq-sub">${ROLLON_ENABLED ? 'Everything you need to know about plans, credits, and rollover rules.' : 'Everything you need to know about plans and credits.'}</p>
         </div>
         <div class="pricing-faq-list">
           ${FAQS.map((faq, i) => `

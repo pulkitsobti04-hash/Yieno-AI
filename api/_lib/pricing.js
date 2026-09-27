@@ -5,6 +5,22 @@
 // api/_lib/pricing.js — single source of truth for plan pricing AND credit
 // pack pricing, matching the official Yieno AI billing matrix.
 
+// Roll-on disabled 2026-09-27 — no real credit-expiry mechanism exists
+// anywhere in this backend (add_credits() below only ever adds to
+// image_credits_daily; nothing ever expires it), so charging extra for
+// "keeps your credits from expiring" was charging for something that
+// doesn't functionally happen. getPack() below returns null for any
+// rollon:true pack while this is false, which makes handleCreateOrder()
+// in api/billing.js reject it with "Unknown credit pack." — the actual
+// purchase blocker, not just a UI hide. Matching flag on the client:
+// js/app.js's ROLLON_ENABLED (that one keeps the Pricing page copy honest;
+// this one is what actually stops the charge). Flip both back to true
+// once real expiry is either built to match the pricing, or the Roll-on
+// pricing itself is revisited to match the no-expiry reality — don't flip
+// only this one without the client copy, or the page would advertise
+// something it can't sell.
+const ROLLON_ENABLED = false;
+
 export const PLANS = {
   free: {
     id: 'free',
@@ -85,5 +101,7 @@ export const CREDIT_PACKS = {
 };
 
 export function getPack(id) {
-  return CREDIT_PACKS[id] ?? null;
+  const pack = CREDIT_PACKS[id] ?? null;
+  if (pack?.rollon && !ROLLON_ENABLED) return null; // see ROLLON_ENABLED comment above
+  return pack;
 }
