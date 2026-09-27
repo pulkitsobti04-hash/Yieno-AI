@@ -541,17 +541,30 @@ function buildSettingsPage(user) {
           ${t('settings.dangerZone')}
         </div>
         <div class="auto-section-body" style="padding-bottom:16px;display:flex;gap:10px">
-          <button class="btn btn-outline" data-action="danger" style="border-color:rgba(239,68,68,0.4);color:var(--red);font-size:12px">${t('settings.deleteProjects')}</button>
-          <button class="btn btn-outline" data-action="danger" style="border-color:rgba(239,68,68,0.4);color:var(--red);font-size:12px">${t('settings.deleteAccount')}</button>
+          <button class="btn btn-outline" data-action="danger" data-danger="projects" style="border-color:rgba(239,68,68,0.4);color:var(--red);font-size:12px">${t('settings.deleteProjects')}</button>
+          <button class="btn btn-outline" data-action="danger" data-danger="account" style="border-color:rgba(239,68,68,0.4);color:var(--red);font-size:12px">${t('settings.deleteAccount')}</button>
         </div>
       </div>
     </div>`;
 }
 
 function bindSettingsEvents(target) {
+  // Neither of these is wired to a real deletion flow yet (that needs a
+  // service-role Supabase call plus a decision on what happens to
+  // payment/transaction records, which is bigger than a copy fix) — so
+  // instead of faking success, hand off to the same manual channel the
+  // Privacy Policy already documents (privacy@yieno.ai, §6), pre-filled
+  // with enough detail for support to act on it.
   target.querySelectorAll('[data-action="danger"]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      showToast({ type: 'warning', title: t('toast.danger'), message: t('toast.danger.msg') });
+    btn.addEventListener('click', async () => {
+      const isAccount = btn.dataset.danger === 'account';
+      const user = await getCurrentUser().catch(() => null);
+      const acctLine = `Account email: ${user?.email || '(please fill in the email your Yieno AI account uses)'}`;
+      const subject = isAccount ? 'Delete my Yieno AI account' : 'Delete all my Yieno AI projects';
+      const body = isAccount
+        ? `Please permanently delete my Yieno AI account and all associated data.\n\n${acctLine}`
+        : `Please permanently delete all of my projects/generations on Yieno AI (keep my account).\n\n${acctLine}`;
+      window.location.href = `mailto:privacy@yieno.ai?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     });
   });
   target.querySelector('#btn-sign-out')?.addEventListener('click', async () => {
@@ -1246,7 +1259,7 @@ function buildContactPage() {
             <span class="nm-cfield-err" id="err-msg" role="alert"></span>
           </div>
           <button class="btn btn-primary btn-lg nm-contact-submit" id="contact-submit" type="button">
-            Send Message &#8594;
+            Open in Email App &#8594;
           </button>
         </div>
       </div>
@@ -1254,8 +1267,8 @@ function buildContactPage() {
       <div id="nm-contact-success" style="display:none" aria-live="polite">
         <div class="nm-contact-success-box">
           <div class="nm-success-icon">${icon('check-circle', 28)}</div>
-          <h2>Message sent!</h2>
-          <p>Thank you for reaching out. We'll get back to you within 24 hours.</p>
+          <h2>Check your email app</h2>
+          <p>We've opened your email app with a message pre-filled and addressed to hello@yieno.ai. Hit Send there to actually reach us — nothing is sent until you do. Didn't open? Email us directly at <a href="mailto:hello@yieno.ai" class="nm-legal-link">hello@yieno.ai</a>.</p>
           <button class="nm-stub-back" data-view="discovery" type="button">&#8592; Back to home</button>
         </div>
       </div>
@@ -1302,17 +1315,22 @@ function bindContactForm(container) {
     }
     if (!valid) return;
 
-    submitBtn.textContent = 'Sending…';
-    submitBtn.disabled = true;
+    // No email-sending backend exists for this form (see js/services/copy.js-
+    // style single-source-of-truth notes on the credits fix in the same
+    // commit series) — the honest thing to do is hand the message to the
+    // visitor's own mail client via mailto:, pre-filled, rather than claim a
+    // "Message sent!" success we can't actually back up server-side.
+    const subject = `Yieno AI contact from ${nameValue}`;
+    const body    = `From: ${nameValue} <${emailValue}>\n\n${msgValue}`;
+    const mailto  = `mailto:hello@yieno.ai?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.location.href = mailto;
 
-    setTimeout(() => {
-      const formWrap = container.querySelector('#nm-contact-form-wrap');
-      const success  = container.querySelector('#nm-contact-success');
-      const backBtn  = container.querySelector('.nm-contact-back');
-      if (formWrap) formWrap.style.display = 'none';
-      if (backBtn)  backBtn.style.display  = 'none';
-      if (success)  success.style.display  = 'block';
-    }, 800);
+    const formWrap = container.querySelector('#nm-contact-form-wrap');
+    const success  = container.querySelector('#nm-contact-success');
+    const backBtn  = container.querySelector('.nm-contact-back');
+    if (formWrap) formWrap.style.display = 'none';
+    if (backBtn)  backBtn.style.display  = 'none';
+    if (success)  success.style.display  = 'block';
   });
 }
 
