@@ -1118,11 +1118,11 @@ function buildRefundPolicyPage() {
     <div class="nm-legal-page view-enter">
       <span class="nm-stub-pill">Legal</span>
       <h1>Refund Policy</h1>
-      <p class="nm-legal-updated">Last updated: July 19, 2026</p>
+      <p class="nm-legal-updated">Last updated: September 27, 2026</p>
       <div class="nm-legal-body">
         <section class="nm-legal-section">
           <h2>1. What You're Buying</h2>
-          <p>Yieno AI sells one-time image-credit packs via Razorpay — Starter (100 credits, ₹49), Plus (250 credits, ₹99) and Pro (600 credits, ₹199). These are not subscriptions: there is no recurring charge, and purchased credits never expire. They stack on top of your free daily allowance (${DAILY_FREE_CREDITS} image credits/day, which resets at midnight UTC on its own schedule regardless of any paid credits you hold).</p>
+          <p>Yieno AI sells one-time image-credit packs via Razorpay — Starter (2,000 credits, ₹299), Creator (6,000 credits, ₹699), Pro (15,000 credits, ₹1,499), Studio (40,000 credits, ₹3,499), and Business (100,000 credits, ₹7,999). These are not subscriptions: there is no recurring charge, and purchased credits never expire. They stack on top of your free daily allowance (${DAILY_FREE_CREDITS} image credits/day, which resets at midnight UTC on its own schedule regardless of any paid credits you hold).</p>
         </section>
         <section class="nm-legal-section">
           <h2>2. Unused Credit Packs</h2>
@@ -1177,8 +1177,8 @@ function buildAboutPage() {
           </div>
           <div class="nm-about-pillar">
             <div class="nm-about-pillar-icon">${icon('layers', 22)}</div>
-            <h3>Proprietary Neural Stack</h3>
-            <p>Our hybrid diffusion pipeline is fine-tuned specifically for commercial aesthetics, photorealistic skin textures, cinematic lighting, and precision product renders.</p>
+            <h3>Curated Model Pipeline</h3>
+            <p>We orchestrate best-in-class image generation models and layer our own prompt engineering, style presets, and quality curation on top — so you get consistent, commercial-grade results without having to be a prompt expert yourself.</p>
           </div>
         </div>
       </div>
@@ -1200,7 +1200,7 @@ function buildAboutPage() {
           </div>
           <div class="nm-about-val-item">
             <strong>04 · Global & Accessible</strong>
-            <p>Built for creators across 120+ countries. Fast CDN caching, low latency, and fluid mobile/desktop responsiveness everywhere.</p>
+            <p>Available in 6 languages, with fast CDN delivery and a responsive design that works the same on mobile and desktop.</p>
           </div>
         </div>
       </div>
