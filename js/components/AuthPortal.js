@@ -49,6 +49,12 @@ function buildOrbs() {
   }).join('');
 }
 
+function buildLegalNote() {
+  return t('auth.legal')
+    .replace('{terms}', `<a href="/terms" data-view="terms" id="auth-legal-terms">${t('auth.legal.terms')}</a>`)
+    .replace('{privacy}', `<a href="/privacy" data-view="privacy" id="auth-legal-privacy">${t('auth.legal.privacy')}</a>`);
+}
+
 function buildLangDropdown() {
   const activeLang = getLang();
   const opts = LANGUAGES.map(l => `
@@ -129,7 +135,8 @@ function buildCard() {
       <button class="auth-tab-btn${currentTab==='google'?' active':''}" data-tab="google">${t('auth.tab.google')}</button>
       <button class="auth-tab-btn${currentTab==='email'  ?' active':''}" data-tab="email">${t('auth.tab.email')}</button>
     </div>
-    <div id="tab-content">${tabContent()}</div>`;
+    <div id="tab-content">${tabContent()}</div>
+    <p class="auth-legal-note" id="auth-legal-note">${buildLegalNote()}</p>`;
 }
 
 function renderTabContent(card) {
@@ -253,11 +260,23 @@ function bindTabEvents(card) {
         langDrop.classList.remove('open');
         card.querySelector('.auth-title').textContent = t('auth.welcome');
         card.querySelector('.auth-sub').textContent   = t('auth.subtitle');
+        const legalNote = card.querySelector('#auth-legal-note');
+        if (legalNote) { legalNote.innerHTML = buildLegalNote(); bindLegalNote(card); }
         renderTabContent(card);
       });
     });
     document.addEventListener('click', () => langDrop?.classList.remove('open'), { once: false });
   }
+}
+
+function bindLegalNote(card) {
+  ['auth-legal-terms', 'auth-legal-privacy'].forEach(id => {
+    card.querySelector(`#${id}`)?.addEventListener('click', (e) => {
+      e.preventDefault();
+      closePortal();
+      document.dispatchEvent(new CustomEvent('nav:navigate', { detail: id === 'auth-legal-terms' ? 'terms' : 'privacy' }));
+    });
+  });
 }
 
 function shakeCard(card, then) {
@@ -323,6 +342,7 @@ export function mountAuthPortal(container) {
   root.appendChild(card);
 
   card.querySelector('#auth-close-btn')?.addEventListener('click', () => closePortal());
+  bindLegalNote(card);
 
   requestAnimationFrame(() => {
     card.style.transition = 'opacity 0.45s cubic-bezier(0.4,0,0.2,1), transform 0.45s cubic-bezier(0.34,1.56,0.64,1)';

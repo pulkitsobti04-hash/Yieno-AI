@@ -92,6 +92,9 @@ const TRANSLATIONS = {
 
     'auth.welcome':       'Welcome back',
     'auth.subtitle':      'Sign in to your AI creative studio',
+    'auth.legal':          'By continuing you agree to our {terms} and {privacy}.',
+    'auth.legal.terms':   'Terms of Service',
+    'auth.legal.privacy': 'Privacy Policy',
     'auth.google':        'Continue with Google',
     'auth.or':            'or continue with email',
     'auth.switch.email':  'Use Email & Password instead',
@@ -236,6 +239,9 @@ const TRANSLATIONS = {
 
     'auth.welcome':      'वापस स्वागत है',
     'auth.subtitle':     'अपने AI क्रिएटिव स्टूडियो में साइन इन करें',
+    'auth.legal':          'जारी रखकर आप हमारी {terms} और {privacy} से सहमत होते हैं।',
+    'auth.legal.terms':   'सेवा की शर्तें',
+    'auth.legal.privacy': 'गोपनीयता नीति',
     'auth.google':       'Google के साथ जारी रखें',
     'auth.or':           'या ईमेल से जारी रखें',
     'auth.switch.email': 'ईमेल और पासवर्ड का उपयोग करें',
@@ -370,6 +376,9 @@ const TRANSLATIONS = {
 
     'auth.welcome':      'Bienvenido de vuelta',
     'auth.subtitle':     'Inicia sesión en tu estudio creativo de IA',
+    'auth.legal':          'Al continuar, aceptas nuestros {terms} y nuestra {privacy}.',
+    'auth.legal.terms':   'Términos de Servicio',
+    'auth.legal.privacy': 'Política de Privacidad',
     'auth.google':       'Continuar con Google',
     'auth.or':           'o continuar con email',
     'auth.switch.email': 'Usar Email y Contraseña',
@@ -504,6 +513,9 @@ const TRANSLATIONS = {
 
     'auth.welcome':      'Bon retour',
     'auth.subtitle':     'Connectez-vous à votre studio créatif IA',
+    'auth.legal':          'En continuant, vous acceptez nos {terms} et notre {privacy}.',
+    'auth.legal.terms':   'Conditions d’Utilisation',
+    'auth.legal.privacy': 'Politique de Confidentialité',
     'auth.google':       'Continuer avec Google',
     'auth.or':           'ou continuer avec email',
     'auth.switch.email': 'Utiliser Email et Mot de passe',
@@ -638,6 +650,9 @@ const TRANSLATIONS = {
 
     'auth.welcome':      'Willkommen zurück',
     'auth.subtitle':     'Melde dich in deinem KI-Kreativstudio an',
+    'auth.legal':          'Mit der Fortsetzung stimmst du unseren {terms} und unserer {privacy} zu.',
+    'auth.legal.terms':   'Nutzungsbedingungen',
+    'auth.legal.privacy': 'Datenschutzrichtlinie',
     'auth.google':       'Mit Google fortfahren',
     'auth.or':           'oder mit E-Mail fortfahren',
     'auth.switch.email': 'E-Mail und Passwort verwenden',
@@ -772,6 +787,9 @@ const TRANSLATIONS = {
 
     'auth.welcome':      'おかえりなさい',
     'auth.subtitle':     'AIクリエイティブスタジオにサインイン',
+    'auth.legal':          '続行することで、{terms}と{privacy}に同意したことになります。',
+    'auth.legal.terms':   '利用規約',
+    'auth.legal.privacy': 'プライバシーポリシー',
     'auth.google':       'Googleで続ける',
     'auth.or':           'またはメールで続ける',
     'auth.switch.email': 'メールとパスワードを使用',

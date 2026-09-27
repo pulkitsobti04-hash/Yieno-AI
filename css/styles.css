@@ -2038,6 +2038,8 @@ body {
 .auth-title { font-size: 22px; font-weight: 700; letter-spacing: -0.4px; color: var(--text-primary); }
 .auth-sub { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
 .auth-form { display: flex; flex-direction: column; gap: 14px; }
+.auth-legal-note { font-size: 11px; color: var(--text-faint); text-align: center; line-height: 1.6; margin-top: 20px; }
+.auth-legal-note a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .auth-divider {
   display: flex; align-items: center; gap: 12px; color: var(--text-faint); font-size: 12px;
 }
