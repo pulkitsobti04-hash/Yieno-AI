@@ -45,16 +45,17 @@ import { showOutOfCreditsModal }        from './services/creditsModal.js';
 import { getMyGenerations, deleteGeneration } from './services/generations.js';
 import { ROUTE_MAP, VIEW_REDIRECTS, viewToPath, pathToView, canonicalUrl } from './services/routes.js';
 import { toolByView } from './services/toolsConfig.js';
-import { FREE_TIER_CTA } from './services/copy.js';
+import { FREE_TIER_CTA, DAILY_FREE_CREDITS } from './services/copy.js';
 import { init3DCursor } from './services/cursor3d.js';
 
 // ---------------------------------------------------------------- Pricing Page
 //
 // One source of truth: api/_lib/pricing.js (server) / js/services/payments.js
-// (client mirror). Yieno AI is NOT a subscription — the free plan is 20
-// image credits/day, and the only thing for sale is one-time INR credit
-// packs via Razorpay, same packs/flow as the out-of-credits modal
-// (creditsModal.js). Video isn't sold — there's no credit rate for it.
+// (client mirror). Yieno AI is NOT a subscription — the free plan is
+// DAILY_FREE_CREDITS (10) image credits/day, and the only thing for sale is
+// one-time INR credit packs via Razorpay, same packs/flow as the
+// out-of-credits modal (creditsModal.js). Video isn't sold — there's no
+// credit rate for it.
 
 function buildPricingPage(account = {}) {
   const plan = account.plan || 'free';
@@ -75,7 +76,7 @@ function buildPricingPage(account = {}) {
     },
     {
       q: 'What is included in the Free tier?',
-      a: 'The Free tier gives you 150 credits per month (5 free credits every day) to test out image generation, background removal, and AI assistant chat with zero commitments or credit card required.',
+      a: `The Free tier gives you ${DAILY_FREE_CREDITS} credits every day (resetting at midnight UTC — it's a daily allowance, not a monthly balance) to test out image generation, background removal, and AI assistant chat with zero commitments or credit card required.`,
     },
   ];
 
@@ -149,7 +150,7 @@ function buildPricingPage(account = {}) {
   ];
 
   const MATRIX_ROWS = [
-    { name: 'Free', noRollover: '₹0', credits: '150', rollon: '—' },
+    { name: 'Free', noRollover: '₹0', credits: `${DAILY_FREE_CREDITS}/day`, rollon: '—' },
     { name: 'Starter', noRollover: '₹299', credits: '2,000', rollon: '₹399' },
     { name: 'Creator', noRollover: '₹699', credits: '6,000', rollon: '₹799', highlight: true },
     { name: 'Pro', noRollover: '₹1,499', credits: '15,000', rollon: '₹1,699' },
@@ -336,8 +337,8 @@ function buildPricingPage(account = {}) {
         <div class="pricing-free-inner">
           <div class="pricing-free-left">
             <span class="pricing-free-badge">ALWAYS FREE</span>
-            <h3>150 Free Credits Every Month</h3>
-            <p>No credit card required. 5 free credits reset automatically every day (150/mo). Full Yieno AI Assistant suite included.</p>
+            <h3>${DAILY_FREE_CREDITS} Free Credits Every Day</h3>
+            <p>No credit card required. ${DAILY_FREE_CREDITS} credits reset automatically every day at midnight UTC — it's a daily allowance, not a monthly balance. Full Yieno AI Assistant suite included.</p>
           </div>
           <a class="btn btn-primary" href="/studio" data-view="studio">
             ${icon('sparkles', 14)} Start Creating For Free
@@ -1059,7 +1060,7 @@ function buildTermsPage() {
         </section>
         <section class="nm-legal-section">
           <h2>7. Payments &amp; Credits</h2>
-          <p>Yieno AI is not a subscription — credit packs are one-time purchases processed via Razorpay. Purchased credits never expire and are added on top of your free daily allowance, not in place of it. Free credits (10/day) reset automatically at 00:00 UTC regardless of any paid credits you hold. See our <a href="#" class="nm-legal-link" data-view="refund">Refund Policy</a> for cancellation and refund terms. All prices are shown in INR inclusive of applicable taxes.</p>
+          <p>Yieno AI is not a subscription — credit packs are one-time purchases processed via Razorpay. Purchased credits never expire and are added on top of your free daily allowance, not in place of it. Free credits (${DAILY_FREE_CREDITS}/day) reset automatically at 00:00 UTC regardless of any paid credits you hold. See our <a href="#" class="nm-legal-link" data-view="refund">Refund Policy</a> for cancellation and refund terms. All prices are shown in INR inclusive of applicable taxes.</p>
         </section>
         <section class="nm-legal-section">
           <h2>8. Intellectual Property</h2>
@@ -1101,7 +1102,7 @@ function buildRefundPolicyPage() {
       <div class="nm-legal-body">
         <section class="nm-legal-section">
           <h2>1. What You're Buying</h2>
-          <p>Yieno AI sells one-time image-credit packs via Razorpay — Starter (100 credits, ₹49), Plus (250 credits, ₹99) and Pro (600 credits, ₹199). These are not subscriptions: there is no recurring charge, and purchased credits never expire. They stack on top of your free daily allowance (20 image credits/day, which resets at midnight UTC on its own schedule regardless of any paid credits you hold).</p>
+          <p>Yieno AI sells one-time image-credit packs via Razorpay — Starter (100 credits, ₹49), Plus (250 credits, ₹99) and Pro (600 credits, ₹199). These are not subscriptions: there is no recurring charge, and purchased credits never expire. They stack on top of your free daily allowance (${DAILY_FREE_CREDITS} image credits/day, which resets at midnight UTC on its own schedule regardless of any paid credits you hold).</p>
         </section>
         <section class="nm-legal-section">
           <h2>2. Unused Credit Packs</h2>
@@ -1318,7 +1319,7 @@ function bindContactForm(container) {
 // ---------------------------------------------------------------- Help / FAQ Page
 
 const HELP_STEPS = [
-  { i: 'user-round', title: 'Sign in',        desc: 'Google or email — free, 20 image credits a day, no card needed.' },
+  { i: 'user-round', title: 'Sign in',        desc: `Google or email — free, ${DAILY_FREE_CREDITS} image credits a day, no card needed.` },
   { i: 'wand',       title: 'Type a prompt',  desc: 'Describe what you want, or start from a template.' },
   { i: 'image',      title: 'Generate',       desc: 'See the credit cost up front, then watch it render in seconds.' },
   { i: 'upload',      title: 'Download & keep', desc: "Download in full resolution — it's also saved to your Library." },
@@ -1494,8 +1495,8 @@ function buildDocsPage() {
       iconName: 'credit-card',
       tag: 'Economics & Limits',
       title: 'Credit Allowance & Midnight UTC Resets',
-      desc: 'Understand the daily 20 complimentary image credits (automatically refreshed every midnight UTC) and non-expiring lifetime packs purchased via Razorpay.',
-      code: 'daily_allowance: 20 credits/day | purchased_packs: lifetime validity'
+      desc: `Understand the daily ${DAILY_FREE_CREDITS} complimentary image credits (automatically refreshed every midnight UTC) and non-expiring lifetime packs purchased via Razorpay.`,
+      code: `daily_allowance: ${DAILY_FREE_CREDITS} credits/day | purchased_packs: lifetime validity`
     },
     {
       iconName: 'shield-check',
