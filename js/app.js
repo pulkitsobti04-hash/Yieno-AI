@@ -995,7 +995,7 @@ function buildPrivacyPage() {
     <div class="nm-legal-page view-enter">
       <span class="nm-stub-pill">Legal</span>
       <h1>Privacy Policy</h1>
-      <p class="nm-legal-updated">Last updated: June 28, 2026</p>
+      <p class="nm-legal-updated">Last updated: September 27, 2026</p>
       <div class="nm-legal-body">
         <section class="nm-legal-section">
           <h2>1. Introduction</h2>
@@ -1015,7 +1015,14 @@ function buildPrivacyPage() {
         </section>
         <section class="nm-legal-section">
           <h2>5. Third-Party Services</h2>
-          <p>Yieno AI integrates with third-party services including our payment processor (Razorpay) for credit-pack purchases, and cloud infrastructure and AI service providers for hosting, image generation and chat. These services have their own privacy policies and we encourage you to review them. We share only the minimum data necessary for these integrations to function — Razorpay never shares your card details with us, and we do not allow third-party advertising networks to track users on our platform.</p>
+          <p>Yieno AI is built on the following third-party services, each of which processes a specific slice of your data to make the platform work:</p>
+          <ul class="nm-legal-list">
+            <li><strong>Supabase</strong> — authentication and our database. Supabase stores your account record (email or phone, and your Google OAuth identity if you sign in that way) and app data such as your credit balance and generation history.</li>
+            <li><strong>fal.ai</strong> — image (and, once launched, video) generation. The prompts you write and any images you upload for editing are sent to fal.ai's API to produce your output.</li>
+            <li><strong>Groq</strong> — powers the in-app AI Prompt Assistant (chat). Messages you send to the assistant are processed by Groq's API to generate its replies.</li>
+            <li><strong>Razorpay</strong> — payments. Razorpay processes your credit-pack purchases and never shares your card details with us.</li>
+          </ul>
+          <p>Each of these has its own privacy policy and we encourage you to review them. We share only the minimum data necessary for each integration to function, and we do not allow third-party advertising networks to track users on our platform.</p>
         </section>
         <section class="nm-legal-section">
           <h2>6. Your Rights</h2>
@@ -1023,7 +1030,7 @@ function buildPrivacyPage() {
         </section>
         <section class="nm-legal-section">
           <h2>7. Cookies</h2>
-          <p>We use essential cookies to keep you signed in and remember your preferences. Analytics cookies are used to understand platform usage in anonymised form. You can control non-essential cookies through your browser settings, though disabling essential cookies may impair core functionality.</p>
+          <p>We use essential cookies (and equivalent local storage) to keep you signed in and remember your preferences. We do not currently use analytics, advertising or tracking cookies. If that changes, we will update this policy and, where required, ask for your consent first. You can control cookies through your browser settings, though disabling essential cookies may impair core functionality.</p>
         </section>
         <section class="nm-legal-section">
           <h2>8. Changes to This Policy</h2>
