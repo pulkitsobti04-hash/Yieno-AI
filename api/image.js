@@ -114,7 +114,7 @@ export default async function handler(req, res) {
   }).select('id').single();
 
   try {
-    const resolutionMap = { '1K': '1K', '2K': '2K', '4K': '4K' };
+    const resolutionMap = { '1K': '1K', '2K': '2K', '4K': '4K', '8K': '4K' };
     const resolution = resolutionMap[req.body?.resolution] || '1K';
     const images = await tier.generate({
       prompt: enhancedPrompt,
