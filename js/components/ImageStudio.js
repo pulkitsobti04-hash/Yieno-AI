@@ -883,26 +883,6 @@ function buildImageMode() {
             </div>
           </div>
           <textarea class="prompt-textarea" id="image-prompt-input" placeholder="Describe the image you want in detail…" maxlength="${MAX_CHARS}">${imagePrompt}</textarea>
-          <div class="prompt-modifier-rail">
-            ${STYLE_MODIFIERS.map(m => `
-              <button type="button" class="prompt-modifier-chip" data-append-modifier="${m.snippet.replace(/"/g, '&quot;')}">
-                ${m.label}
-              </button>
-            `).join('')}
-          </div>
-
-          <!-- 3. Interactive Prompt Token Matrix -->
-          <div class="yn-token-matrix">
-            <div class="yn-token-tabs" role="tablist">
-              <button type="button" class="yn-token-tab${activeTokenTab === 'optics' ? ' active' : ''}" data-token-tab="optics" role="tab">Optics &amp; Lenses</button>
-              <button type="button" class="yn-token-tab${activeTokenTab === 'lighting' ? ' active' : ''}" data-token-tab="lighting" role="tab">Lighting Rigs</button>
-              <button type="button" class="yn-token-tab${activeTokenTab === 'aesthetics' ? ' active' : ''}" data-token-tab="aesthetics" role="tab">Aesthetics &amp; 8K</button>
-              <button type="button" class="yn-token-tab${activeTokenTab === 'composition' ? ' active' : ''}" data-token-tab="composition" role="tab">Composition</button>
-            </div>
-            <div class="yn-token-pills" id="yn-token-pills">
-              ${renderTokenPills()}
-            </div>
-          </div>
 
           <div class="oa-negative-wrap">
             <button type="button" class="oa-negative-toggle" id="oa-negative-toggle" aria-expanded="false">
@@ -917,20 +897,6 @@ function buildImageMode() {
                 <button type="button" class="oa-negative-chip" data-neg-chip="jpeg artifacts, oversaturated, chromatic aberration, cartoon, render">✨ Anti-Artifacts</button>
               </div>
             </div>
-          </div>
-        </div>
-
-        <div class="studio-group">
-          <div class="image-field-label-row">
-            <span class="image-field-label" id="lbl-style">Style</span>
-            <span class="image-field-hint" id="image-style-name">${activeStyleLabel()}</span>
-          </div>
-          <div class="image-style-thumbs" id="image-style-thumbs" role="radiogroup" aria-labelledby="lbl-style">
-            ${IMAGE_STYLES.map(s => `
-              <button class="image-style-thumb${s.id === imageStyle ? ' active' : ''}" type="button" data-style="${s.id}" role="radio" aria-checked="${s.id === imageStyle}">
-                ${s.thumb ? `<img src="${s.thumb}" alt="" loading="lazy">` : `<span class="image-style-thumb-blank">${icon('wand', 15)}</span>`}
-                <em>${s.label}</em>
-              </button>`).join('')}
           </div>
         </div>
 
