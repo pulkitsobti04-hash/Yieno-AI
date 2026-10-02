@@ -46,7 +46,6 @@ import { getMyGenerations, deleteGeneration } from './services/generations.js';
 import { ROUTE_MAP, VIEW_REDIRECTS, viewToPath, pathToView, canonicalUrl } from './services/routes.js';
 import { toolByView } from './services/toolsConfig.js';
 import { FREE_TIER_CTA } from './services/copy.js';
-import { init3DCursor } from './services/cursor3d.js';
 
 // ---------------------------------------------------------------- Pricing Page
 //
@@ -1825,7 +1824,7 @@ function renderView(view, options = {}) {
       mountTemplates(target, { mode: 'video' });
       break;
     case 'chat':
-      mountChat(target);
+      mountChat(target, options);
       break;
     case 'library': {
       target.innerHTML = buildLibraryPage('loading');
@@ -2134,7 +2133,6 @@ function initLenis() {
 
 function initApp() {
   initCursor();
-  init3DCursor();
   initLenis();
   initMagneticCTAs();
   initToastListener();

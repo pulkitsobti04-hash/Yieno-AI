@@ -104,7 +104,7 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
   // would be misleading (matches api/image-tools.js's allowedTiersFor()).
   const ALL_QUALITY_TIERS = [
     { id: 'standard', label: 'Nano Banana 2',   fallbackCost: tool.credits || 2 },
-    { id: 'premium',  label: 'Nano Banana Pro', fallbackCost: tool.id === 'upscale' ? 4 : 2 },
+    { id: 'premium',  label: 'Nano Banana 2 Pro', fallbackCost: tool.id === 'upscale' ? 4 : 2 },
     { id: 'sharp',    label: 'GPT Image 2',     fallbackCost: 6 },
     { id: 'creative', label: 'Grok Imagine',    fallbackCost: 1 },
     { id: 'studio',   label: 'FLUX.2 Pro',      fallbackCost: 1 },

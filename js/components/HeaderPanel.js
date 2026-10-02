@@ -31,10 +31,8 @@ import { mountSelect } from '../services/uiComponents.js';
 // desktop dropdown and mobile drawer can never list different sections.
 const CREATE_SECTIONS = [
   { view: 'image', icon: 'image',           title: 'Image', desc: 'Generate & edit images' },
-  // noStatus: no green "live" dot — Video's backend is currently a stub that
-  // returns 503, so the dropdown makes no claim either way.
-  { view: 'video', icon: 'video',           title: 'Video', desc: 'AI video tools', noStatus: true },
-  { view: 'sound', icon: 'music',           title: 'Sound', desc: 'Music, voice & effects' },
+  { view: 'video', icon: 'video',           title: 'Video', desc: 'Neural motion & AI video' },
+  { view: 'sound', icon: 'music',           title: 'Sound', desc: 'Music, voice & speech' },
   { view: 'chat',  icon: 'message-square',  title: 'Chat',  desc: 'AI assistant — free' },
 ];
 

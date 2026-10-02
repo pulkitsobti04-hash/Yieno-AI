@@ -391,7 +391,7 @@ function initDepthLayers(container) {
   };
 }
 
-// ---------------------------------------------------------------- Live Template Deck (OpenArt-style filterable gallery)
+// ---------------------------------------------------------------- Live Template Deck (Filterable gallery)
 
 // Real category tabs — all 4 exist in TEMPLATE_CATEGORIES already; "All"
 // shows a fixed curated spread (not the full 40 — this is a homepage

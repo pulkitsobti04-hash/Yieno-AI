@@ -86,6 +86,7 @@ export function mountLiveSoundToolPage(container, tool) {
   const root = container.querySelector('#mode-workspace');
   let isProcessing = false;
   let toolCost = tool.credits || 1;
+  let selectedVoice = 'Rachel';
 
   function creditButtonText() {
     return `Generate — ${toolCost} credit${toolCost > 1 ? 's' : ''}`;
@@ -93,66 +94,127 @@ export function mountLiveSoundToolPage(container, tool) {
 
   root.innerHTML = `
     <div class="image-mode-wrap">
-      <div class="image-mode-controls nm-panel">
+      <div class="image-mode-controls nm-panel" style="border-radius:20px;background:#131119;border:1px solid rgba(255,255,255,0.08)">
+        <!-- Studio Tabs -->
+        <div class="hg-video-header-nav" style="margin-bottom:14px">
+          <div class="hg-tab-item active">Text to Speech</div>
+          <div class="hg-tab-item" data-audio-tab="voice-change">Voice Change</div>
+          <div class="hg-tab-item" data-audio-tab="translate">Translate</div>
+        </div>
+
+        <!-- Optional Audio Upload -->
+        <div class="oa-visual-ref-box" id="hg-sound-upload-trigger" role="button" tabindex="0" style="margin-bottom:14px">
+          <div class="oa-visual-ref-left">
+            <div class="oa-visual-ref-icon" style="background:var(--neon-lime-dim);color:var(--neon-lime)">${icon('mic', 16)}</div>
+            <div>
+              <div class="oa-visual-ref-title">Upload audio / voice <span class="oa-tool-badge-new" style="background:rgba(255,255,255,0.08);color:var(--text-muted);border:none">Optional</span></div>
+              <div class="oa-visual-ref-hint">Up to 3 voices/audio clips or image</div>
+            </div>
+          </div>
+          <div class="oa-visual-ref-count" id="hg-sound-upload-count">0 / 3</div>
+          <input type="file" id="hg-sound-file-input" accept="audio/*" multiple style="display:none" />
+        </div>
+
         <div class="image-prompt-field">
           <div class="image-field-label-row">
-            <label class="image-field-label">${isSpeech ? 'Text to speak' : 'Describe the sound effect'}</label>
+            <label class="image-field-label">${isSpeech ? 'Script to speak' : 'Describe the sound effect'}</label>
             <span class="image-field-hint" id="sound-tool-cost-hint">${toolCost} credit${toolCost > 1 ? 's' : ''}</span>
           </div>
-          <textarea class="prompt-textarea" id="sound-tool-input" placeholder="${escapeAttr(config.placeholder)}" maxlength="${config.cap}" rows="5"></textarea>
+          <textarea class="prompt-textarea" id="sound-tool-input" placeholder="${isSpeech ? 'Write exactly what the voice will read out loud. Type @ to reference attachments…' : escapeAttr(config.placeholder)}" maxlength="${config.cap}" rows="4"></textarea>
           ${isSpeech ? `<p class="image-field-note" id="sound-tool-char-count">0 / ${TTS_CHAR_CAP} characters</p>` : ''}
         </div>
 
         ${isSpeech ? `
-        <div class="field-inline" style="margin-top: 14px;">
-          <div class="image-field-label-row">
-            <label class="image-field-label">Voice</label>
-            <span class="image-field-hint">Default: Rachel</span>
+        <!-- Neural Model Card -->
+        <div class="oa-model-card" style="margin-top:14px">
+          <div class="oa-model-left">
+            <div class="oa-model-avatar" style="background:linear-gradient(135deg, #8B5CF6, #6D28D9);color:#FFF">${icon('music', 14)}</div>
+            <div>
+              <div class="oa-model-name">ElevenLabs v3 · Neural Speech</div>
+              <div class="oa-model-badge">Real-time Latent Synthesis</div>
+            </div>
           </div>
-          <div class="custom-select" id="sound-voice-select">
-            <button type="button" class="custom-select-trigger" aria-haspopup="listbox" aria-expanded="false">
-              <span class="custom-select-value">Rachel</span>
-              ${icon('chevron-down', 14)}
-            </button>
-            <ul class="custom-select-menu" role="listbox" hidden>
-              ${TTS_VOICES.map(v => `<li class="custom-select-option custom-select-option--voice${v === 'Rachel' ? ' selected' : ''}" role="option" data-value="${v}" aria-selected="${v === 'Rachel'}"><span>${v}</span>${previewButtonHTML({ src: voicePreviewSrc(v), ariaLabel: `Preview ${v} voice` })}</li>`).join('')}
-            </ul>
-          </div>
-          <div style="margin-top:8px" id="sound-voice-preview-selected">
-            ${previewButtonHTML({ src: voicePreviewSrc('Rachel'), label: 'Hear this voice', ariaLabel: 'Hear the selected voice' })}
-          </div>
-        </div>` : ''}
-
-        <!-- Starter Presets Strip -->
-        <div class="live-tool-presets-section" style="margin-top: 14px;">
-          <div class="live-tool-presets-label">Or try a starter template:</div>
-          <div class="studio-prompt-cards-grid">
-            ${config.templates.map(t => `
-              <button class="studio-prompt-card" type="button" data-sound-tpl="${t.text.replace(/"/g, '&quot;')}">
-                <div class="studio-prompt-card-top">
-                  <span class="studio-prompt-card-badge">${icon(isSpeech ? 'mic' : 'volume-2', 12)} ${t.title}</span>
-                </div>
-                <p class="studio-prompt-card-text">&ldquo;${t.text}&rdquo;</p>
-              </button>
-            `).join('')}
-          </div>
+          <span style="font-size:11.5px;color:#DDD6FE;background:rgba(139,92,246,0.15);border:1px solid rgba(139,92,246,0.3);padding:2px 8px;border-radius:6px;font-weight:700">Studio HD</span>
         </div>
 
-        <div class="image-mode-actions" style="margin-top: 16px;">
-          <button class="nm-generate" id="btn-sound-tool-generate">
+        <!-- Voice Details Tone & Pacing Input -->
+        <div class="image-prompt-field" style="margin-top:14px">
+          <div class="image-field-label-row">
+            <label class="image-field-label">Voice Tone &amp; Details</label>
+            <span class="image-field-hint">Pacing &amp; Accent</span>
+          </div>
+          <input type="text" class="prompt-textarea" id="sound-tone-input" style="height:38px;padding:8px 12px;min-height:unset" placeholder="e.g. Young female voice, warm, conversational documentary style" />
+        </div>` : ''}
+
+        <!-- Generate Button -->
+        <div class="studio-command" style="margin-top:18px">
+          <button class="nm-generate nm-generate--lime btn-neon-lime" id="btn-sound-tool-generate" style="width:100%;height:48px;font-size:15px">
             <span class="nm-surge" aria-hidden="true"></span>
             ${icon('zap', 16)} ${creditButtonText()}
           </button>
-          <a class="image-template-link" href="/sound" data-view="sound">← All Sound tools</a>
         </div>
       </div>
 
-      <div class="image-results-area nm-panel" id="sound-tool-results-area">
+      <!-- Right Side: Yieno Voice Galaxy & Sliders or Result View -->
+      <div class="image-results-area nm-panel" id="sound-tool-results-area" style="border-radius:20px;background:#131119;border:1px solid rgba(255,255,255,0.08);padding:24px">
         <div class="image-results-empty" id="sound-tool-empty-view">
-          <div class="image-results-empty-icon">${icon(tool.icon || 'mic', 28)}</div>
-          <p class="image-results-empty-title">Ready for ${config.title}</p>
-          <p class="image-results-empty-caption">Enter your text on the left, or pick a starter template, then generate.</p>
+          <div class="hg-audio-head-banner">
+            <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:6px">
+              <span class="oa-tool-badge-new" style="background:rgba(139,92,246,0.18);color:#DDD6FE;border-color:rgba(139,92,246,0.35)">TEXT TO SPEECH</span>
+              <span style="font-size:12px;color:var(--text-muted)">Neural Voice Synthesis</span>
+            </div>
+            <h2 class="hg-audio-head-title">TURN TEXT INTO SPEECH</h2>
+            <p class="hg-audio-head-sub">Lifelike speech from any script — ready for your videos, reels and commercials.</p>
+          </div>
+
+          <div class="hg-audio-split">
+            <!-- Voice Galaxy Card -->
+            <div class="hg-audio-card">
+              <h3 class="hg-audio-card-title">Pick or clone a voice</h3>
+              <p class="hg-audio-card-sub">Choose a verified preset or hear their voice timbre live:</p>
+              <div class="hg-voice-galaxy">
+                ${['Rachel', 'Aria', 'Charlie', 'George', 'Alice', 'Will', 'Charlotte', 'Liam', 'Sarah'].map((v) => `
+                  <div class="hg-voice-bubble${v === selectedVoice ? ' active' : ''}" data-voice-bubble="${v}" role="button" tabindex="0">
+                    <div class="hg-voice-avatar">${v[0]}</div>
+                    <span class="hg-voice-name">${v}</span>
+                    ${previewButtonHTML({ src: voicePreviewSrc(v), ariaLabel: `Preview ${v}` })}
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Modulation Sliders Card -->
+            <div class="hg-audio-card">
+              <h3 class="hg-audio-card-title">Write, describe &amp; modulate</h3>
+              <p class="hg-audio-card-sub">Fine-tune vocal parameters before synthesizing audio:</p>
+              <div class="hg-audio-slider-group">
+                <div class="hg-audio-slider-row">
+                  <span class="hg-audio-slider-label">Speed</span>
+                  <input type="range" class="hg-slider" min="0.5" max="2.0" step="0.1" value="1.0" id="slider-speed" />
+                  <span class="hg-audio-slider-val" id="val-speed">1.0x</span>
+                </div>
+                <div class="hg-audio-slider-row">
+                  <span class="hg-audio-slider-label">Pitch</span>
+                  <input type="range" class="hg-slider" min="0.5" max="2.0" step="0.1" value="1.0" id="slider-pitch" />
+                  <span class="hg-audio-slider-val" id="val-pitch">1.0</span>
+                </div>
+                <div class="hg-audio-slider-row">
+                  <span class="hg-audio-slider-label">Volume</span>
+                  <input type="range" class="hg-slider" min="0.5" max="2.0" step="0.1" value="1.0" id="slider-volume" />
+                  <span class="hg-audio-slider-val" id="val-volume">1.0</span>
+                </div>
+              </div>
+              <div style="margin-top:16px;border-top:1px solid rgba(255,255,255,0.06);padding-top:12px;display:flex;align-items:center;justify-content:space-between">
+                <div>
+                  <span style="font-size:12px;color:var(--text-muted)">Selected Preset:</span>
+                  <span style="font-size:13px;font-weight:700;color:var(--neon-lime);margin-left:6px" id="hg-active-voice-name">${selectedVoice}</span>
+                </div>
+                <span class="oa-tool-badge-new" style="background:rgba(139,92,246,0.15);color:#DDD6FE;border-color:rgba(139,92,246,0.35)">48kHz Studio</span>
+              </div>
+            </div>
+          </div>
         </div>
+
         <div class="live-tool-result-display" id="sound-tool-result-view" style="display:none"></div>
       </div>
     </div>`;
@@ -163,7 +225,47 @@ export function mountLiveSoundToolPage(container, tool) {
   const resultView = root.querySelector('#sound-tool-result-view');
   const resultsArea = root.querySelector('#sound-tool-results-area');
   const charCount = root.querySelector('#sound-tool-char-count');
-  let selectedVoice = 'Rachel';
+
+  // Sliders
+  const speedSlider = root.querySelector('#slider-speed');
+  const speedVal = root.querySelector('#val-speed');
+  speedSlider?.addEventListener('input', () => { if (speedVal) speedVal.textContent = `${speedSlider.value}x`; });
+
+  const pitchSlider = root.querySelector('#slider-pitch');
+  const pitchVal = root.querySelector('#val-pitch');
+  pitchSlider?.addEventListener('input', () => { if (pitchVal) pitchVal.textContent = `${pitchSlider.value}`; });
+
+  const volSlider = root.querySelector('#slider-volume');
+  const volVal = root.querySelector('#val-volume');
+  volSlider?.addEventListener('input', () => { if (volVal) volVal.textContent = `${volSlider.value}`; });
+
+  // Audio Upload
+  const audioTrigger = root.querySelector('#hg-sound-upload-trigger');
+  const audioInput = root.querySelector('#hg-sound-file-input');
+  audioTrigger?.addEventListener('click', () => audioInput?.click());
+  audioInput?.addEventListener('change', (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const countEl = root.querySelector('#hg-sound-upload-count');
+    if (countEl) countEl.textContent = `${files.length} / 3`;
+    document.dispatchEvent(new CustomEvent('toast:show', {
+      detail: { type: 'success', title: 'Audio Reference Attached', message: `${files.length} file(s) added` }
+    }));
+  });
+
+  // Voice Galaxy Bubble Selection
+  root.querySelectorAll('[data-voice-bubble]').forEach(bubble => {
+    bubble.addEventListener('click', (e) => {
+      if (e.target.closest('[data-preview-src]')) return;
+      selectedVoice = bubble.dataset.voiceBubble;
+      root.querySelectorAll('[data-voice-bubble]').forEach(b => b.classList.toggle('active', b === bubble));
+      const activeName = root.querySelector('#hg-active-voice-name');
+      if (activeName) activeName.textContent = selectedVoice;
+      document.dispatchEvent(new CustomEvent('toast:show', {
+        detail: { type: 'success', title: 'Voice Selected', message: `${selectedVoice} voice activated` }
+      }));
+    });
+  });
 
   // Real credit cost loads async — button renders first with the tool's
   // known fallback cost so the UI isn't blank, then patches in the

@@ -14,6 +14,8 @@ import { icon } from '../services/icons.js';
 import { TEMPLATES } from '../data/templates.js';
 import { buildToolPageShell, bindToolPageBack } from './ToolPageShell.js';
 import { openImageToolsDrawer, ensureImageToolsDrawer } from './ImageToolsDrawer.js';
+import { getCurrentUser } from '../services/supabaseClient.js';
+import { getMyGenerations } from '../services/generations.js';
 
 // Starter templates shown as one masonry below the workspace. Tile shapes cycle
 // so the columns stay uneven (the point of a masonry). Clicking one fills the
@@ -150,6 +152,8 @@ let imageQuality     = 'studio';
 let imageQualityPricing = null; // real server-fetched { standard, premium, sharp, creative } once loaded
 let imageGenerating  = false;
 let imageResults     = []; // [{ url, prompt, aspect, batch }]
+let pastGenerations  = []; // [{ id, type, prompt, output_url, status, created_at }]
+let activeViewedItem = null; // currently selected preview item on canvas
 let imageBatchCounter = 0;   // increments per finished generation run; results carry their batch id
 let engineOpen       = false; // quality + count panel folded by default
 let negativePrompt   = '';
@@ -629,10 +633,10 @@ function renderTokenPills() {
 }
 
 // ── Pro Canvas Lightbox Modal ──────────────────────────────────────────
-function openLightboxModal(index) {
-  const item = imageResults[index];
+function openLightboxModal(indexOrItem) {
+  const item = typeof indexOrItem === 'object' && indexOrItem !== null ? indexOrItem : imageResults[indexOrItem];
   if (!item) return;
-  activeLightboxIndex = index;
+  activeLightboxIndex = typeof indexOrItem === 'number' ? indexOrItem : null;
 
   let modalEl = document.getElementById('yn-lightbox-root');
   if (!modalEl) {
@@ -661,11 +665,13 @@ function openLightboxModal(index) {
   const seedVal = item.seed || customSeed || String(Math.floor(100000000 + (hashString(item.url || item.prompt) % 900000000)));
   const cfgVal = item.cfg || guidanceScale;
   const stepsVal = item.steps || samplingSteps;
+  const promptText = item.prompt || 'Generated Creation';
+  const safePrompt = promptText.replace(/"/g, '&quot;');
 
   modalEl.innerHTML = `
     <div class="yn-lightbox-modal" role="document">
       <div class="yn-lightbox-preview">
-        <img src="${item.url}" alt="${item.prompt.replace(/"/g, '&quot;')}" class="yn-lightbox-img" />
+        <img src="${item.url}" alt="${safePrompt}" class="yn-lightbox-img" />
       </div>
       <div class="yn-lightbox-sidebar">
         <div class="yn-lightbox-head">
@@ -709,7 +715,7 @@ function openLightboxModal(index) {
               ${icon('copy', 12)} Copy
             </button>
           </div>
-          <p class="yn-lightbox-prompt">${item.prompt}</p>
+          <p class="yn-lightbox-prompt">${promptText}</p>
         </div>
 
         <div class="yn-lightbox-actions">
@@ -739,7 +745,7 @@ function openLightboxModal(index) {
 
   modalEl.querySelector('#yn-lightbox-copy-prompt')?.addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText(item.prompt);
+      await navigator.clipboard.writeText(promptText);
       document.dispatchEvent(new CustomEvent('toast:show', {
         detail: { type: 'success', title: 'Prompt copied', message: 'Ready to paste.' },
       }));
@@ -749,9 +755,9 @@ function openLightboxModal(index) {
   modalEl.querySelector('#yn-lightbox-act-variations')?.addEventListener('click', () => {
     closeLightboxModal();
     const ta = pageEl?.querySelector('#image-prompt-input');
-    if (ta) {
-      ta.value = item.prompt;
-      imagePrompt = item.prompt;
+    if (ta && promptText) {
+      ta.value = promptText;
+      imagePrompt = promptText;
       triggerImageGenerate();
     }
   });
@@ -778,6 +784,128 @@ function closeLightboxModal() {
   const modalEl = document.getElementById('yn-lightbox-root');
   if (modalEl) modalEl.classList.remove('is-open');
   activeLightboxIndex = null;
+}
+
+// ── Right-Side Library Strip Functions ──────────────────────────────────
+function getLibraryItems() {
+  const sessionItems = imageResults.map((r, idx) => ({
+    id: `session-${idx}-${r.url}`,
+    url: r.url,
+    prompt: r.prompt || '',
+    aspect: r.aspect || '1:1',
+    seed: r.seed,
+    cfg: r.cfg,
+    steps: r.steps,
+    isSession: true,
+    resultIndex: idx,
+  }));
+
+  const pastItems = pastGenerations
+    .filter(g => (g.status === 'complete' || g.status === 'completed' || !g.status) && g.output_url)
+    .map((g, idx) => ({
+      id: g.id || `past-${idx}`,
+      url: g.output_url,
+      prompt: g.prompt || '',
+      aspect: '1:1',
+      isSession: false,
+    }));
+
+  const seenUrls = new Set();
+  const combined = [];
+  for (const item of [...sessionItems, ...pastItems]) {
+    if (item.url && !seenUrls.has(item.url)) {
+      seenUrls.add(item.url);
+      combined.push(item);
+    }
+  }
+  return combined;
+}
+
+function renderLibraryStripHTML() {
+  const items = getLibraryItems();
+  const count = items.length;
+
+  return `
+    <div class="studio-library-head">
+      <span class="studio-library-title">${icon('image', 12)} Library</span>
+      <span class="studio-library-badge" id="studio-library-count">${count}</span>
+    </div>
+    <div class="studio-library-items" id="studio-library-items">
+      ${items.length === 0 ? `
+        <div class="studio-library-empty">
+          ${icon('image', 20)}
+          <span>No creations yet</span>
+        </div>
+      ` : items.map((item, idx) => {
+        const isActive = activeViewedItem ? activeViewedItem.url === item.url : (idx === 0 && imageResults.length > 0);
+        return `
+          <button type="button" class="studio-library-thumb-btn${isActive ? ' active' : ''}" data-lib-idx="${idx}" title="Preview image">
+            <img src="${item.url}" alt="" loading="lazy" />
+          </button>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+function bindLibraryStripEvents() {
+  const strip = pageEl?.querySelector('#studio-library-strip');
+  if (!strip) return;
+
+  const items = getLibraryItems();
+  strip.querySelectorAll('.studio-library-thumb-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.dataset.libIdx, 10);
+      const item = items[idx];
+      if (!item) return;
+
+      activeViewedItem = item;
+
+      // Update active highlight on all strip thumbnails
+      strip.querySelectorAll('.studio-library-thumb-btn').forEach(b => {
+        b.classList.toggle('active', b === btn);
+      });
+
+      // Preview on center canvas
+      renderPreviewOnCanvas(item);
+    });
+  });
+}
+
+function updateLibraryStrip() {
+  const strip = pageEl?.querySelector('#studio-library-strip');
+  if (!strip) return;
+  strip.innerHTML = renderLibraryStripHTML();
+  bindLibraryStripEvents();
+}
+
+async function loadLibraryStripData() {
+  try {
+    const user = await getCurrentUser();
+    if (!user) return;
+    const rows = await getMyGenerations({ limit: 40 });
+    if (!pageEl) return;
+    pastGenerations = rows || [];
+    updateLibraryStrip();
+  } catch (err) {
+    console.warn('[ImageStudio] could not load past creations for library strip:', err?.message || err);
+  }
+}
+
+function renderPreviewOnCanvas(item) {
+  const area = pageEl?.querySelector('#image-results-area');
+  if (!area) return;
+
+  activeViewedItem = item;
+  const itemAspect = item.aspect || '1:1';
+  const { num } = aspectRatioCss(itemAspect);
+
+  area.innerHTML = `
+    <div class="studio-canvas-grid is-one" style="--ratio:${num}">
+      ${resultCardHTML(item, item.resultIndex ?? 0)}
+    </div>
+  `;
+  bindResultActions();
 }
 
 function buildImageMode() {
@@ -990,6 +1118,11 @@ function buildImageMode() {
       </div>
 
       <div class="image-results-area nm-panel studio-canvas" id="image-results-area" aria-live="polite"></div>
+
+      <!-- Right-Side Library Strip -->
+      <aside class="studio-library-strip" id="studio-library-strip" aria-label="Creations Library">
+        ${renderLibraryStripHTML()}
+      </aside>
     </div>
 
     <!-- Floating Yieno Image Tools Button -->
@@ -1117,7 +1250,8 @@ function skeletonHTML() {
 function resultCardHTML(r, i) {
   const itemAspect = r.aspect || '1:1';
   const ratioCss = itemAspect.replace(':', ' / ');
-  const safePrompt = r.prompt.replace(/"/g, '&quot;');
+  const promptText = r.prompt || '';
+  const safePrompt = promptText.replace(/"/g, '&quot;');
 
   return `
     <div class="image-result-card image-result--${itemAspect.replace(':', '-')}" style="--item-aspect: ${ratioCss};">
@@ -1171,7 +1305,7 @@ function resultCardHTML(r, i) {
         <button class="btn-icon" data-copy-index="${i}" title="Copy prompt" aria-label="Copy prompt">${icon('copy', 15)}</button>
         ${isRefinableImageUrl(r.url) ? `<button class="btn-icon image-refine-btn" data-refine-index="${i}" title="Refine this image — describe a change and edit it" aria-label="Refine this image">${icon('edit-3', 15)}<span>Refine</span></button>` : ''}
       </div>
-      <p class="image-result-prompt">${r.prompt}</p>
+      ${promptText ? `<p class="image-result-prompt">${promptText}</p>` : ''}
     </div>`;
 }
 
@@ -1199,6 +1333,10 @@ function renderImageResults(errorState = null) {
   }
 
   if (!imageResults.length) {
+    if (activeViewedItem) {
+      renderPreviewOnCanvas(activeViewedItem);
+      return;
+    }
     area.innerHTML = `
       <div class="studio-empty">
         <div style="margin-bottom:20px">
@@ -1245,7 +1383,7 @@ function renderImageResults(errorState = null) {
     return;
   }
 
-  // Newest batch is the canvas; every batch (newest first) gets a history thumb.
+  // Newest batch is the canvas
   const batches = [...new Set(imageResults.map(r => r.batch))].sort((a, b) => b - a);
   const current = batches.includes(activeBatch) ? activeBatch : batches[0];
   const items = imageResults.map((r, i) => ({ r, i })).filter(x => x.r.batch === current);
@@ -1254,23 +1392,7 @@ function renderImageResults(errorState = null) {
   area.innerHTML = `
     <div class="studio-canvas-grid ${gridClassFor(items.length)}" style="--ratio:${num}">
       ${items.map(({ r, i }) => resultCardHTML(r, i)).join('')}
-    </div>
-    ${batches.length > 1 ? `
-      <div class="studio-history">
-        <span class="studio-history-label">Earlier this session</span>
-        <div class="studio-history-row">
-          ${batches.map(bn => {
-            const first = imageResults.find(r => r.batch === bn);
-            const count = imageResults.filter(r => r.batch === bn).length;
-            return `<button type="button" class="studio-history-thumb${bn === current ? ' active' : ''}" data-batch="${bn}" aria-label="Show ${count} image${count > 1 ? 's' : ''} from this batch" aria-pressed="${bn === current}">
-              <img src="${first.url}" alt="" loading="lazy">${count > 1 ? `<span class="studio-history-count">${count}</span>` : ''}
-            </button>`;
-          }).join('')}
-        </div>
-      </div>` : ''}`;
-  area.querySelectorAll('.studio-history-thumb').forEach(btn => {
-    btn.addEventListener('click', () => { activeBatch = parseInt(btn.dataset.batch, 10); renderImageResults(); });
-  });
+    </div>`;
   bindResultActions();
 }
 
@@ -1348,6 +1470,8 @@ async function triggerImageGenerate() {
       const batch = ++imageBatchCounter;
       activeBatch = null; // show the newest batch
       imageResults = [...results.map(r => ({ ...r, batch })), ...imageResults].slice(0, 24);
+      activeViewedItem = imageResults[0];
+      updateLibraryStrip();
       document.dispatchEvent(new CustomEvent('toast:show', {
         detail: {
           type: 'success',
@@ -1381,6 +1505,7 @@ async function triggerImageGenerate() {
     stopGenTimer();
     setImageButtonState('idle');
     if (!pageEl?.querySelector('.nm-error-recovery-box')) renderImageResults();
+    updateLibraryStrip();
     refreshCredits();
   }
 }
@@ -1825,7 +1950,8 @@ function bindResultActions() {
     el.addEventListener('click', (e) => {
       e.stopPropagation();
       const idx = parseInt(el.dataset.lightboxIndex, 10);
-      openLightboxModal(idx);
+      const item = imageResults[idx] || activeViewedItem;
+      if (item) openLightboxModal(item);
     });
   });
 
@@ -1835,7 +1961,7 @@ function bindResultActions() {
       e.stopPropagation();
       const action = btn.dataset.canvasAction;
       const idx = parseInt(btn.dataset.index, 10);
-      const item = imageResults[idx];
+      const item = imageResults[idx] || activeViewedItem;
       if (!item) return;
 
       if (action === 'upscale') {
@@ -1846,7 +1972,7 @@ function bindResultActions() {
         document.dispatchEvent(new CustomEvent('nav:navigate', { detail: { view: 'image-edit', sourceImageUrl: item.url } }));
       } else if (action === 'remix') {
         const ta = pageEl?.querySelector('#image-prompt-input');
-        if (ta) {
+        if (ta && item.prompt) {
           ta.value = item.prompt;
           imagePrompt = item.prompt;
           ta.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1866,7 +1992,8 @@ function bindResultActions() {
   // is a normal Edit Image generation, priced by whichever tier is picked there.
   pageEl.querySelectorAll('[data-refine-index]').forEach(btn => {
     btn.addEventListener('click', () => {
-      const item = imageResults[parseInt(btn.dataset.refineIndex, 10)];
+      const idx = parseInt(btn.dataset.refineIndex, 10);
+      const item = imageResults[idx] || activeViewedItem;
       if (!item?.url) return;
       document.dispatchEvent(new CustomEvent('nav:navigate', { detail: { view: 'image-edit', sourceImageUrl: item.url } }));
     });
@@ -1874,8 +2001,9 @@ function bindResultActions() {
 
   pageEl.querySelectorAll('[data-copy-index]').forEach(btn => {
     btn.addEventListener('click', async () => {
-      const item = imageResults[parseInt(btn.dataset.copyIndex, 10)];
-      if (!item) return;
+      const idx = parseInt(btn.dataset.copyIndex, 10);
+      const item = imageResults[idx] || activeViewedItem;
+      if (!item || !item.prompt) return;
       try {
         await navigator.clipboard.writeText(item.prompt);
         document.dispatchEvent(new CustomEvent('toast:show', {
@@ -1892,8 +2020,8 @@ function bindResultActions() {
     btn.addEventListener('click', async () => {
       if (imageGenerating) return;
       const idx = parseInt(btn.dataset.regenIndex, 10);
-      const item = imageResults[idx];
-      if (!item) return;
+      const item = imageResults[idx] || activeViewedItem;
+      if (!item || !item.prompt) return;
 
       imageGenerating = true;
       startGenTimer();
@@ -1942,11 +2070,13 @@ export function mountImageStudio(container, options = {}) {
   const workspace = container.querySelector('#mode-workspace');
   workspace.innerHTML = buildImageMode();
   bindImageModeEvents();
+  bindLibraryStripEvents();
+  loadLibraryStripData();
 
   if (options.initialPrompt) {
     imagePrompt = options.initialPrompt;
     const ta = container.querySelector('#image-prompt-input');
-    if (ta) { ta.value = options.initialPrompt; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+    if (ta) { ta.value = options.initialPrompt; ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); }
   }
 
   renderImageResults();

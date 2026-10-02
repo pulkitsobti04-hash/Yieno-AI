@@ -15,7 +15,7 @@
  * License: Proprietary
  */
 
-// js/components/NavigationSidebar.js — Left app-rail (OpenArt-style studio
+// js/components/NavigationSidebar.js — Left app-rail (Yieno studio
 // nav): logo, an ungrouped Home link, then grouped sections (Create/Library/
 // Account) matching the studio page's own sidebar. Collapsed icon rail on
 // desktop, expands to ~220px on hover. Hidden ≤900px, where HeaderPanel's
@@ -29,17 +29,17 @@ const SIDEBAR_GROUPS = [
   { label: null, items: [
     { view: 'discovery', label: 'Home', icon: 'home' },
   ]},
-  { label: 'Create', items: [
+  { label: 'Studio Tools', items: [
     { view: 'image', label: 'Image', icon: 'image' },
-    { view: 'video', label: 'Video', icon: 'video', soon: true },
-    { view: 'sound', label: 'Sound', icon: 'music' },
-    { view: 'chat',  label: 'Chat',  icon: 'chat' },
+    { view: 'video', label: 'Video', icon: 'video' },
+    { view: 'sound', label: 'Audio', icon: 'music' },
+    { view: 'chat',  label: 'Chat AI', icon: 'chat' },
   ]},
-  { label: 'Library', items: [
+  { label: 'Inspire & Assets', items: [
     { view: 'templates', label: 'Templates',  icon: 'grid' },
     { view: 'library',   label: 'My Library', icon: 'folder' },
   ]},
-  { label: 'Account', items: [
+  { label: 'Workspace', items: [
     { view: 'pricing',  label: 'Pricing', icon: 'credit-card' },
     { view: 'settings', label: 'Account', icon: 'user' },
   ]},

@@ -161,7 +161,7 @@ function bindEvents(container) {
   });
 }
 
-export function mountChat(container) {
+export function mountChat(container, options = {}) {
   container.innerHTML = buildPage();
   bindEvents(container);
 
@@ -169,5 +169,12 @@ export function mountChat(container) {
   history.forEach(m => appendMessage(window_, m.role, m.content));
   if (!history.length) {
     appendMessage(window_, 'assistant', "Hi! I'm your Yieno AI assistant. Ask me anything about creating images, videos, voiceovers, or improving your prompts!");
+  }
+  if (options?.initialPrompt) {
+    const input = container.querySelector('#nm-chat-input');
+    if (input) {
+      input.value = options.initialPrompt;
+      input.focus();
+    }
   }
 }
