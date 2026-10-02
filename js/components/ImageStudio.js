@@ -1122,7 +1122,7 @@ function resultCardHTML(r, i) {
   return `
     <div class="image-result-card image-result--${itemAspect.replace(':', '-')}" style="--item-aspect: ${ratioCss};">
       <div class="image-result-media-wrap" style="aspect-ratio: ${ratioCss};">
-        <img src="${r.url}" alt="${safePrompt}" loading="lazy" style="aspect-ratio: ${ratioCss}; cursor: pointer;" data-lightbox-index="${i}" title="Click to inspect in Studio Lightbox" />
+        <img src="${r.url}" alt="${safePrompt}" loading="lazy" style="width: 100%; height: 100%; object-fit: contain; object-position: center; cursor: pointer;" onload="if(this.naturalWidth &amp;&amp; this.naturalHeight){const r=this.naturalWidth/this.naturalHeight;if(r&gt;0){this.parentElement.style.aspectRatio=r;}}" data-lightbox-index="${i}" title="Click to inspect in Studio Lightbox" />
         
         <!-- Top Overlay Bar -->
         <div class="canvas-overlay-top">
