@@ -19,6 +19,7 @@ import { showOutOfCreditsModal } from '../services/creditsModal.js';
 import { buildToolPageShell, bindToolPageBack } from './ToolPageShell.js';
 import { VIDEO_GENERATION_AVAILABLE, VIDEO_UNAVAILABLE_NOTICE } from '../services/toolsConfig.js';
 import { SHOWCASE_VIDEOS, videoPoster } from '../data/showcaseVideos.js';
+import { synthesisHudHTML, startSynthesisTimer, stopSynthesisTimer } from '../services/synthesisHud.js';
 
 const KINDS = {
   image: { accept: 'image/png,image/jpeg,image/webp', label: 'PNG, JPG or WebP', max: 10, test: (f) => /^image\/(png|jpeg|webp)$/.test(f.type) },
@@ -160,8 +161,6 @@ export function mountLiveVideoToolPage(container, tool) {
   let aspect = '16:9';
   let generating = false;
   let resultUrl = null;
-  let timer = null;
-  let startedAt = 0;
 
   container.innerHTML = buildToolPageShell({
     eyebrow: 'Video',
@@ -253,18 +252,18 @@ export function mountLiveVideoToolPage(container, tool) {
   }
 
   // ── Canvas ────────────────────────────────────────────────────────────
-  function updateElapsed() {
-    const el = $('#vt-elapsed');
-    if (el) el.textContent = `${Math.max(0, Math.floor((Date.now() - startedAt) / 1000))}s`;
+  function cancelGeneration() {
+    generating = false;
+    stopSynthesisTimer();
+    refreshCommand();
+    renderCanvas();
   }
   function renderCanvas() {
     const area = $('#vt-canvas');
     if (!area) return;
     if (generating) {
-      area.innerHTML = `
-        <div class="vid-stage vid-stage--${arKey(aspect)}"><div class="studio-skel vid-skel"></div></div>
-        <div class="studio-gen-status"><span class="studio-gen-dot" aria-hidden="true"></span><span>Generating your video…</span><span class="studio-gen-elapsed" id="vt-elapsed">0s</span></div>`;
-      updateElapsed();
+      area.innerHTML = synthesisHudHTML('video');
+      startSynthesisTimer(area, () => generating, cancelGeneration, 'video');
       return;
     }
     if (resultUrl) {
@@ -367,8 +366,6 @@ export function mountLiveVideoToolPage(container, tool) {
   async function generate() {
     if (!VIDEO_GENERATION_AVAILABLE || generating || missingReason()) return;
     generating = true;
-    startedAt = Date.now();
-    timer = setInterval(updateElapsed, 1000);
     refreshCommand();
     renderCanvas();
     if (window.matchMedia?.('(max-width: 960px)').matches) $('#vt-canvas')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -385,7 +382,7 @@ export function mountLiveVideoToolPage(container, tool) {
       else document.dispatchEvent(new CustomEvent('toast:show', { detail: { type: 'error', title: 'Generation failed', message: err?.error || err?.message || 'Something went wrong. Your credits were refunded.' } }));
     } finally {
       generating = false;
-      clearInterval(timer); timer = null;
+      stopSynthesisTimer();
       refreshCommand();
       renderCanvas();
       refreshCredits();

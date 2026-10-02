@@ -1595,7 +1595,7 @@ function buildFooter() {
       { label: 'Studio Suite',      view: 'studio' },
       { label: 'Image Studio',      view: 'image' },
       { label: 'AI Assistant',      view: 'chat', badge: 'Free' },
-      { label: 'Video Studio',      view: 'video-text', badge: 'Live' },
+      { label: 'Video Studio',      view: 'video', badge: 'Soon' },
       { label: 'Template Deck',     view: 'templates' },
       { label: 'Pricing & Plans',   view: 'pricing' },
     ]},
@@ -1644,11 +1644,7 @@ function buildFooter() {
             <div class="logo-icon">Y</div>
             <span class="footer-brand-title">Yieno AI</span>
           </div>
-          <p class="footer-brand-desc">The intelligent creative suite for next-generation visual assets, high-resolution imagery, and 4K commercial motion.</p>
-          <div class="footer-uptime-pill">
-            <span class="footer-status-dot"></span>
-            <span>99.98% Neural Uptime · 14ms Edge</span>
-          </div>
+          <p class="footer-brand-desc">The intelligent creative suite for next-generation visual assets, and high-resolution imagery.</p>
         </div>
 
         ${COLS.map(col => `

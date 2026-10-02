@@ -16,6 +16,7 @@ import { VIDEO_GENERATION_AVAILABLE, VIDEO_UNAVAILABLE_NOTICE, TOOLS } from '../
 import { buildToolPageShell, bindToolPageBack } from './ToolPageShell.js';
 import { icon } from '../services/icons.js';
 import { SHOWCASE_VIDEOS, VIDEO_CATEGORIES, videoPoster } from '../data/showcaseVideos.js';
+import { synthesisHudHTML, startSynthesisTimer, stopSynthesisTimer } from '../services/synthesisHud.js';
 
 const MAX_CHARS = 2000;
 
@@ -538,6 +539,15 @@ function renderCanvas() {
   });
 }
 
+function cancelGeneration() {
+  generating = false;
+  if (typeof stopSynthesisTimer === 'function') stopSynthesisTimer();
+  clearInterval(genTimer);
+  genTimer = null;
+  setButtonState('idle');
+  renderCanvas();
+}
+
 function updateElapsed() {
   const s = genStartedAt ? Math.max(0, Math.floor((Date.now() - genStartedAt) / 1000)) : 0;
   const el = pageEl?.querySelector('#studio-gen-elapsed');
@@ -733,8 +743,6 @@ async function triggerVideoGenerate() {
 
   const model = getActiveModel();
   generating = true;
-  genStartedAt = Date.now();
-  genTimer = setInterval(updateElapsed, 1000);
   setButtonState('generating');
   renderCanvas();
   if (window.matchMedia?.('(max-width: 960px)').matches) {
@@ -766,7 +774,7 @@ async function triggerVideoGenerate() {
     }
   } finally {
     generating = false;
-    clearInterval(genTimer); genTimer = null;
+    stopSynthesisTimer();
     setButtonState('idle');
     renderCanvas();
     refreshCredits();
@@ -1035,7 +1043,7 @@ export function mountVideoStudio(container, options = {}) {
   pageEl = container;
   generating = false;
   generatedUrl = null;
-  clearInterval(genTimer); genTimer = null;
+  stopSynthesisTimer();
 
   container.innerHTML = buildToolPageShell({
     eyebrow: 'Video Studio',

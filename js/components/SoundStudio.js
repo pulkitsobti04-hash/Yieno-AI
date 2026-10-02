@@ -20,6 +20,7 @@ import { submitMusic, pollMusic, getSoundQualityPricing } from '../services/nova
 import { refreshCredits } from './HeaderPanel.js';
 import { showOutOfCreditsModal } from '../services/creditsModal.js';
 import { icon } from '../services/icons.js';
+import { synthesisStepperHTML } from '../services/synthesisHud.js';
 import { MUSIC_TEMPLATES_STANDARD, MUSIC_TEMPLATES_PREMIUM } from '../data/soundTemplates.js';
 import { buildToolPageShell, bindToolPageBack } from './ToolPageShell.js';
 
@@ -181,9 +182,9 @@ function setMusicButtonState(state) {
   }
 }
 
-// Loading screen for a music job. Reuses the shared synthesis HUD's markup and
-// classes, but its own copy: the shared one narrates an image render ("latent
-// diffusion") and is timed for a ~15s job, while a song takes 15s–2min.
+// Loading screen for a music job. Same look as the shared synthesis HUD (see
+// js/services/synthesisHud.js) but driven by this page's real poll stage —
+// queued / composing — instead of a timer, since a song takes 15s–2min.
 function musicHudHTML() {
   const eta = musicJob?.quality === 'premium'
     ? 'Usually about 15–30 seconds.'
@@ -195,6 +196,7 @@ function musicHudHTML() {
       <h3 class="nm-synthesis-title" id="music-hud-title">Sending your brief…</h3>
       <p class="nm-synthesis-sub" id="music-hud-sub">${eta}</p>
       <span class="nm-synthesis-elapsed" id="music-hud-elapsed">0s elapsed</span>
+      ${synthesisStepperHTML('music')}
       <div class="nm-synthesis-warning-wrap" id="music-hud-warn"></div>
     </div>`;
 }
@@ -210,6 +212,12 @@ function updateMusicHud() {
     title.textContent = hudStage === 'queued' ? 'Waiting in line…' : 'Composing your track…';
   }
   if (elapsed) elapsed.textContent = `${seconds}s elapsed`;
+  // Step 2 lights when the provider reports the job is running; step 3 late in
+  // the expected window (Premium ~15–30s, Standard 1–2 min).
+  const composing = !!musicJob?.generationId && hudStage !== 'queued';
+  const finishing = composing && seconds >= (musicJob?.quality === 'premium' ? 20 : 75);
+  pageEl.querySelector('.nm-synthesis-step-pill[data-step="2"]')?.classList.toggle('active', composing);
+  pageEl.querySelector('.nm-synthesis-step-pill[data-step="3"]')?.classList.toggle('active', finishing);
 
   const warn = pageEl.querySelector('#music-hud-warn');
   if (warn && !warn.innerHTML && seconds >= 25) {

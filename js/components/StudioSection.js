@@ -74,11 +74,16 @@ const IMAGE_TEMPLATES_STRIP_IDS = [
 ];
 const POPULAR_STYLES = POPULAR_STYLE_IDS.map(id => TEMPLATES.find(t => t.id === id)).filter(Boolean);
 const IMAGE_TEMPLATES_STRIP = IMAGE_TEMPLATES_STRIP_IDS.map(id => TEMPLATES.find(t => t.id === id)).filter(Boolean);
-// The examples gallery shows the entire real library (all 40) rather than a
-// smaller curated subset — with a fixed real-asset pool this size, showing
-// everything is more honest than picking a dozen and implying a bigger one
-// exists behind it.
-const EXAMPLES_GALLERY = TEMPLATES;
+// Community-spotlight gallery: real renders from the library, minus the tiles that
+// don't read as a rendered image at thumbnail size (white logo marks, flat gradient
+// and quote-card backgrounds). Those stay available on the Templates page. The count
+// is kept at 30 so 5 / 3 / 2 columns always end on a full row.
+const EXAMPLES_EXCLUDE = new Set([
+  'logo-minimal-mark', 'logo-emblem-badge', 'logo-tech-startup', 'logo-coffee-shop',
+  'social-quote-card', 'social-story-bg',
+  'product-skincare-set', 'portrait-outdoor-candid', 'interior-modern-kitchen', 'fashion-minimal-studio',
+]);
+const EXAMPLES_GALLERY = TEMPLATES.filter(t => !EXAMPLES_EXCLUDE.has(t.id));
 
 function bind(container) { container.querySelectorAll('[data-view]').forEach(a => a.addEventListener('click', e => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); document.dispatchEvent(new CustomEvent('nav:navigate', { detail: a.dataset.view })); })); }
 
