@@ -28,6 +28,8 @@ let _targetMouseY = 0;
 let _isVisible = true;
 let _observer = null;
 let _canvas = null;
+let _ambientCloudsGroup = null;
+let _ambientClouds = [];
 
 export function updateClouds3DScroll(progress) {
   _targetScroll = Math.max(0, Math.min(1, progress));
@@ -56,6 +58,8 @@ export function stopClouds3DCore() {
   _leftHandGroup = null;
   _rightHandGroup = null;
   _cloudsGroup = null;
+  _ambientCloudsGroup = null;
+  _ambientClouds = [];
   _particlesMesh = null;
 }
 
@@ -237,6 +241,65 @@ export function initClouds3DCore(container) {
         _rightHandGroup.add(gltf.scene);
       }
     }, undefined, () => {});
+
+    // 6c. Load 3D Low-Poly Ambient Clouds Model (Background Drifting Clouds)
+    _ambientCloudsGroup = new THREE.Group();
+    _stageGroup.add(_ambientCloudsGroup);
+
+    loader.load('/assets/models/cloud-lowpoly.glb', (gltf) => {
+      if (gltf && gltf.scene) {
+        // Custom low-poly dreamy material with #6EC6FF (sky blue) and #E8F2FF (icy white) tones
+        const ambientCloudMat = new THREE.MeshPhysicalMaterial({
+          color: 0xD8ECFF,
+          emissive: 0x489BFF,
+          emissiveIntensity: 0.28,
+          roughness: 0.36,
+          metalness: 0.04,
+          transmission: 0.58,
+          transparent: true,
+          opacity: 0.58,
+          depthWrite: false,
+          flatShading: true,
+        });
+
+        gltf.scene.traverse((child) => {
+          if (child.isMesh) {
+            child.material = ambientCloudMat;
+            child.castShadow = true;
+          }
+        });
+
+        // 6 ambient drifting clouds placed at depth intervals across background, framing hero
+        const cloudConfigs = [
+          { x: -4.8, y:  1.6, z: -2.8, scale: 0.82, driftSpeedX: -0.55, driftSpeedY: 0.32, rotSpeed:  0.08 },
+          { x:  4.8, y:  1.7, z: -3.0, scale: 0.88, driftSpeedX:  0.58, driftSpeedY: 0.35, rotSpeed: -0.10 },
+          { x: -4.3, y: -1.5, z: -2.0, scale: 0.65, driftSpeedX: -0.42, driftSpeedY: 0.22, rotSpeed:  0.07 },
+          { x:  4.4, y: -1.4, z: -2.2, scale: 0.70, driftSpeedX:  0.45, driftSpeedY: 0.26, rotSpeed: -0.08 },
+          { x: -2.8, y:  3.3, z: -4.8, scale: 0.95, driftSpeedX: -0.32, driftSpeedY: 0.18, rotSpeed:  0.05 },
+          { x:  2.9, y:  3.2, z: -4.5, scale: 0.92, driftSpeedX:  0.35, driftSpeedY: 0.20, rotSpeed: -0.06 },
+        ];
+
+        cloudConfigs.forEach((cfg) => {
+          const clone = gltf.scene.clone(true);
+          clone.position.set(cfg.x, cfg.y, cfg.z);
+          clone.scale.setScalar(cfg.scale);
+          clone.rotation.set(0.08, Math.random() * Math.PI * 2, -0.04);
+          _ambientCloudsGroup.add(clone);
+          _ambientClouds.push({
+            mesh: clone,
+            baseX: cfg.x,
+            baseY: cfg.y,
+            baseZ: cfg.z,
+            scale: cfg.scale,
+            driftSpeedX: cfg.driftSpeedX,
+            driftSpeedY: cfg.driftSpeedY,
+            rotSpeed: cfg.rotSpeed,
+          });
+        });
+      }
+    }, undefined, (err) => {
+      console.warn('Ambient clouds GLB loading deferred:', err);
+    });
   }
 
   // 7. 3D Floating Volumetric Clouds Cluster (Hovering between hands)
@@ -363,6 +426,23 @@ export function initClouds3DCore(container) {
       _cloudsGroup.position.y = 0.4 + breath * 0.08 + _scrollProgress * 1.8;
       _cloudsGroup.scale.setScalar(Math.max(0.2, 1.0 + _scrollProgress * 0.6 - _scrollProgress * _scrollProgress * 1.2));
       _cloudsGroup.rotation.y = elapsedTime * 0.15;
+    }
+
+    // Scroll-linked drift and organic floating for 3D ambient clouds:
+    if (_ambientClouds && _ambientClouds.length) {
+      _ambientClouds.forEach((cloud, i) => {
+        const wave = Math.sin(elapsedTime * 0.75 + i * 1.4);
+        const waveCos = Math.cos(elapsedTime * 0.55 + i * 1.1);
+
+        // Scroll-driven drift: clouds separate and drift outwards and upwards with parallax
+        const scrollDriftX = _scrollProgress * cloud.driftSpeedX * 3.2;
+        const scrollDriftY = _scrollProgress * cloud.driftSpeedY * 3.6;
+
+        cloud.mesh.position.x = cloud.baseX + scrollDriftX + wave * 0.12;
+        cloud.mesh.position.y = cloud.baseY + scrollDriftY + waveCos * 0.10;
+        cloud.mesh.rotation.y += cloud.rotSpeed * 0.012;
+        cloud.mesh.rotation.z = wave * 0.04;
+      });
     }
 
     // Particle swirl
