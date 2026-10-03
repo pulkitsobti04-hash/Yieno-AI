@@ -46,6 +46,7 @@ import { getMyGenerations, deleteGeneration } from './services/generations.js';
 import { ROUTE_MAP, VIEW_REDIRECTS, viewToPath, pathToView, canonicalUrl } from './services/routes.js';
 import { toolByView } from './services/toolsConfig.js';
 import { FREE_TIER_CTA } from './services/copy.js';
+import { cloudDivider, initCloudDividers } from './components/CloudTransitions.js';
 
 // ---------------------------------------------------------------- Pricing Page
 //
@@ -247,6 +248,8 @@ function buildPricingPage(account = {}) {
           </div>`).join('')}
       </div>
 
+      ${cloudDivider('Plan Comparison')}
+
       <!-- Complete Plans Matrix Table -->
       <div class="nm-matrix-section">
         <div class="nm-matrix-head">
@@ -343,6 +346,8 @@ function buildPricingPage(account = {}) {
           </a>
         </div>
       </div>
+
+      ${cloudDivider('Common Inquiries')}
 
       <!-- FAQ Section -->
       <section class="pricing-faq-section">
@@ -1855,6 +1860,7 @@ function renderView(view, options = {}) {
     case 'pricing': {
       target.innerHTML = buildPricingPage();
       bindPricingEvents(target);
+      initCloudDividers(target);
       pageEnter3D(target);
       // Re-render with the real balance once it arrives — the placeholder
       // above (no balance strip) is just what's visible before the first
@@ -2041,20 +2047,24 @@ function navigate(detail, { skipHistory = false } = {}) {
 
   const contentArea = document.getElementById('content-area');
 
-  // Page transition — fade + translate out
+  // Page transition — smooth opacity fade without persistent container transform (which would break position:fixed coordinate space)
   if (contentArea) {
-    contentArea.style.opacity   = '0';
-    contentArea.style.transform = 'translateY(8px)';
-    contentArea.style.transition = 'opacity 0.18s ease, transform 0.18s ease';
+    contentArea.style.opacity = '0';
+    contentArea.style.transition = 'opacity 0.15s ease';
   }
 
   setTimeout(() => {
     renderView(view, options);
     if (contentArea) {
-      contentArea.style.opacity   = '1';
-      contentArea.style.transform = 'translateY(0)';
+      contentArea.style.opacity = '1';
+      setTimeout(() => {
+        contentArea.style.opacity = '';
+        contentArea.style.transition = '';
+        contentArea.style.transform = '';
+        if (window.ScrollTrigger) window.ScrollTrigger.refresh();
+      }, 180);
     }
-  }, 180);
+  }, 150);
 }
 
 // ---------------------------------------------------------------- App init

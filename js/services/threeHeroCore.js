@@ -86,23 +86,23 @@ export function initHero3DCore(container) {
   const ambientLight = new THREE.AmbientLight(0x06050a, 0.65);
   scene.add(ambientLight);
 
-  // 2. Left Key Rim Light (Electric Violet #8B5CF6)
-  const leftRim = new THREE.PointLight(0x8B5CF6, 12.0, 22);
+  // 2. Left Key Rim Light (Soft Sky Blue #6EC6FF)
+  const leftRim = new THREE.PointLight(0x6EC6FF, 12.0, 22);
   leftRim.position.set(-6.8, 3.2, 2.2);
   scene.add(leftRim);
 
-  // 3. Right Key Rim Light (Electric Magenta #D946EF)
-  const rightRim = new THREE.PointLight(0xD946EF, 11.5, 22);
+  // 3. Right Key Rim Light (Electric Cyan #00D9FF)
+  const rightRim = new THREE.PointLight(0x00D9FF, 11.5, 22);
   rightRim.position.set(6.8, 3.2, 2.2);
   scene.add(rightRim);
 
-  // 4. Top Grazing Specular Softbox Key
-  const topKey = new THREE.DirectionalLight(0xF8FAFC, 1.8);
+  // 4. Top Grazing Specular Softbox Key (Icy White #E8F2FF)
+  const topKey = new THREE.DirectionalLight(0xE8F2FF, 1.8);
   topKey.position.set(0, 8.0, -1.8);
   scene.add(topKey);
 
-  // 5. Subtle Bottom Bounce
-  const floorBounce = new THREE.PointLight(0x6366F1, 2.5, 12);
+  // 5. Subtle Bottom Bounce (Deep Electric Blue #1E4FD6)
+  const floorBounce = new THREE.PointLight(0x1E4FD6, 2.5, 12);
   floorBounce.position.set(0, -4.5, 1.5);
   scene.add(floorBounce);
 
@@ -141,13 +141,13 @@ export function initHero3DCore(container) {
   });
 
   const neonVioletMat = new THREE.MeshBasicMaterial({
-    color: 0x8B5CF6,
+    color: 0x6EC6FF,
     transparent: true,
     opacity: 0.95,
   });
 
   const neonMagentaMat = new THREE.MeshBasicMaterial({
-    color: 0xD946EF,
+    color: 0x00D9FF,
     transparent: true,
     opacity: 0.95,
   });

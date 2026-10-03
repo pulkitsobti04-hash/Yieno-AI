@@ -14,9 +14,9 @@
 //   - self-monitors FPS for the first couple of seconds and tears itself
 //     down to the static CSS gradient fallback if it can't hold 50fps
 const THREE_CDN = 'https://unpkg.com/three@0.160.0/build/three.module.min.js';
-const ACCENT = 0x8B5CF6;
-const COOL = 0xD946EF;
-const DARK = 0x120F17;
+const ACCENT = 0x00D9FF; // Electric cyan
+const COOL = 0x6EC6FF;   // Soft sky blue
+const DARK = 0x060A14;   // Deep midnight blue-black
 const COUNT = 2600;
 // Links are deliberately disabled: the full-screen line web obscures content
 // at real viewport sizes. The particle field remains the background layer.

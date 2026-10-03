@@ -22,6 +22,8 @@ import { initParticleField } from '../services/particleField.js';
 import { initCardTilt } from '../services/tilt3d.js';
 import { initHero3DCore } from '../services/threeHeroCore.js';
 import { SHOWCASE_VIDEOS } from '../data/showcaseVideos.js';
+import { cloudsInHandsHero, initCloudsHeroScroll, stopCloudsHero } from './CloudsInHandsHero.js';
+import { cloudDivider, initCloudDividers } from './CloudTransitions.js';
 
 // A small, hand-picked spread across categories — not "first N in the
 // array" — so the hero never shows five product shots in a row.
@@ -272,6 +274,7 @@ let _heroParallaxCleanup = null;
 // (same class of bug as the earlier auth-modal double-mount issue).
 export function stopHeroParallax() {
   if (_heroParallaxCleanup) { _heroParallaxCleanup(); _heroParallaxCleanup = null; }
+  stopCloudsHero();
 }
 
 function initHeroParallax(container) {
@@ -1897,16 +1900,20 @@ function bindAiToolsEvents(container) {
 
 function buildPage(container) {
   container.innerHTML = ''; // Clear previous content
-  container.appendChild(hero()); // Append hero element
+  container.appendChild(cloudsInHandsHero()); // Append "Clouds in Hands" Hero
 
   const restOfThePage = document.createElement('div');
   restOfThePage.innerHTML = `
     ${communityMarquee()}
+    ${cloudDivider('Motion Synthesis')}
     ${videoCinematicsSection()}
+    ${cloudDivider('Aesthetic Direction')}
     ${styleExplorer()}
     ${interactivePromptStage()}
+    ${cloudDivider('Suite Capabilities')}
     ${suiteGrid()}
     ${frontierModelsSection()}
+    ${cloudDivider('Frequently Asked')}
     ${faqSection()}`;
 
   while (restOfThePage.firstChild) {
@@ -2104,7 +2111,9 @@ export function mountDiscovery(container) {
     shimmerEl.addEventListener('transitionend', () => shimmerEl.remove(), { once: true });
   }, 350);
 
-  // Entrance animations — kinetic hero (GSAP timeline if available, else WAAPI fallback)
+  // Entrance animations — "Clouds in Hands" pinned hero & section cloud dividers
+  initCloudsHeroScroll(container);
+  initCloudDividers(container);
   initHeroTimeline(container);
   initHero3DCore(container);
   initVideoCarouselLens(container);

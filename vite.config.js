@@ -23,6 +23,7 @@ export default defineConfig({
         manualChunks: {
           'react-vendor': ['react', 'react-dom'],
           'framer': ['framer-motion'],
+          'lottie': ['lottie-web'],
         },
       },
     },
