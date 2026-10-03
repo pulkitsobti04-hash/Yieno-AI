@@ -149,80 +149,6 @@ export function cloudsInHandsHero() {
 
         <!-- Lottie Animation Container -->
         <div class="nm-lottie-stage" id="nm-lottie-stage"></div>
-
-        <!-- Volumetric 2D/3D Clouds -->
-        <div class="nm-volumetric-clouds" id="nm-volumetric-clouds" aria-hidden="true">
-          <div class="nm-cloud-layer nm-cloud-layer--1" id="nm-cloud-layer-1">
-            <svg viewBox="0 0 280 150" class="nm-cloud-svg">
-              <defs>
-                <linearGradient id="cloudGradV1" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95" />
-                  <stop offset="45%" stop-color="#E8F2FF" stop-opacity="0.88" />
-                  <stop offset="80%" stop-color="#6EC6FF" stop-opacity="0.75" />
-                  <stop offset="100%" stop-color="#1E4FD6" stop-opacity="0.45" />
-                </linearGradient>
-              </defs>
-              <path d="M 50,118 C 28,118 12,102 12,80 C 12,60 28,45 48,45 C 56,25 76,12 104,12 C 136,12 158,28 168,52 C 188,52 208,66 208,86 C 208,106 188,118 166,118 Z" fill="url(#cloudGradV1)" />
-            </svg>
-            <div class="nm-cloud-mini-label"><span>Nano Banana 2</span></div>
-          </div>
-
-          <div class="nm-cloud-layer nm-cloud-layer--2" id="nm-cloud-layer-2">
-            <svg viewBox="0 0 280 150" class="nm-cloud-svg">
-              <defs>
-                <linearGradient id="cloudGradV2" x1="0%" y1="100%" x2="100%" y2="0%">
-                  <stop offset="0%" stop-color="#6EC6FF" stop-opacity="0.95" />
-                  <stop offset="50%" stop-color="#1E4FD6" stop-opacity="0.82" />
-                  <stop offset="100%" stop-color="#E8F2FF" stop-opacity="0.65" />
-                </linearGradient>
-              </defs>
-              <path d="M 46,110 C 24,110 10,94 10,74 C 10,54 26,40 46,40 C 56,20 78,10 104,10 C 132,10 152,24 162,46 C 180,46 198,60 198,78 C 198,96 182,110 160,110 Z" fill="url(#cloudGradV2)" />
-            </svg>
-            <div class="nm-cloud-mini-label"><span>Nano Banana 2 Pro</span></div>
-          </div>
-
-          <div class="nm-cloud-layer nm-cloud-layer--3" id="nm-cloud-layer-3">
-            <svg viewBox="0 0 280 150" class="nm-cloud-svg">
-              <defs>
-                <linearGradient id="cloudGradV3" x1="50%" y1="0%" x2="50%" y2="100%">
-                  <stop offset="0%" stop-color="#F5F8FF" stop-opacity="0.98" />
-                  <stop offset="50%" stop-color="#6EC6FF" stop-opacity="0.82" />
-                  <stop offset="100%" stop-color="#00D9FF" stop-opacity="0.65" />
-                </linearGradient>
-              </defs>
-              <path d="M 52,122 C 28,122 12,104 12,82 C 12,62 30,46 52,46 C 62,22 88,12 118,12 C 150,12 174,30 184,54 C 206,54 226,68 226,90 C 226,112 206,122 182,122 Z" fill="url(#cloudGradV3)" />
-            </svg>
-            <div class="nm-cloud-mini-label"><span>GPT Image 2</span></div>
-          </div>
-
-          <div class="nm-cloud-layer nm-cloud-layer--4" id="nm-cloud-layer-4">
-            <svg viewBox="0 0 280 150" class="nm-cloud-svg">
-              <defs>
-                <linearGradient id="cloudGradV4" x1="100%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stop-color="#E8F2FF" stop-opacity="0.95" />
-                  <stop offset="50%" stop-color="#6EC6FF" stop-opacity="0.8" />
-                  <stop offset="100%" stop-color="#00D9FF" stop-opacity="0.5" />
-                </linearGradient>
-              </defs>
-              <path d="M 48,114 C 26,114 10,98 10,76 C 10,56 26,42 48,42 C 58,22 80,12 108,12 C 138,12 160,26 170,50 C 190,50 210,64 210,84 C 210,104 190,114 168,114 Z" fill="url(#cloudGradV4)" />
-            </svg>
-            <div class="nm-cloud-mini-label"><span>FLUX.2 Pro</span></div>
-          </div>
-
-          <div class="nm-cloud-layer nm-cloud-layer--5" id="nm-cloud-layer-5">
-            <svg viewBox="0 0 290 160" class="nm-cloud-svg">
-              <defs>
-                <linearGradient id="cloudGradV5" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.98" />
-                  <stop offset="50%" stop-color="#00D9FF" stop-opacity="0.85" />
-                  <stop offset="100%" stop-color="#1E4FD6" stop-opacity="0.6" />
-                </linearGradient>
-              </defs>
-              <path d="M 54,124 C 30,124 14,106 14,84 C 14,64 32,48 54,48 C 64,24 90,14 120,14 C 152,14 176,32 186,56 C 208,56 228,70 228,92 C 228,114 208,124 184,124 Z" fill="url(#cloudGradV5)" />
-            </svg>
-            <div class="nm-cloud-mini-label"><span>Grok Imagine</span></div>
-          </div>
-        </div>
       </div>
 
       <!-- Phase 0: Intro Hero Content (Visible on landing) -->
@@ -394,17 +320,9 @@ export function initCloudsHeroScroll(container) {
     container.querySelector('#nm-reveal-model-5'),
   ];
 
-  const clouds = [
-    container.querySelector('#nm-cloud-layer-1'),
-    container.querySelector('#nm-cloud-layer-2'),
-    container.querySelector('#nm-cloud-layer-3'),
-    container.querySelector('#nm-cloud-layer-4'),
-    container.querySelector('#nm-cloud-layer-5'),
-  ];
-
   if (!wrapEl || !pinEl) return;
 
-  // 1. Initialize Real Three.js 3D Engine (Loads hand-left.glb & hand-right.glb)
+  // 1. Initialize Real Three.js 3D Engine (Loads subtle ambient clouds & stardust)
   initClouds3DCore(container);
 
   // 2. Initialize Lottie Animation Player
@@ -478,7 +396,7 @@ export function initCloudsHeroScroll(container) {
         onUpdate: (self) => {
           const prog = self.progress;
 
-          // Scrub 3D hands & clouds
+          // Scrub 3D ambient clouds & depth
           updateClouds3DScroll(prog);
 
           // Scrub Lottie playhead across the 200 frames
@@ -506,7 +424,6 @@ export function initCloudsHeroScroll(container) {
     }, 0);
 
     // Beat 1: Nano Banana 2 (0.10 - 0.26)
-    tl.to(clouds[0], { x: 260, y: -180, scale: 1.45, rotation: 24, opacity: 0, duration: 0.16, ease: 'power2.inOut' }, 0.08);
     tl.fromTo(reveals[0],
       { opacity: 0, x: -30, scale: 0.96, pointerEvents: 'none' },
       { opacity: 1, x: 0, scale: 1, pointerEvents: 'auto', duration: 0.09, ease: 'power2.out' }, 0.10
@@ -514,7 +431,6 @@ export function initCloudsHeroScroll(container) {
     tl.to(reveals[0], { opacity: 0, x: 25, scale: 0.97, pointerEvents: 'none', duration: 0.05, ease: 'power2.in' }, 0.25);
 
     // Beat 2: Nano Banana 2 Pro (0.28 - 0.44)
-    tl.to(clouds[1], { x: -280, y: 160, scale: 1.45, rotation: -24, opacity: 0, duration: 0.16, ease: 'power2.inOut' }, 0.26);
     tl.fromTo(reveals[1],
       { opacity: 0, x: -30, scale: 0.96, pointerEvents: 'none' },
       { opacity: 1, x: 0, scale: 1, pointerEvents: 'auto', duration: 0.09, ease: 'power2.out' }, 0.28
@@ -522,7 +438,6 @@ export function initCloudsHeroScroll(container) {
     tl.to(reveals[1], { opacity: 0, x: 25, scale: 0.97, pointerEvents: 'none', duration: 0.05, ease: 'power2.in' }, 0.43);
 
     // Beat 3: GPT Image 2 (0.46 - 0.62)
-    tl.to(clouds[2], { x: -240, y: -170, scale: 1.5, rotation: -18, opacity: 0, duration: 0.16, ease: 'power2.inOut' }, 0.44);
     tl.fromTo(reveals[2],
       { opacity: 0, x: -30, scale: 0.96, pointerEvents: 'none' },
       { opacity: 1, x: 0, scale: 1, pointerEvents: 'auto', duration: 0.09, ease: 'power2.out' }, 0.46
@@ -530,7 +445,6 @@ export function initCloudsHeroScroll(container) {
     tl.to(reveals[2], { opacity: 0, x: 25, scale: 0.97, pointerEvents: 'none', duration: 0.05, ease: 'power2.in' }, 0.61);
 
     // Beat 4: FLUX.2 Pro (0.64 - 0.80)
-    tl.to(clouds[3], { x: 270, y: 170, scale: 1.5, rotation: 20, opacity: 0, duration: 0.16, ease: 'power2.inOut' }, 0.62);
     tl.fromTo(reveals[3],
       { opacity: 0, x: -30, scale: 0.96, pointerEvents: 'none' },
       { opacity: 1, x: 0, scale: 1, pointerEvents: 'auto', duration: 0.09, ease: 'power2.out' }, 0.64
@@ -538,7 +452,6 @@ export function initCloudsHeroScroll(container) {
     tl.to(reveals[3], { opacity: 0, x: 25, scale: 0.97, pointerEvents: 'none', duration: 0.05, ease: 'power2.in' }, 0.79);
 
     // Beat 5: Grok Imagine (0.82 - 0.93)
-    tl.to(clouds[4], { x: 0, y: -230, scale: 1.6, rotation: 12, opacity: 0, duration: 0.16, ease: 'power2.inOut' }, 0.80);
     tl.fromTo(reveals[4],
       { opacity: 0, x: -30, scale: 0.96, pointerEvents: 'none' },
       { opacity: 1, x: 0, scale: 1, pointerEvents: 'auto', duration: 0.09, ease: 'power2.out' }, 0.82
