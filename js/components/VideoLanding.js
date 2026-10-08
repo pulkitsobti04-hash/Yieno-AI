@@ -13,7 +13,8 @@ import { animate } from '../motion.js';
 import { icon } from '../services/icons.js';
 import { toolsForSection } from '../services/toolsConfig.js';
 import { SHOWCASE_VIDEOS, videoPoster } from '../data/showcaseVideos.js';
-import { VIDEO_MODELS } from './VideoStudio.js';
+import { VIDEO_MODELS } from '../data/videoModels.js';
+import { loadVideoPricing, modelCreditsLabel, applyPricingLabels } from '../services/videoPricing.js';
 
 const clipById = (id) => SHOWCASE_VIDEOS.find(v => v.id === id);
 
@@ -40,8 +41,7 @@ const CATEGORIES = [
 const MODEL_FILTERS = [
   { id: 'all', label: 'All Engines' },
   { id: 'cinema', label: 'Photorealism & Cinema' },
-  { id: 'speed', label: 'Speed & Turbo' },
-  { id: 'human', label: 'Character & Human' },
+  { id: 'speed', label: 'Budget & Fast' },
 ];
 
 const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
@@ -218,14 +218,14 @@ function renderModelCard(m) {
         <div class="yn-lmodel-overlay">
           <div class="yn-lmodel-tags">
             <span class="yn-lmodel-badge">${esc(m.badge)}</span>
-            <span class="yn-lmodel-cost">⚡ ${m.cost} Credits</span>
+            <span class="yn-lmodel-cost">⚡ <span data-model-cost="${m.id}">${modelCreditsLabel(m.id)}</span></span>
           </div>
         </div>
       </div>
       <div class="yn-lmodel-body">
         <div class="yn-lmodel-title-row">
           <h3 class="yn-lmodel-name">${esc(m.name)}</h3>
-          <span class="yn-lmodel-speed">${m.speed}</span>
+          <span class="yn-lmodel-speed">${esc(m.badge)}</span>
         </div>
         <p class="yn-lmodel-desc">${esc(m.desc)}</p>
         <div class="yn-lmodel-specs">
@@ -324,6 +324,8 @@ function filterModels(val) {
 }
 
 export function mountVideoLanding(container) {
+  // Model-card prices come from the server's table; refill them once it loads.
+  loadVideoPricing().then(() => applyPricingLabels(container)).catch(() => {});
   const tools = toolsForSection('video');
   let activeFilter = 'all';
   let activeModelFilter = 'all';

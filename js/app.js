@@ -40,7 +40,9 @@ import { t }                            from './services/i18n.js';
 import { showToast, initToastListener } from './services/toastManager.js';
 import { icon }                         from './services/icons.js';
 import { getCurrentUser, signOut }      from './services/supabaseClient.js';
+import { initMobileCta, setMobileCtaView } from './services/mobileCta.js';
 import { getBillingHistory, getMyCredits, CREDIT_PACKS, buyCreditPack } from './services/payments.js';
+import { loadVideoPricing, videoCreditsFromLabel } from './services/videoPricing.js';
 import { showOutOfCreditsModal }        from './services/creditsModal.js';
 import { getMyGenerations, deleteGeneration } from './services/generations.js';
 import { ROUTE_MAP, VIEW_REDIRECTS, viewToPath, pathToView, canonicalUrl } from './services/routes.js';
@@ -57,6 +59,7 @@ import { cloudDivider, initCloudDividers } from './components/CloudTransitions.j
 // (creditsModal.js). Video isn't sold — there's no credit rate for it.
 
 function buildPricingPage(account = {}) {
+  loadVideoPricing().catch(() => {}); // fills the video price label below once the table arrives
   const plan = account.plan || 'free';
 
 
@@ -326,8 +329,8 @@ function buildPricingPage(account = {}) {
               <div style="font-size:16px;font-weight:700;color:var(--text);margin-top:2px">3 Credits / render</div>
             </div>
             <div style="background:var(--bg);border:1px solid var(--accent-line);border-radius:12px;padding:12px 14px">
-              <div style="font-size:12px;color:#c4b5fd">1080p Cinema Video (5s)</div>
-              <div style="font-size:16px;font-weight:700;color:var(--accent);margin-top:2px">25 Credits / render</div>
+              <div style="font-size:12px;color:#c4b5fd">AI Video (per model)</div>
+              <div style="font-size:16px;font-weight:700;color:var(--accent);margin-top:2px"><span class="js-video-cost-label">${videoCreditsFromLabel()}</span> / clip</div>
             </div>
           </div>
         </div>
@@ -1125,7 +1128,7 @@ function buildRefundPolicyPage() {
         </section>
         <section class="nm-legal-section">
           <h2>6. Video & Heavy Tool Compute</h2>
-          <p>Video generation utilizes high-performance GPU compute (25 credits per 1080p generation). Credits deducted for completed video tasks are non-refundable once delivered to your Library. If a video job encounters a hardware timeout or compute failure, all consumed credits are immediately refunded back to your account balance automatically.</p>
+          <p>Video generation utilizes high-performance GPU compute. Each video model has its own credit price, shown in the studio before you generate (adding sound can cost extra). Credits deducted for completed video tasks are non-refundable once delivered to your Library. If a video job encounters a hardware timeout or compute failure, all consumed credits are immediately refunded back to your account balance automatically.</p>
         </section>
       </div>
       <button class="nm-stub-back" data-view="discovery" type="button">&#8592; Back to home</button>
@@ -1330,7 +1333,7 @@ const HELP_STEPS = [
 
 const HELP_FAQS = [
   { q: 'What can Yieno AI generate today?', a: 'High-fidelity images, generative upscaling, dynamic style transformations, and cinematic 1080p videos with multi-axis camera motion choreography.' },
-  { q: 'How do credits work?', a: 'Every signed-in account receives 10 free compute credits per day, resetting at midnight UTC. Standard images cost 1 credit, heavy transformations 2–3 credits, and 1080p cinematic video 25 credits. Purchased credit packs never expire.' },
+  { q: 'How do credits work?', a: 'Every signed-in account receives 10 free compute credits per day, resetting at midnight UTC. Standard images cost 1 credit, heavy transformations 2–3 credits, and video depends on the model you pick (the exact price is shown before you generate). Purchased credit packs never expire.' },
   { q: 'Do unused daily credits roll over?', a: "No — the 10 free credits are a daily allowance, not a balance. Purchased credit packs are different: those never expire and stack on top of your daily free credits." },
   { q: 'Where do my generations go?', a: 'Every image and video you generate while signed in is saved to your personal Library, where you can download in full HD, remix, or manage at any time.' },
   { q: 'Is there a free trial?', a: "Yes — 10 compute credits every day, forever, no credit card required." },
@@ -2038,6 +2041,7 @@ function navigate(detail, { skipHistory = false } = {}) {
   // there's no visible flash of the rail on a fresh load — by the time
   // #main-app is made visible in initApp(), this has already run.
   document.getElementById('nm-app-shell')?.classList.toggle('nm-layout-marketing', MARKETING_VIEWS.includes(view));
+  setMobileCtaView({ marketing: MARKETING_VIEWS.includes(view) }); // "Start Free" bar: logged-out + marketing pages only
 
   if (!skipHistory) {
     const path = viewToPath(view);
@@ -2220,6 +2224,7 @@ function startAppOnce() {
 // A successful sign-in just dismisses whatever triggered it — the app
 // is already running, so there's nothing else to "start".
 document.addEventListener('auth:success', () => {});
+initMobileCta();
 
 // Any element (e.g. the header's "Log in" button) can request the
 // optional sign-in modal via this event, instead of it being forced on load.

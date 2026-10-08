@@ -16,6 +16,7 @@ import { icon } from '../services/icons.js';
 import { generateVideo } from '../services/novaApi.js';
 import { refreshCredits } from './HeaderPanel.js';
 import { showOutOfCreditsModal } from '../services/creditsModal.js';
+import { loadVideoPricing, videoCreditsFromLabel } from '../services/videoPricing.js';
 import { buildToolPageShell, bindToolPageBack } from './ToolPageShell.js';
 import { VIDEO_GENERATION_AVAILABLE, VIDEO_UNAVAILABLE_NOTICE } from '../services/toolsConfig.js';
 import { SHOWCASE_VIDEOS, videoPoster } from '../data/showcaseVideos.js';
@@ -154,7 +155,10 @@ function uploadHTML(inp) {
 
 export function mountLiveVideoToolPage(container, tool) {
   const cfg = TOOL_CONFIGS[tool.id] || { inputs: [], prompt: 'required', promptLabel: 'Prompt', placeholder: 'Describe what you want…', aspect: true, camera: false, sample: SHOWCASE_VIDEOS[0].id, examples: [], lede: tool.desc };
-  const credits = tool.credits || 25;
+  // Price comes from the server's per-model table (js/services/videoPricing.js);
+  // nothing here is a hard-coded number. refreshCommand() re-renders the label
+  // once the table has loaded.
+  loadVideoPricing().then(() => refreshCommand()).catch(() => {});
   const clip = SHOWCASE_VIDEOS.find(v => v.id === cfg.sample) || SHOWCASE_VIDEOS[0];
 
   const files = {};        // inputId -> { file, url }
@@ -166,7 +170,7 @@ export function mountLiveVideoToolPage(container, tool) {
     eyebrow: 'Video',
     title: `${tool.title}.`,
     sub: cfg.lede,
-    metaLine: `${credits} credits per video`,
+    metaLine: `Credits per video: ${videoCreditsFromLabel()}`,
     bodyId: 'video-tool-workspace',
   });
   bindToolPageBack(container, 'video');
@@ -243,7 +247,7 @@ export function mountLiveVideoToolPage(container, tool) {
   }
   function refreshCommand() {
     const label = $('#vt-generate-label');
-    if (label) label.textContent = generating ? 'Generating…' : `Generate video · ${credits} credits`;
+    if (label) label.textContent = generating ? 'Generating…' : `Generate video · ${videoCreditsFromLabel()}`;
     const hint = $('#vt-missing');
     const reason = VIDEO_GENERATION_AVAILABLE ? missingReason() : '';
     if (hint) { hint.hidden = !reason; hint.textContent = reason; }
@@ -375,10 +379,10 @@ export function mountLiveVideoToolPage(container, tool) {
       if (files.end) opts.endFrame = await toDataUrl(files.end.file);
       const res = await generateVideo({ prompt: (ta?.value || '').trim(), ...opts });
       resultUrl = res?.videoUrl || res?.outputUrl || null;
-      if (resultUrl) document.dispatchEvent(new CustomEvent('toast:show', { detail: { type: 'success', title: 'Video ready', message: `${credits} credits used.` } }));
+      if (resultUrl) document.dispatchEvent(new CustomEvent('toast:show', { detail: { type: 'success', title: 'Video ready', message: 'Credits have been used.' } }));
     } catch (err) {
       if (err?.needsAuth) document.dispatchEvent(new CustomEvent('auth:open'));
-      else if (err?.status === 402) showOutOfCreditsModal(credits);
+      else if (err?.status === 402) showOutOfCreditsModal();
       else document.dispatchEvent(new CustomEvent('toast:show', { detail: { type: 'error', title: 'Generation failed', message: err?.error || err?.message || 'Something went wrong. Your credits were refunded.' } }));
     } finally {
       generating = false;

@@ -8,6 +8,7 @@
 // or chat, which costs 0 credits, as a free alternative in the meantime.
 import { CREDIT_PACKS, buyCreditPack } from './payments.js';
 import { getCurrentUser } from './supabaseClient.js';
+import { loadVideoPricing, applyPricingLabels } from './videoPricing.js';
 
 let modalEl = null;
 
@@ -15,7 +16,7 @@ function packCard(pack) {
   return `
     <div class="nm-pack-card">
       <div class="nm-pack-credits">${pack.credits}<span> credits</span></div>
-      <div class="nm-pack-images">≈ ${pack.images || pack.credits} images · ${pack.videos || Math.floor(pack.credits / 25)} HD videos</div>
+      <div class="nm-pack-images">≈ ${pack.images || pack.credits} images<span class="js-pack-videos" data-pack-credits="${pack.credits}"></span></div>
       <div class="nm-pack-price">${pack.label}</div>
       <button class="btn btn-primary nm-pack-buy" data-pack="${pack.id}" type="button">Top up ${pack.label}</button>
     </div>`;
@@ -37,6 +38,8 @@ export function showOutOfCreditsModal() {
     </div>`;
   document.body.appendChild(root);
   modalEl = root;
+  applyPricingLabels(root); // instant if the price table is already cached
+  loadVideoPricing().then(() => applyPricingLabels(root)).catch(() => {});
 
   const close = () => {
     root.remove();

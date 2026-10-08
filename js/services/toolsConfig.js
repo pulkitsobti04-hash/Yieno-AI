@@ -35,17 +35,17 @@ export const TOOLS = {
   textToVideo: {
     status: 'live', section: 'video', view: 'video-text', route: '/video/text',
     title: 'Text to Video', desc: 'Generate HD AI video from a prompt',
-    icon: 'video', fields: ['prompt', 'aspectRatio', 'duration'], credits: 25,
+    icon: 'video', fields: ['prompt', 'aspectRatio', 'duration'], credits: 0, creditsDynamic: 'video',
   },
   frameToVideo: {
     status: 'live', section: 'video', view: 'video-frame', route: '/video/frame',
     title: 'Frame to Video', desc: 'Animate between a start & end frame',
-    icon: 'layers', fields: ['startFrame', 'endFrame', 'prompt', 'aspectRatio'], credits: 25,
+    icon: 'layers', fields: ['startFrame', 'endFrame', 'prompt', 'aspectRatio'], credits: 0, creditsDynamic: 'video',
   },
   smartShot: {
     status: 'live', section: 'video', view: 'video-smart-shot', route: '/video/smart-shot',
     title: 'Smart Shot', desc: 'Cinematic shots from a prompt',
-    icon: 'clapperboard', fields: ['prompt', 'aspectRatio', 'duration'], credits: 25,
+    icon: 'clapperboard', fields: ['prompt', 'aspectRatio', 'duration'], credits: 0, creditsDynamic: 'video',
   },
   editVideo: {
     status: 'live', section: 'video', view: 'video-edit', route: '/video/edit',
@@ -118,9 +118,15 @@ export const TOOLS = {
   },
 };
 
-// Single switch for every video generation tool. The /api/video backend is
-// currently a stub, so while this is false the video pages disable Generate
-// and show VIDEO_UNAVAILABLE_NOTICE. Flip to true once the backend is real.
+// creditsDynamic: 'video' means the price is not a constant: it is read from
+// the server's per-model table (js/services/videoPricing.js), never hard-coded.
+//
+// Text to Video (the /video/text studio) has a real backend (/api/video, per-model
+// jobs) and is switched on here. VIDEO_GENERATION_AVAILABLE is the switch for the
+// OTHER video tools (frame/smart-shot/edit/motion), whose backends do not exist
+// yet: while it is false their pages disable Generate and show
+// VIDEO_UNAVAILABLE_NOTICE.
+export const TEXT_TO_VIDEO_AVAILABLE = true;
 export const VIDEO_GENERATION_AVAILABLE = false;
 export const VIDEO_UNAVAILABLE_NOTICE = 'Video generation is currently unavailable while we upgrade our rendering pipelines.';
 

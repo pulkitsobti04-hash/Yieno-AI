@@ -22356,3 +22356,90 @@ body:has(.studio-layout) { overflow-x: clip !important; }
   border-color: rgba(110, 198, 255, 0.35);
   transform: translateY(-1px);
 }
+
+/* ── Text to Video studio: model tiles, audio toggle, cost summary ───────── */
+.vm-models { margin: 0 0 22px; }
+.vm-models-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+.vm-models-head h2 { margin: 0 0 4px; font-size: 20px; font-weight: 800; color: var(--text-primary); }
+.vm-models-head p { margin: 0; font-size: 13px; color: var(--text-muted); }
+.vm-models-error { margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; font-size: 13px; color: #fca5a5; background: rgba(248, 113, 113, 0.08); border: 1px solid rgba(248, 113, 113, 0.3); }
+.vm-model-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 1180px) { .vm-model-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 820px) { .vm-model-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* ≤520px: two compact columns (see the mobile block at the end of this section) */
+
+.vm-tile { display: flex; flex-direction: column; background: var(--bg-surface, rgba(255, 255, 255, 0.04)); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 14px; overflow: hidden; cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease; outline: none; }
+.vm-tile:hover { border-color: rgba(255, 255, 255, 0.22); }
+.vm-tile:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.vm-tile.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 8px 28px rgba(0, 217, 255, 0.14); }
+.vm-tile-thumb { position: relative; aspect-ratio: 16 / 7.5; background: #000; overflow: hidden; }
+.vm-tile-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: .9; }
+.vm-tile-badge { position: absolute; top: 10px; left: 10px; padding: 3px 8px; border-radius: 6px; font-size: 10.5px; font-weight: 700; letter-spacing: .02em; color: #fff; background: rgba(0, 0, 0, 0.62); backdrop-filter: blur(4px); }
+.vm-tile-audio-chip { position: absolute; bottom: 10px; left: 10px; display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 6px; font-size: 10.5px; font-weight: 700; color: #04141A; background: var(--accent); }
+.vm-tile-body { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 14px; flex: 1; }
+.vm-tile-name { font-size: 15px; font-weight: 800; color: var(--text-primary); }
+.vm-tile-meta { font-size: 12px; font-family: var(--font-mono); color: var(--text-muted); min-height: 16px; }
+.vm-audio-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); }
+.vm-audio-opt { padding: 6px 4px; border: 0; border-radius: 8px; background: transparent; color: var(--text-secondary, var(--text-muted)); font-size: 11.5px; font-weight: 700; cursor: pointer; transition: background .12s ease, color .12s ease; }
+.vm-audio-opt:hover { color: var(--text-primary); }
+.vm-audio-opt.active { background: var(--accent); color: #04141A; }
+.vm-tile-note { font-size: 11.5px; line-height: 1.4; color: var(--text-muted); min-height: 32px; }
+.vm-tile-cost { margin-top: auto; font-size: 13px; color: var(--text-muted); }
+.vm-tile-cost strong { font-size: 22px; font-weight: 800; color: var(--text-primary); margin-right: 3px; }
+.vm-tile.active .vm-tile-cost strong { color: var(--accent); }
+.vm-tile-cost-pending { font-size: 12px; opacity: .7; }
+
+.vm-sound-field { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 4px; padding: 12px 14px; border-radius: 12px; background: rgba(0, 217, 255, 0.05); border: 1px solid var(--accent-line, rgba(0, 217, 255, 0.3)); }
+.vm-sound-field[hidden] { display: none; }
+.vm-sound-input { min-height: 64px; }
+.vm-sound-note { margin: 0; font-size: 11.5px; color: var(--text-muted); }
+
+.vm-cost-summary { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; font-size: 12px; color: var(--text-muted); }
+.vm-cost-summary:empty { display: none; }
+.vm-cost-summary strong { font-size: 15px; color: var(--accent); white-space: nowrap; }
+.vm-generate { width: 100%; height: 48px; font-size: 15px; letter-spacing: .02em; font-weight: 800; background: #00D9FF !important; border-color: #00D9FF !important; color: #04141A !important; box-shadow: 0 0 24px rgba(0, 217, 255, 0.3); }
+.vm-generate:hover:not(:disabled) { background: #38E1FF !important; }
+.vm-generate:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
+
+.yn-stage-status-badge.is-sample { background: rgba(0, 0, 0, 0.62); }
+.vm-result-note { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 10px; padding: 9px 12px; border-radius: 10px; font-size: 12.5px; line-height: 1.45; color: var(--text-muted); background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); }
+.vm-result-note.is-warning { color: #fde68a; background: rgba(251, 191, 36, 0.08); border-color: rgba(251, 191, 36, 0.3); }
+.vm-error-panel { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 56px 24px; min-height: 320px; justify-content: center; }
+.vm-error-panel h3 { margin: 0; font-size: 18px; color: var(--text-primary); }
+.vm-error-panel p { margin: 0; max-width: 460px; font-size: 14px; line-height: 1.5; color: var(--text-muted); }
+.vm-error-icon { color: #f87171; }
+
+/* Model switched off server-side (VIDEO_DISABLED_MODELS) */
+.vm-tile.is-unavailable { cursor: not-allowed; }
+.vm-tile.is-unavailable:hover { border-color: rgba(255, 255, 255, 0.1); }
+.vm-tile.is-unavailable .vm-tile-thumb img { filter: grayscale(1); opacity: .35; }
+.vm-tile.is-unavailable .vm-tile-name, .vm-tile.is-unavailable .vm-tile-meta { opacity: .6; }
+.vm-tile.is-unavailable .vm-audio-opt { cursor: not-allowed; opacity: .45; }
+.vm-tile.is-unavailable .vm-audio-opt.active { background: rgba(255, 255, 255, 0.16); color: var(--text-muted); }
+.vm-tile.is-unavailable .vm-tile-note, .vm-tile.is-unavailable .vm-tile-cost-pending { color: #fbbf24; opacity: 1; font-weight: 700; }
+
+/* Text to Video — phones (≤520px): compact two-column tiles + one-line player badges */
+@media (max-width: 520px) {
+  .vm-model-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .vm-tile { border-radius: 12px; }
+  .vm-tile-thumb { aspect-ratio: 16 / 6; }
+  .vm-tile-badge { top: 6px; left: 6px; padding: 2px 6px; font-size: 9.5px; }
+  .vm-tile-audio-chip { bottom: 6px; left: 6px; padding: 2px 6px; font-size: 9.5px; }
+  .vm-tile-body { gap: 6px; padding: 9px 10px 11px; }
+  .vm-tile-name { font-size: 13px; line-height: 1.25; }
+  .vm-tile-meta { font-size: 11px; min-height: 0; }
+  .vm-audio-opt { padding: 6px 2px; font-size: 10.5px; white-space: nowrap; letter-spacing: -0.01em; }
+  .vm-tile-note { display: none; }
+  .vm-tile.is-unavailable .vm-tile-note { display: block; min-height: 0; font-size: 11px; }
+  .vm-tile-cost { font-size: 11.5px; }
+  .vm-tile-cost strong { font-size: 18px; }
+
+  /* Player overlay: keep the top row to one line. The model / length / resolution
+     are already stated in the line below the player, so the chip is hidden here. */
+  .yn-stage-telemetry-pill { display: none; }
+  .yn-stage-status-badge, #btn-stage-sound-toggle { white-space: nowrap; }
+}
+
+/* "Start Free" bottom bar: hidden for signed-in users and on app views (js/services/mobileCta.js).
+   !important because the bar's own display rules sit in two separate media blocks above. */
+.nm-mob-cta.is-hidden { display: none !important; }

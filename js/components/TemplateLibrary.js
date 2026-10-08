@@ -10,6 +10,7 @@ import { icon } from '../services/icons.js';
 import { TEMPLATES, TEMPLATE_CATEGORIES } from '../data/templates.js';
 import { SHOWCASE_VIDEOS, VIDEO_CATEGORIES } from '../data/showcaseVideos.js';
 import { initCardTilt } from '../services/tilt3d.js';
+import { loadVideoPricing, videoCreditsFromLabel } from '../services/videoPricing.js';
 
 let currentMode    = 'image'; // 'image' | 'video'
 let activeCategory = 'All';
@@ -74,15 +75,14 @@ function videoCard(video) {
       <div class="project-thumb nm-tpl-video-thumb">
         <video src="${video.videoUrl}" muted loop playsinline preload="auto"></video>
         <div class="nm-tpl-card-badges">
-          <span class="nm-tpl-cost-badge">${icon('zap', 11)} 25 credits</span>
-          <span class="nm-tpl-model-badge">🎬 Neural Cinema</span>
+          <span class="nm-tpl-cost-badge">${icon('zap', 11)} <span class="js-video-cost-label">${videoCreditsFromLabel()}</span></span>
         </div>
         <span class="nm-tpl-camera-badge">${video.cameraMotion}</span>
       </div>
       <div class="project-card-body">
         <div class="nm-tpl-card-top">
           <h3 class="nm-tpl-card-title">${video.title}</h3>
-          <span class="nm-tpl-aspect-pill">${video.aspectRatio} · 1080p</span>
+          <span class="nm-tpl-aspect-pill">${video.aspectRatio}</span>
         </div>
         <p class="nm-tpl-card-prompt-snip">&ldquo;${video.prompt}&rdquo;</p>
         <div class="nm-tpl-card-footer">
@@ -244,7 +244,7 @@ function openModal(id, mode) {
           </div>
           <h3>${video.title}</h3>
           <p class="nm-tpl-modal-prompt">&ldquo;${video.prompt}&rdquo;</p>
-          <div class="nm-tpl-modal-cost" style="color:var(--accent)">${icon('zap', 14)} 25 credits · Neural Cinema HD</div>
+          <div class="nm-tpl-modal-cost" style="color:var(--accent)">${icon('zap', 14)} <span class="js-video-cost-label">${videoCreditsFromLabel()}</span> · pick a model in the studio</div>
           <div class="nm-tpl-modal-actions">
             <button class="btn btn-primary" id="nm-tpl-use" type="button">${icon('zap', 14)} Remix in Video Studio</button>
             <button class="btn btn-secondary" id="nm-tpl-copy" type="button">${icon('copy', 14)} Copy prompt</button>
@@ -375,6 +375,7 @@ export function mountTemplates(container, options = {}) {
   } else if (options && typeof options === 'object') {
     currentMode = options.mode || (options.view === 'video-templates' ? 'video' : 'image');
   }
+  loadVideoPricing().catch(() => {}); // fills the .js-video-cost-label badges once the table arrives
   activeCategory = 'All';
   searchQuery = '';
   closeModal();

@@ -258,100 +258,78 @@ export async function generateSoundEffect(text, durationSeconds = 10) {
 }
 
 /**
- * Submits a video generation job via /api/video and polls /api/video-status
- * until completed or failed.
- * Supports both signatures:
- *   generateVideo(prompt, options)
- *   generateVideo({ prompt, aspectRatio, duration, ... })
- * @returns {Promise<{ videoUrl: string, outputUrl: string, credits_deducted?: number }>}
+ * Real, currently-configured Text to Video price table (per model, with and
+ * without audio) — same real-pricing pattern as getImageQualityPricing(). The
+ * shared cache lives in js/services/videoPricing.js; this is the plain fetch.
+ * @returns {Promise<{ models: object[], soundCredits: object, musicEnabled: boolean }>}
  */
-export async function generateVideo(promptOrOpts, maybeOpts = {}) {
-  let prompt = '';
-  let options = {};
-
-  if (typeof promptOrOpts === 'object' && promptOrOpts !== null) {
-    prompt = promptOrOpts.prompt || '';
-    options = promptOrOpts;
-  } else {
-    prompt = promptOrOpts || '';
-    options = maybeOpts || {};
-  }
-
-  const {
-    aspectRatio = '16:9',
-    duration = 5,
-    imageUrl = null,
-    startFrame = null,
-    endFrame = null,
-    model = null,
-    onProgress,
-  } = options;
-
-  if (onProgress) onProgress('Submitting prompt to AI video engine...');
-  const initData = await apiFetch('/api/video', {
-    method: 'POST',
-    body: JSON.stringify({
-      prompt,
-      aspectRatio,
-      duration,
-      imageUrl,
-      startFrame,
-      endFrame,
-      model,
-    }),
-  });
-
-  const taskId = initData.taskId;
-  const generationId = initData.generationId;
-  if (!taskId) {
-    if (initData.videoUrl) return { videoUrl: initData.videoUrl, outputUrl: initData.videoUrl, credits_deducted: initData.creditsSpent };
-    throw { error: 'Invalid response from video engine' };
-  }
-
-  // Poll video status
-  const maxAttempts = 60;
-  for (let i = 0; i < maxAttempts; i++) {
-    await new Promise(r => setTimeout(r, 4500));
-    if (onProgress) {
-      const step = Math.min(95, 10 + Math.round((i / 25) * 85));
-      onProgress(`Synthesizing motion frames & lighting (${step}%)...`);
-    }
-
-    try {
-      const statusData = await apiFetch(`/api/video-status?taskId=${encodeURIComponent(taskId)}&generationId=${encodeURIComponent(generationId || '')}`, {
-        method: 'GET',
-      });
-
-      if (statusData.status === 'completed' && statusData.videoUrl) {
-        if (onProgress) onProgress('Finalizing 1080p render...');
-        return {
-          videoUrl: statusData.videoUrl,
-          outputUrl: statusData.videoUrl,
-          credits_deducted: initData.creditsSpent || 25,
-        };
-      }
-
-      if (statusData.status === 'failed') {
-        throw { error: statusData.error || 'Video generation failed. Credits have been refunded.' };
-      }
-    } catch (pollErr) {
-      if (pollErr.error && pollErr.error.includes('refunded')) throw pollErr;
-      // Network blip while polling is non-fatal, continue loop
-    }
-  }
-
-  throw { error: 'Video generation timed out. Please check your gallery in a moment.' };
+export async function getVideoPricing() {
+  const res = await fetch('/api/video');
+  if (!res.ok) throw new Error(`Could not load pricing (${res.status})`);
+  return res.json();
 }
+
+// Client-side wait limit for one video job. The server enforces its own
+// 20-minute cutoff (api/_lib/videoJobs.js STALE_MS) and refunds anything still
+// unfinished then — so giving up here at 15 minutes never strands credits.
+export const VIDEO_POLL_TIMEOUT_MS = 15 * 60 * 1000;
 
 /**
- * Polls a video job's status via /api/video-status.
- * @returns {Promise<{ status: string, videoUrl?: string }>}
+ * Text to Video, both steps. Submits a job via /api/video (credits are
+ * deducted there), then polls /api/video-status until it finishes.
+ *
+ * Resolves `{ videoUrl, audio, muted, audioError?, credits_deducted }`:
+ *   audio  'none' | 'included' | 'added' | 'failed'
+ *   muted  true → the user chose "Without audio" on a model whose audio can't
+ *          be switched off; play it muted (the file still has the track)
+ *   audioError  set when the sound step failed but the silent video was
+ *          delivered (sound credits already refunded)
+ * Rejects with:
+ *   - `{ jobFailed: true, error }`  the job failed; credits already refunded
+ *   - `{ timedOut: true, error }`   gave up waiting; the server keeps going
+ *   - the raw apiFetch error (needsAuth / 402 / 429 / network)
+ * Resolves `null` if `shouldContinue()` turned false.
+ * @param {{ prompt: string, model: string, aspectRatio?: string, withAudio?: boolean, soundPrompt?: string, onStage?: (stage: string) => void, shouldContinue?: () => boolean, timeoutMs?: number }} opts
  */
-export async function getVideoStatus(taskId, generationId = '') {
-  const data = await apiFetch(`/api/video-status?taskId=${encodeURIComponent(taskId)}&generationId=${encodeURIComponent(generationId)}`, { method: 'GET' });
-  return data;
-}
+export async function generateVideo(opts = {}) {
+  const {
+    prompt = '', model, aspectRatio = '16:9', withAudio = false, soundPrompt = '',
+    onStage, shouldContinue = () => true, timeoutMs = VIDEO_POLL_TIMEOUT_MS,
+  } = opts;
 
+  const init = await apiFetch('/api/video', {
+    method: 'POST',
+    body: JSON.stringify({ prompt, model, aspectRatio, withAudio: !!withAudio, soundType: 'effects', soundPrompt }),
+  });
+  const generationId = init.generationId;
+  if (!generationId) throw { error: 'Invalid response from the video service.' };
+
+  const started = Date.now();
+  let consecutiveErrors = 0;
+  while (shouldContinue()) {
+    if (Date.now() - started > timeoutMs) {
+      throw { timedOut: true, error: 'This is taking longer than usual. Your video keeps generating — reopen this page in a few minutes to pick it up. If it fails, your credits are refunded automatically.' };
+    }
+    try {
+      const s = await apiFetch(`/api/video-status?generationId=${encodeURIComponent(generationId)}`, { method: 'GET' });
+      consecutiveErrors = 0;
+      if (s.status === 'complete' && s.videoUrl) {
+        return { videoUrl: s.videoUrl, audio: s.audio, muted: !!s.muted, audioError: s.audioError || null, credits_deducted: init.credits_deducted };
+      }
+      if (s.status === 'failed') {
+        throw { jobFailed: true, error: s.error || 'Video generation failed. Your credits have been refunded.' };
+      }
+      onStage?.(s.stage);
+    } catch (err) {
+      if (err?.jobFailed) throw err;
+      if (err?.needsAuth || err?.status === 401 || err?.status === 400 || err?.status === 404) throw err;
+      if (++consecutiveErrors >= 6) throw err;
+    }
+    // Poll every 3s for the first two minutes, then ease off to 6s.
+    await new Promise(r => setTimeout(r, Date.now() - started < 120_000 ? 3000 : 6000));
+  }
+  return null;
+}
 /**
  * Joins a "notify me" waitlist for a not-yet-live tool via /api/site (POST).
  * No account required — it's a zero-friction capture, not a gated action.

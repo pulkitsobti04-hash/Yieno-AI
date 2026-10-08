@@ -13,6 +13,10 @@ import { getMyGenerations } from '../services/generations.js';
 import { getAccount, refreshCredits } from './HeaderPanel.js';
 import { openImageToolsDrawer } from './ImageToolsDrawer.js';
 import { SHOWCASE_VIDEOS } from '../data/showcaseVideos.js';
+import { loadVideoPricing, videoCreditsFromLabel } from '../services/videoPricing.js';
+
+// Video tool cards show a live price label; fetch the table once so it fills in.
+loadVideoPricing().catch(() => {});
 
 const COPY = {
   image: {
@@ -221,7 +225,9 @@ function card(tool) {
             ${is4K ? '<span class="oa-tool-badge-new" style="background:var(--accent-soft);color:var(--accent);border-color:var(--accent-line)">4K</span>' : ''}
           </div>
           <span style="font-size:11px;font-weight:700;color:#DDD6FE;background:rgba(139,92,246,0.18);border:1px solid rgba(139,92,246,0.35);padding:2px 8px;border-radius:6px;display:inline-flex;align-items:center;gap:3px">
-            ${icon('zap', 11)} ${tool.credits || 1} credit${(tool.credits || 1) === 1 ? '' : 's'}
+            ${icon('zap', 11)} ${tool.creditsDynamic === 'video'
+              ? `<span class="js-video-cost-label">${videoCreditsFromLabel()}</span>`
+              : `${tool.credits || 1} credit${(tool.credits || 1) === 1 ? '' : 's'}`}
           </span>
         </div>
         <p style="margin:0 0 12px 0;font-size:12.5px;color:var(--text-muted);line-height:1.45">${tool.desc}</p>
