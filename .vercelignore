@@ -22,3 +22,11 @@ AI Video Tool
 .venv
 .agents
 .claude
+
+# Local env files must never be uploaded or served as static files (a CLI deploy
+# would otherwise publish them from the site root).
+.env
+.env.*
+
+# Maintenance / dry-run tooling (sitemap, prerender, video harness + mock server): not part of the site.
+scripts

@@ -144,3 +144,6 @@ vite.config.ts.timestamp-*
 .vercel
 .env*
 scratch/
+
+# Paid fal test log (local only)
+video-test-log.md

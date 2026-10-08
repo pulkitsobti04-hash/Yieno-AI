@@ -138,7 +138,43 @@ function authHeaders() {
   return { Authorization: `Key ${key}`, 'Content-Type': 'application/json' };
 }
 
+// ── FAL_DRY_RUN ─────────────────────────────────────────────────────────
+// FAL_DRY_RUN=1 makes every fal.ai SUBMIT in this file a no-op: the payload is
+// logged (never the key) and a fake queue handle is returned instead. Status
+// checks on such a handle (checkFalAudioJob / checkFalVideoJob) return a mock
+// "completed" result, and cancel is skipped, so a whole video job — including
+// the audio + merge steps — can be driven end to end with zero network calls
+// to fal.ai and zero spend. The older blocking helpers (pollFalJob,
+// pollFalAudioJob: images, TTS, sound effects) refuse a dry handle outright
+// instead of pretending, so an image call under the flag fails loudly.
+// With the flag unset (production) none of this code path runs.
+export function isFalDryRun() {
+  return process.env.FAL_DRY_RUN === '1';
+}
+
+const DRY_PREFIX = 'dry-run://';
+
+function isDryHandle(h) {
+  return typeof h?.statusUrl === 'string' && h.statusUrl.startsWith(DRY_PREFIX);
+}
+
+function assertNotDryHandle(h) {
+  if (isDryHandle(h)) throw new Error('FAL_DRY_RUN: this helper has no mock — no fal.ai call was made.');
+}
+
+function dryRunSubmit(modelId, input) {
+  const id = `dry_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  console.log(`[FAL_DRY_RUN] would submit ${modelId} ->`, JSON.stringify(input));
+  return {
+    requestId: id,
+    statusUrl: `${DRY_PREFIX}${id}/status`,
+    responseUrl: `${DRY_PREFIX}${id}/response`,
+    cancelUrl: null,
+  };
+}
+
 async function submitFalJob(modelId, input) {
+  if (isFalDryRun()) return dryRunSubmit(modelId, input);
   const res = await fetch(`${FAL_QUEUE_BASE}/${modelId}`, {
     method: 'POST',
     headers: authHeaders(),
@@ -163,6 +199,7 @@ async function submitFalJob(modelId, input) {
 }
 
 async function pollFalJob({ statusUrl, responseUrl }, maxPollMs = MAX_POLL_MS) {
+  assertNotDryHandle({ statusUrl });
   const headers = authHeaders();
   const deadline = Date.now() + maxPollMs;
 
@@ -451,6 +488,7 @@ const ELEVENLABS_MUSIC_LENGTH_MS = 60000;
 // Sibling of pollFalJob() (above) for the four audio models, which return a
 // single `{ audio: {...} }` File object rather than an `images` array.
 async function pollFalAudioJob({ statusUrl, responseUrl }, maxPollMs = MAX_POLL_MS) {
+  assertNotDryHandle({ statusUrl });
   const headers = authHeaders();
   const deadline = Date.now() + maxPollMs;
 
@@ -550,6 +588,7 @@ export async function startElevenLabsMusic({ prompt, instrumental = false }) {
  *                                   that then finishes anyway)
  */
 export async function checkFalAudioJob({ statusUrl, responseUrl }) {
+  if (isDryHandle({ statusUrl })) return { state: 'completed', audio: { url: 'https://dry-run.invalid/mock-audio.mp3', content_type: 'audio/mpeg' } };
   const headers = authHeaders();
 
   let statusRes, status;
@@ -594,7 +633,7 @@ export async function checkFalAudioJob({ statusUrl, responseUrl }) {
 
 /** Best-effort cancel of a queued/running job (a no-op if it already finished). Never throws. */
 export async function cancelFalJob(cancelUrl) {
-  if (!cancelUrl) return;
+  if (!cancelUrl || isFalDryRun()) return;
   try {
     await fetch(cancelUrl, { method: 'PUT', headers: authHeaders(), signal: AbortSignal.timeout(8000) });
   } catch {}
@@ -627,4 +666,83 @@ export async function generateElevenLabsSoundEffects({ text, durationSeconds }) 
     ...(durationSeconds ? { duration_seconds: Math.min(Math.max(Number(durationSeconds), 0.5), 22) } : {}),
   });
   return pollFalAudioJob(submitted);
+}
+
+// ── Video (Text to Video) ───────────────────────────────────────────────
+//
+// Endpoints, input schemas and prices are in api/_lib/credits.js's
+// VIDEO_MODELS (single config map). Every video model returns
+// `{ video: { url, ... } }`, as does the ffmpeg merge endpoint below. Like
+// music, a clip can't finish inside one request, so these only SUBMIT and
+// return a queue handle; api/_lib/videoJobs.js stores it on the generation row
+// and checks it later with checkFalVideoJob(). Under FAL_DRY_RUN=1 (see the
+// block near submitFalJob) none of this touches the network.
+const MODEL_MERGE_AUDIO_VIDEO = 'fal-ai/ffmpeg-api/merge-audio-video'; // $0.0002 per output second
+
+/** Submits a text-to-video job for `endpoint` with an already-built `input` body. */
+export async function startVideoJob(endpoint, input) {
+  return submitFalJob(endpoint, input);
+}
+
+/** Submits a Sound Effects clip (ElevenLabs Sound Effects v2) without waiting for it. */
+export async function startSoundEffectsJob({ text, durationSeconds }) {
+  return submitFalJob(MODEL_SOUND_EFFECTS, {
+    text,
+    ...(durationSeconds ? { duration_seconds: Math.min(Math.max(Number(durationSeconds), 0.5), 22) } : {}),
+  });
+}
+
+/** Submits an ffmpeg merge of a (silent) video and an audio track. */
+export async function startMergeAudioVideo({ videoUrl, audioUrl }) {
+  return submitFalJob(MODEL_MERGE_AUDIO_VIDEO, { video_url: videoUrl, audio_url: audioUrl });
+}
+
+/**
+ * One non-blocking look at a submitted video-output job (a text-to-video job
+ * or a merge). Same contract as checkFalAudioJob(): 'pending' | 'completed'
+ * (with `video`) | 'failed' (safe to refund) | 'unknown' (transient — never a
+ * reason to fail or refund).
+ */
+export async function checkFalVideoJob({ statusUrl, responseUrl }) {
+  if (isDryHandle({ statusUrl })) return { state: 'completed', video: { url: 'https://dry-run.invalid/mock-video.mp4', content_type: 'video/mp4' } };
+  const headers = authHeaders();
+
+  let statusRes, status;
+  try {
+    statusRes = await fetch(statusUrl, { headers, signal: AbortSignal.timeout(10000) });
+    status = await statusRes.json().catch(() => null);
+  } catch {
+    return { state: 'unknown' };
+  }
+  if (!statusRes.ok) {
+    if (statusRes.status >= 500 || statusRes.status === 429) return { state: 'unknown' };
+    const msg = extractFalErrorMessage(status?.detail) || extractFalErrorMessage(status?.error);
+    return { state: 'failed', error: new Error(msg || `fal.ai status check failed with HTTP ${statusRes.status}`) };
+  }
+  if (status?.error || status?.error_type) {
+    return { state: 'failed', error: new Error(extractFalErrorMessage(status.error) || `fal.ai job failed (${status.error_type})`) };
+  }
+  if (status?.status !== 'COMPLETED') {
+    return { state: 'pending', stage: status?.status === 'IN_QUEUE' ? 'queued' : 'rendering' };
+  }
+
+  let resultRes, result;
+  try {
+    resultRes = await fetch(responseUrl, { headers, signal: AbortSignal.timeout(15000) });
+    result = await resultRes.json().catch(() => null);
+  } catch {
+    return { state: 'unknown' };
+  }
+  if (!resultRes.ok) {
+    if (resultRes.status >= 500 || resultRes.status === 429) return { state: 'unknown' };
+    const msg = extractFalErrorMessage(result?.detail) || extractFalErrorMessage(result?.error);
+    return { state: 'failed', error: new Error(msg || `fal.ai result fetch failed with HTTP ${resultRes.status}`) };
+  }
+  if (result?.error || result?.error_type) {
+    return { state: 'failed', error: new Error(extractFalErrorMessage(result.error) || `fal.ai generation failed (${result.error_type})`) };
+  }
+  if (!result?.video?.url) {
+    return { state: 'failed', error: new Error('fal.ai returned no video output') };
+  }
+  return { state: 'completed', video: result.video };
 }

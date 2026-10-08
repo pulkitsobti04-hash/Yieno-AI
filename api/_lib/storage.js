@@ -70,6 +70,7 @@ export async function uploadBuffer(buffer, key, contentType) {
 // ElevenLabs Music/TTS/Sound Effects — defaults to mp3 output); anything
 // else keeps the original image behavior unchanged.
 function extensionFor(type, contentType) {
+  if (type === 'video') return contentType.includes('webm') ? 'webm' : 'mp4';
   if (type === 'audio') {
     if (contentType.includes('wav')) return 'wav';
     if (contentType.includes('flac')) return 'flac';
@@ -94,7 +95,7 @@ function extensionFor(type, contentType) {
  *
  * @param {string} falResultUrl
  * @param {string} userId
- * @param {string} type 'image' | 'audio' (default content-type fallback + extension differ — see extensionFor())
+ * @param {string} type 'image' | 'audio' | 'video' (default content-type fallback + extension differ — see extensionFor())
  * @param {string} [logScope] prefix for the console.warn on an upload-side fallback
  */
 export async function rehostFalResult(falResultUrl, userId, type, logScope = 'storage') {
@@ -123,7 +124,7 @@ export async function rehostFalResult(falResultUrl, userId, type, logScope = 'st
   try {
     const arrBuf = await fileRes.arrayBuffer();
     const buffer = Buffer.from(arrBuf);
-    const contentType = fileRes.headers.get('content-type') || (type === 'audio' ? 'audio/mpeg' : 'image/png');
+    const contentType = fileRes.headers.get('content-type') || (type === 'audio' ? 'audio/mpeg' : type === 'video' ? 'video/mp4' : 'image/png');
     const ext = extensionFor(type, contentType);
     const key = generationKey(userId, type, ext);
     return await uploadBuffer(buffer, key, contentType);

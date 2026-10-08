@@ -20,6 +20,12 @@
     },
     "api/sound-status.js": {
       "maxDuration": 30
+    },
+    "api/video.js": {
+      "maxDuration": 30
+    },
+    "api/video-status.js": {
+      "maxDuration": 30
     }
   },
   "rewrites": [
