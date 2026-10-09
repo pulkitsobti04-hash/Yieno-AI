@@ -274,6 +274,126 @@ function exploreGrid(selectedCat = 'All') {
   `).join('');
 }
 
+// ── Cinema Lightbox Modal (Kling & OpenArt Style Full Preview) ───────────
+let activeLightboxEl = null;
+
+function openVideoLightbox(item, go, root, promptInput) {
+  if (activeLightboxEl) {
+    activeLightboxEl.remove();
+    activeLightboxEl = null;
+  }
+
+  const el = document.createElement('div');
+  el.className = 'vl-lightbox-backdrop';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-modal', 'true');
+  el.setAttribute('aria-label', item.title || 'Video Preview');
+
+  el.innerHTML = `
+    <div class="vl-lightbox-dialog">
+      <button type="button" class="vl-lightbox-close" aria-label="Close Preview">&times;</button>
+      <div class="vl-lightbox-media">
+        <video src="${item.videoUrl}" autoplay loop playsinline controls class="vl-lightbox-video" poster="/videos/showcase/posters/${item.id}.jpg"></video>
+      </div>
+      <div class="vl-lightbox-sidebar">
+        <div class="vl-lightbox-head">
+          <span class="vl-lightbox-cat">${esc(item.category)}</span>
+          <h3 class="vl-lightbox-title">${esc(item.title)}</h3>
+        </div>
+
+        <div class="vl-lightbox-tags">
+          <span class="vl-lightbox-pill">${esc(item.aspectRatio)} · 4K UHD</span>
+          ${item.cameraMotion ? `<span class="vl-lightbox-pill vl-pill-cam">${icon('video', 12)} ${esc(item.cameraMotion)}</span>` : ''}
+          <span class="vl-lightbox-pill">${item.duration}s Loop</span>
+        </div>
+
+        <div class="vl-lightbox-prompt-box">
+          <span class="vl-prompt-box-label">Prompt Used</span>
+          <p class="vl-lightbox-prompt-text">“${esc(item.prompt)}”</p>
+          <button type="button" class="vl-btn-copy-prompt" data-prompt="${esc(item.prompt)}">
+            ${icon('copy', 13)} <span>Copy Prompt</span>
+          </button>
+        </div>
+
+        <div class="vl-lightbox-actions">
+          <button type="button" class="vl-btn-lightbox-remix" data-prompt="${esc(item.prompt)}">
+            <span>⚡ Remix in Studio</span>
+            ${icon('arrow-right', 14)}
+          </button>
+          <button type="button" class="vl-btn-lightbox-dock" data-prompt="${esc(item.prompt)}">
+            <span>✦ Load into Hero Dock</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const close = () => {
+    try {
+      const v = el.querySelector('video');
+      if (v) v.pause();
+    } catch {}
+    el.classList.add('is-closing');
+    setTimeout(() => {
+      el.remove();
+      if (activeLightboxEl === el) activeLightboxEl = null;
+    }, 200);
+    document.removeEventListener('keydown', onKeyDown);
+  };
+
+  const onKeyDown = (e) => {
+    if (e.key === 'Escape') close();
+  };
+
+  el.querySelector('.vl-lightbox-close')?.addEventListener('click', close);
+  el.addEventListener('click', (e) => {
+    if (e.target === el) close();
+  });
+  document.addEventListener('keydown', onKeyDown);
+
+  // Copy prompt inside modal
+  el.querySelector('.vl-btn-copy-prompt')?.addEventListener('click', (e) => {
+    const p = e.currentTarget.dataset.prompt;
+    navigator.clipboard?.writeText(p).then(() => {
+      toast('success', 'Copied to Clipboard', 'Prompt copied.');
+    }).catch(() => {
+      toast('info', 'Prompt Selected', p.slice(0, 45) + '…');
+    });
+  });
+
+  // Remix in Studio
+  el.querySelector('.vl-btn-lightbox-remix')?.addEventListener('click', () => {
+    close();
+    go({
+      view: 'video-text',
+      initialPrompt: item.prompt,
+      initialCamera: item.cameraMotion ? item.cameraMotion.toLowerCase() : 'pan',
+      initialAspect: item.aspectRatio || '16:9',
+    });
+  });
+
+  // Load into Hero Dock
+  el.querySelector('.vl-btn-lightbox-dock')?.addEventListener('click', () => {
+    close();
+    if (promptInput) {
+      promptInput.value = item.prompt;
+      const textTab = root.querySelector('[data-dock-mode="text"]');
+      if (textTab && !textTab.classList.contains('is-active')) textTab.click();
+      const heroDock = root.querySelector('#vl-generator-dock');
+      if (heroDock) {
+        heroDock.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        heroDock.classList.add('vl-dock-pulse');
+        setTimeout(() => heroDock.classList.remove('vl-dock-pulse'), 1200);
+      }
+      promptInput.focus();
+      toast('info', 'Prompt Loaded', 'Ready to generate or customize in the dock.');
+    }
+  });
+
+  document.body.appendChild(el);
+  activeLightboxEl = el;
+}
+
 // ── Mount Video Landing ──────────────────────────────────────────────────
 export function mountVideoLanding(container) {
   const tools = toolsForSection('video');
@@ -902,6 +1022,27 @@ export function mountVideoLanding(container) {
         }).catch(() => {
           toast('info', 'Prompt Selected', prompt.slice(0, 50) + '…');
         });
+      }
+      return;
+    }
+
+    // Explore Card Click -> Open Cinema Lightbox Modal
+    const exploreCard = e.target.closest('.vl-explore-card');
+    if (exploreCard) {
+      const cardId = exploreCard.dataset.cardId;
+      const item = SHOWCASE_VIDEOS.find((v) => v.id === cardId);
+      if (item) {
+        openVideoLightbox(item, go, root, promptInput);
+      }
+      return;
+    }
+
+    // Model Card Click -> Launch Studio with Model
+    const modelCard = e.target.closest('.vl-model-card');
+    if (modelCard && !e.target.closest('button')) {
+      const modelId = modelCard.dataset.model;
+      if (modelId) {
+        go({ view: 'video-text', initialModel: modelId });
       }
       return;
     }

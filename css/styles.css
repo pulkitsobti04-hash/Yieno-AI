@@ -22953,7 +22953,7 @@ body:has(.studio-layout) { overflow-x: clip !important; }
 .vl-tile-desc { font-size: 12.5px; line-height: 1.45; color: #8BA4C8; }
 
 /* SECTION 2: AI Video Models Showcase (Video-Backed Living Cards) */
-.vl-models-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
+.vl-models-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
 .vl-model-card { position: relative; display: flex; flex-direction: column; border-radius: 22px; overflow: hidden; background: #081126; border: 1px solid rgba(110, 198, 255, 0.18); transition: all 0.28s ease; cursor: pointer; }
 .vl-model-card:hover { transform: translateY(-5px); border-color: rgba(0, 217, 255, 0.55); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 30px rgba(0, 217, 255, 0.16); }
 
@@ -23034,23 +23034,289 @@ body:has(.studio-layout) { overflow-x: clip !important; }
 .vl-foot-inner p { margin: 0 0 28px; font-size: 15px; line-height: 1.6; color: #9FB4D6; }
 .vl-foot-actions { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
 
+/* ── Cinema Lightbox Modal (Kling / Higgsfield / OpenArt Style) ──────── */
+.vl-lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(3, 7, 18, 0.88);
+  -webkit-backdrop-filter: blur(28px) saturate(1.2);
+  backdrop-filter: blur(28px) saturate(1.2);
+  animation: vl-fade-in 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.vl-lightbox-backdrop.is-closing {
+  animation: vl-fade-out 0.18s ease forwards;
+}
+@keyframes vl-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes vl-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.vl-lightbox-dialog {
+  position: relative;
+  width: 100%;
+  max-width: 1060px;
+  max-height: 86vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr);
+  border-radius: 24px;
+  background: linear-gradient(145deg, rgba(14, 25, 48, 0.95), rgba(7, 14, 28, 0.98));
+  border: 1px solid rgba(110, 198, 255, 0.28);
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.8), 0 0 50px rgba(0, 217, 255, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  animation: vl-scale-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.vl-lightbox-backdrop.is-closing .vl-lightbox-dialog {
+  animation: vl-scale-out 0.18s ease forwards;
+}
+@keyframes vl-scale-in {
+  from { opacity: 0; transform: scale(0.95) translateY(10px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes vl-scale-out {
+  from { opacity: 1; transform: scale(1) translateY(0); }
+  to { opacity: 0; transform: scale(0.96) translateY(8px); }
+}
+
+.vl-lightbox-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 10;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(5, 10, 24, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #E8F2FF;
+  font-size: 22px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.vl-lightbox-close:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: #6EC6FF;
+  color: #FFFFFF;
+  transform: scale(1.08);
+}
+
+.vl-lightbox-media {
+  position: relative;
+  background: #030712;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 420px;
+  overflow: hidden;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+.vl-lightbox-video {
+  width: 100%;
+  height: 100%;
+  max-height: 86vh;
+  object-fit: contain;
+  display: block;
+  background: #000;
+}
+
+.vl-lightbox-sidebar {
+  padding: 30px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow-y: auto;
+  background: linear-gradient(180deg, rgba(12, 22, 44, 0.5) 0%, rgba(6, 12, 26, 0.85) 100%);
+}
+.vl-lightbox-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 32px;
+}
+.vl-lightbox-cat {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #6EC6FF;
+}
+.vl-lightbox-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  color: #F5F8FF;
+  letter-spacing: -0.01em;
+}
+
+.vl-lightbox-tags {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.vl-lightbox-pill {
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #C4DDFC;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(110, 198, 255, 0.18);
+}
+.vl-lightbox-pill.vl-pill-cam {
+  color: #00D9FF;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.vl-lightbox-prompt-box {
+  background: rgba(5, 11, 24, 0.85);
+  border: 1px solid rgba(110, 198, 255, 0.18);
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.vl-prompt-box-label {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #7B95BD;
+}
+.vl-lightbox-prompt-text {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #E8F2FF;
+  margin: 0;
+  font-style: italic;
+}
+.vl-btn-copy-prompt {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #8BA4C8;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(110, 198, 255, 0.16);
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.vl-btn-copy-prompt:hover {
+  color: #FFFFFF;
+  border-color: #6EC6FF;
+  background: rgba(110, 198, 255, 0.15);
+}
+
+.vl-lightbox-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 14px;
+}
+.vl-btn-lightbox-remix {
+  width: 100%;
+  height: 44px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #04141A;
+  background: linear-gradient(135deg, #00D9FF, #6EC6FF);
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 6px 20px rgba(0, 217, 255, 0.35);
+  transition: all 0.2s ease;
+}
+.vl-btn-lightbox-remix:hover {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 26px rgba(0, 217, 255, 0.45);
+}
+.vl-btn-lightbox-dock {
+  width: 100%;
+  height: 40px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #E8F2FF;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(110, 198, 255, 0.24);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+}
+.vl-btn-lightbox-dock:hover {
+  background: rgba(110, 198, 255, 0.18);
+  border-color: #00D9FF;
+  color: #FFFFFF;
+}
+
 /* Responsive Adjustments */
 @media (max-width: 1024px) {
   .vl-living-grid { grid-template-columns: minmax(0, 1fr); }
   .vl-tiles-more { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .vl-dock-toolbar { flex-direction: column; align-items: stretch; }
-  .vl-toolbar-group { justify-content: flex-start; }
-  .vl-dock-actions { margin-left: 0; width: 100%; }
-  .vl-btn-generate { width: 100%; }
+  .vl-dock-toolbar { flex-direction: column; align-items: stretch; gap: 10px; }
+  .vl-toolbar-left { width: 100%; overflow-x: auto; padding-bottom: 2px; }
+  .vl-toolbar-right { width: 100%; justify-content: space-between; margin-left: 0; }
+  .vl-btn-generate { flex: 1; }
 }
 @media (max-width: 768px) {
   .vl { padding: 0 16px 56px; }
   .vl-hero { padding: 36px 0 32px; border-radius: 24px; }
   .vl-generator-dock { border-radius: 20px; }
-  .vl-dock-body { padding: 16px; }
+  .vl-dock-body { padding: 14px; }
   .vl-tiles-more { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .vl-explore-grid { grid-template-columns: minmax(0, 1fr); }
   .vl-models-grid { grid-template-columns: minmax(0, 1fr); }
+
+  /* Mobile Dock Controls */
+  .vl-dock-topbar { padding: 10px 12px; gap: 8px; }
+  .vl-dock-switch { flex: 1; display: inline-flex; }
+  .vl-dock-tab { flex: 1; justify-content: center; padding: 0 10px; font-size: 11.5px; height: 32px; white-space: nowrap; }
+  .vl-enhance-btn { height: 32px; padding: 0 10px; font-size: 11px; flex-shrink: 0; }
+  .vl-image-dock-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .vl-dock-toolbar { flex-direction: column; align-items: stretch; gap: 10px; }
+  .vl-toolbar-left { width: 100%; display: flex; align-items: center; gap: 8px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px; }
+  .vl-toolbar-left::-webkit-scrollbar { display: none; }
+  .vl-toolbar-right { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-left: 0; }
+  .vl-btn-generate { flex: 1; height: 40px; }
+  .vl-cost-badge { flex-shrink: 0; }
+  .vl-starter-chips { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; width: 100%; padding-bottom: 2px; }
+  .vl-starter-chips::-webkit-scrollbar { display: none; }
+  .vl-chip-starter { height: 28px; line-height: 28px; padding: 0 10px; font-size: 11px; white-space: nowrap; flex-shrink: 0; }
+
+  /* Mobile Lightbox Modal */
+  .vl-lightbox-backdrop { padding: 12px; }
+  .vl-lightbox-dialog { grid-template-columns: minmax(0, 1fr); max-height: 90vh; overflow-y: auto; border-radius: 20px; }
+  .vl-lightbox-media { min-height: 220px; max-height: 38vh; border-right: none; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+  .vl-lightbox-video { max-height: 38vh; }
+  .vl-lightbox-sidebar { padding: 20px 16px; gap: 14px; }
+  .vl-lightbox-title { font-size: 18px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
