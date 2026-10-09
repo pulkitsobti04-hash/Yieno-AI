@@ -2,15 +2,18 @@
  * Yieno AI Platform — Proprietary Source Code
  * Copyright © 2025-2026 Yieno AI. All Rights Reserved.
  */
-// js/components/VideoStudio.js — the two live video studios: /video/text (Text to
-// Video) and /video/image (Image to Video). One module, one layout:
+// js/components/VideoStudio.js — the three prompt-driven video studios: /video/text (Text to
+// Video), /video/image (Image to Video) and /video/smart-shot (Smart Shot: Text or Image to Video
+// with a camera-move builder). One module, one layout, laid out like the Image studio:
 //
-//   title → [image picker, image mode only] → prompt → compact settings bar → result
+//   desktop: [ controls panel | big preview stage + recent videos ]   phone: stacked
 //
-// The settings bar is a single row that summarises the whole job: Model (opens a
-// picker of the seven models), Aspect (text mode), Duration, Resolution, Sound and
-// the Generate button, which always shows the total credits. Duration and
-// resolution appear only for models that really offer a choice.
+// The panel holds, top to bottom: the start image (image mode only), the prompt with a few
+// example prompts, the Model card (opens a picker of the seven models), Aspect (text mode),
+// Duration, Resolution and Sound as tap-to-select chips, then the Generate button, which always
+// shows the total credits. Duration and resolution appear only for models that really offer a
+// choice. The stage shows the empty state, live progress, or the finished clip, and a strip of
+// the user's recent videos sits under it.
 //
 // Nothing numeric lives in this file. Every option list (durations, resolutions,
 // aspect ratios), every price and every "is this model on" comes from the server's
@@ -32,10 +35,14 @@ import { TEXT_TO_VIDEO_AVAILABLE, VIDEO_UNAVAILABLE_NOTICE } from '../services/t
 import { buildToolPageShell, bindToolPageBack } from './ToolPageShell.js';
 import { icon } from '../services/icons.js';
 import { VIDEO_MODELS, VIDEO_MODEL_BY_ID } from '../data/videoModels.js';
+import { VIDEO_TEMPLATE_BY_ID } from '../data/videoTemplates.js';
 import {
   loadVideoPricing, videoModelPricing, videoCredits, getCachedVideoPricing, videoCreditsFromLabel,
 } from '../services/videoPricing.js';
 import { getMyGenerations } from '../services/generations.js';
+import {
+  CAMERA_MOVES, SHOT_SIZES, SHOT_SPEEDS, composeSmartShotPrompt,
+} from '../data/cameraMoves.js';
 
 const MAX_PROMPT = 2000;
 const MAX_SOUND_PROMPT = 300;
@@ -48,14 +55,74 @@ const COPY = {
     sub: 'Describe a scene and generate a video clip.',
     placeholder: 'Describe the scene and how it moves…',
     promptLabel: 'Prompt',
+    examples: [
+      ['Mountain sunrise', 'A slow aerial shot gliding over a misty mountain valley at sunrise, golden light spilling across the ridges'],
+      ['Rainy Tokyo', 'A neon-lit Tokyo street in the rain, the camera tracking forward past people with umbrellas, reflections on the wet road'],
+      ['Coffee steam', 'Close-up of a coffee cup on a wooden table, steam curling upward, soft morning light through a window'],
+      ['Paper boat', 'A small paper boat drifting down a rain-soaked gutter, shallow depth of field, gentle ripples'],
+    ],
   },
   image: {
     title: 'Image to Video',
     sub: 'Choose a picture and describe how it should move.',
     placeholder: 'Describe how the picture should move…',
     promptLabel: 'Motion prompt',
+    examples: [
+      ['Gentle drift', 'The clouds drift slowly and the light shifts softly across the scene'],
+      ['Slow push-in', 'The camera pushes in slowly towards the subject while the background softly moves'],
+      ['Soft breeze', 'A gentle breeze moves the hair and clothing, everything else stays calm'],
+    ],
   },
 };
+
+COPY.smart = {
+  title: 'Smart Shot',
+  sub: 'Pick the camera move, shot size and speed, then generate the shot.',
+  placeholder: 'Describe the subject and the scene… the camera move is added for you.',
+  promptLabel: 'Describe your shot',
+  examples: [
+    ['Runner at dawn', 'A runner crosses a misty bridge at dawn, breath visible in the cold air'],
+    ['Vintage car', 'A vintage red convertible parked on a quiet seaside road at golden hour'],
+    ['Sneaker hero', 'A glowing futuristic sneaker on a dark reflective floor, soft rim light'],
+    ['Lone astronaut', 'A lone astronaut walks across a dusty red desert under a huge sky'],
+  ],
+};
+
+const SOUND_BADGE = { always: 'With sound', toggle: 'Optional sound', 'sound-feature': 'Silent + effects' };
+const PROMPT_STUDIO_TABS = [
+  { view: 'video-text', label: 'Text to Video', icon: 'type' },
+  { view: 'video-image', label: 'Image to Video', icon: 'image' },
+];
+
+function promptStudioTabs(active) {
+  const selected = active === 'image' ? 'video-image' : 'video-text';
+  return `
+    <div class="vs-header-nav">
+      <a href="/video" class="vs-back-btn" data-action="back-templates">
+        ${icon('arrow-left', 14)} <span>Templates</span>
+      </a>
+      <nav class="vs-tabs" aria-label="Video generation mode">${PROMPT_STUDIO_TABS.map((tab) => `
+        <button type="button" class="vs-tab${tab.view === selected ? ' is-on' : ''}" data-action="tab" data-view="${tab.view}"${tab.view === selected ? ' aria-current="page"' : ''}>
+          ${icon(tab.icon, 14)}<span>${tab.label}</span>
+        </button>`).join('')}
+      </nav>
+    </div>`;
+}
+
+function renderTemplateChipHtml(tpl) {
+  if (!tpl) return '';
+  return `
+    <div class="vs-tpl-chip" id="vs-tpl-chip">
+      <span class="vs-tpl-chip-badge">${icon('film', 12)} Template</span>
+      <span class="vs-tpl-chip-title">${esc(tpl.title)}</span>
+      <span class="vs-tpl-chip-cat">${esc(tpl.category)}</span>
+      <button type="button" class="vs-tpl-chip-remove" data-action="remove-template" aria-label="Remove template reference" title="Remove template">
+        ${icon('x', 12)}
+      </button>
+    </div>`;
+}
+
+const ASPECT_HINT = { '16:9': 'YouTube / Web', '9:16': 'Reels / Shorts', '1:1': 'Square' };
 
 const STAGE_COPY = {
   queued:    'Queued — waiting for a render slot…',
@@ -74,18 +141,22 @@ let libraryEl = null;
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
-function newState(mode) {
+function newState(page) {
   return {
-    mode,
+    page,                          // 'text' | 'image' | 'smart' (which studio this is)
+    mode: page === 'image' ? 'image' : 'text', // the PRICE mode: Smart Shot flips to 'image' when a start image is used
+    camera: 'push-in',
+    shot: 'medium',
+    speed: 'natural',
     modelId: prefs.modelId,
     withAudio: prefs.withAudio,
     duration: null,
     resolution: null,
     aspect: '16:9',
+    template: null,
     prompt: '',
     soundPrompt: '',
     soundTouched: false,
-    pickerOpen: false,
     pricing: 'loading',            // 'loading' | 'ready' | 'error'
     image: null,                   // image mode: see setImage*
     generating: false,
@@ -95,6 +166,7 @@ function newState(mode) {
     result: null,
     error: null,
     objectUrls: [],
+    recent: [],                    // the user's latest finished videos
   };
 }
 
@@ -114,6 +186,16 @@ const resLabel = (r) => (r ? String(r).toLowerCase() : '');
 const opts = () => ({ duration: S.duration, resolution: S.resolution, withAudio: S.withAudio });
 const price = (id = S.modelId, o = opts()) => videoCredits(id, S.mode, o);
 
+/** Credits for modelId under current settings (or its fallback duration/resolution). */
+function currentModelPrice(modelId) {
+  const m = videoModelPricing(modelId);
+  if (!m) return null;
+  const d = m.durations?.includes(S.duration) ? S.duration : m.defaultDuration;
+  const r = m.resolutions ? (m.resolutions.includes(S.resolution) ? S.resolution : m.defaultResolution) : null;
+  const a = m.audioMode === 'always' ? true : S.withAudio;
+  return videoCredits(modelId, S.mode, { duration: d, resolution: r, withAudio: a });
+}
+
 /** Keeps duration / resolution / aspect inside what the chosen model offers. */
 function normalizeOptions() {
   const m = model();
@@ -132,7 +214,8 @@ function audioSummary() {
 function summaryLine() {
   const m = model();
   if (!m) return '';
-  return [displayName(S.modelId), durLabel(S.duration), resLabel(S.resolution), audioSummary()].filter(Boolean).join(' · ');
+  const cam = S.page === 'smart' ? CAMERA_MOVES.find((c) => c.id === S.camera)?.label : '';
+  return [displayName(S.modelId), cam, durLabel(S.duration), resLabel(S.resolution), audioSummary()].filter(Boolean).join(' · ');
 }
 
 function toast(type, title, message) {
@@ -142,30 +225,67 @@ function toast(type, title, message) {
 // ── Rendering ───────────────────────────────────────────────────────────
 
 function skeleton() {
-  const c = COPY[S.mode];
+  const c = COPY[S.page];
+  const smart = S.page === 'smart';
   return `
-    <div class="vs" id="vs-root" data-mode="${S.mode}">
+    <div class="vs is-enter" id="vs-root" data-page="${S.page}">
       ${TEXT_TO_VIDEO_AVAILABLE ? '' : `<div class="studio-notice" role="status"><span class="studio-notice-icon">${icon('info', 16)}</span><p>${esc(VIDEO_UNAVAILABLE_NOTICE)}</p></div>`}
 
-      ${S.mode === 'image' ? '<section class="vs-image" id="vs-image" aria-label="Start image"></section>' : ''}
+      <div class="vs-layout">
+        <div class="vs-col">
+        <div class="vs-panel vs-top vs-glass vs-reveal" style="--i:0">
+          ${promptStudioTabs(S.page)}
+          <div class="vs-model" id="vs-model"></div>
 
-      <section class="vs-prompt">
-        <div class="vs-prompt-head">
-          <label class="vs-label" for="vs-prompt-input">${c.promptLabel}</label>
-          <span class="vs-count" id="vs-count">0 / ${MAX_PROMPT}</span>
+          ${S.page === 'image' || smart ? '<section class="vs-image" id="vs-image" aria-label="Start image"></section>' : ''}
+
+          <section class="vs-prompt">
+            <div class="vs-tpl-chip-wrap" id="vs-tpl-chip-wrap"${S.template ? '' : ' hidden'}>
+              ${S.template ? renderTemplateChipHtml(S.template) : ''}
+            </div>
+            <div class="vs-prompt-head">
+              <label class="vs-label" for="vs-prompt-input">${c.promptLabel}</label>
+              <span class="vs-count" id="vs-count">${(S.prompt || '').length} / ${MAX_PROMPT}</span>
+            </div>
+            <div class="vs-pills" aria-label="Prompt helpers">
+              <button type="button" class="vs-pill" data-action="surprise">${icon('sparkles', 13)} Surprise me</button>
+              <button type="button" class="vs-pill" data-action="clear-prompt">${icon('x', 13)} Clear</button>
+            </div>
+            <textarea id="vs-prompt-input" class="vs-textarea" rows="5" maxlength="${MAX_PROMPT}" placeholder="${esc(c.placeholder)}">${esc(S.prompt || '')}</textarea>
+            <div class="vs-examples" aria-label="Example prompts">
+              <span class="vs-examples-label">Try</span>
+              ${c.examples.map(([label], i) => `<button type="button" class="vs-example" data-action="example" data-i="${i}">${esc(label)}</button>`).join('')}
+            </div>
+          </section>
+
         </div>
-        <textarea id="vs-prompt-input" class="vs-textarea" rows="4" maxlength="${MAX_PROMPT}" placeholder="${esc(c.placeholder)}"></textarea>
-      </section>
 
-      <section class="vs-settings" aria-label="Video settings">
-        <div class="vs-bar" id="vs-bar"></div>
-        <p class="vs-note" id="vs-note" aria-live="polite"></p>
-        <div class="vs-picker" id="vs-picker" hidden></div>
-        <div class="vs-sound" id="vs-sound" hidden></div>
-      </section>
+        <div class="vs-panel vs-bottom vs-glass vs-reveal" style="--i:1">
+          <section class="vs-settings" aria-label="Video settings">
+            <div class="vs-bar" id="vs-bar"></div>
+            <p class="vs-note" id="vs-note" aria-live="polite"></p>
+            <div class="vs-sound" id="vs-sound" hidden></div>
+          </section>
 
-      <section class="vs-result" id="vs-result" aria-live="polite"></section>
+          <div class="vs-genbar" id="vs-genbar"></div>
+          <p class="vs-hint vs-keyhint">Ctrl + Enter to generate</p>
+        </div>
+        </div>
+
+        <div class="vs-stage">
+          <div class="vs-preview-head"><span><i aria-hidden="true"></i> PREVIEW STAGE</span><small>Review your render here</small></div>
+          <section class="vs-result vs-reveal" id="vs-result" style="--i:3" aria-live="polite"></section>
+          <section class="vs-opts vs-reveal" id="vs-opts" style="--i:2" aria-label="Output settings"></section>
+          <section class="vs-recent vs-reveal" id="vs-recent" style="--i:4" aria-label="Recent videos" hidden></section>
+        </div>
+      </div>
     </div>`;
+}
+
+/** Credits for one option tile: the current choices with just that one changed (a lookup, never a sum). */
+function optionPrice(change) {
+  const p = price(S.modelId, { ...opts(), ...change });
+  return p == null ? '' : `${p} credits`;
 }
 
 function renderBar() {
@@ -173,47 +293,144 @@ function renderBar() {
   if (!bar) return;
   const m = model();
   const ready = S.pricing === 'ready' && !!m;
-  const nameHtml = `<span class="vs-model-name">${esc(displayName(S.modelId))}</span>${m?.tier ? `<span class="vs-model-tier">${esc(m.tier)}</span>` : ''}`;
+  const meta = VIDEO_MODEL_BY_ID[S.modelId];
 
-  const field = (label, inner, cls = '') => `<div class="vs-field ${cls}"><span class="vs-field-label">${label}</span>${inner}</div>`;
-  const select = (action, values, current, fmt) => `
-    <select class="vs-select" data-action="${action}" aria-label="${action === 'duration' ? 'Duration' : 'Resolution'}">
-      ${values.map((v) => `<option value="${esc(v)}"${v === current ? ' selected' : ''}>${esc(fmt(v))}</option>`).join('')}
-    </select>`;
-
-  let parts = `
-    <button type="button" class="vs-field vs-model-btn" data-action="toggle-picker" aria-expanded="${S.pickerOpen}" aria-controls="vs-picker">
-      <span class="vs-field-label">Model</span>
-      <span class="vs-model-main">${nameHtml}</span>
-      <span class="vs-chev" aria-hidden="true">${icon('chevron-down', 14)}</span>
-    </button>`;
-
-  if (ready && S.mode === 'text' && m.aspects.length > 1) {
-    parts += field('Aspect', `
-      <div class="vs-seg" role="radiogroup" aria-label="Aspect ratio">
-        ${m.aspects.map((a) => `<button type="button" role="radio" aria-checked="${a === S.aspect}" class="vs-seg-btn${a === S.aspect ? ' is-on' : ''}" data-action="aspect" data-value="${a}">${a}</button>`).join('')}
-      </div>`, 'vs-field--aspect');
-  } else if (ready && S.mode === 'image') {
-    parts += field('Aspect', '<span class="vs-static">From your image</span>', 'vs-field--aspect');
+  // ── model grid (left panel): all seven models, one tap to choose
+  const modelEl = root.querySelector('#vs-model');
+  if (modelEl) {
+    const items = getCachedVideoPricing()?.models || [];
+    modelEl.innerHTML = `
+      <div class="vs-field-label vs-model-label">Model</div>
+      <div class="vs-mgrid" role="radiogroup" aria-label="Video model">
+        ${VIDEO_MODELS.map((mm) => {
+          const info = items.find((x) => x.id === mm.id);
+          const on = !info || isOn(mm.id);
+          const selected = mm.id === S.modelId;
+          const badge = info ? SOUND_BADGE[info.audioMode] : '';
+          let priceLabel = '';
+          if (!on) {
+            priceLabel = '<b class="is-warn">Unavailable</b>';
+          } else {
+            const curP = currentModelPrice(mm.id);
+            priceLabel = curP != null ? `${curP} credits` : '';
+          }
+          return `
+            <button type="button" role="radio" aria-checked="${selected}" class="vs-mcard${selected ? ' is-on' : ''}${on ? '' : ' is-off'}" data-action="pick-model" data-id="${mm.id}"${on ? '' : ' disabled aria-disabled="true"'} title="${esc(mm.blurb)}">
+              <span class="vs-swatch vs-swatch--sm" data-model="${mm.id}" aria-hidden="true">${icon('film', 14)}</span>
+              <span class="vs-mcard-name">${esc(mm.name)}${info?.tier ? `<em>${esc(info.tier)}</em>` : ''}</span>
+              <span class="vs-mcard-meta">${priceLabel}</span>
+              ${badge ? `<span class="vs-mcard-badge">${esc(badge)}</span>` : ''}
+            </button>`;
+        }).join('')}
+      </div>
+      <p class="vs-mcard-blurb" id="vs-mcard-blurb">${esc(meta?.blurb || '')}</p>`;
   }
 
+  // ── sound (left panel: prominent segmented switch)
   if (ready) {
-    parts += m.durations.length > 1
-      ? field('Duration', select('duration', m.durations, S.duration, durLabel))
-      : field('Duration', `<span class="vs-static">${durLabel(S.duration)}</span>`);
-    if (m.resolutions) {
-      parts += m.resolutions.length > 1
-        ? field('Resolution', select('resolution', m.resolutions, S.resolution, resLabel))
-        : field('Resolution', `<span class="vs-static">${resLabel(S.resolution)}</span>`);
+    let deltaBadge = '';
+    let explainerNote = '';
+    const audioMode = m.audioMode;
+
+    if (audioMode === 'always') {
+      deltaBadge = '<span class="vs-seg-tag">Included</span>';
+      explainerNote = 'Sound is included with this model. “Without sound” mutes playback here; downloaded file includes the audio track.';
+    } else if (audioMode === 'toggle') {
+      const pOff = videoCredits(S.modelId, S.mode, { duration: S.duration, resolution: S.resolution, withAudio: false });
+      const pOn  = videoCredits(S.modelId, S.mode, { duration: S.duration, resolution: S.resolution, withAudio: true });
+      const delta = (pOn != null && pOff != null) ? (pOn - pOff) : 0;
+      deltaBadge = delta > 0 ? `<span class="vs-seg-tag">+${delta} credits</span>` : '<span class="vs-seg-tag">Free</span>';
+      explainerNote = delta > 0 ? `Native audio generated with video (+${delta} credits).` : 'Native audio generated with video.';
+    } else if (audioMode === 'sound-feature') {
+      const pOff = videoCredits(S.modelId, S.mode, { duration: S.duration, resolution: S.resolution, withAudio: false });
+      const pOn  = videoCredits(S.modelId, S.mode, { duration: S.duration, resolution: S.resolution, withAudio: true });
+      const delta = (pOn != null && pOff != null) ? (pOn - pOff) : 1;
+      deltaBadge = `<span class="vs-seg-tag">+${delta} credit${delta > 1 ? 's' : ''}</span>`;
+      explainerNote = S.withAudio
+        ? `Adds an AI sound-effect track mixed into the video (+${delta} credit${delta > 1 ? 's' : ''}).`
+        : 'Generates a silent video clip.';
     }
-    parts += field('Sound', `
-      <div class="vs-seg" role="radiogroup" aria-label="Sound">
-        <button type="button" role="radio" aria-checked="${!S.withAudio}" class="vs-seg-btn${S.withAudio ? '' : ' is-on'}" data-action="audio" data-value="0">Without sound</button>
-        <button type="button" role="radio" aria-checked="${S.withAudio}" class="vs-seg-btn${S.withAudio ? ' is-on' : ''}" data-action="audio" data-value="1">With sound</button>
-      </div>`, 'vs-field--sound');
+
+    bar.innerHTML = `
+      <div class="vs-sound-control">
+        <div class="vs-sound-head">
+          <span class="vs-field-label">Sound</span>
+          <span class="vs-sound-badge-mode">${esc(SOUND_BADGE[audioMode] || '')}</span>
+        </div>
+        <div class="vs-segmented vs-segmented--sound" role="radiogroup" aria-label="Audio mode">
+          <button type="button" role="radio" aria-checked="${!S.withAudio}" class="vs-seg-btn${!S.withAudio ? ' is-on' : ''}" data-action="audio" data-value="0">
+            ${icon('volume-x', 14)}
+            <span>Without sound</span>
+          </button>
+          <button type="button" role="radio" aria-checked="${S.withAudio}" class="vs-seg-btn${S.withAudio ? ' is-on' : ''}" data-action="audio" data-value="1">
+            ${icon('volume-2', 14)}
+            <span>With sound</span>
+            ${deltaBadge}
+          </button>
+        </div>
+        <p class="vs-sound-explainer">${icon('info', 12)} <span>${esc(explainerNote)}</span></p>
+      </div>`;
+  } else {
+    bar.innerHTML = '';
   }
 
-  bar.innerHTML = `<div class="vs-bar-fields">${parts}</div>${generateButtonHtml()}`;
+  // ── output settings (stage): camera (Smart Shot), aspect, duration, resolution — big tiles, like the Image studio
+  const optsEl = root.querySelector('#vs-opts');
+  if (optsEl) {
+    let html = '';
+    if (S.page === 'smart') {
+      html += `
+        <div class="vs-opt-block">
+          <div class="vs-opt-head"><span>Camera move</span><span>Motion rig</span></div>
+          <div class="vs-cam-grid" role="radiogroup" aria-label="Camera move">
+            ${CAMERA_MOVES.map((c) => `
+              <button type="button" role="radio" aria-checked="${c.id === S.camera}" class="vs-cam${c.id === S.camera ? ' is-on' : ''}" data-action="camera" data-value="${c.id}">
+                <span class="cam-glyph cam-glyph--${c.glyph}" aria-hidden="true"><i></i></span>
+                <b>${esc(c.label)}</b>
+              </button>`).join('')}
+          </div>
+          <div class="vs-opt-row vs-opt-row--chips">
+            <div class="vs-group"><span class="vs-field-label">Shot size</span>
+              <div class="vs-chips" role="radiogroup" aria-label="Shot size">${SHOT_SIZES.map((x) => `<button type="button" role="radio" aria-checked="${x.id === S.shot}" class="vs-chip${x.id === S.shot ? ' is-on' : ''}" data-action="shot" data-value="${x.id}">${esc(x.label)}</button>`).join('')}</div></div>
+            <div class="vs-group"><span class="vs-field-label">Camera speed</span>
+              <div class="vs-chips" role="radiogroup" aria-label="Camera speed">${SHOT_SPEEDS.map((x) => `<button type="button" role="radio" aria-checked="${x.id === S.speed}" class="vs-chip${x.id === S.speed ? ' is-on' : ''}${S.camera === 'static' ? ' is-dim' : ''}" data-action="speed" data-value="${x.id}">${esc(x.label)}</button>`).join('')}</div></div>
+          </div>
+        </div>`;
+    }
+    if (ready) {
+      const ratioGlyph = (a) => { const [w, h] = a.split(':').map(Number); return `<i class="vs-ratio" style="--w:${w};--h:${h}" aria-hidden="true"></i>`; };
+      if (S.mode === 'text' && m.aspects.length > 1) {
+        html += `
+          <div class="vs-opt-block">
+            <div class="vs-opt-head"><span>Aspect ratio</span><span>Output canvas</span></div>
+            <div class="vs-tiles vs-tiles--${Math.min(m.aspects.length, 3)}" role="radiogroup" aria-label="Aspect ratio">
+              ${m.aspects.map((a) => `<button type="button" role="radio" aria-checked="${a === S.aspect}" class="vs-otile${a === S.aspect ? ' is-on' : ''}" data-action="aspect" data-value="${a}">${ratioGlyph(a)}<b>${a}</b><small>${esc(ASPECT_HINT[a] || '')}</small></button>`).join('')}
+            </div>
+          </div>`;
+      } else if (S.mode === 'image') {
+        html += `<div class="vs-opt-block"><div class="vs-opt-head"><span>Aspect ratio</span><span>Output canvas</span></div><p class="vs-static">The video keeps your image's own shape.</p></div>`;
+      }
+      const dur = m.durations.length > 1
+        ? `<div class="vs-tiles vs-tiles--${Math.min(m.durations.length, 4)}" role="radiogroup" aria-label="Duration">${m.durations.map((d) => `<button type="button" role="radio" aria-checked="${d === S.duration}" class="vs-otile vs-otile--sm${d === S.duration ? ' is-on' : ''}" data-action="duration" data-value="${d}"><b>${durLabel(d)}</b><small>${esc(optionPrice({ duration: d }))}</small></button>`).join('')}</div>`
+        : `<p class="vs-static">${durLabel(S.duration)} clips</p>`;
+      const res = m.resolutions
+        ? (m.resolutions.length > 1
+          ? `<div class="vs-tiles vs-tiles--${Math.min(m.resolutions.length, 4)}" role="radiogroup" aria-label="Resolution">${m.resolutions.map((r) => `<button type="button" role="radio" aria-checked="${r === S.resolution}" class="vs-otile vs-otile--sm${r === S.resolution ? ' is-on' : ''}" data-action="resolution" data-value="${esc(r)}"><b>${resLabel(r)}</b><small>${esc(optionPrice({ resolution: r }))}</small></button>`).join('')}</div>`
+          : `<p class="vs-static">${resLabel(S.resolution)}</p>`)
+        : '';
+      html += `
+        <div class="vs-opt-row">
+          <div class="vs-opt-block"><div class="vs-opt-head"><span>Duration</span><span>Clip length</span></div>${dur}</div>
+          ${res ? `<div class="vs-opt-block"><div class="vs-opt-head"><span>Resolution</span><span>Sharpness</span></div>${res}</div>` : ''}
+        </div>`;
+    } else if (!html) {
+      html = '<div class="vs-opt-skel" aria-hidden="true"><span></span><span></span><span></span></div>';
+    }
+    optsEl.innerHTML = html;
+  }
+
+  const gen = root.querySelector('#vs-genbar');
+  if (gen) gen.innerHTML = generateButtonHtml();
 }
 
 function generateLabel() {
@@ -232,14 +449,14 @@ function generateDisabled() {
 }
 
 function generateButtonHtml() {
-  return `<button type="button" class="vs-generate" id="vs-generate" data-action="generate"${generateDisabled() ? ' disabled' : ''}>${icon('film', 16)}<span>${esc(generateLabel())}</span></button>`;
+  return `<button type="button" class="vs-generate" id="vs-generate" data-action="generate"${generateDisabled() ? ' disabled' : ''}><span class="vs-generate-shine" aria-hidden="true"></span>${icon('film', 16)}<span>${esc(generateLabel())}</span></button>`;
 }
 
 function refreshGenerate() {
   const btn = root.querySelector('#vs-generate');
   if (!btn) return;
   btn.disabled = generateDisabled();
-  btn.querySelector('span').textContent = generateLabel();
+  btn.querySelector('span:last-child').textContent = generateLabel();
 }
 
 function renderNote() {
@@ -258,39 +475,6 @@ function renderNote() {
   if (S.pricing === 'error') {
     el.innerHTML = `${esc(text)} <button type="button" class="vs-link" data-action="retry-pricing">Retry</button>`;
   }
-}
-
-function audioTag(m) {
-  if (m.audioMode === 'always') return 'Sound included';
-  if (m.audioMode === 'toggle') return 'Optional sound';
-  return 'Sound effects add-on';
-}
-
-function renderPicker() {
-  const el = root.querySelector('#vs-picker');
-  if (!el) return;
-  el.hidden = !S.pickerOpen;
-  if (!S.pickerOpen) return;
-  const items = getCachedVideoPricing()?.models || [];
-  el.innerHTML = `
-    <div class="vs-picker-grid" role="radiogroup" aria-label="Video model">
-      ${VIDEO_MODELS.map((meta) => {
-        const m = items.find((x) => x.id === meta.id);
-        const on = !!m && isOn(meta.id);
-        const selected = meta.id === S.modelId;
-        // Price at this model's own default length/resolution, with the current sound choice.
-        const p = m ? price(meta.id, { duration: m.defaultDuration, resolution: m.defaultResolution, withAudio: S.withAudio }) : null;
-        return `
-          <button type="button" role="radio" aria-checked="${selected}" class="vs-tile${selected ? ' is-on' : ''}${on ? '' : ' is-off'}" data-action="pick-model" data-id="${meta.id}"${on ? '' : ' aria-disabled="true"'}>
-            <span class="vs-tile-top">
-              <span class="vs-tile-name">${esc(m?.label || meta.name)}${m?.tier ? `<span class="vs-model-tier">${esc(m.tier)}</span>` : ''}</span>
-              <span class="vs-tile-price">${on ? (p == null ? '' : `${p} credits`) : 'Unavailable'}</span>
-            </span>
-            <span class="vs-tile-blurb">${esc(meta.blurb)}</span>
-            ${m ? `<span class="vs-tile-tag">${audioTag(m)}${on && m ? ` · ${durLabel(m.defaultDuration)}${m.defaultResolution ? ` · ${resLabel(m.defaultResolution)}` : ''}` : ''}</span>` : ''}
-          </button>`;
-      }).join('')}
-    </div>`;
 }
 
 function renderSound() {
@@ -313,11 +497,21 @@ function renderSound() {
 function renderImage() {
   const el = root.querySelector('#vs-image');
   if (!el) return;
+  const smart = S.page === 'smart';
+  const useImage = S.page === 'image' || (smart && S.mode === 'image');
+  const sourceSwitch = smart ? `
+    <div class="vs-group"><span class="vs-field-label">Start from</span>
+      <div class="vs-chips" role="radiogroup" aria-label="Start from">
+        <button type="button" role="radio" aria-checked="${!useImage}" class="vs-chip${useImage ? '' : ' is-on'}" data-action="smart-source" data-value="text">${icon('type', 13)} Text only</button>
+        <button type="button" role="radio" aria-checked="${useImage}" class="vs-chip${useImage ? ' is-on' : ''}" data-action="smart-source" data-value="image">${icon('image', 13)} A start image</button>
+      </div>
+    </div>` : '';
+  if (!useImage) { el.innerHTML = sourceSwitch; return; }
   const im = S.image;
   const lim = limits();
   const hint = `JPG, PNG or WebP · up to ${Math.round(lim.maxBytes / 1048576)} MB · at least ${lim.minSide}px on each side`;
   if (!im) {
-    el.innerHTML = `
+    el.innerHTML = `${sourceSwitch}
       <div class="vs-drop" id="vs-drop">
         <span class="vs-drop-icon" aria-hidden="true">${icon('image', 22)}</span>
         <div class="vs-drop-text">
@@ -334,7 +528,7 @@ function renderImage() {
     return;
   }
   const status = im.status === 'uploading' ? 'Uploading…' : im.status === 'checking' ? 'Loading…' : '';
-  el.innerHTML = `
+  el.innerHTML = `${sourceSwitch}
     <div class="vs-picked${im.status === 'error' ? ' is-error' : ''}">
       <div class="vs-thumb">${im.previewUrl ? `<img src="${esc(im.previewUrl)}" alt="Your start image">` : ''}</div>
       <div class="vs-picked-info">
@@ -501,16 +695,35 @@ function ratioOf(r) {
   return r.aspect === '9:16' ? { css: '9 / 16', n: 0.5625 } : { css: '16 / 9', n: 16 / 9 };
 }
 
+/** Shape of the stage: the chosen aspect (text) or the picture's own shape (image). */
+function stageRatio() {
+  if (S.mode === 'image' && S.image?.width && S.image?.height) return { css: `${S.image.width} / ${S.image.height}`, n: S.image.width / S.image.height };
+  return S.aspect === '9:16' ? { css: '9 / 16', n: 0.5625 } : { css: '16 / 9', n: 16 / 9 };
+}
+
+function soundStepsOn() {
+  return model()?.audioMode === 'sound-feature' && S.withAudio;
+}
+
+const STEP_LABEL = { queued: 'Queued', rendering: 'Rendering', sound: 'Sound effect', merging: 'Mixing' };
+
 function renderResult() {
   const el = root.querySelector('#vs-result');
   if (!el) return;
 
   if (S.generating) {
+    const ratio = stageRatio();
+    const steps = ['queued', 'rendering', ...(soundStepsOn() ? ['sound', 'merging'] : [])];
     el.innerHTML = `
-      <div class="vs-card vs-progress">
-        <div class="vs-progress-bar"><span id="vs-progress-fill" style="width:6%"></span></div>
-        <p class="vs-progress-text" id="vs-progress-text">${STAGE_COPY.queued}</p>
-        <p class="vs-hint">Elapsed <span id="vs-elapsed">0s</span> · This usually takes a few minutes and you can leave this page open. If it fails, your credits are refunded.</p>
+      <div class="vs-canvas vs-canvas--busy" style="--ar:${ratio.css};--ar-n:${ratio.n}">
+        <span class="vs-scan" aria-hidden="true"></span>
+        <div class="vs-busy">
+          <span class="vs-orb" aria-hidden="true"></span>
+          <p class="vs-progress-text" id="vs-progress-text">${STAGE_COPY.queued}</p>
+          <div class="vs-progress-bar"><span id="vs-progress-fill" style="width:6%"></span></div>
+          <ol class="vs-steps" id="vs-steps">${steps.map((k) => `<li data-step="${k}">${STEP_LABEL[k]}</li>`).join('')}</ol>
+          <p class="vs-hint">Elapsed <span id="vs-elapsed">0s</span> · usually a few minutes. You can leave this page open. If it fails, your credits are refunded.</p>
+        </div>
       </div>`;
     updateProgress();
     return;
@@ -534,13 +747,13 @@ function renderResult() {
     if (r.muted) notes.push('You chose “Without sound”, so this plays muted here. The downloaded file still contains the audio track.');
     if (r.audioError) notes.push(r.audioError);
     el.innerHTML = `
-      <div class="vs-card vs-done">
-        <div class="vs-player" id="vs-player" style="--ar:${ratio.css};--ar-n:${ratio.n}">
+      <div class="vs-done">
+        <div class="vs-canvas vs-canvas--done" id="vs-player" style="--ar:${ratio.css};--ar-n:${ratio.n}">
           <video id="vs-video" src="${esc(r.url)}" controls playsinline loop autoplay muted preload="auto"></video>
         </div>
         <div class="vs-done-row">
           <p class="vs-done-line">${esc(r.summary)}</p>
-          <button type="button" class="vs-btn" data-action="download">${icon('download', 14)} ${r.muted ? 'Download (audio track included)' : 'Download'}</button>
+          <button type="button" class="vs-btn vs-btn--primary" data-action="download">${icon('download', 14)} ${r.muted ? 'Download (audio track included)' : 'Download'}</button>
         </div>
         ${notes.map((n) => `<p class="vs-note${n === r.audioError ? ' is-warn' : ''}">${esc(n)}</p>`).join('')}
       </div>`;
@@ -563,7 +776,67 @@ function renderResult() {
     video.play().catch(() => {});
     return;
   }
-  el.innerHTML = `<div class="vs-card vs-empty"><span aria-hidden="true">${icon('film', 22)}</span><p>Your video will appear here.</p></div>`;
+  const ratio = stageRatio();
+  el.innerHTML = `
+    <div class="vs-canvas vs-canvas--empty" style="--ar:${ratio.css};--ar-n:${ratio.n}">
+      <span class="vs-aurora vs-aurora--a" aria-hidden="true"></span><span class="vs-aurora vs-aurora--b" aria-hidden="true"></span>
+      <span class="vs-film vs-film--1" aria-hidden="true"></span><span class="vs-film vs-film--2" aria-hidden="true"></span><span class="vs-film vs-film--3" aria-hidden="true"></span>
+      <div class="vs-empty-inner">
+        <span class="vs-empty-icon" aria-hidden="true">${icon('film', 26)}</span>
+        <strong>Your video will appear here</strong>
+        <span>${esc(summaryLine() || 'Write a prompt and press Generate.')}</span>
+      </div>
+    </div>`;
+}
+
+/** Re-draws only the empty preview (its shape follows the aspect choice); never touches a running or finished job. */
+function refreshStage() {
+  if (!S.generating && !S.result && !S.error) renderResult();
+}
+
+// ── Recent videos ───────────────────────────────────────────────────────
+
+function renderRecent() {
+  const el = root?.querySelector('#vs-recent');
+  if (!el) return;
+  const items = S.recent || [];
+  el.hidden = items.length === 0;
+  if (!items.length) { el.innerHTML = ''; return; }
+  el.innerHTML = `
+    <div class="vs-recent-head"><span class="vs-label">Recent videos</span></div>
+    <div class="vs-recent-row">
+      ${items.map((g, i) => `
+        <button type="button" class="vs-recent-item" data-action="play-recent" data-i="${i}" title="${esc((g.prompt || '').slice(0, 120))}">
+          <video src="${esc(g.output_url)}#t=0.1" muted loop playsinline preload="metadata" tabindex="-1" disablepictureinpicture disableremoteplayback controlslist="nodownload noremoteplayback nofullscreen"></video>
+          <span class="vs-recent-cap">${esc((g.prompt || 'Video').slice(0, 48))}</span>
+        </button>`).join('')}
+    </div>`;
+  const reduce = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  el.querySelectorAll('.vs-recent-item').forEach((item) => {
+    const v = item.querySelector('video');
+    const play = () => {
+      if (reduce) return;
+      el.querySelectorAll('video').forEach((o) => { if (o !== v) o.pause(); }); // one preview at a time
+      v.play().catch(() => {});
+    };
+    item.addEventListener('mouseenter', play);
+    item.addEventListener('focus', play);
+    item.addEventListener('mouseleave', () => v.pause());
+    item.addEventListener('blur', () => v.pause());
+  });
+}
+
+async function loadRecent() {
+  const mine = S;
+  try {
+    const rows = await getMyGenerations();
+    if (S !== mine) return;
+    mine.recent = rows.filter((g) => g.type === 'video' && g.status === 'complete' && g.output_url).slice(0, 8);
+  } catch {
+    if (S !== mine) return;
+    mine.recent = []; // signed out or offline: the strip simply stays hidden
+  }
+  renderRecent();
 }
 
 function updateProgress() {
@@ -573,6 +846,9 @@ function updateProgress() {
   text.textContent = STAGE_COPY[S.stage] || STAGE_COPY.rendering;
   const elapsed = root.querySelector('#vs-elapsed');
   if (elapsed) elapsed.textContent = `${secs}s`;
+  const stepEls = [...root.querySelectorAll('#vs-steps li')];
+  const at = stepEls.findIndex((li) => li.dataset.step === S.stage);
+  stepEls.forEach((li, i) => { li.classList.toggle('is-done', at > i); li.classList.toggle('is-now', at === i); });
   const fill = root.querySelector('#vs-progress-fill');
   if (fill) {
     const pct = S.stage === 'merging' ? 96 : S.stage === 'sound' ? 90 : S.stage === 'queued' ? Math.min(14, 6 + secs * 0.2) : Math.min(86, 14 + secs * 0.35);
@@ -604,7 +880,6 @@ function renderAll() {
   renderImage();
   renderBar();
   renderNote();
-  renderPicker();
   renderSound();
   renderResult();
 }
@@ -612,7 +887,6 @@ function renderAll() {
 function renderSettings() {
   renderBar();
   renderNote();
-  renderPicker();
   renderSound();
 }
 
@@ -624,20 +898,20 @@ function selectModel(id) {
   S.modelId = id;
   prefs.modelId = id;
   normalizeOptions();
-  S.pickerOpen = false;
   renderSettings();
 }
 
 async function generate() {
   if (generateDisabled()) return;
-  const prompt = root.querySelector('#vs-prompt-input').value.trim();
-  if (!prompt) {
-    toast('info', 'Enter a prompt', S.mode === 'image' ? 'Describe how the picture should move.' : 'Describe the scene first.');
+  const typed = root.querySelector('#vs-prompt-input').value.trim();
+  const prompt = S.page === 'smart' && typed ? composeSmartShotPrompt(typed, S) : typed;
+  if (!typed) {
+    toast('info', 'Enter a prompt', S.mode === 'image' && S.page === 'image' ? 'Describe how the picture should move.' : 'Describe the scene first.');
     root.querySelector('#vs-prompt-input').focus();
     return;
   }
   const m = model();
-  const sound = needsSoundPrompt() ? (root.querySelector('#vs-sound-input')?.value.trim() || prompt).slice(0, MAX_SOUND_PROMPT) : '';
+  const sound = needsSoundPrompt() ? (root.querySelector('#vs-sound-input')?.value.trim() || typed).slice(0, MAX_SOUND_PROMPT) : '';
   const snapshot = {
     modelId: S.modelId, mode: S.mode, duration: S.duration, resolution: S.resolution, withAudio: S.withAudio,
     aspect: S.aspect, prompt, imageWidth: S.image?.width, imageHeight: S.image?.height,
@@ -650,7 +924,6 @@ async function generate() {
   S.result = null;
   S.stage = 'queued';
   S.startedAt = Date.now();
-  S.pickerOpen = false;
   renderSettings();
   renderResult();
   refreshGenerate();
@@ -690,6 +963,7 @@ async function generate() {
       renderResult();
       refreshGenerate();
       refreshCredits();
+      if (mine.result) loadRecent();
     }
   }
 }
@@ -698,9 +972,80 @@ function onClick(e) {
   const t = e.target.closest('[data-action]');
   if (!t || !root.contains(t)) return;
   const a = t.dataset.action;
-  if (a === 'toggle-picker') { S.pickerOpen = !S.pickerOpen; renderBar(); renderPicker(); }
-  else if (a === 'pick-model') selectModel(t.dataset.id);
-  else if (a === 'aspect') { S.aspect = t.dataset.value; renderBar(); refreshGenerate(); }
+  if (a === 'pick-model') selectModel(t.dataset.id);
+  else if (a === 'back-templates') {
+    e.preventDefault();
+    document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'video' }));
+  }
+  else if (a === 'remove-template') {
+    S.template = null;
+    const wrap = root.querySelector('#vs-tpl-chip-wrap');
+    if (wrap) {
+      wrap.innerHTML = '';
+      wrap.hidden = true;
+    }
+    const url = new URL(location.href);
+    if (url.searchParams.has('template')) {
+      url.searchParams.delete('template');
+      history.replaceState({ ...history.state, template: undefined }, '', url.pathname + (url.search || ''));
+    }
+  }
+  else if (a === 'tab') {
+    const targetView = t.dataset.view;
+    const promptVal = root.querySelector('#vs-prompt-input')?.value || S.prompt;
+    document.dispatchEvent(new CustomEvent('nav:navigate', {
+      detail: {
+        view: targetView,
+        initialPrompt: promptVal,
+        initialModel: S.modelId,
+        initialAspect: S.aspect,
+        initialTemplate: S.template?.id,
+      }
+    }));
+  }
+  else if (a === 'camera') { S.camera = t.dataset.value; renderBar(); refreshStage(); }
+  else if (a === 'shot') { S.shot = t.dataset.value; renderBar(); }
+  else if (a === 'speed') { S.speed = t.dataset.value; renderBar(); }
+  else if (a === 'smart-source') {
+    const next = t.dataset.value === 'image' ? 'image' : 'text';
+    if (S.mode !== next) { S.mode = next; normalizeOptions(); renderAll(); }
+  }
+  else if (a === 'surprise') {
+    const list = COPY[S.page].examples;
+    const ex = list[Math.floor(Math.random() * list.length)];
+    const ta = root.querySelector('#vs-prompt-input');
+    ta.value = ex[1]; S.prompt = ex[1]; S.soundTouched = false;
+    root.querySelector('#vs-count').textContent = `${S.prompt.length} / ${MAX_PROMPT}`;
+    renderSound(); ta.focus();
+  }
+  else if (a === 'clear-prompt') {
+    const ta = root.querySelector('#vs-prompt-input');
+    ta.value = ''; S.prompt = ''; S.soundTouched = false;
+    root.querySelector('#vs-count').textContent = `0 / ${MAX_PROMPT}`;
+    renderSound(); ta.focus();
+  }
+  else if (a === 'aspect') { S.aspect = t.dataset.value; renderBar(); refreshGenerate(); refreshStage(); }
+  else if (a === 'duration') { S.duration = Number(t.dataset.value); renderSettings(); refreshStage(); }
+  else if (a === 'resolution') { S.resolution = t.dataset.value; renderSettings(); refreshStage(); }
+  else if (a === 'example') {
+    const ex = COPY[S.page].examples[Number(t.dataset.i)];
+    const ta = root.querySelector('#vs-prompt-input');
+    if (ex && ta) {
+      ta.value = ex[1]; S.prompt = ex[1]; S.soundTouched = false;
+      root.querySelector('#vs-count').textContent = `${S.prompt.length} / ${MAX_PROMPT}`;
+      renderSound();
+      ta.focus();
+    }
+  }
+  else if (a === 'play-recent') {
+    const g = S.recent[Number(t.dataset.i)];
+    if (g && !S.generating) {
+      S.error = null;
+      S.result = { url: g.output_url, mode: 'text', aspect: '16:9', muted: false, summary: (g.prompt || 'Video').slice(0, 140) };
+      renderResult();
+      root.querySelector('#vs-result')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
   else if (a === 'audio') {
     S.withAudio = t.dataset.value === '1';
     prefs.withAudio = S.withAudio;
@@ -734,8 +1079,16 @@ function onInput(e) {
 }
 
 function onKeyDown(e) {
+  // Model grid: arrow keys move between the cards (Enter / Space chooses one), like a radio group.
+  if (e.target.matches?.('.vs-mcard') && ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(e.key)) {
+    const cards = [...root.querySelectorAll('.vs-mcard:not(:disabled)')];
+    const i = cards.indexOf(e.target);
+    const next = cards[(i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1) + cards.length) % cards.length];
+    if (next) { e.preventDefault(); next.focus(); }
+    return;
+  }
   if (e.target.id === 'vs-prompt-input' && (e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); generate(); }
-  if (e.key === 'Escape') { closeLibrary(); if (S.pickerOpen) { S.pickerOpen = false; renderBar(); renderPicker(); } }
+  if (e.key === 'Escape') closeLibrary();
 }
 
 function bindDrop() {
@@ -770,14 +1123,30 @@ function loadPricing() {
 
 // ── Mount ───────────────────────────────────────────────────────────────
 
-function mountStudio(container, mode, options = {}) {
+function mountStudio(container, page, options = {}) {
   if (S?.timer) clearInterval(S.timer);
   closeLibrary();
   if (S) revokeObjectUrls();
-  S = newState(mode);
+  S = newState(page);
   root = null;
 
-  const c = COPY[mode];
+  const tplId = options.template || options.initialTemplate;
+  if (tplId && VIDEO_TEMPLATE_BY_ID[tplId]) {
+    const tpl = VIDEO_TEMPLATE_BY_ID[tplId];
+    S.template = tpl;
+    S.prompt = tpl.prompt;
+    if (tpl.ratio) S.aspect = tpl.ratio;
+  }
+  const modelIdParam = options.model || options.initialModel;
+  if (modelIdParam && VIDEO_MODEL_BY_ID[modelIdParam]) {
+    S.modelId = modelIdParam;
+    prefs.modelId = modelIdParam;
+  }
+  if (options.initialCamera && CAMERA_MOVES.some((c) => c.id === options.initialCamera)) S.camera = options.initialCamera;
+  if (options.initialAspect && !S.template) S.aspect = options.initialAspect;
+  if (options.initialPrompt && !S.template) S.prompt = options.initialPrompt;
+
+  const c = COPY[page];
   // "from N credits": the cheapest option on offer, read from the server's price table (never typed here).
   container.innerHTML = buildToolPageShell({
     eyebrow: 'Video', title: c.title, sub: c.sub, bodyId: 'vs-body',
@@ -794,14 +1163,17 @@ function mountStudio(container, mode, options = {}) {
   document.addEventListener('keydown', onEscape);
   bindDrop();
 
-  if (options.initialModel && VIDEO_MODEL_BY_ID[options.initialModel]) { S.modelId = options.initialModel; prefs.modelId = options.initialModel; }
-  if (options.initialAspect === '9:16' || options.initialAspect === '16:9') S.aspect = options.initialAspect;
   const ta = root.querySelector('#vs-prompt-input');
-  if (options.initialPrompt) { S.prompt = options.initialPrompt; ta.value = options.initialPrompt; root.querySelector('#vs-count').textContent = `${S.prompt.length} / ${MAX_PROMPT}`; }
+  if (ta && S.prompt) {
+    ta.value = S.prompt;
+    root.querySelector('#vs-count').textContent = `${S.prompt.length} / ${MAX_PROMPT}`;
+  }
 
   renderAll();
   loadPricing();
-  if (mode === 'image' && options.initialImageUrl) useUrl(options.initialImageUrl, options.initialImageName || 'Image from your library');
+  loadRecent();
+  setTimeout(() => root?.classList.remove('is-enter'), 1200);
+  if (page === 'image' && options.initialImageUrl) useUrl(options.initialImageUrl, options.initialImageName || 'Image from your library');
 }
 
 function onEscape(e) {
@@ -817,4 +1189,9 @@ export function mountVideoStudio(container, options = {}) {
 /** /video/image */
 export function mountImageToVideoStudio(container, options = {}) {
   mountStudio(container, 'image', options);
+}
+
+/** /video/smart-shot */
+export function mountSmartShotStudio(container, options = {}) {
+  mountStudio(container, 'smart', options);
 }

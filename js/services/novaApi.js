@@ -308,14 +308,34 @@ export async function generateVideo(opts = {}) {
     withAudio = false, soundPrompt = '',
     onStage, shouldContinue = () => true, timeoutMs = VIDEO_POLL_TIMEOUT_MS,
   } = opts;
+  return runVideoJob({
+    mode, prompt, model, aspectRatio, duration, resolution, imageUrl,
+    withAudio: !!withAudio, soundType: 'effects', soundPrompt,
+  }, { onStage, shouldContinue, timeoutMs });
+}
 
-  const init = await apiFetch('/api/video', {
-    method: 'POST',
-    body: JSON.stringify({
-      mode, prompt, model, aspectRatio, duration, resolution, imageUrl,
-      withAudio: !!withAudio, soundType: 'effects', soundPrompt,
-    }),
-  });
+/**
+ * Edit Video, Motion Sync, Lip Sync, Relight: starts the job with the uploaded files' URLs and waits for it
+ * the same way as generateVideo. The server reads the real length of the clip and prices it from that.
+ */
+export async function generateVideoTool(opts = {}) {
+  const { tool, prompt = '', videoUrl = null, imageUrl = null, audioUrl = null, referenceImageUrl = null, options = {},
+    onStage, shouldContinue = () => true, timeoutMs = VIDEO_POLL_TIMEOUT_MS } = opts;
+  return runVideoJob({ tool, prompt, videoUrl, imageUrl, audioUrl, referenceImageUrl, options }, { onStage, shouldContinue, timeoutMs });
+}
+
+/** Uploads the user's own video / audio / image file for a video tool straight to storage. */
+export async function uploadVideoToolFile(file, kind) {
+  return uploadOriginalFile(file, '/api/video', kind);
+}
+
+/** Asks the server what it really found in an uploaded file (length, size, shape) — used to show the true price before generating. */
+export async function inspectVideoToolFile(kind, url) {
+  return apiFetch('/api/video', { method: 'POST', body: JSON.stringify({ action: 'inspect', kind, url }) });
+}
+
+async function runVideoJob(body, { onStage, shouldContinue, timeoutMs }) {
+  const init = await apiFetch('/api/video', { method: 'POST', body: JSON.stringify(body) });
   const generationId = init.generationId;
   if (!generationId) throw { error: 'Invalid response from the video service.' };
 
@@ -329,7 +349,7 @@ export async function generateVideo(opts = {}) {
       const s = await apiFetch(`/api/video-status?generationId=${encodeURIComponent(generationId)}`, { method: 'GET' });
       consecutiveErrors = 0;
       if (s.status === 'complete' && s.videoUrl) {
-        return { videoUrl: s.videoUrl, audio: s.audio, muted: !!s.muted, audioError: s.audioError || null, credits_deducted: init.credits_deducted };
+        return { videoUrl: s.videoUrl, audio: s.audio, muted: !!s.muted, audioError: s.audioError || null, credits_deducted: init.credits_deducted, seconds: s.seconds };
       }
       if (s.status === 'failed') {
         throw { jobFailed: true, error: s.error || 'Video generation failed. Your credits have been refunded.' };
@@ -370,10 +390,10 @@ export async function uploadEditSourceImage(file) {
   return uploadOriginalImage(file, '/api/image-tools');
 }
 
-async function uploadOriginalImage(file, endpoint) {
+async function uploadOriginalFile(file, endpoint, kind = 'image') {
   const init = await apiFetch(endpoint, {
     method: 'POST',
-    body: JSON.stringify({ action: 'upload-url', contentType: file.type, size: file.size }),
+    body: JSON.stringify({ action: 'upload-url', kind, contentType: file.type, size: file.size }),
   });
   let put;
   try {
@@ -381,9 +401,10 @@ async function uploadOriginalImage(file, endpoint) {
   } catch {
     throw { error: 'The upload was interrupted. Check your connection and try again.' };
   }
-  if (!put.ok) throw { error: 'The image could not be uploaded. Please try again.' };
+  if (!put.ok) throw { error: `The ${kind === 'image' ? 'image' : kind === 'video' ? 'video' : 'audio file'} could not be uploaded. Please try again.` };
   return { url: init.publicUrl };
 }
+const uploadOriginalImage = (file, endpoint) => uploadOriginalFile(file, endpoint, 'image');
 
 /**
  * Joins a "notify me" waitlist for a not-yet-live tool via /api/site (POST).

@@ -5,8 +5,8 @@
 import { animate } from '../motion.js';
 import { icon } from '../services/icons.js';
 import { toolsForSection } from '../services/toolsConfig.js';
-import { TEMPLATES } from '../data/templates.js';
 import { mountVideoLanding } from './VideoLanding.js';
+import { TEMPLATES } from '../data/templates.js';
 import { viewToPath } from '../services/routes.js';
 import { getCurrentUser } from '../services/supabaseClient.js';
 import { getMyGenerations } from '../services/generations.js';
@@ -25,9 +25,9 @@ const COPY = {
     sub: 'Synthesize photorealistic imagery from text, isolate and replace backgrounds, generate variations, and upscale fine details with precision.',
   },
   video: {
-    eyebrow: 'CINEMATIC VIDEO SUITE',
-    title: 'Cinematic AI Video Tools',
-    sub: 'Plan scenes, camera movement, and neural video generation with temporal consistency.',
+    eyebrow: 'GENERATIVE VIDEO SUITE',
+    title: 'AI Video Studio',
+    sub: 'Turn a prompt or a picture into a clip, direct the camera, edit your footage, match motion and lips, and re-light a scene — with a choice of leading video models.',
   },
   chat: {
     eyebrow: 'YIENO AI ASSISTANT',
@@ -55,6 +55,7 @@ const TOOL_MEDIA = {
   editImage:       { treatment: 'duo',    images: ['/template-previews/fashion-editorial-pose.jpg', '/template-previews/fashion-streetwear.jpg'] },
   changeBg:        { treatment: 'cutout', images: ['/template-previews/product-sneaker-studio.jpg'] },
   faceSwap:        { treatment: 'hero',   images: ['/template-previews/portrait-studio-headshot.jpg'] },
+
 
 };
 const MEDIA_CLASS = { duo: ' nm-studio-card-media--duo', framed: ' nm-studio-card-media--framed', cutout: ' nm-studio-card-media--cutout' };
@@ -295,9 +296,8 @@ export function mountStudioSection(container, section) {
 // Video are the flagships, Sound and Chat the compact row), the user's own
 // recent creations, one masonry of starter templates, and a typographic index
 // of every tool. Nothing here is a claim the product can't back: counts come
-// from toolsConfig.js / TEMPLATES, "Jump back in" is the user's real Library
-// data, and no studio is labelled "Live" (Video's backend is currently a stub,
-// so the card states only how many tools it has).
+// from toolsConfig.js / TEMPLATES, and "Jump back in" is the user's real Library
+// data. The video tools card links to the live video studio.
 
 // Template picks for the masonry — a spread of shapes/subjects, no logo tiles.
 const HUB_TEMPLATE_IDS = [
@@ -473,8 +473,8 @@ export const CINEMA_CAMERA_PRESETS = [
 ];
 
 export const MOTION_PREVIEW_DATA = {
-  title: 'Motion transfer (coming soon)',
-  subtitle: 'An illustration of the idea: take the movement from one clip and apply it to a new scene. This tool is not available yet.',
+  title: 'Motion Sync',
+  subtitle: 'Move a character from your image with the action in a reference clip. The clips below are illustrations, not generated results.',
   source: {
     label: 'Reference clip',
     badge: 'Reference',
@@ -487,7 +487,7 @@ export const MOTION_PREVIEW_DATA = {
     badge: 'Example',
     clip: '/videos/showcase/video_03_cyberpunk_portrait.mp4',
     poster: '/template-previews/portrait-cinematic-closeup.jpg',
-    meta: 'Example output (illustration, not a live feature)',
+    meta: 'Sample clip (illustration)',
   },
   metrics: [],
 };
@@ -927,10 +927,10 @@ export function mountStudioHub(container) {
           <div class="hub-card-body">
             <div class="hub-card-tag-row">
               <span class="hub-pill hub-pill--violet">${icon('zap', 12)} More video tools</span>
-              <span class="hub-live-badge">Coming soon</span>
+              <span class="hub-live-badge">5 more tools</span>
             </div>
             <h2><a class="hub-card-main" href="/video/motion" data-view="video-motion">Motion &amp; Video FX</a></h2>
-            <p>Motion transfer, lip sync, relighting and other video tools are on the way.</p>
+            <p>Edit clips, sync character motion and lips, or re-light a scene in the video studio.</p>
             
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:relative;z-index:3;margin:2px 0">
               <button type="button" class="hub-audio-pill-btn hub-motion-preview-pill" id="hub-motion-pill-toggle" data-clip="/videos/showcase/video_02_sneaker_orbit.mp4">
@@ -1036,11 +1036,11 @@ export function mountStudioHub(container) {
       <section class="hub-section hg-motionlab-lab-section" data-reveal>
         <div class="hub-section-head">
           <div>
-            <span class="section-eyebrow">MOTION TRANSFER · COMING SOON</span>
+            <span class="section-eyebrow">MOTION SYNC</span>
             <h2>${MOTION_PREVIEW_DATA.title}</h2>
             <p class="hub-section-sub">${MOTION_PREVIEW_DATA.subtitle}</p>
           </div>
-          <a class="hub-link" href="/video/motion" data-view="video-motion">Open Motion Studio ${icon('arrow-right', 13)}</a>
+          <a class="hub-link" href="/video/motion" data-view="video-motion">Open Motion Sync ${icon('arrow-right', 13)}</a>
         </div>
 
         <div class="hg-motionlab-box">
@@ -1078,7 +1078,7 @@ export function mountStudioHub(container) {
                 <span id="hg-motionlab-sync-text">Synchronize Playback</span>
               </button>
               <a class="hg-btn-director-secondary" href="/video/motion" data-view="video-motion">
-                ${icon('sliders', 12)} Launch Motion Transfer
+                ${icon('sliders', 12)} Launch Motion Sync
               </a>
             </div>
 

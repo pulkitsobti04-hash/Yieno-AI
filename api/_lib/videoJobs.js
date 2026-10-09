@@ -41,6 +41,8 @@ import {
 } from './falai.js';
 import { rehostFalResult } from './storage.js';
 import { checkInputImage } from './videoImages.js';
+import { checkInputVideo, checkInputAudio } from './videoMedia.js';
+import { VIDEO_TOOLS, isVideoToolEnabled, normalizeToolOptions, toolCredits } from './videoTools.js';
 import { getSupabase } from './supabase.js';
 
 /** A job still unfinished after this long is cancelled and settled. */
@@ -73,6 +75,8 @@ function realDeps() {
     cancel: cancelFalJob,
     // A dry-run URL is fake; re-hosting it would be a real fetch to nowhere.
     checkImage: (url, userId) => checkInputImage(url, userId),
+    checkClip: (url, userId, limits) => checkInputVideo(url, userId, {}, limits),
+    checkVoice: (url, userId) => checkInputAudio(url, userId),
     rehost: (url, userId) => (isFalDryRun() ? Promise.resolve(url) : rehostFalResult(url, userId, 'video', 'video-status')),
     now: () => Date.now(),
     log: (...a) => console.error(...a),
@@ -215,6 +219,90 @@ export async function startVideo(args, deps = realDeps()) {
   return { ok: true, status: 'pending', generationId: jobRow.id, credits_deducted: breakdown.total };
 }
 
+/**
+ * Starts one of the uploaded-clip tools (Edit Video, Motion Sync, Lip Sync, Relight). Same order as
+ * startVideo — row, then credits, then the provider — and the same refund rules. Every uploaded file
+ * is checked on the server from its real bytes BEFORE anything is created or charged, and the price
+ * comes from the clip's real length, never from the request.
+ * @returns {Promise<{ ok: true, generationId, credits_deducted, status: 'pending' } | { ok: false, httpStatus, error }>}
+ */
+export async function startToolJob(args, deps = realDeps()) {
+  const { userId, tool, prompt = '', videoUrl = null, imageUrl = null, audioUrl = null, referenceImageUrl = null } = args;
+  const bad = (error, httpStatus = 400) => ({ ok: false, httpStatus, error });
+  const cfg = VIDEO_TOOLS[tool];
+  if (!cfg) return bad('Unknown tool.');
+  if (!isVideoToolEnabled(tool)) return bad('This tool is currently unavailable. Please try again later.');
+  const options = normalizeToolOptions(tool, args.options || {});
+  if (!options) return bad('One of the chosen options is not available for this tool.');
+  if (cfg.prompt === 'required' && !prompt) return bad('Describe the change you want first.');
+
+  // Checked from the stored bytes; any failure is a plain 4xx with no job row, no credit and no provider call.
+  const maxSeconds = cfg.maxSecondsFor ? cfg.maxSecondsFor(options) : undefined;
+  const clip = await deps.checkClip(videoUrl, userId, maxSeconds ? { maxSeconds } : undefined);
+  if (!clip.ok) return bad(clip.error, clip.httpStatus);
+  if (cfg.needs.includes('image')) {
+    const im = await deps.checkImage(imageUrl, userId);
+    if (!im.ok) return bad(im.error, im.httpStatus);
+  }
+  if (cfg.needs.includes('reference')) {
+    const im = await deps.checkImage(referenceImageUrl, userId);
+    if (!im.ok) return bad(im.error, im.httpStatus);
+  }
+  if (cfg.needs.includes('audio')) {
+    const au = await deps.checkVoice(audioUrl, userId);
+    if (!au.ok) return bad(au.error, au.httpStatus);
+  }
+
+  const seconds = clip.billedSeconds;
+  const credits = toolCredits(tool, seconds, options);
+  if (credits == null) return bad('That clip cannot be priced. Use a clip between 3 and 15 seconds.');
+
+  const providerJob = {
+    model: tool, mode: 'tool', tool: true, seconds, ...options,
+    credits: { video: credits, sound: 0 },
+    stage: 'starting', handle: null,
+  };
+  const { data: row, error: insertErr } = await deps.db.from('generations').insert({
+    user_id: userId, type: 'video', status: 'pending', prompt: prompt || cfg.label,
+    credits_spent: credits, provider_job: providerJob,
+  }).select('id').single();
+  if (insertErr || !row?.id) {
+    deps.log('[video-start] tool job row insert failed —', insertErr?.message || insertErr);
+    return { ok: false, httpStatus: 503, error: 'Video service unavailable right now. You have not been charged.' };
+  }
+  const jobRow = { id: row.id, user_id: userId, credits_spent: credits, status: 'pending', provider_job: providerJob, created_at: new Date(deps.now()).toISOString() };
+
+  let deducted;
+  try {
+    deducted = await deps.deduct(userId, credits, `video_tool_${tool}`);
+  } catch (err) {
+    deps.log('[video-start] credits system error —', err?.message || err);
+    await flip(deps, jobRow, { status: 'failed' });
+    return { ok: false, httpStatus: 503, error: 'Credits system unavailable. You have not been charged.' };
+  }
+  if (!deducted.success) {
+    await flip(deps, jobRow, { status: 'failed' });
+    return { ok: false, httpStatus: 402, error: 'Not enough credits' };
+  }
+
+  let handle;
+  try {
+    handle = await deps.startVideo(cfg.endpoint, cfg.input({ prompt, videoUrl, imageUrl, audioUrl, referenceImageUrl, ...options }));
+  } catch (err) {
+    await failJob(deps, jobRow, err);
+    return { ok: false, httpStatus: 502, error: 'Video generation failed to start. Your credits have been refunded.' };
+  }
+  logSubmit(deps, jobRow.id, tool, 'video', handle);
+  const saved = { ...providerJob, stage: 'video', handle };
+  const { error: saveErr } = await deps.db.from('generations').update({ provider_job: saved }).eq('id', jobRow.id).eq('status', 'pending');
+  if (saveErr) {
+    await deps.cancel(handle.cancelUrl);
+    await failJob(deps, jobRow, saveErr);
+    return { ok: false, httpStatus: 502, error: 'Video generation failed to start. Your credits have been refunded.' };
+  }
+  return { ok: true, status: 'pending', generationId: jobRow.id, credits_deducted: credits };
+}
+
 // ── State machine ───────────────────────────────────────────────────────
 
 // Atomic pending -> `patch`. True only for the single caller that won.
@@ -297,6 +385,7 @@ export function resultFor(row) {
     return {
       status: 'complete', videoUrl: row.output_url, audio, muted: !!pj.muted,
       model: pj.model, mode: pj.mode || 'text', duration: pj.duration, resolution: pj.resolution,
+      ...(pj.tool ? { tool: pj.model, seconds: pj.seconds } : {}),
       ...(audio === 'failed' ? { audioError: MSG_AUDIO_FAILED } : {}),
     };
   }
@@ -342,6 +431,8 @@ export async function settleVideo(row, deps = realDeps()) {
       return { status: 'pending', stage: check.stage || 'rendering' };
     }
     const videoUrl = check.video.url;
+    // An uploaded-clip tool has exactly one provider step: deliver what it returned.
+    if (pj.tool) return completeJob(deps, row, videoUrl, 'included');
     const cfg = VIDEO_MODELS[pj.model];
     if (!(cfg.audioMode === 'sound-feature' && pj.soundType)) {
       const audio = cfg.audioMode === 'always' || (cfg.audioMode === 'toggle' && pj.withAudio) ? 'included' : 'none';

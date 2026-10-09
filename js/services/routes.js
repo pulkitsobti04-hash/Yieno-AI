@@ -15,7 +15,7 @@ export const ROUTE_MAP = {
   discovery: {
     path: '/',
     title: 'Yieno AI — Type a prompt, get a finished image',
-    description: 'AI image generation built for creators — free daily credits, no card needed. Video coming soon.',
+    description: 'AI image and video generation built for creators — free daily credits, no card needed.',
   },
   studio: {
     path: '/studio',
@@ -35,7 +35,7 @@ export const ROUTE_MAP = {
   video: {
     path: '/video',
     title: 'Video' + SUFFIX,
-    description: 'Generate video clips from a text prompt or from a picture, with your choice of model and sound.',
+    description: 'Generate video from text or a picture, direct the camera, edit footage, match motion and lips, and re-light a clip. Seven video models, with the credit cost shown before you generate.',
   },
   'video-text': {
     path: '/video/text',
@@ -50,57 +50,57 @@ export const ROUTE_MAP = {
   'video-smart-shot': {
     path: '/video/smart-shot',
     title: 'Smart Shot' + SUFFIX,
-    description: 'Cinematic shots generated from a prompt — built and ready, launching once billing is funded.',
+    description: 'Pick the camera move, shot size and speed, then generate the shot. The credit cost is shown before you generate.',
   },
   'video-edit': {
     path: '/video/edit',
     title: 'Edit Video' + SUFFIX,
-    description: 'Edit existing video clips with AI — built and ready, launching once billing is funded.',
+    description: 'Change outfits, objects or the style of your own clip with a prompt. Priced per second of your clip, shown before you generate.',
   },
   'video-motion': {
     path: '/video/motion',
     title: 'Motion Sync' + SUFFIX,
-    description: 'Apply motion from a reference clip — built and ready, launching once billing is funded.',
+    description: 'Make a character from your image move with the motion from a reference clip. Priced per second of video, shown before you generate.',
   },
   'video-lip-sync': {
     path: '/video/lip-sync',
     title: 'Lip Sync' + SUFFIX,
-    description: 'Sync lip movement to audio — built and ready, launching once billing is funded.',
+    description: 'Match a speaker’s lips to your own audio track. Priced per second of your clip, shown before you generate.',
   },
   'video-relight': {
     path: '/video/relight',
     title: 'Relight Video' + SUFFIX,
-    description: 'Relight an existing clip with AI — built and ready, launching once billing is funded.',
+    description: 'Re-light your clip: choose the direction, colour and softness of the light. Priced per second of your clip, shown before you generate.',
   },
   'image-variations': {
     path: '/image/variations',
     title: 'Image Variations' + SUFFIX,
-    description: 'Explore variations on an existing image — built and ready, launching soon.',
+    description: 'Explore variations on an existing image.',
   },
   'image-upscale': {
     path: '/image/upscale',
     title: 'Image Upscale' + SUFFIX,
-    description: 'Enhance resolution and detail on an existing image — built and ready, launching soon.',
+    description: 'Enhance resolution and detail on an existing image.',
   },
   'image-expand': {
     path: '/image/expand',
     title: 'Expand Image' + SUFFIX,
-    description: 'Extend an image beyond its original canvas — built and ready, launching soon.',
+    description: 'Extend an image beyond its original canvas.',
   },
   'image-edit': {
     path: '/image/edit',
     title: 'Edit Image' + SUFFIX,
-    description: 'Edit an existing image with a prompt — built and ready, launching soon.',
+    description: 'Edit an existing image with a prompt.',
   },
   'image-background': {
     path: '/image/background',
     title: 'Change Background' + SUFFIX,
-    description: 'Swap the background on an existing image — built and ready, launching soon.',
+    description: 'Swap the background on an existing image.',
   },
   'image-face-swap': {
     path: '/image/face-swap',
     title: 'Face Swap' + SUFFIX,
-    description: 'Swap faces between two images — built and ready, launching soon.',
+    description: 'Swap faces between two images.',
   },
   sound: {
     path: '/sound',
@@ -219,6 +219,7 @@ export const ROUTE_MAP = {
 export const VIEW_REDIRECTS = {
   automation: 'discovery', // automation/autopilot was removed from the product
   'video-frame': 'video-image', // Frame to Video was replaced by Image to Video
+  'model-video-engine': 'video', // the old "Video Engine" placeholder page: video is live, so go to the studio
   creator: 'studio',       // /create retired — Image/Video/Chat are now separate top-level pages
   explore: 'templates',    // was a nav-unlinked duplicate of the real Templates gallery
   projects: 'library',     // renamed once it became a real generations library

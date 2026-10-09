@@ -31,7 +31,8 @@ const USER = 'mock-user-1';
 process.env.SUPABASE_URL = `http://127.0.0.1:${PORT}`;
 
 const falai = await import('../api/_lib/falai.js');
-const { startVideo, settleVideo, JOB_COLUMNS } = await import('../api/_lib/videoJobs.js');
+const { startVideo, startToolJob, settleVideo, JOB_COLUMNS } = await import('../api/_lib/videoJobs.js');
+const media = await import('../api/_lib/videoMedia.js');
 const { checkInputImage, MAX_INPUT_IMAGE_BYTES, INPUT_IMAGE_TYPES, storagePathFromUrl } = await import('../api/_lib/videoImages.js');
 const { inspectImage } = await import('../api/_lib/imageInfo.js');
 const { generationKey } = await import('../api/_lib/storage.js');
@@ -56,15 +57,28 @@ for (const [i, name] of ['art-cyberpunk-city.jpg', 'cinematic-desert-hero.jpg', 
   libraryRows.push({ id: `lib-${i}`, type: 'image', prompt: name.replace(/[-.]/g, ' ').replace(/ jpg$/, ''), output_url: publicUrl(key), status: 'complete', credits_spent: 1, created_at: new Date(Date.now() - i * 3600e3).toISOString() });
 }
 
+// Screenshot states for the hub: ?mode=empty (a signed-in user with nothing yet) or ?mode=videos (ten finished videos).
+let libraryMode = 'default';
+const manyVideos = fs.readdirSync(path.join(ROOT, 'videos/showcase')).filter((f) => f.endsWith('.mp4')).slice(0, 10).map((f, i) => ({
+  id: `vid-${i}`, type: 'video', prompt: ['A slow aerial shot over a misty valley', 'Neon street in the rain', 'Close-up of a coffee cup, steam rising', 'A lone astronaut in a red desert', 'Sneaker orbit on a dark floor'][i % 5],
+  output_url: `/videos/showcase/${f}`, status: 'complete', credits_spent: 12, created_at: new Date(Date.now() - i * 1800e3).toISOString(),
+}));
 let lastEdit = null;
 // Same screening the real createSignedImageUpload() does, but the "signed URL" points back at this server.
 function uploadUrl(b, prefix) {
   const { contentType, size } = b;
-  if (!INPUT_IMAGE_TYPES.includes(contentType)) return [400, { error: 'Only JPG, PNG or WebP images can be used.' }];
-  if (!Number.isFinite(size) || size <= 0) return [400, { error: 'Could not read the image size.' }];
-  if (size > MAX_INPUT_IMAGE_BYTES) return [400, { error: 'That image is larger than 10 MB. Choose a smaller file.' }];
-  const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[contentType];
-  const key = generationKey(USER, `${prefix}-${Math.random().toString(36).slice(2, 8)}`, ext);
+  const kind = b.kind === 'video' || b.kind === 'audio' ? b.kind : 'image';
+  const rules = {
+    image: { types: INPUT_IMAGE_TYPES, max: MAX_INPUT_IMAGE_BYTES, wrong: 'Only JPG, PNG or WebP images can be used.', big: 'That image is larger than 10 MB. Choose a smaller file.' },
+    video: { types: media.TOOL_VIDEO_TYPES, max: media.TOOL_MAX_VIDEO_BYTES, wrong: 'Only MP4 or MOV videos can be used.', big: 'That video is larger than 50 MB. Choose a smaller file.' },
+    audio: { types: media.TOOL_AUDIO_TYPES, max: media.TOOL_MAX_AUDIO_BYTES, wrong: 'Only MP3, WAV or M4A audio can be used.', big: 'That audio file is larger than 10 MB. Choose a smaller file.' },
+  }[kind];
+  if (!rules.types.includes(contentType)) return [400, { error: rules.wrong }];
+  if (!Number.isFinite(size) || size <= 0) return [400, { error: 'Could not read the file size.' }];
+  if (size > rules.max) return [400, { error: rules.big }];
+  const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'audio/mpeg': 'mp3', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a' }[contentType];
+  const pre = kind === 'video' ? 'tool-video' : kind === 'audio' ? 'tool-audio' : prefix;
+  const key = generationKey(USER, `${pre}-${Math.random().toString(36).slice(2, 8)}`, ext);
   return [200, { uploadUrl: `http://127.0.0.1:${PORT}/mock-upload/${encodeURIComponent(key)}`, publicUrl: publicUrl(key), path: key }];
 }
 
@@ -76,6 +90,12 @@ for (const [shape, file, name] of [['16:9', 'videos/showcase/posters/video_01_to
 }
 libraryRows.push({ id: 'lib-video', type: 'video', prompt: 'a finished video', output_url: SAMPLE_LANDSCAPE, status: 'complete', credits_spent: 12, created_at: new Date().toISOString() });
 let lastImage = null;
+
+const mediaIo = {
+  size: async (p) => storage.get(p)?.bytes.length ?? null,
+  read: async (p, o, l) => storage.get(p).bytes.subarray(o, o + l),
+  remove: async (p) => { storage.delete(p); },
+};
 
 const age = (h) => Date.now() - (born.get(h.requestId) || 0);
 const deps = {
@@ -114,6 +134,8 @@ const deps = {
     download: async (p) => storage.get(p)?.bytes ?? null,
     remove: async (p) => { storage.delete(p); },
   }),
+  checkClip: (url, userId, limits) => media.checkInputVideo(url, userId, mediaIo, limits),
+  checkVoice: (url, userId) => media.checkInputAudio(url, userId, mediaIo),
   cancel: async () => {},
   rehost: async (u) => u,
   now: () => Date.now(),
@@ -151,7 +173,8 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/site') return send(res, 200, { supabaseUrl: `http://127.0.0.1:${PORT}`, supabaseAnonKey: 'mock-anon-key' });
     if (p.startsWith('/auth/v1/user')) return send(res, 200, { id: USER, email: 'demo@example.com', aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {} });
     if (p.startsWith('/auth/v1/')) return send(res, 200, {});
-    if (p === '/rest/v1/generations' && req.method === 'GET') return send(res, 200, libraryRows);
+    if (p === '/__debug/library') { libraryMode = url.searchParams.get('mode') || 'default'; return send(res, 200, { libraryMode }); }
+    if (p === '/rest/v1/generations' && req.method === 'GET') return send(res, 200, libraryMode === 'empty' ? [] : libraryMode === 'videos' ? [...manyVideos, ...libraryRows] : libraryRows);
     if (p.startsWith('/rest/v1/')) return send(res, 200, []);
 
     // ── storage: signed upload target, and public reads ──
@@ -198,6 +221,20 @@ const server = http.createServer(async (req, res) => {
       if (!req.headers.authorization) return send(res, 401, { error: 'Sign in to generate videos.' });
       const b = await readJson(req);
       if (b.action === 'upload-url') return send(res, ...uploadUrl(b, 'video-input'));
+      if (b.action === 'inspect') {
+        const checked = b.kind === 'video' ? await media.checkInputVideo(b.url, USER, mediaIo)
+          : b.kind === 'audio' ? await media.checkInputAudio(b.url, USER, mediaIo)
+            : await checkInputImage(b.url, USER, { download: async (p) => storage.get(p)?.bytes ?? null, remove: async (p) => { storage.delete(p); } });
+        return checked.ok ? send(res, 200, checked) : send(res, checked.httpStatus, { error: checked.error });
+      }
+      if (b.tool !== undefined) {
+        const r = await startToolJob({
+          userId: USER, tool: b.tool, prompt: String(b.prompt || '').trim(),
+          videoUrl: b.videoUrl || null, imageUrl: b.imageUrl || null, audioUrl: b.audioUrl || null, referenceImageUrl: b.referenceImageUrl || null,
+          options: b.options && typeof b.options === 'object' ? b.options : {},
+        }, deps);
+        return r.ok ? send(res, 202, { generationId: r.generationId, credits_deducted: r.credits_deducted }) : send(res, r.httpStatus, { error: r.error });
+      }
       const r = await startVideo({
         userId: USER, model: b.model, mode: b.mode === 'image' ? 'image' : 'text', prompt: String(b.prompt || ''),
         aspectRatio: b.aspectRatio || '16:9', duration: b.duration, resolution: b.resolution, imageUrl: b.imageUrl || null,

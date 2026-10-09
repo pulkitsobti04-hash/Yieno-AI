@@ -9,7 +9,7 @@ const row = (name, usd, credits, note = '') => {
   const m5 = (credits * R5 - inr) / (credits * R5) * 100;
   const m4 = (credits * R4 - inr) / (credits * R4) * 100;
   const need = Math.ceil(inr / (0.7 * R4) - 1e-9);          // credits for >= 30% margin at Rs4
-  return { name, usd, inr, credits, m5, m4, flag: m4 < 30, need, note };
+  return { name, usd, inr, credits, m5, m4, flag: m4 < 30 - 1e-6, need, note };
 };
 const rows = [];
 
@@ -53,6 +53,19 @@ for (const [id, m] of Object.entries(VIDEO_MODELS)) {
     vrows.push(row(`${label} · + sound effect add-on`, ps(false) * d + sfx(d), on.total));
   }
 }
+// ---- uploaded-clip tools: 10 s clip, each option (per-second prices from fal's public model pages, 2026-10-09)
+const { toolCredits } = await import('../api/_lib/videoTools.js');
+const trows = [
+  row('Edit Video (decart/lucy-edit/pro) · 10 s 480p', 0.10 * 10, toolCredits('edit-video', 10, { resolution: '480p' })),
+  row('Edit Video · 10 s 720p', 0.15 * 10, toolCredits('edit-video', 10, { resolution: '720p' })),
+  row('Motion Sync (kling v2.6 motion-control) · 10 s', 0.07 * 10, toolCredits('motion-sync', 10)),
+  row('Lip Sync (sync-lipsync v2) · 10 s standard', (3 / 60) * 10, toolCredits('lip-sync', 10, { quality: 'standard' })),
+  row('Lip Sync · 10 s pro', (5 / 60) * 10, toolCredits('lip-sync', 10, { quality: 'pro' })),
+  row('Relight (minimax h3-max) · 10 s 480P', 0.05 * 10, toolCredits('relight', 10, { resolution: '480P' })),
+  row('Relight · 10 s 768P', 0.08 * 10, toolCredits('relight', 10, { resolution: '768P' })),
+  row('Relight · 10 s 1080P', 0.16 * 10, toolCredits('relight', 10, { resolution: '1080P' })),
+];
+
 const out = (title, list) => {
   console.log(`\n### ${title}\n`);
   console.log('| Item | fal cost $ | fal cost ₹ | credits | revenue ₹5/cr | margin @₹5 | revenue ₹4/cr | margin @₹4 | flag |');
@@ -61,5 +74,6 @@ const out = (title, list) => {
 };
 out('IMAGES', imageRows);
 out('VIDEO (default option of each model)', vrows);
-const all = [...imageRows, ...vrows];
+out('VIDEO TOOLS (10 s clip)', trows);
+const all = [...imageRows, ...vrows, ...trows];
 console.log('\nflagged @₹4 (<30%):', all.filter((x) => x.flag).length, 'of', all.length);

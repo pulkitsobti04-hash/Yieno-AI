@@ -32,8 +32,8 @@ import { mountSoundStudio }             from './components/SoundStudio.js';
 import { mountLiveSoundToolPage }       from './components/LiveSoundToolPage.js';
 import { mountGatedToolPage }           from './components/GatedToolPage.js';
 import { mountLiveImageToolPage }       from './components/LiveImageToolPage.js';
-import { mountLiveVideoToolPage }       from './components/LiveVideoToolPage.js';
-import { mountVideoStudio, mountImageToVideoStudio } from './components/VideoStudio.js';
+import { mountVideoToolStudio }          from './components/VideoToolStudio.js';
+import { mountVideoStudio, mountImageToVideoStudio, mountSmartShotStudio } from './components/VideoStudio.js';
 import { mountTemplates }               from './components/TemplateLibrary.js';
 import { mountChat }                    from './components/ChatPanel.js';
 import { t }                            from './services/i18n.js';
@@ -1788,8 +1788,15 @@ function renderView(view, options = {}) {
             mountVideoStudio(target, options);
           } else if (tool.id === 'imageToVideo') {
             mountImageToVideoStudio(target, options);
+          } else if (tool.comingSoon) {
+            // built but held back (toolsConfig.js): say so plainly instead of opening the studio
+            target.innerHTML = buildStubPage(tool.title, tool.desc);
+            bindStubBack(target);
+            pageEnter3D(target);
+          } else if (tool.id === 'smartShot') {
+            mountSmartShotStudio(target, options);
           } else if (tool.section === 'video') {
-            mountLiveVideoToolPage(target, tool);
+            mountVideoToolStudio(target, tool, options);
           } else if (tool.section === 'image') {
             mountLiveImageToolPage(target, tool, options);
           } else if (tool.section === 'sound') {
@@ -1894,7 +1901,13 @@ function navigate(detail, { skipHistory = false } = {}) {
 
   if (!skipHistory) {
     const path = viewToPath(view);
-    if (location.pathname !== path) history.pushState({ view }, '', path);
+    let targetUrl = path;
+    const q = new URLSearchParams();
+    if (options.template) q.set('template', options.template);
+    if (options.model) q.set('model', options.model);
+    const qs = q.toString();
+    if (qs) targetUrl += `?${qs}`;
+    if (location.pathname + location.search !== targetUrl) history.pushState({ view, ...options }, '', targetUrl);
   }
   updateMetaTags(view);
 
@@ -2026,15 +2039,20 @@ function initApp() {
   // is checked explicitly and first — never left to fall through to
   // pathToView()'s '?? not-found' fallback — so home can never 404 on a
   // fresh load or hard refresh.
+  const searchParams = new URLSearchParams(location.search);
+  const searchOptions = Object.fromEntries(searchParams.entries());
   const initialView = isHomePath(location.pathname) ? 'discovery' : (pathToView(location.pathname) ?? 'not-found');
-  navigate(initialView, { skipHistory: true });
+  navigate({ view: initialView, ...searchOptions }, { skipHistory: true });
 
   // Back/forward: the browser has already changed location.pathname by the
   // time this fires, so just resolve+render — pushing again would fork history.
-  window.addEventListener('popstate', () => {
+  window.addEventListener('popstate', (e) => {
     currentView = null; // force a re-render even if the resolved view name repeats
+    const sp = new URLSearchParams(location.search);
+    const spOptions = Object.fromEntries(sp.entries());
+    const stateOptions = (e.state && typeof e.state === 'object') ? e.state : {};
     const view = isHomePath(location.pathname) ? 'discovery' : (pathToView(location.pathname) ?? 'not-found');
-    navigate(view, { skipHistory: true });
+    navigate({ view, ...spOptions, ...stateOptions }, { skipHistory: true });
   });
 
   document.addEventListener('nav:navigate', (e) => navigate(e.detail));

@@ -32,9 +32,11 @@ export const TOOLS = {
   },
 
   // ---- VIDEO ---------------------------------------------------------
-  // Two tools are live (Text to Video, Image to Video). The rest are listed on the
-  // /video hub as "Coming soon" (comingSoon: true) — they have no backend yet, so
-  // they carry no price and their rows do nothing when clicked.
+  // All seven video tools are live. Model based generation reads its price from the server's per-model
+  // table; uploaded-clip tools read their per-second price from the server's tool table.
+  // Text to Video, Image to Video and Smart Shot are priced per model (creditsDynamic: 'video'); Edit Video,
+  // Motion Sync, Lip Sync and Relight are priced per second of the user's clip (creditsDynamic: 'video-tool',
+  // `videoTool` = the server's tool id).
   textToVideo: {
     status: 'live', section: 'video', view: 'video-text', route: '/video/text',
     title: 'Text to Video', desc: 'Describe a scene and generate a video clip.',
@@ -46,29 +48,29 @@ export const TOOLS = {
     icon: 'image', fields: ['image', 'prompt', 'duration'], credits: 0, creditsDynamic: 'video',
   },
   smartShot: {
-    status: 'live', section: 'video', view: 'video-smart-shot', route: '/video/smart-shot', comingSoon: true,
-    title: 'Smart Shot', desc: 'Plan a shot and generate it from a prompt.',
-    icon: 'clapperboard', fields: ['prompt', 'aspectRatio', 'duration'], credits: 0,
+    status: 'live', section: 'video', view: 'video-smart-shot', route: '/video/smart-shot',
+    title: 'Smart Shot', desc: 'Choose the camera move, shot size and speed, then generate the shot.',
+    icon: 'clapperboard', fields: ['prompt', 'cameraMove', 'aspectRatio', 'duration'], credits: 0, creditsDynamic: 'video',
   },
   editVideo: {
-    status: 'live', section: 'video', view: 'video-edit', route: '/video/edit', comingSoon: true,
-    title: 'Edit Video', desc: 'Edit an existing clip with a prompt.',
-    icon: 'scissors', fields: ['sourceClip', 'prompt'], credits: 0,
+    status: 'live', section: 'video', view: 'video-edit', route: '/video/edit',
+    title: 'Edit Video', desc: 'Change outfits, objects or style in your clip with a prompt.',
+    icon: 'scissors', fields: ['sourceClip', 'prompt'], credits: 0, creditsDynamic: 'video-tool', videoTool: 'edit-video',
   },
   motionSync: {
-    status: 'live', section: 'video', view: 'video-motion', route: '/video/motion', comingSoon: true,
-    title: 'Motion Sync', desc: 'Apply the motion from one clip to another.',
-    icon: 'move', fields: ['sourceClip', 'referenceClip'], credits: 0,
+    status: 'live', section: 'video', view: 'video-motion', route: '/video/motion',
+    title: 'Motion Sync', desc: 'Move your character with the motion from a reference clip.',
+    icon: 'move', fields: ['sourceClip', 'sourceImage'], credits: 0, creditsDynamic: 'video-tool', videoTool: 'motion-sync',
   },
   lipSync: {
-    status: 'live', section: 'video', view: 'video-lip-sync', route: '/video/lip-sync', comingSoon: true,
-    title: 'Lip Sync', desc: 'Match a speaker\'s lips to an audio track.',
-    icon: 'mic', fields: ['sourceClip', 'referenceAudio'], credits: 0,
+    status: 'live', section: 'video', view: 'video-lip-sync', route: '/video/lip-sync',
+    title: 'Lip Sync', desc: "Match a speaker's lips to your own audio track.",
+    icon: 'mic', fields: ['sourceClip', 'referenceAudio'], credits: 0, creditsDynamic: 'video-tool', videoTool: 'lip-sync',
   },
   relight: {
-    status: 'live', section: 'video', view: 'video-relight', route: '/video/relight', comingSoon: true,
-    title: 'Relight Video', desc: 'Change the lighting of an existing clip.',
-    icon: 'sun', fields: ['sourceClip', 'prompt'], credits: 0,
+    status: 'live', section: 'video', view: 'video-relight', route: '/video/relight',
+    title: 'Relight Video', desc: 'Re-light your clip: pick the direction, colour and softness of the light.',
+    icon: 'sun', fields: ['sourceClip', 'lighting'], credits: 0, creditsDynamic: 'video-tool', videoTool: 'relight',
   },
 
   // ---- IMAGE tools --------------------------------------------------
@@ -121,16 +123,10 @@ export const TOOLS = {
   },
 };
 
-// creditsDynamic: 'video' means the price is not a constant: it is read from
-// the server's per-model table (js/services/videoPricing.js), never hard-coded.
-//
-// Text to Video (the /video/text studio) has a real backend (/api/video, per-model
-// jobs) and is switched on here. VIDEO_GENERATION_AVAILABLE is the switch for the
-// OTHER video tools (frame/smart-shot/edit/motion), whose backends do not exist
-// yet: while it is false their pages disable Generate and show
-// VIDEO_UNAVAILABLE_NOTICE.
+// creditsDynamic: 'video' / 'video-tool' mean the price is not a constant: it is read from the
+// server's tables (js/services/videoPricing.js), never hard-coded here.
 export const TEXT_TO_VIDEO_AVAILABLE = true;
-export const VIDEO_GENERATION_AVAILABLE = false;
+export const VIDEO_GENERATION_AVAILABLE = true;
 export const VIDEO_UNAVAILABLE_NOTICE = 'Video generation is currently unavailable while we upgrade our rendering pipelines.';
 
 export function isLive(toolId) {

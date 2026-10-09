@@ -1,158 +1,30 @@
 /**
  * Yieno AI Platform — Proprietary Source Code
  * Copyright © 2025-2026 Yieno AI. All Rights Reserved.
+ *
+ * js/data/showcaseVideos.js — Synced with js/data/videoTemplates.js
+ * Ensures TemplateLibrary and showcase components share the same single source of truth.
  */
-// js/data/showcaseVideos.js — curated SAMPLE clips used as inspiration on the
-// video pages. They were generated earlier with a third-party video model, are
-// static files, and are NOT output of the current (unavailable) video pipeline.
-// The UI must always label them as samples. They carry no resolution / frame-rate / author
-// claims: those would be unverified. (`fps` stays only because the home page's video strip
-// shows it as a small badge; it now just says "Sample".) Posters live in
-// /videos/showcase/posters/<id>.jpg (see videoPoster()).
 
-export const videoPoster = (item) => `/videos/showcase/posters/${item.id}.jpg`;
+import { VIDEO_TEMPLATES, VIDEO_TEMPLATE_CATEGORIES } from './videoTemplates.js';
 
-export const SHOWCASE_VIDEOS = [
-  {
-    id: 'video_01_tokyo_drone',
-    title: 'Neo Tokyo Rain',
-    category: 'Cinematic Drone',
-    aspectRatio: '16:9',
-    aspectCls: 'ar-16-9',
-    duration: 5,
-    prompt: 'Cinematic drone shot flying through neo-Tokyo streets at night, vibrant neon reflections on rain-slicked asphalt, 4k ultra-detailed volumetric lighting',
-    cameraMotion: 'FPV Drone Forward',
-    videoUrl: '/videos/showcase/video_01_tokyo_drone.mp4',
-    fps: 'Sample',
-  },
-  {
-    id: 'video_02_sneaker_orbit',
-    title: 'Cyberpunk Sneaker 360',
-    category: 'Product Studio',
-    aspectRatio: '1:1',
-    aspectCls: 'ar-1-1',
-    duration: 5,
-    prompt: '360-degree slow orbit around futuristic cyberpunk neon holographic sneaker hovering over mirror dark glass, studio lighting, hyperrealistic 8k',
-    cameraMotion: '360 Orbit',
-    videoUrl: '/videos/showcase/video_02_sneaker_orbit.mp4',
-    fps: 'Sample',
-  },
-  {
-    id: 'video_03_cyberpunk_portrait',
-    title: 'Neon Nomad Portrait',
-    category: 'Character & Fashion',
-    aspectRatio: '9:16',
-    aspectCls: 'ar-9-16',
-    duration: 5,
-    prompt: 'Close-up cinematic portrait of a cyberpunk wanderer in rain, neon glowing cybernetic ocular implants, shallow depth of field, anamorphic bokeh, 4k photoreal',
-    cameraMotion: 'Slow Zoom-In',
-    videoUrl: '/videos/showcase/video_03_cyberpunk_portrait.mp4',
-    fps: 'Sample',
-  },
-  {
-    id: 'video_04_lava_macro',
-    title: 'Obsidian Lava 120fps',
-    category: 'Macro & Nature',
-    aspectRatio: '16:9',
-    aspectCls: 'ar-16-9',
-    duration: 5,
-    prompt: 'Ultra-macro 120fps slow-motion of glowing molten volcanic gold and obsidian lava cooling and fracturing, high-contrast embers, 8k documentary quality',
-    cameraMotion: 'Macro Pan',
-    videoUrl: '/videos/showcase/video_04_lava_macro.mp4',
-    fps: 'Sample',
-  },
-  {
-    id: 'video_05_paris_runway',
-    title: 'Paris Grand Palais Runway',
-    category: 'Character & Fashion',
-    aspectRatio: '9:16',
-    aspectCls: 'ar-9-16',
-    duration: 5,
-    prompt: 'Haute couture high fashion runway show in Paris Grand Palais, models walking in iridescent flowing silk robes, cinematic strobe lighting, 4k slow motion',
-    cameraMotion: 'Tracking Shot',
-    videoUrl: '/videos/showcase/video_05_paris_runway.mp4',
-    fps: 'Sample',
-  },
-  {
-    id: 'video_06_flame_burger',
-    title: 'Smoked Wagyu Flame Grill',
-    category: 'Culinary & Macro',
-    aspectRatio: '1:1',
-    aspectCls: 'ar-1-1',
-    duration: 5,
-    prompt: 'Gourmet juicy wagyu burger with melted smoked cheddar, slow motion open-fire flame grilling with sizzling juices, luxury food commercial style, 4k',
-    cameraMotion: 'Close-Up Sizzle',
-    videoUrl: '/videos/showcase/video_06_flame_burger.mp4',
-    fps: 'Sample',
-  },
-  {
-    id: 'video_07_alpine_villa',
-    title: 'Swiss Alpine Glass Villa',
-    category: 'Architecture',
-    aspectRatio: '16:9',
-    aspectCls: 'ar-16-9',
-    duration: 5,
-    prompt: 'Architectural drone sweep over a minimalist glass luxury villa on a snow-covered Swiss mountain cliff during golden hour sunset, photorealistic 8k',
-    cameraMotion: 'Drone Crane Sweep',
-    videoUrl: '/videos/showcase/video_07_alpine_villa.mp4',
-    fps: 'Sample',
-  },
-  {
-    id: 'video_08_hypercar_drift',
-    title: 'Apex Hypercar Wet Drift',
-    category: 'Action & Automotive',
-    aspectRatio: '16:9',
-    aspectCls: 'ar-16-9',
-    duration: 5,
-    prompt: 'Hypercar drifting around a wet mountain hairpin turn at sunset, tire smoke, sparks flying, motion blur, cinematic 4k action film cinematography',
-    cameraMotion: 'High-Speed Chase Cam',
-    videoUrl: '/videos/showcase/video_08_hypercar_drift.mp4',
-    fps: 'Sample',
-  },
-  {
-    id: 'video_09_anime_samurai',
-    title: 'Thunderstorm Ronin',
-    category: 'Stylized & Anime',
-    aspectRatio: '16:9',
-    aspectCls: 'ar-16-9',
-    duration: 5,
-    prompt: 'Epic anime style battle-ready samurai standing in bamboo forest under thunderstorm, cherry blossom petals flying, lightning flashes, 4k cinematic',
-    cameraMotion: 'Dynamic Low Angle',
-    videoUrl: '/videos/showcase/video_09_anime_samurai.mp4',
-    fps: 'Sample',
-  },
-  {
-    id: 'video_10_crystal_coral',
-    title: 'Bioluminescent Abyss',
-    category: 'Macro & Nature',
-    aspectRatio: '16:9',
-    aspectCls: 'ar-16-9',
-    duration: 5,
-    prompt: 'Bioluminescent underwater coral reef with glowing neon manta rays and crystal jellyfish swimming in ultra clear deep ocean, National Geographic 8k',
-    cameraMotion: 'Underwater Glide',
-    videoUrl: '/videos/showcase/video_10_crystal_coral.mp4',
-    fps: 'Sample',
-  },
-  {
-    id: 'video_11_espresso_pour',
-    title: 'Golden Velvet Crema',
-    category: 'Product Studio',
-    aspectRatio: '1:1',
-    aspectCls: 'ar-1-1',
-    duration: 5,
-    prompt: 'Cinematic macro slow motion of thick golden espresso pouring into transparent crystal glass with creamy crema layer forming, cafe commercial 4k',
-    cameraMotion: 'Macro Static Drop',
-    videoUrl: '/videos/showcase/video_11_espresso_pour.mp4',
-    fps: 'Sample',
-  },
-];
+export { VIDEO_TEMPLATES, VIDEO_TEMPLATE_CATEGORIES };
 
-export const VIDEO_CATEGORIES = [
-  'Cinematic Drone',
-  'Product Studio',
-  'Character & Fashion',
-  'Macro & Nature',
-  'Action & Automotive',
-  'Anime & Stylized',
-  'Architectural',
-];
+export const videoPoster = (item) => item.posterUrl || `/videos/showcase/posters/${item.id}.jpg`;
+
+export const SHOWCASE_VIDEOS = VIDEO_TEMPLATES.map((t) => ({
+  id: t.id,
+  title: t.title,
+  category: t.category,
+  aspectRatio: t.ratio,
+  aspectCls: t.ratio === '16:9' ? 'ar-16-9' : t.ratio === '9:16' ? 'ar-9-16' : 'ar-1-1',
+  duration: 5,
+  prompt: t.prompt,
+  cameraMotion: '',
+  videoUrl: t.clipUrl,
+  fullUrl: t.fullUrl,
+  posterUrl: t.posterUrl,
+  fps: 'Sample',
+}));
+
+export const VIDEO_CATEGORIES = VIDEO_TEMPLATE_CATEGORIES.filter((c) => c !== 'All');

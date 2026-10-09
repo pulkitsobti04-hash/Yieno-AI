@@ -453,6 +453,214 @@ console.log('\n=== 32. Credit packs: one approved table, everywhere ===');
     !/expire at the end|expire at cycle|valid for 1 additional month/i.test(copy));
 }
 
+console.log('\n=== 33. Video tools: Edit Video, Motion Sync, Lip Sync, Relight ===');
+{
+  const { VIDEO_TOOLS, toolCredits, toolPriceTable, normalizeToolOptions, publicVideoTool, isVideoToolEnabled, TOOL_PRICING } = await import('../api/_lib/videoTools.js');
+  const media = await import('../api/_lib/videoMedia.js');
+  const { startToolJob } = await import('../api/_lib/videoJobs.js');
+
+  // --- a tiny but real MP4: ftyp + mdat + moov{ mvhd, trak{ tkhd, mdia{ hdlr } } } (moov at the END, like many phone files)
+  const box = (type, ...parts) => { const body = Buffer.concat(parts); const h = Buffer.alloc(8); h.writeUInt32BE(8 + body.length, 0); h.write(type, 4, 'latin1'); return Buffer.concat([h, body]); };
+  const u32 = (n) => { const b = Buffer.alloc(4); b.writeUInt32BE(n >>> 0); return b; };
+  const mvhd = (secs) => box('mvhd', Buffer.concat([Buffer.alloc(4), u32(0), u32(0), u32(1000), u32(Math.round(secs * 1000)), Buffer.alloc(80)]));
+  const tkhd = (w, h) => { const b = Buffer.alloc(84); b.writeUInt32BE(w * 65536, 76); b.writeUInt32BE(h * 65536, 80); return box('tkhd', b); };
+  const hdlr = (kind) => box('hdlr', Buffer.concat([Buffer.alloc(8), Buffer.from(kind, 'latin1'), Buffer.alloc(12)]));
+  const mp4 = (secs, w = 1280, h = 720, brand = 'isom', video = true) => Buffer.concat([
+    box('ftyp', Buffer.from(brand, 'latin1'), u32(0), Buffer.from('isom', 'latin1')),
+    box('mdat', Buffer.alloc(2000)),
+    box('moov', mvhd(secs), box('trak', tkhd(w, h), box('mdia', hdlr(video ? 'vide' : 'soun')))),
+  ]);
+
+  const U = 'user-1', folder = 'user-1';
+  const url = (name) => `https://harness.supabase.co/storage/v1/object/public/generations/${folder}/${name}`;
+  const store = new Map();
+  const put = (name, buf) => { store.set(`${folder}/${name}`, buf); return url(name); };
+  const io = {
+    size: async (path) => (store.has(path) ? store.get(path).length : null),
+    read: async (path, off, len) => store.get(path).subarray(off, off + len),
+    remove: async (path) => { store.delete(path); },
+  };
+
+  const ok10 = await media.checkInputVideo(put('tool-video-a-1.mp4', mp4(10)), U, io);
+  check('a real 10 s MP4 is read from its own header: 10 s, 1280x720, billed 10 s', ok10.ok && Math.abs(ok10.seconds - 10) < 0.01 && ok10.billedSeconds === 10 && ok10.width === 1280 && ok10.height === 720);
+  const frac = await media.checkInputVideo(put('tool-video-a-2.mp4', mp4(7.2)), U, io);
+  check('a 7.2 s clip is billed as 8 s (always rounded up)', frac.ok && frac.billedSeconds === 8);
+  const qt = await media.checkInputVideo(put('tool-video-a-3.mov', mp4(5, 1920, 1080, 'qt  ')), U, io);
+  check('a QuickTime .mov is recognised', qt.ok && qt.type === 'video/quicktime');
+  const long = await media.checkInputVideo(put('tool-video-b-1.mp4', mp4(40)), U, io);
+  check('a 40 s clip is refused, and the junk upload is deleted from storage', !long.ok && /too long/.test(long.error) && !store.has(`${folder}/tool-video-b-1.mp4`));
+  const short = await media.checkInputVideo(put('tool-video-b-2.mp4', mp4(1.5)), U, io);
+  check('a 1.5 s clip is refused as too short', !short.ok && /too short/.test(short.error));
+  const notVideo = await media.checkInputVideo(put('tool-video-b-3.mp4', Buffer.from('this is not a video at all, just text '.repeat(10))), U, io);
+  check('a file that is not an MP4/MOV is refused whatever its name or declared type', !notVideo.ok && /MP4 or MOV/.test(notVideo.error));
+  const noVid = await media.checkInputVideo(put('tool-video-b-4.mp4', mp4(10, 0, 0, 'isom', false)), U, io);
+  check('an MP4 with no video track (audio only) is refused', !noVid.ok);
+  const other = await media.checkInputVideo(`https://harness.supabase.co/storage/v1/object/public/generations/user-2/tool-video-x.mp4`, U, io);
+  const evil = await media.checkInputVideo('https://evil.example/tool-video-x.mp4', U, io);
+  check("someone else's file, or any other address, is refused before a single byte is read", !other.ok && !evil.ok && /not found in your account/.test(other.error + evil.error));
+  const big = await media.checkInputVideo(put('tool-video-b-5.mp4', Buffer.concat([mp4(10), Buffer.alloc(1)])), U, { ...io, size: async () => 60 * 1024 * 1024 });
+  check('a file over 50 MB is refused using the size storage reports', !big.ok && /50 MB/.test(big.error));
+
+  const wav = Buffer.concat([Buffer.from('RIFF', 'latin1'), u32(0), Buffer.from('WAVE', 'latin1'), Buffer.from('fmt ', 'latin1'), Buffer.from([16, 0, 0, 0]), Buffer.from([1, 0, 1, 0]), Buffer.from([0x44, 0xac, 0, 0]), Buffer.from([0x88, 0x58, 0x01, 0]), Buffer.from([2, 0, 16, 0]), Buffer.from('data', 'latin1'), Buffer.from([0x20, 0x62, 0x05, 0])]);
+  const wavOk = await media.checkInputAudio(put('tool-audio-a-1.wav', wav), U, io);
+  check('a WAV file is recognised and its length (4.0 s here) read from the header', wavOk.ok && wavOk.type === 'audio/wav' && Math.abs(wavOk.seconds - 4) < 0.01);
+  const mp3 = await media.checkInputAudio(put('tool-audio-a-2.mp3', Buffer.concat([Buffer.from('ID3', 'latin1'), Buffer.alloc(400)])), U, io);
+  check('an MP3 is recognised (length not needed: Lip Sync is billed on the video)', mp3.ok && mp3.type === 'audio/mpeg');
+  const badAudio = await media.checkInputAudio(put('tool-audio-b-1.mp3', Buffer.from('not audio '.repeat(40))), U, io);
+  check('a file that is not audio is refused', !badAudio.ok && /MP3, WAV or M4A/.test(badAudio.error));
+
+  // --- prices
+  const margin = (usd, credits) => (credits * TOOL_PRICING.creditInr - usd * TOOL_PRICING.usdToInr) / (credits * TOOL_PRICING.creditInr);
+  const rates = {
+    'edit-video': (k) => ({ '480p': 0.10, '720p': 0.15 })[k.split('|')[1]],
+    'motion-sync': () => 0.07,
+    'lip-sync': (k) => (k.split('|')[2] === 'pro' ? 5 / 60 : 3 / 60),
+    'relight': (k) => ({ '480P': 0.05, '768P': 0.08, '1080P': 0.16 })[k.split('|')[1]],
+  };
+  let worst = 1, entries = 0;
+  for (const id of Object.keys(VIDEO_TOOLS)) {
+    for (const [key, credits] of Object.entries(toolPriceTable(id))) { entries++; worst = Math.min(worst, margin(rates[id](key) * Number(key.split('|')[0]), credits)); }
+  }
+  check(`every price in every tool's table keeps at least 30% margin at ₹4 per credit (${entries} prices, worst ${(worst * 100).toFixed(1)}%)`, entries > 100 && worst >= 0.30 - 1e-9);
+  check('spot prices: Edit 5 s 720p = 24, Motion 10 s = 22, Lip Sync 10 s = 16 / Pro 10 s = 27, Relight 5 s 768p = 13',
+    toolCredits('edit-video', 5, { resolution: '720p' }) === 24 && toolCredits('motion-sync', 10) === 22 && toolCredits('lip-sync', 10, { quality: 'standard' }) === 16 && toolCredits('lip-sync', 10, { quality: 'pro' }) === 27 && toolCredits('relight', 5, { resolution: '768P' }) === 13);
+  check('a price needs a valid length and valid options (null otherwise)', toolCredits('relight', 2) === null && toolCredits('relight', 16) === null && toolCredits('relight', 5, { resolution: '2K' }) === null && toolCredits('edit-video', 5, { resolution: '4k' }) === null && toolCredits('nope', 5) === null);
+  const pub = JSON.stringify(Object.keys(VIDEO_TOOLS).map(publicVideoTool));
+  check("the public tool list carries no endpoint, provider name or per-second rate", !/lucy|decart|kling|minimax|sync-lipsync|fal-ai|usdPerSecond|endpoint|fal\.ai/i.test(pub));
+
+  // --- start flows
+  const cfgFiles = (files) => ({
+    checkClip: (u, userId, limits) => media.checkInputVideo(u, userId, { size: async (p) => files.get(p)?.length ?? null, read: async (p, o, l) => files.get(p).subarray(o, o + l), remove: async (p) => { files.delete(p); } }, limits),
+    checkVoice: (u, userId) => media.checkInputAudio(u, userId, { size: async (p) => files.get(p)?.length ?? null, read: async (p, o, l) => files.get(p).subarray(o, o + l), remove: async (p) => { files.delete(p); } }),
+  });
+  const png = (() => { const b = Buffer.alloc(40); Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(b); b.writeUInt32BE(13, 8); b.write('IHDR', 12, 'latin1'); b.writeUInt32BE(512, 16); b.writeUInt32BE(512, 20); return b; })();
+  const fresh = () => { const t = makeDeps(); Object.assign(t.deps, cfgFiles(t.files)); return t; };
+  const seed = (t, name, buf) => { t.files.set(`${folder}/${name}`, buf); return url(name); };
+
+  {
+    const t = fresh();
+    const v = seed(t, 'tool-video-c-1.mp4', mp4(10)), a = seed(t, 'tool-audio-c-1.wav', wav);
+    const r = await startToolJob({ userId: U, tool: 'lip-sync', videoUrl: v, audioUrl: a, options: { quality: 'standard' } }, t.deps);
+    check('Lip Sync: charges 16 credits for a 10 s clip, sends exactly the provider fields, and logs the submit',
+      r.ok && r.credits_deducted === 16 && t.ledger.deductions[0].amount === 16 && t.calls.lastEndpoint === 'fal-ai/sync-lipsync/v2'
+      && t.calls.lastInput.model === 'lipsync-2' && t.calls.lastInput.video_url === v && t.calls.lastInput.audio_url === a && t.calls.lastInput.sync_mode === 'cut_off'
+      && infoLines.some((l) => /model=lip-sync step=video/.test(l)));
+    const row = t.db.rows[0];
+    const polled = await settleVideo({ ...row, provider_job: row.provider_job }, t.deps);
+    check('the job finishes through the normal poll: a finished clip comes back as a tool result with its length', polled.status === 'complete' && polled.tool === 'lip-sync' && polled.seconds === 10 && polled.muted === false);
+  }
+  {
+    const t = fresh();
+    const v = seed(t, 'tool-video-c-2.mp4', mp4(12)), im = seed(t, 'video-input-c-2.png', png);
+    const bad = await startToolJob({ userId: U, tool: 'motion-sync', videoUrl: v, imageUrl: im, options: { orientation: 'image' } }, t.deps);
+    check('Motion Sync with "match the image" is limited to 10 s of reference video (a 12 s clip is refused, nothing charged)', !bad.ok && bad.httpStatus === 400 && /too long/.test(bad.error) && t.ledger.deductions.length === 0 && t.db.rows.length === 0 && t.calls.video === 0);
+    seed(t, 'tool-video-c-2.mp4', mp4(12)); // the refused upload was deleted, as it should be; upload it again
+    const good = await startToolJob({ userId: U, tool: 'motion-sync', videoUrl: v, imageUrl: im, prompt: 'dancing', options: { orientation: 'video', keepSound: false } }, t.deps);
+    check('Motion Sync "match the video" takes the same 12 s clip: 27 credits; image + video + orientation + sound flag all sent',
+      good.ok && good.credits_deducted === 27 && t.calls.lastInput.image_url === im && t.calls.lastInput.video_url === v && t.calls.lastInput.character_orientation === 'video' && t.calls.lastInput.keep_original_sound === false && t.calls.lastInput.prompt === 'dancing');
+  }
+  {
+    const t = fresh();
+    const v = seed(t, 'tool-video-c-3.mp4', mp4(5));
+    const noPrompt = await startToolJob({ userId: U, tool: 'edit-video', videoUrl: v, options: {} }, t.deps);
+    const ok = await startToolJob({ userId: U, tool: 'edit-video', prompt: 'make the jacket red', videoUrl: v, options: { resolution: '480p' } }, t.deps);
+    check('Edit Video needs a prompt; 5 s at 480p costs 16 credits; sync_mode is off so a file URL (not a data URI) comes back',
+      !noPrompt.ok && /Describe the change/.test(noPrompt.error) && ok.ok && ok.credits_deducted === 16 && t.calls.lastInput.sync_mode === false && t.calls.lastInput.resolution === '480p' && t.calls.lastEndpoint === 'decart/lucy-edit/pro');
+  }
+  {
+    const t = fresh();
+    const v = seed(t, 'tool-video-c-4.mp4', mp4(6)), sphere = seed(t, 'video-input-c-4.png', png);
+    const ok = await startToolJob({ userId: U, tool: 'relight', videoUrl: v, referenceImageUrl: sphere, options: { resolution: '1080P' } }, t.deps);
+    const badRes = await startToolJob({ userId: U, tool: 'relight', videoUrl: v, referenceImageUrl: sphere, options: { resolution: '2K' } }, t.deps);
+    check('Relight: 6 s at 1080P costs 31 credits and sends video + sphere image; 2K is not offered',
+      ok.ok && ok.credits_deducted === 31 && t.calls.lastInput.reference_image_url === sphere && t.calls.lastInput.resolution === '1080P' && t.calls.lastInput.aspect_ratio === 'adaptive' && !badRes.ok);
+  }
+  {
+    const t = fresh();
+    const v = seed(t, 'tool-video-c-5.mp4', mp4(8));
+    t.deps.startVideo = async () => { t.calls.video++; throw new Error('fal.ai exploded: HTTP 500'); };
+    const r = await startToolJob({ userId: U, tool: 'edit-video', prompt: 'x', videoUrl: v, options: {} }, t.deps);
+    check('if the provider call fails to start, the whole price is refunded and the user sees a plain message',
+      !r.ok && r.httpStatus === 502 && t.ledger.refunds.join() === '38');
+    check('provider failure at start: credits back to the starting balance, row marked failed, no provider name shown',
+      t.ledger.balance === 100 && t.db.rows[0].status === 'failed' && !/fal|HTTP/.test(r.error || ''));
+    const t2 = fresh(); t2.ledger.balance = 3;
+    const v2 = seed(t2, 'tool-video-c-6.mp4', mp4(8));
+    const poor = await startToolJob({ userId: U, tool: 'edit-video', prompt: 'x', videoUrl: v2, options: {} }, t2.deps);
+    check('not enough credits: 402, nothing sent to the provider', !poor.ok && poor.httpStatus === 402 && t2.calls.video === 0 && t2.db.rows[0].status === 'failed');
+    const t3 = fresh();
+    const bogus = await startToolJob({ userId: U, tool: 'lip-sync', videoUrl: url('tool-video-nope.mp4'), audioUrl: url('tool-audio-nope.mp3'), options: {} }, t3.deps);
+    check("a video that is not in the user's storage is refused before any row, charge or provider call", !bogus.ok && t3.db.rows.length === 0 && t3.ledger.deductions.length === 0 && t3.calls.video === 0);
+  }
+  process.env.VIDEO_DISABLED_MODELS = 'relight';
+  const tOff = fresh();
+  const offRes = await startToolJob({ userId: U, tool: 'relight', videoUrl: url('x.mp4'), referenceImageUrl: url('y.png'), options: {} }, tOff.deps);
+  check('the same VIDEO_DISABLED_MODELS switch turns a tool off (relight): 400, no row, no charge', !offRes.ok && offRes.httpStatus === 400 && tOff.db.rows.length === 0 && !isVideoToolEnabled('relight') && isVideoToolEnabled('lip-sync'));
+  delete process.env.VIDEO_DISABLED_MODELS;
+}
+
+console.log('\n=== 34. All seven video tools are live, wired and consistent ===');
+{
+  const fs = await import('node:fs');
+  const { VIDEO_TOOLS } = await import('../api/_lib/videoTools.js');
+  const media = await import('../api/_lib/videoMedia.js');
+  const { composeSmartShotPrompt, CAMERA_MOVES, SHOT_SIZES, SHOT_SPEEDS } = await import('../js/data/cameraMoves.js');
+  const read = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+
+  // real files, not just synthetic ones: every sample clip in the repo is parsed from its own header
+  const dir = new URL('../videos/showcase/', import.meta.url);
+  const clips = fs.readdirSync(dir).filter((f) => f.endsWith('.mp4'));
+  let parsed = 0;
+  for (const f of clips) {
+    const fd = fs.openSync(new URL(f, dir), 'r'); const size = fs.fstatSync(fd).size;
+    const info = await media.readMp4Info(async (o, l) => { const b = Buffer.alloc(Math.min(l, Math.max(0, size - o))); fs.readSync(fd, b, 0, b.length, o); return b; }, size);
+    fs.closeSync(fd);
+    if (info && info.video && info.video.width >= 1080 && Math.abs(info.seconds - 5.04) < 0.05) parsed += 1;
+  }
+  check(`the MP4 reader gets the right length (5.04 s) and shape from all ${clips.length} real sample clips`, clips.length >= 10 && parsed === clips.length, `${parsed}/${clips.length}`);
+
+  // All seven video tools are live, and every tool maps to a real server tool or studio.
+  const cfgSrc = read('../js/services/toolsConfig.js');
+  const videoBlock = cfgSrc.slice(cfgSrc.indexOf('// ---- VIDEO'), cfgSrc.indexOf('// ---- IMAGE tools'));
+  check('all seven tools are enabled in toolsConfig with no comingSoon holdbacks',
+    !/comingSoon: true/.test(videoBlock) && (videoBlock.match(/status: 'live'/g) || []).length === 7);
+  const appSrc = read('../js/app.js');
+  check('the router still respects an explicit comingSoon switch before mounting a studio', appSrc.indexOf('tool.comingSoon') > 0 && appSrc.indexOf('tool.comingSoon') < appSrc.indexOf('mountSmartShotStudio(target') && appSrc.indexOf('tool.comingSoon') < appSrc.indexOf('mountVideoToolStudio(target'));
+  const mapped = [...videoBlock.matchAll(/videoTool: '([a-z-]+)'/g)].map((m) => m[1]).sort();
+  check('the four uploaded-clip tools in toolsConfig are exactly the four server tools', mapped.join() === Object.keys(VIDEO_TOOLS).sort().join());
+  const ui = ['../js/components/VideoStudio.js', '../js/components/VideoToolStudio.js', '../js/components/StudioSection.js', '../js/services/routes.js'].map(read).join('\n');
+  check('no "launching once billing is funded" / "Coming soon" wording on any live video studio or route description',
+    !/Coming soon|launching once billing|billing is funded/i.test(['../js/components/VideoStudio.js', '../js/components/VideoToolStudio.js', '../js/services/routes.js'].map(read).join('\n').replace(/\/\/[^\n]*/g, '')));
+  check('the old "coming soon" placeholder page is gone, and the /video hub (VideoLanding.js) is the only hub', !fs.existsSync(new URL('../js/components/LiveVideoToolPage.js', import.meta.url)) && fs.existsSync(new URL('../js/components/VideoLanding.js', import.meta.url)) && /mountVideoLanding/.test(read('../js/components/StudioSection.js')));
+
+  // The hub: honest template gallery hub (A1..A6)
+  const { VIDEO_MODELS: HUB_MODELS } = await import('../js/data/videoModels.js');
+  const { VIDEO_TEMPLATES: TPLS, VIDEO_TEMPLATE_CATEGORIES: TPL_CATS } = await import('../js/data/videoTemplates.js');
+  const hub = read('../js/components/VideoLanding.js');
+  const names = HUB_MODELS.map((m) => m.name).join('|');
+  check('the models list names the seven models exactly: Seedance 2.0, Seedance 2.5, Kling 3.0, Veo 3.1, Grok Imagine, Wan 3, MiniMax H3', names === 'Seedance 2.0|Seedance 2.5|Kling 3.0|Veo 3.1|Grok Imagine|Wan 3|MiniMax H3');
+  check('video templates: 11 real templates with truthful categories, dimensions, starter prompts and preview clips',
+    TPLS.length === 11 && TPL_CATS.length >= 5 && TPLS.every((t) => t.id && t.title && t.category && t.clipUrl && t.aspect && t.prompt.length > 20 && fs.existsSync(new URL('..' + t.clipUrl, import.meta.url))));
+  const hubCode = hub.replace(/\/\/[^\n]*/g, '');
+  check('hub is pure template gallery: zero tool tiles, zero model pickers, zero editor prompt boxes on hub',
+    !/tool-tiles|vl-tile|vl-models|model-strip|vs-mgrid/i.test(hubCode) && /Video templates/i.test(hub) && /Use template/i.test(hub));
+  check('hub playback rules are in the code: max 2 clips, in-viewport only, reduced-motion aware, muted + playsinline',
+    /MAX_PLAYING = 2/.test(hub) && /IntersectionObserver/.test(hub) && /prefers-reduced-motion/.test(hub) && /muted loop playsinline/.test(hub));
+  check('no provider name, fake stat or fake badge in the video hub, studios or their data files', !/fal\.ai|fal-ai|Genjutsu|99\.4|Autonomous|Neural|Sora|60FPS|4K UHD/i.test(['../js/components/VideoStudio.js', '../js/components/VideoToolStudio.js', '../js/components/VideoLanding.js', '../js/data/videoModels.js', '../js/data/videoTemplates.js', '../js/data/cameraMoves.js'].map(read).join('\n')));
+
+  // Smart Shot builds one plain sentence from the user's words + choices, for any model
+  const ids = (list) => list.map((x) => x.id);
+  const full = composeSmartShotPrompt('A runner crosses a bridge.', { camera: 'orbit', shot: 'close', speed: 'slow' });
+  check('Smart Shot: the user\'s words come first, then the shot size, the camera move and the pace',
+    full === 'A runner crosses a bridge. Close-up shot. Camera: a camera orbiting around the subject, at a slow, smooth pace.');
+  check('Smart Shot: a static camera has no pace; an empty prompt still gives a usable sentence',
+    !/pace/.test(composeSmartShotPrompt('A cat', { camera: 'static', shot: 'wide', speed: 'fast' })) && /^Wide establishing shot\./.test(composeSmartShotPrompt('', { camera: 'static', shot: 'wide', speed: 'fast' })));
+  check('Smart Shot offers 12 camera moves, 4 shot sizes and 3 speeds, each with a unique id and phrase',
+    CAMERA_MOVES.length === 12 && SHOT_SIZES.length === 4 && SHOT_SPEEDS.length === 3 && new Set(ids(CAMERA_MOVES)).size === 12 && new Set(CAMERA_MOVES.map((c) => c.phrase)).size === 12);
+  const css = read('../css/styles.css');
+  check('every camera move has its animated glyph in the stylesheet', CAMERA_MOVES.every((c) => new RegExp(`\\.cam-glyph--${c.glyph.replace(/[-]/g, '\\-')}\\b`).test(css)));
+}
+
 const failed = results.filter((r) => !r.ok).length;
 console.log(`\n${results.length - failed}/${results.length} checks passed${failed ? ` — ${failed} FAILED` : ''}`);
 process.exit(failed ? 1 : 0);

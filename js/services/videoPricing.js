@@ -69,6 +69,32 @@ export function videoCredits(modelId, mode, { duration, resolution, withAudio })
   return typeof v === 'number' ? v : null;
 }
 
+// ── The uploaded-clip tools (Edit Video, Motion Sync, Lip Sync, Relight) ───────────────────────
+// Priced per second of the user's clip, from the server's finished table: "<seconds>|<resolution or ->|<quality or ->".
+
+/** @returns {{ id: string, label: string, needs: string[], prompt: 'required'|'optional'|'none', resolutions: string[]|null, defaultResolution: string|null, options: object, maxSecondsByOrientation: object|null, available: boolean, prices: Record<string, number> }|null} */
+export function videoToolPricing(toolId) {
+  return cache?.tools?.find((t) => t.id === toolId) || null;
+}
+
+export function videoToolLimits() {
+  return cache?.toolLimits || { minSeconds: 3, maxSeconds: 15, videoMaxBytes: 50 * 1024 * 1024, audioMaxBytes: 10 * 1024 * 1024, videoTypes: ['video/mp4', 'video/quicktime'], audioTypes: ['audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/mp4', 'audio/x-m4a'] };
+}
+
+/** Credits for `seconds` (whole, rounded up by the server) of a tool run — a pure lookup. */
+export function videoToolCredits(toolId, seconds, { resolution = null, quality = null } = {}) {
+  const t = videoToolPricing(toolId);
+  const v = t?.prices?.[`${seconds}|${resolution || '-'}|${quality || '-'}`];
+  return typeof v === 'number' ? v : null;
+}
+
+/** "from 4 credits" — the cheapest run of one tool, or a neutral phrase before the table has loaded. */
+export function videoToolFromLabel(toolId) {
+  const t = videoToolPricing(toolId);
+  const vals = t ? Object.values(t.prices).filter((v) => typeof v === 'number') : [];
+  return vals.length ? `from ${Math.min(...vals)} credits` : 'priced per second';
+}
+
 /** Cheapest clip on offer in any switched-on model and mode, or null until pricing has loaded. */
 export function minVideoCredits() {
   if (!cache?.models?.length) return null;
@@ -92,6 +118,7 @@ export function videoCreditsFromLabel() {
 export function applyPricingLabels(root = document) {
   if (!cache) return;
   root.querySelectorAll('.js-video-cost-label').forEach((el) => { el.textContent = videoCreditsFromLabel(); });
+  root.querySelectorAll('.js-tool-cost-label').forEach((el) => { el.textContent = videoToolFromLabel(el.dataset.tool); });
   // Credit-pack cards: how many of the cheapest clips a pack covers.
   const min = minVideoCredits();
   root.querySelectorAll('[data-pack-credits]').forEach((el) => {
