@@ -321,13 +321,20 @@ export function mountVideoLanding(container) {
 
           <!-- KLING & HIGGSFIELD STYLE HERO GENERATOR DOCK -->
           <div class="vl-generator-dock vl-rise" style="--i:3" id="vl-generator-dock">
-            <!-- Mode Switcher Tabs -->
-            <div class="vl-dock-tabs" role="tablist">
-              <button type="button" class="vl-dock-tab is-active" data-dock-mode="text" role="tab" aria-selected="true">
-                ${icon('video', 16)} <span>Text to Video</span>
-              </button>
-              <button type="button" class="vl-dock-tab" data-dock-mode="image" role="tab" aria-selected="false">
-                ${icon('image', 16)} <span>Image to Video</span>
+            <!-- Top Segmented Bar: Mode Switcher + Magic Enhance -->
+            <div class="vl-dock-topbar">
+              <div class="vl-dock-switch" role="tablist">
+                <button type="button" class="vl-dock-tab is-active" data-dock-mode="text" role="tab" aria-selected="true">
+                  ${icon('video', 14)} <span>Text to Video</span>
+                </button>
+                <button type="button" class="vl-dock-tab" data-dock-mode="image" role="tab" aria-selected="false">
+                  ${icon('image', 14)} <span>Image to Video</span>
+                </button>
+              </div>
+
+              <button type="button" class="vl-enhance-btn" id="vl-enhance-prompt-btn" title="Enhance prompt with cinematic modifiers">
+                <span class="vl-spark-icon">✦</span>
+                <span>Enhance</span>
               </button>
             </div>
 
@@ -336,15 +343,12 @@ export function mountVideoLanding(container) {
               <!-- Text Mode Controls -->
               <div class="vl-dock-pane" id="vl-pane-text">
                 <div class="vl-prompt-wrapper">
-                  <textarea id="vl-hero-prompt" class="vl-prompt-input" rows="3" placeholder="Describe the cinematic scene: camera movement, lighting, motion dynamics, subject action…"></textarea>
-                  <button type="button" class="vl-enhance-btn" id="vl-enhance-prompt-btn" title="Enhance prompt with cinematic modifiers">
-                    <span>✦ Enhance</span>
-                  </button>
+                  <textarea id="vl-hero-prompt" class="vl-prompt-input" rows="2" placeholder="Describe the scene: camera movement, lighting, motion dynamics, subject action…"></textarea>
                 </div>
 
                 <!-- Quick Inspiration Starter Chips -->
                 <div class="vl-starter-row">
-                  <span class="vl-starter-label">Try prompt:</span>
+                  <span class="vl-starter-label">Inspiration:</span>
                   <div class="vl-starter-chips">
                     ${PROMPT_STARTERS.map((s, idx) => `
                       <button type="button" class="vl-chip-starter" data-starter="${esc(s)}">
@@ -357,78 +361,87 @@ export function mountVideoLanding(container) {
 
               <!-- Image to Video Mode Controls -->
               <div class="vl-dock-pane is-hidden" id="vl-pane-image">
-                <div class="vl-image-dropzone" id="vl-hero-dropzone">
-                  <input type="file" id="vl-hero-file-input" accept="image/png,image/jpeg,image/webp" hidden />
-                  <div class="vl-drop-empty" id="vl-drop-empty">
-                    <span class="vl-drop-icon">${icon('upload-cloud', 24)}</span>
-                    <div class="vl-drop-text">
-                      <strong>Drop a starting frame or image here</strong>
-                      <span>JPG, PNG, or WebP up to 10MB</span>
+                <div class="vl-image-dock-row">
+                  <div class="vl-image-dropzone" id="vl-hero-dropzone">
+                    <input type="file" id="vl-hero-file-input" accept="image/png,image/jpeg,image/webp" hidden />
+                    <div class="vl-drop-empty" id="vl-drop-empty">
+                      <span class="vl-drop-icon">${icon('upload-cloud', 18)}</span>
+                      <div class="vl-drop-text">
+                        <strong>Starting Frame</strong>
+                        <span>Drop or click</span>
+                      </div>
+                      <button type="button" class="vl-btn-browse" id="vl-browse-btn">Browse</button>
                     </div>
-                    <button type="button" class="vl-btn-browse" id="vl-browse-btn">Browse File</button>
+                    <div class="vl-drop-preview is-hidden" id="vl-drop-preview">
+                      <img id="vl-preview-img" alt="Starting Frame" />
+                      <button type="button" class="vl-preview-remove" id="vl-remove-img" title="Remove Image">&times;</button>
+                    </div>
                   </div>
-                  <div class="vl-drop-preview is-hidden" id="vl-drop-preview">
-                    <img id="vl-preview-img" alt="Starting Frame" />
-                    <button type="button" class="vl-preview-remove" id="vl-remove-img" title="Remove Image">&times;</button>
+                  <div class="vl-prompt-wrapper vl-prompt-wrapper--image">
+                    <textarea id="vl-hero-image-prompt" class="vl-prompt-input" rows="2" placeholder="Describe how the image should come alive: camera zoom, moving clouds, gentle wind…"></textarea>
                   </div>
-                </div>
-                <div class="vl-prompt-wrapper" style="margin-top: 10px;">
-                  <textarea id="vl-hero-image-prompt" class="vl-prompt-input" rows="2" placeholder="Describe how the image should come alive: camera zoom, moving clouds, gentle wind…"></textarea>
                 </div>
               </div>
 
-              <!-- Controls Toolbar: Model, Aspect, Camera, Sound -->
+              <!-- Unified Single-Row Toolbar -->
               <div class="vl-dock-toolbar">
-                <div class="vl-toolbar-group">
-                  <!-- Model Selector -->
-                  <div class="vl-select-wrap">
-                    <span class="vl-control-label">Model</span>
-                    <select id="vl-dock-model" class="vl-select-control">
-                      <option value="kling-3-standard" selected>Kling 3.0 (Smooth Motion)</option>
-                      <option value="veo-3-1">Veo 3.1 (Google 4K)</option>
-                      <option value="seedance-2-5">Seedance 2.5 (Multi-shot + Audio)</option>
-                      <option value="seedance-2">Seedance 2.0 (Dynamic)</option>
-                      <option value="grok-imagine">Grok Imagine (Raw Style)</option>
-                      <option value="wan-3">Wan 3 (Low Cost)</option>
-                      <option value="minimax-h3">MiniMax H3 (Product Motion)</option>
+                <div class="vl-toolbar-left">
+                  <!-- Model Selector Pill -->
+                  <div class="vl-tool-pill vl-tool-select">
+                    <span class="vl-tool-icon">${icon('cpu', 13)}</span>
+                    <select id="vl-dock-model" class="vl-select-ghost" aria-label="Select Video Model">
+                      <option value="kling-3-standard" selected>Kling 3.0</option>
+                      <option value="veo-3-1">Veo 3.1</option>
+                      <option value="seedance-2-5">Seedance 2.5</option>
+                      <option value="seedance-2">Seedance 2.0</option>
+                      <option value="grok-imagine">Grok Imagine</option>
+                      <option value="wan-3">Wan 3</option>
+                      <option value="minimax-h3">MiniMax H3</option>
                     </select>
+                    <span class="vl-select-arrow">▾</span>
                   </div>
 
-                  <!-- Aspect Ratio Switcher -->
-                  <div class="vl-aspect-wrap">
-                    <span class="vl-control-label">Ratio</span>
-                    <div class="vl-pill-group" id="vl-aspect-group">
-                      ${ASPECT_PRESETS.map((a) => `
-                        <button type="button" class="vl-pill-opt${a.id === '16:9' ? ' is-selected' : ''}" data-aspect="${a.id}">
-                          <span>${a.label}</span>
-                        </button>
-                      `).join('')}
-                    </div>
+                  <!-- Aspect Ratio Switcher Group -->
+                  <div class="vl-tool-pill-group" id="vl-aspect-group">
+                    ${ASPECT_PRESETS.map((a) => `
+                      <button type="button" class="vl-pill-opt${a.id === '16:9' ? ' is-selected' : ''}" data-aspect="${a.id}" title="${a.label} (${a.sub})">
+                        <span>${a.label}</span>
+                      </button>
+                    `).join('')}
                   </div>
 
-                  <!-- Camera Motion Selector -->
-                  <div class="vl-camera-wrap">
-                    <span class="vl-control-label">Camera</span>
-                    <div class="vl-pill-group" id="vl-camera-group">
+                  <!-- Camera Motion Selector Pill -->
+                  <div class="vl-tool-pill vl-tool-select">
+                    <span class="vl-tool-icon">${icon('video', 13)}</span>
+                    <select id="vl-dock-camera-select" class="vl-select-ghost" aria-label="Camera Motion">
+                      <option value="pan" selected>Camera: Pan</option>
+                      <option value="zoom">Camera: Zoom In</option>
+                      <option value="orbit">Camera: 360° Orbit</option>
+                      <option value="drone">Camera: FPV Drone</option>
+                      <option value="tilt">Camera: Tilt</option>
+                    </select>
+                    <span class="vl-select-arrow">▾</span>
+                    <!-- Hidden buttons for programmatic .click() compatibility -->
+                    <div id="vl-camera-group" class="vl-hidden-group">
                       ${CAMERA_PRESETS.map((c) => `
-                        <button type="button" class="vl-pill-opt${c.id === 'pan' ? ' is-selected' : ''}" data-camera="${c.id}" title="${c.label}">
-                          ${icon(c.icon, 12)} <span>${c.label}</span>
-                        </button>
+                        <button type="button" class="vl-pill-opt${c.id === 'pan' ? ' is-selected' : ''}" data-camera="${c.id}" aria-hidden="true"></button>
                       `).join('')}
                     </div>
                   </div>
 
-                  <!-- Audio Toggle -->
-                  <button type="button" class="vl-audio-toggle is-active" id="vl-audio-toggle" title="Toggle native sound sync">
-                    ${icon('volume-2', 14)} <span id="vl-audio-label">Sound On</span>
+                  <!-- Audio Toggle Pill -->
+                  <button type="button" class="vl-tool-pill vl-pill-toggle is-active" id="vl-audio-toggle" title="Toggle Sound Generation">
+                    <span class="vl-tool-icon">${icon('volume-2', 13)}</span>
+                    <span id="vl-audio-label">Sound On</span>
                   </button>
                 </div>
 
-                <!-- Generate CTA -->
-                <div class="vl-dock-actions">
+                <!-- Right Action Group -->
+                <div class="vl-toolbar-right">
+                  <span class="vl-cost-badge">⚡ <span id="vl-cost-credits">8</span> Credits</span>
                   <button type="button" class="vl-btn-generate" id="vl-btn-dock-generate">
-                    <span>⚡ Generate Video</span>
-                    <span class="vl-btn-sub">From 8 Credits</span>
+                    <span>Generate Video</span>
+                    ${icon('arrow-right', 14)}
                   </button>
                 </div>
               </div>
@@ -680,18 +693,33 @@ export function mountVideoLanding(container) {
   });
 
   // Camera Motion Selection
+  const cameraSelect = root.querySelector('#vl-dock-camera-select');
+  if (cameraSelect) {
+    cameraSelect.addEventListener('change', () => {
+      activeCamera = cameraSelect.value;
+      cameraBtns.forEach((b) => {
+        b.classList.toggle('is-selected', b.dataset.camera === activeCamera);
+      });
+    });
+  }
+
   cameraBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       cameraBtns.forEach((b) => b.classList.remove('is-selected'));
       btn.classList.add('is-selected');
       activeCamera = btn.dataset.camera;
+      if (cameraSelect) cameraSelect.value = activeCamera;
     });
   });
 
   // Model Selection
+  const costCreditsEl = root.querySelector('#vl-cost-credits');
   if (modelSelect) {
     modelSelect.addEventListener('change', () => {
       activeModel = modelSelect.value;
+      if (costCreditsEl) {
+        costCreditsEl.textContent = (activeModel.includes('veo') || activeModel.includes('kling')) ? '8' : '6';
+      }
     });
   }
 
@@ -836,9 +864,19 @@ export function mountVideoLanding(container) {
     const remixBtn = e.target.closest('[data-action="remix"]');
     if (remixBtn) {
       const prompt = remixBtn.dataset.prompt;
+      const camera = remixBtn.dataset.camera;
       // Populate Hero Prompt and scroll to hero smoothly
       if (promptInput) {
         promptInput.value = prompt;
+        // Sync camera motion if defined
+        if (camera) {
+          const matchCam = CAMERA_PRESETS.find((c) => c.label.toLowerCase().includes(camera.toLowerCase()) || camera.toLowerCase().includes(c.id));
+          if (matchCam) {
+            activeCamera = matchCam.id;
+            cameraBtns.forEach((b) => b.classList.toggle('is-selected', b.dataset.camera === matchCam.id));
+            if (cameraSelect) cameraSelect.value = matchCam.id;
+          }
+        }
         // Switch to text mode if not active
         const textTab = root.querySelector('[data-dock-mode="text"]');
         if (textTab && !textTab.classList.contains('is-active')) textTab.click();
