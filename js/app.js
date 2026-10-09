@@ -33,7 +33,7 @@ import { mountLiveSoundToolPage }       from './components/LiveSoundToolPage.js'
 import { mountGatedToolPage }           from './components/GatedToolPage.js';
 import { mountLiveImageToolPage }       from './components/LiveImageToolPage.js';
 import { mountLiveVideoToolPage }       from './components/LiveVideoToolPage.js';
-import { mountVideoStudio }             from './components/VideoStudio.js';
+import { mountVideoStudio, mountImageToVideoStudio } from './components/VideoStudio.js';
 import { mountTemplates }               from './components/TemplateLibrary.js';
 import { mountChat }                    from './components/ChatPanel.js';
 import { t }                            from './services/i18n.js';
@@ -53,112 +53,45 @@ import { cloudDivider, initCloudDividers } from './components/CloudTransitions.j
 // ---------------------------------------------------------------- Pricing Page
 //
 // One source of truth: api/_lib/pricing.js (server) / js/services/payments.js
-// (client mirror). Yieno AI is NOT a subscription — the free plan is 20
-// image credits/day, and the only thing for sale is one-time INR credit
-// packs via Razorpay, same packs/flow as the out-of-credits modal
-// (creditsModal.js). Video isn't sold — there's no credit rate for it.
+// (client mirror). Yieno AI is NOT a subscription: the only thing for sale is one-time INR credit
+// packs via Razorpay, the same packs and flow as the out-of-credits modal (creditsModal.js).
+// Purchased credits are added to the balance and never expire; every account is topped up to 10
+// free credits a day (deduct_credits in supabase/schema.sql).
 
 function buildPricingPage(account = {}) {
   loadVideoPricing().catch(() => {}); // fills the video price label below once the table arrives
   const plan = account.plan || 'free';
 
-
   const FAQS = [
     {
-      q: 'How does 1 Month Roll-on work?',
-      a: 'With 1 Month Roll-on, any unused credits at the end of your billing cycle automatically roll over to the next month for 1 additional month. With standard No Rollover, unused monthly credits expire at cycle end.',
+      q: 'Do my credits expire?',
+      a: 'No. Credit packs are one-time purchases, not subscriptions. What you buy is added to your balance and stays there until you use it.',
     },
     {
-      q: 'Can I switch between No Rollover and 1 Month Roll-on?',
-      a: 'Yes, you can choose either option when purchasing or renewing your plan at any time.',
+      q: 'How do the free daily credits work?',
+      a: 'Every signed-in account is topped up to 10 credits at midnight UTC. Free credits do not pile up from day to day, and they are not added on top of credits you have bought: if your balance is already above 10, nothing is added.',
     },
     {
       q: 'What can I generate with my credits?',
-      a: 'Your credits work across the entire creative suite: Image Studio (1 credit/render), Change Background (2 cr), Image Variations (1 cr), Expand Canvas (2 cr), 4K Upscale (3 cr), and Video Studio (25 cr/5s clip).',
+      a: 'Images cost 1 credit for a standard render (higher-quality models and 4K cost more). Background swap, edit and expand cost 2 credits; upscale and face swap cost 3. Video depends on the model, length and sound you pick, and the exact price is shown on the Generate button before you spend anything.',
     },
     {
-      q: 'What is included in the Free tier?',
-      a: 'The Free tier gives you 150 credits per month (5 free credits every day) to test out image generation, background removal, and AI assistant chat with zero commitments or credit card required.',
+      q: 'What happens if a generation fails?',
+      a: 'The credits for that generation are returned to your balance automatically.',
     },
   ];
 
-  const PLAN_TIERS = [
-    {
-      id: 'starter',
-      name: 'Starter',
-      credits: 2000,
-      creditsFormatted: '2,000',
-      priceNoRollover: '₹299',
-      priceRollon: '₹399',
-      packIdNoRollover: 'starter',
-      packIdRollon: 'starter-rollon',
-      perCredit: '₹0.15 / credit',
-      features: ['2,000 Credits / month', 'Full Image & Upscale Suite', 'Video Studio Access', 'Commercial License Rights'],
-      tag: 'Starter Tier',
-    },
-    {
-      id: 'creator',
-      name: 'Creator',
-      credits: 6000,
-      creditsFormatted: '6,000',
-      priceNoRollover: '₹699',
-      priceRollon: '₹799',
-      packIdNoRollover: 'creator',
-      packIdRollon: 'creator-rollon',
-      popular: true,
-      perCredit: '₹0.11 / credit',
-      features: ['6,000 Credits / month', 'Full 4K Upscale & Video Access', 'Turbo Fast-Track GPU Queue', 'Commercial License Rights'],
-      tag: '🔥 Most Popular',
-    },
-    {
-      id: 'pro',
-      name: 'Pro',
-      credits: 15000,
-      creditsFormatted: '15,000',
-      priceNoRollover: '₹1,499',
-      priceRollon: '₹1,699',
-      packIdNoRollover: 'pro',
-      packIdRollon: 'pro-rollon',
-      perCredit: '₹0.09 / credit',
-      features: ['15,000 Credits / month', 'Priority Dedicated GPU Inference', 'Unlimited Neural Inpaint & Video', 'Full Commercial License'],
-      tag: '⚡ Pro Power',
-    },
-    {
-      id: 'studio',
-      name: 'Studio',
-      credits: 40000,
-      creditsFormatted: '40,000',
-      priceNoRollover: '₹3,499',
-      priceRollon: '₹3,999',
-      packIdNoRollover: 'studio',
-      packIdRollon: 'studio-rollon',
-      perCredit: '₹0.08 / credit',
-      features: ['40,000 Credits / month', 'High-Volume Production Pipeline', 'VIP Concierge Support', 'Full Commercial Rights'],
-      tag: '🎬 Studio Scale',
-    },
-    {
-      id: 'business',
-      name: 'Business',
-      credits: 100000,
-      creditsFormatted: '100,000',
-      priceNoRollover: '₹7,999',
-      priceRollon: '₹8,999',
-      packIdNoRollover: 'business',
-      packIdRollon: 'business-rollon',
-      perCredit: '₹0.07 / credit',
-      features: ['100,000 Credits / month', 'Enterprise Scale & Bulk Capacity', 'Dedicated Queue & SLA Guarantee', 'Multi-Seat Commercial License'],
-      tag: '🏢 Enterprise Scale',
-    },
-  ];
-
-  const MATRIX_ROWS = [
-    { name: 'Free', noRollover: '₹0', credits: '150', rollon: '—' },
-    { name: 'Starter', noRollover: '₹299', credits: '2,000', rollon: '₹399' },
-    { name: 'Creator', noRollover: '₹699', credits: '6,000', rollon: '₹799', highlight: true },
-    { name: 'Pro', noRollover: '₹1,499', credits: '15,000', rollon: '₹1,699' },
-    { name: 'Studio', noRollover: '₹3,499', credits: '40,000', rollon: '₹3,999' },
-    { name: 'Business', noRollover: '₹7,999', credits: '100,000', rollon: '₹8,999' },
-  ];
+  // Mirrors CREDIT_PACKS (payments.js); the price actually charged always comes from the server.
+  const PLAN_TIERS = CREDIT_PACKS.map((pack) => ({
+    ...pack,
+    creditsFormatted: pack.credits.toLocaleString('en-IN'),
+    features: [
+      `${pack.credits.toLocaleString('en-IN')} credits, added instantly`,
+      'Credits never expire',
+      'Images, edits, upscaling and video',
+      'Commercial use of what you create',
+    ],
+  }));
 
   const balanceHtml = account.credits !== undefined ? `
     <div class="pricing-balance-pill">
@@ -170,25 +103,13 @@ function buildPricingPage(account = {}) {
     <div class="pricing-wrap view-enter">
       <header class="pricing-hero">
         <div class="pricing-hero-badge">
-          ${icon('sparkles', 13)} TRANSPARENT MONTHLY PLANS & ROLLOVER
+          ${icon('sparkles', 13)} ONE-TIME CREDIT PACKS
         </div>
-        <h1 class="pricing-hero-title">Flexible Pricing. Real Rollover Value.</h1>
+        <h1 class="pricing-hero-title">Simple Pricing. Credits That Never Expire.</h1>
         <p class="pricing-hero-sub">
-          Choose standard monthly billing, or add 1 Month Roll-on so unused credits roll over to your next month.
+          Buy credits once and use them whenever you like. No subscription and no monthly reset on what you buy.
         </p>
         ${balanceHtml}
-
-        <!-- Rollover Option Toggle -->
-        <div class="nm-rollover-toggle-wrap">
-          <div class="nm-rollover-toggle-inner" id="nm-pricing-toggle-group">
-            <button class="nm-rollover-tab active" type="button" data-mode="no-rollover">
-              <span class="nm-rollover-dot">✕</span> No Rollover
-            </button>
-            <button class="nm-rollover-tab" type="button" data-mode="rollon">
-              <span class="nm-rollover-dot nm-rollover-dot--green">✓</span> 1 Month Roll-on
-            </button>
-          </div>
-        </div>
       </header>
 
       <!-- Trust Pillars Strip -->
@@ -196,8 +117,8 @@ function buildPricingPage(account = {}) {
         <div class="pricing-trust-card">
           <div class="pricing-trust-icon">${icon('refresh-cw', 18)}</div>
           <div>
-            <h4>1 Month Roll-on Available</h4>
-            <p>Keep unused credits active for an extra month.</p>
+            <h4>Credits Never Expire</h4>
+            <p>One-time packs. Use them at your own pace.</p>
           </div>
         </div>
         <div class="pricing-trust-card">
@@ -220,16 +141,16 @@ function buildPricingPage(account = {}) {
       <div class="pricing-grid nm-pricing-grid--5col">
         ${PLAN_TIERS.map(tier => `
           <div class="pricing-card${tier.popular ? ' popular' : ''}" data-tier="${tier.id}">
-            ${tier.popular ? `<span class="pricing-card-badge">${tier.tag}</span>` : `<span class="pricing-card-tag">${tier.tag}</span>`}
+            ${tier.popular ? `<span class="pricing-card-badge">Most Popular</span>` : ''}
             <div class="pricing-card-header">
               <h3 class="pricing-tier-title">${tier.name}</h3>
               <div class="pricing-price-wrap">
                 <span class="pricing-currency">₹</span>
-                <span class="pricing-amount" data-price-norollover="${tier.priceNoRollover.replace('₹', '')}" data-price-rollon="${tier.priceRollon.replace('₹', '')}">${tier.priceNoRollover.replace('₹', '')}</span>
-                <span class="pricing-period">/ month</span>
+                <span class="pricing-amount">${tier.label.replace('₹', '')}</span>
+                <span class="pricing-period">one-time</span>
               </div>
-              <div class="pricing-credits-badge">${tier.creditsFormatted} Credits / mo</div>
-              <div class="pricing-unit-rate">${tier.perCredit}</div>
+              <div class="pricing-credits-badge">${tier.creditsFormatted} Credits</div>
+              <div class="pricing-unit-rate">${tier.perCredit} / credit</div>
             </div>
 
             <div class="pricing-divider"></div>
@@ -242,67 +163,10 @@ function buildPricingPage(account = {}) {
                 </li>`).join('')}
             </ul>
 
-            <button class="btn ${tier.popular ? 'btn-primary' : 'btn-secondary'} btn-full pricing-cta-btn nm-magnetic" 
-                    data-pack-norollover="${tier.packIdNoRollover}" 
-                    data-pack-rollon="${tier.packIdRollon}" 
-                    data-pack="${tier.packIdNoRollover}">
-              ${icon('zap', 14)} <span class="cta-label">Get ${tier.name} — ${tier.priceNoRollover}</span>
+            <button class="btn ${tier.popular ? 'btn-primary' : 'btn-secondary'} btn-full pricing-cta-btn nm-magnetic" data-pack="${tier.id}">
+              ${icon('zap', 14)} <span class="cta-label">Get ${tier.name} — ${tier.label}</span>
             </button>
           </div>`).join('')}
-      </div>
-
-      ${cloudDivider('Plan Comparison')}
-
-      <!-- Complete Plans Matrix Table -->
-      <div class="nm-matrix-section">
-        <div class="nm-matrix-head">
-          <span class="section-eyebrow">OFFICIAL PLAN MATRIX</span>
-          <h2>Plan Comparison & Rollover Overview</h2>
-          <p>Full breakdown of credits and monthly rates across all tiers.</p>
-        </div>
-
-        <div class="nm-matrix-table-wrap">
-          <table class="nm-matrix-table">
-            <thead>
-              <tr>
-                <th class="nm-th-plan">Plan</th>
-                <th>Price / Month<br><small>(No Rollover)</small></th>
-                <th>Credits / Month</th>
-                <th class="nm-th-rollon">Price / Month<br><span class="nm-badge-rollon">1 Month Roll-on</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              ${MATRIX_ROWS.map(row => `
-                <tr class="${row.highlight ? 'nm-tr-popular' : ''}">
-                  <td class="nm-td-name">
-                    <strong>${row.name}</strong>
-                    ${row.highlight ? '<span class="nm-inline-tag">Popular</span>' : ''}
-                  </td>
-                  <td class="nm-td-price">${row.noRollover}</td>
-                  <td class="nm-td-credits"><strong>${row.credits}</strong></td>
-                  <td class="nm-td-rollon">${row.rollon}</td>
-                </tr>`).join('')}
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Rollover Rules Callout -->
-        <div class="nm-rollover-rules-grid">
-          <div class="nm-rollover-rule-card nm-rollover-rule--norollover">
-            <div class="nm-rule-icon">✕</div>
-            <div>
-              <h4>No Rollover</h4>
-              <p>Unused credits expire at the end of each billing cycle.</p>
-            </div>
-          </div>
-          <div class="nm-rollover-rule-card nm-rollover-rule--rollon">
-            <div class="nm-rule-icon nm-rule-icon--green">✓</div>
-            <div>
-              <h4>1 Month Roll-on</h4>
-              <p>Unused credits are valid for 1 additional month. After that, they expire.</p>
-            </div>
-          </div>
-        </div>
       </div>
 
       <!-- Compute Rates Schedule -->
@@ -325,7 +189,7 @@ function buildPricingPage(account = {}) {
               <div style="font-size:16px;font-weight:700;color:var(--text);margin-top:2px">2 Credits / render</div>
             </div>
             <div style="background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px">
-              <div style="font-size:12px;color:var(--muted)">4K/8K Upscaler & Face Swap</div>
+              <div style="font-size:12px;color:var(--muted)">4K Upscaler & Face Swap</div>
               <div style="font-size:16px;font-weight:700;color:var(--text);margin-top:2px">3 Credits / render</div>
             </div>
             <div style="background:var(--bg);border:1px solid var(--accent-line);border-radius:12px;padding:12px 14px">
@@ -341,8 +205,8 @@ function buildPricingPage(account = {}) {
         <div class="pricing-free-inner">
           <div class="pricing-free-left">
             <span class="pricing-free-badge">ALWAYS FREE</span>
-            <h3>150 Free Credits Every Month</h3>
-            <p>No credit card required. 5 free credits reset automatically every day (150/mo). Full Yieno AI Assistant suite included.</p>
+            <h3>10 Free Credits Every Day</h3>
+            <p>No credit card required. Your balance is topped up to 10 credits at midnight UTC, and the Yieno AI Assistant chat is always free.</p>
           </div>
           <a class="btn btn-primary" href="/studio" data-view="studio">
             ${icon('sparkles', 14)} Start Creating For Free
@@ -357,7 +221,7 @@ function buildPricingPage(account = {}) {
         <div class="pricing-faq-header">
           <span class="pricing-faq-badge">${icon('help-circle', 13)} COMMON QUESTIONS</span>
           <h2 class="pricing-faq-title">Frequently Asked Questions</h2>
-          <p class="pricing-faq-sub">Everything you need to know about plans, credits, and rollover rules.</p>
+          <p class="pricing-faq-sub">Everything you need to know about credit packs and free credits.</p>
         </div>
         <div class="pricing-faq-list">
           ${FAQS.map((faq, i) => `
@@ -378,32 +242,6 @@ function buildPricingPage(account = {}) {
 }
 
 function bindPricingEvents(container) {
-  // Rollover toggle handler
-  const toggleGroup = container.querySelector('#nm-pricing-toggle-group');
-  if (toggleGroup) {
-    toggleGroup.querySelectorAll('.nm-rollover-tab').forEach(tab => {
-      tab.addEventListener('click', () => {
-        const mode = tab.dataset.mode;
-        toggleGroup.querySelectorAll('.nm-rollover-tab').forEach(t => t.classList.remove('active'));
-        tab.classList.add('active');
-
-        const isRollon = mode === 'rollon';
-        container.querySelectorAll('.pricing-card').forEach(card => {
-          const amountEl = card.querySelector('.pricing-amount');
-          const btn = card.querySelector('.pricing-cta-btn');
-          const tierName = card.querySelector('.pricing-tier-title')?.textContent || '';
-          if (!amountEl || !btn) return;
-
-          const newPrice = isRollon ? amountEl.dataset.priceRollon : amountEl.dataset.priceNorollover;
-          amountEl.textContent = newPrice;
-          btn.dataset.pack = isRollon ? btn.dataset.packRollon : btn.dataset.packNorollover;
-          const label = btn.querySelector('.cta-label');
-          if (label) label.textContent = `Get ${tierName} — ₹${newPrice}`;
-        });
-      });
-    });
-  }
-
   container.querySelectorAll('.pricing-cta-btn').forEach(btn => {
     btn.addEventListener('click', async () => {
       if (btn.disabled) return;
@@ -515,7 +353,7 @@ function buildSettingsPage(user) {
           Billing history
         </div>
         <div class="auto-section-body" style="padding-bottom:16px">
-          <p style="font-size:12px;color:var(--text-muted);margin:0 0 12px">Every credit-pack purchase, refund and its status. Image credits never expire.</p>
+          <p style="font-size:12px;color:var(--text-muted);margin:0 0 12px">Every credit-pack purchase, refund and its status. Purchased credits never expire.</p>
           <div id="nm-settings-billing-list">${buildBillingHistoryBody('loading')}</div>
         </div>
       </div>
@@ -730,6 +568,10 @@ function openLibraryDetailModal(item, target) {
                 ${icon('download', 15)} Download HD
               </a>
             ` : ''}
+            ${item.type === 'image' && String(item.output_url || '').includes('/storage/v1/object/public/generations/') ? `
+            <button type="button" class="btn btn-secondary" id="btn-lib-modal-animate" style="flex:1">
+              ${icon('film', 15)} Animate this
+            </button>` : ''}
             <button type="button" class="btn btn-secondary" id="btn-lib-modal-remix" style="flex:1">
               ${icon('zap', 15)} Remix in Studio
             </button>
@@ -759,6 +601,11 @@ function openLibraryDetailModal(item, target) {
     } catch {
       // Ignore
     }
+  });
+
+  modal.querySelector('#btn-lib-modal-animate')?.addEventListener('click', () => {
+    closeLibraryDetailModal();
+    navigate({ view: 'video-image', initialImageUrl: item.output_url });
   });
 
   modal.querySelector('#btn-lib-modal-remix')?.addEventListener('click', () => {
@@ -1066,7 +913,7 @@ function buildTermsPage() {
         </section>
         <section class="nm-legal-section">
           <h2>7. Payments &amp; Credits</h2>
-          <p>Yieno AI is not a subscription — credit packs are one-time purchases processed via Razorpay. Purchased credits never expire and are added on top of your free daily allowance, not in place of it. Free credits (10/day) reset automatically at 00:00 UTC regardless of any paid credits you hold. See our <a href="#" class="nm-legal-link" data-view="refund">Refund Policy</a> for cancellation and refund terms. All prices are shown in INR inclusive of applicable taxes.</p>
+          <p>Yieno AI is not a subscription — credit packs are one-time purchases processed via Razorpay. Purchased credits never expire. Every account is also topped up to 10 free credits each day at 00:00 UTC; those free credits are a floor on your balance, not an addition to credits you have bought. See our <a href="#" class="nm-legal-link" data-view="refund">Refund Policy</a> for cancellation and refund terms. All prices are shown in INR inclusive of applicable taxes.</p>
         </section>
         <section class="nm-legal-section">
           <h2>8. Intellectual Property</h2>
@@ -1108,7 +955,7 @@ function buildRefundPolicyPage() {
       <div class="nm-legal-body">
         <section class="nm-legal-section">
           <h2>1. What You're Buying</h2>
-          <p>Yieno AI sells one-time image-credit packs via Razorpay — Starter (100 credits, ₹49), Plus (250 credits, ₹99) and Pro (600 credits, ₹199). These are not subscriptions: there is no recurring charge, and purchased credits never expire. They stack on top of your free daily allowance (20 image credits/day, which resets at midnight UTC on its own schedule regardless of any paid credits you hold).</p>
+          <p>Yieno AI sells one-time credit packs via Razorpay — Starter (100 credits, ₹500), Creator (300 credits, ₹1,400), Pro (750 credits, ₹3,300) and Mega (1,600 credits, ₹6,400). These are not subscriptions: there is no recurring charge, and purchased credits never expire. Separately, every account is topped up to 10 free credits each day at midnight UTC; that daily top-up is a floor on your balance, not an addition to credits you have bought.</p>
         </section>
         <section class="nm-legal-section">
           <h2>2. Unused Credit Packs</h2>
@@ -1325,16 +1172,16 @@ function bindContactForm(container) {
 // ---------------------------------------------------------------- Help / FAQ Page
 
 const HELP_STEPS = [
-  { i: 'user-round', title: 'Sign in',        desc: 'Google or email — free, 20 image credits a day, no card needed.' },
+  { i: 'user-round', title: 'Sign in',        desc: 'Google or email — free, 10 credits a day, no card needed.' },
   { i: 'wand',       title: 'Type a prompt',  desc: 'Describe what you want, or start from a template.' },
   { i: 'image',      title: 'Generate',       desc: 'See the credit cost up front, then watch it render in seconds.' },
   { i: 'upload',      title: 'Download & keep', desc: "Download in full resolution — it's also saved to your Library." },
 ];
 
 const HELP_FAQS = [
-  { q: 'What can Yieno AI generate today?', a: 'High-fidelity images, generative upscaling, dynamic style transformations, and cinematic 1080p videos with multi-axis camera motion choreography.' },
+  { q: 'What can Yieno AI generate today?', a: 'High-fidelity images, generative upscaling and style transformations, and short video clips made from a text prompt or from a picture.' },
   { q: 'How do credits work?', a: 'Every signed-in account receives 10 free compute credits per day, resetting at midnight UTC. Standard images cost 1 credit, heavy transformations 2–3 credits, and video depends on the model you pick (the exact price is shown before you generate). Purchased credit packs never expire.' },
-  { q: 'Do unused daily credits roll over?', a: "No — the 10 free credits are a daily allowance, not a balance. Purchased credit packs are different: those never expire and stack on top of your daily free credits." },
+  { q: 'Do unused daily credits roll over?', a: "No — the 10 free credits are a daily top-up, not a balance that grows. Purchased credit packs are different: those never expire. Your balance is topped back up to 10 each day, so free credits never pile up and are not added on top of credits you have bought." },
   { q: 'Where do my generations go?', a: 'Every image and video you generate while signed in is saved to your personal Library, where you can download in full HD, remix, or manage at any time.' },
   { q: 'Is there a free trial?', a: "Yes — 10 compute credits every day, forever, no credit card required." },
   { q: 'How do I get a refund?', a: 'See our Refund Policy for the full terms — in short, unused credit packs are refundable within 7 days of purchase.' },
@@ -1541,7 +1388,7 @@ function buildDocsPage() {
         <div class="nm-docs-api-left">
           <span class="nm-stub-pill">API REFERENCE (PREVIEW)</span>
           <h2>Direct Neural Studio Integration</h2>
-          <p>Yieno AI provides a RESTful synthesis endpoint for developers, creative agencies, and autonomous pipeline workflows.</p>
+          <p>Yieno AI provides a RESTful synthesis endpoint for developers, creative agencies, and automated workflows.</p>
           <div style="display:flex;gap:12px;margin-top:16px;flex-wrap:wrap">
             <a class="btn btn-primary nm-magnetic" href="${viewToPath('image')}" data-view="image">⚡ Try in Studio</a>
             <a class="btn btn-outline nm-magnetic" href="${viewToPath('contact')}" data-view="contact">Request API Key</a>
@@ -1603,7 +1450,7 @@ function buildFooter() {
       { label: 'Studio Suite',      view: 'studio' },
       { label: 'Image Studio',      view: 'image' },
       { label: 'AI Assistant',      view: 'chat', badge: 'Free' },
-      { label: 'Video Studio',      view: 'video', badge: 'Soon' },
+      { label: 'Video Studio',      view: 'video' },
       { label: 'Template Deck',     view: 'templates' },
       { label: 'Pricing & Plans',   view: 'pricing' },
     ]},
@@ -1697,7 +1544,7 @@ const VIEWS = [
   // Gated tool pages — routed and nav-linked now (see toolsConfig.js), built
   // out in Phase 3; until then the default case below renders an honest
   // "still being built" stub instead of a blank page.
-  'video-text', 'video-frame', 'video-smart-shot', 'video-edit', 'video-motion', 'video-lip-sync', 'video-relight',
+  'video-text', 'video-image', 'video-smart-shot', 'video-edit', 'video-motion', 'video-lip-sync', 'video-relight',
   'image-variations', 'image-upscale', 'image-expand', 'image-edit', 'image-background', 'image-face-swap',
   // Sound — all three tools are fully live (see toolsConfig.js), unlike the
   // gated rows above.
@@ -1939,6 +1786,8 @@ function renderView(view, options = {}) {
         if (tool) {
           if (tool.id === 'textToVideo') {
             mountVideoStudio(target, options);
+          } else if (tool.id === 'imageToVideo') {
+            mountImageToVideoStudio(target, options);
           } else if (tool.section === 'video') {
             mountLiveVideoToolPage(target, tool);
           } else if (tool.section === 'image') {

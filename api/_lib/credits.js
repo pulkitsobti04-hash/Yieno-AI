@@ -105,24 +105,42 @@ export const CREDIT_COSTS = {
   soundEffects: 1,
 };
 
-// ---- Text to Video: one config map is the single source of truth ----------
+// ---- Text to Video + Image to Video: one config map is the single source of truth ----
 //
 // audioMode:
 //   'toggle'        — the model has a real generate_audio switch (Kling, Veo).
-//                     creditsNoAudio / creditsWithAudio differ.
+//                     baseCredits.noAudio / baseCredits.withAudio differ.
 //   'always'        — audio is generated inside the same pass at the same fal
 //                     price (Seedance, Grok). "Without audio" only mutes the
 //                     browser player; the delivered file still has the track.
-//                     Both credit values are equal.
-//   'sound-feature' — the video is always generated silent (MiniMax H3, Wan
-//                     3.0). "With audio" adds a second step: a Sound Effects
-//                     or Music clip is generated and merged onto the video.
-//                     creditsWithAudio = creditsNoAudio + soundCredits[type].
+//                     Both base credit values are equal.
+//   'sound-feature' — the video is always generated silent (MiniMax H3, Wan 3).
+//                     "With audio" adds a second step: a Sound Effects clip is
+//                     generated and merged onto the video (+VIDEO_SOUND_CREDITS).
 //
-// `input` builds the exact request body for the endpoint (schemas checked
-// against fal's OpenAPI on 2026-10-08). `falPrice` is the expected fal cost
-// of one clip in USD, kept here only so margin can be audited next to the
-// credit price — it is not used for billing.
+// PRICING. Every model has a default option (defaultDuration x defaultResolution)
+// whose credit price was set by hand (baseCredits — 1 credit ~ Rs 4 on the Mega
+// pack). Any other duration / resolution is priced at the SAME margin as that
+// default: credits = ceil(baseCredits x falCost(option) / falCost(default)),
+// where falCost = perSecond(...) x seconds, from each model's fal.ai page
+// (checked 2026-10-09). So the approved default prices never change, and a
+// longer or sharper clip costs in proportion to what it costs us. The client
+// only ever reads the finished price table from GET /api/video — no price
+// maths exists in the browser.
+//
+// IMAGE TO VIDEO. Same options and same prices as text to video: fal's image-to-
+// video price per second matches text-to-video for all seven models (differences
+// under 1%, Grok adds a flat $0.002 per input image). i2v.priceRatio records
+// (i2v $/s) / (t2v $/s); credits are only rescaled if it is outside 0.8–1.2.
+//
+//   model         t2v $/s                         i2v $/s                 ratio
+//   minimax-h3    480P .05  768P .06              same                    1.00
+//   wan-3         480p .05  720p .10              same                    1.00
+//   kling-3       .084 / .126 (audio off/on)      same                    1.00
+//   veo-3-1       .20 / .40                       .20 / .40               1.00  (i2v endpoint deprecates 2026-10-22 -> disabled)
+//   seedance-2    720p .3034  1080p .682          720p .3024  1080p .682  1.00
+//   seedance-2-5  480p .2205  720p .4730          same                    1.00
+//   grok-imagine  480p .05  720p .07              same (+$0.002 / image)  1.00
 export const VIDEO_SOUND_CREDITS = { effects: 1, music: 2 };
 
 // The Music option for sound-feature models is built but OFF until it has been
@@ -133,93 +151,235 @@ export function isVideoMusicEnabled() {
   return process.env.VIDEO_MUSIC_ENABLED === '1';
 }
 
+const ASPECTS_16_9_AND_9_16 = ['16:9', '9:16'];
+
 export const VIDEO_MODELS = {
   'minimax-h3': {
-    label: 'MiniMax H3', endpoint: 'minimax/h3/text-to-video',
-    enabled: true,
-    duration: 5, resolution: '480P', audioMode: 'sound-feature',
-    creditsNoAudio: 7, creditsWithAudio: 7 + VIDEO_SOUND_CREDITS.effects, falPrice: 0.25,
-    input: ({ prompt, aspectRatio }) => ({ prompt, duration: 5, resolution: '480P', aspect_ratio: aspectRatio }),
+    label: 'MiniMax H3', tier: null,
+    enabled: true, audioMode: 'sound-feature',
+    aspects: ASPECTS_16_9_AND_9_16,
+    durations: [5, 10], defaultDuration: 5,
+    resolutions: ['480P', '768P'], defaultResolution: '480P',
+    perSecond: ({ resolution }) => ({ '480P': 0.05, '768P': 0.06 })[resolution],
+    baseCredits: { noAudio: 7, withAudio: null },
+    t2v: {
+      endpoint: 'minimax/h3/text-to-video',
+      input: ({ prompt, aspectRatio, duration, resolution }) => ({ prompt, duration, resolution, aspect_ratio: aspectRatio }),
+    },
+    i2v: {
+      endpoint: 'minimax/h3/image-to-video', enabled: true, priceRatio: 1,
+      // image_url is optional in fal's schema for this endpoint; we always send it.
+      input: ({ prompt, imageUrl, duration, resolution }) => ({ prompt, image_url: imageUrl, duration, resolution }),
+    },
   },
   'wan-3': {
-    label: 'Wan 3.0', endpoint: 'alibaba/wan-3.0/text-to-video',
-    enabled: true,
-    duration: 5, resolution: '480p', audioMode: 'sound-feature',
-    creditsNoAudio: 7, creditsWithAudio: 7 + VIDEO_SOUND_CREDITS.effects, falPrice: 0.25,
-    input: ({ prompt, aspectRatio }) => ({ prompt, duration: 5, resolution: '480p', aspect_ratio: aspectRatio, audio: false, enable_prompt_expansion: false }),
+    label: 'Wan 3', tier: null,
+    enabled: true, audioMode: 'sound-feature',
+    aspects: ASPECTS_16_9_AND_9_16,
+    durations: [5], defaultDuration: 5,
+    resolutions: ['480p', '720p'], defaultResolution: '480p',
+    perSecond: ({ resolution }) => ({ '480p': 0.05, '720p': 0.10 })[resolution],
+    baseCredits: { noAudio: 7, withAudio: null },
+    t2v: {
+      endpoint: 'alibaba/wan-3.0/text-to-video',
+      input: ({ prompt, aspectRatio, duration, resolution }) => ({ prompt, duration, resolution, aspect_ratio: aspectRatio, audio: false, enable_prompt_expansion: false }),
+    },
+    i2v: {
+      endpoint: 'alibaba/wan-3.0/image-to-video', enabled: true, priceRatio: 1,
+      input: ({ prompt, imageUrl, duration, resolution }) => ({ prompt, start_image_url: imageUrl, duration, resolution, audio: false, enable_prompt_expansion: false }),
+    },
   },
   'kling-3-standard': {
-    label: 'Kling 3.0 Standard', endpoint: 'fal-ai/kling-video/v3/standard/text-to-video',
-    enabled: true,
-    duration: 5, resolution: 'auto', audioMode: 'toggle',
-    creditsNoAudio: 12, creditsWithAudio: 18, falPrice: { noAudio: 0.42, withAudio: 0.63 },
-    input: ({ prompt, aspectRatio, withAudio }) => ({ prompt, duration: '5', aspect_ratio: aspectRatio, generate_audio: !!withAudio }),
+    label: 'Kling 3.0', tier: 'Standard',
+    enabled: true, audioMode: 'toggle',
+    aspects: ASPECTS_16_9_AND_9_16,
+    durations: [5, 10], defaultDuration: 5,
+    resolutions: null, defaultResolution: null,
+    perSecond: ({ withAudio }) => (withAudio ? 0.126 : 0.084),
+    baseCredits: { noAudio: 12, withAudio: 18 },
+    t2v: {
+      endpoint: 'fal-ai/kling-video/v3/standard/text-to-video',
+      input: ({ prompt, aspectRatio, withAudio, duration }) => ({ prompt, duration: String(duration), aspect_ratio: aspectRatio, generate_audio: !!withAudio }),
+    },
+    i2v: {
+      endpoint: 'fal-ai/kling-video/v3/standard/image-to-video', enabled: true, priceRatio: 1,
+      input: ({ prompt, imageUrl, withAudio, duration }) => ({ prompt, start_image_url: imageUrl, duration: String(duration), generate_audio: !!withAudio }),
+    },
   },
   'veo-3-1': {
-    label: 'Veo 3.1', endpoint: 'fal-ai/veo3.1',
-    enabled: true,
-    // Veo only accepts 4s / 6s / 8s — there is no 5s. 4s is the cheapest valid
-    // length; pick another before launch if the 22 / 40 credit prices were
-    // costed for a longer clip.
-    duration: 4, resolution: '720p', audioMode: 'toggle',
-    creditsNoAudio: 22, creditsWithAudio: 40, falPrice: { noAudio: 0.80, withAudio: 1.60 },
-    input: ({ prompt, aspectRatio, withAudio }) => ({ prompt, duration: '4s', resolution: '720p', aspect_ratio: aspectRatio, generate_audio: !!withAudio }),
+    label: 'Veo 3.1', tier: null,
+    // OFF: fal retires BOTH Veo 3.1 endpoints (text and image) on 2026-10-22 and names no
+    // replacement. Re-enable only for a deliberate short run, or after re-pointing the endpoints.
+    enabled: false, audioMode: 'toggle',
+    aspects: ASPECTS_16_9_AND_9_16,
+    // Veo only accepts 4s / 6s / 8s — there is no 5s.
+    durations: [4, 6, 8], defaultDuration: 4,
+    resolutions: ['720p', '1080p'], defaultResolution: '720p',
+    perSecond: ({ withAudio }) => (withAudio ? 0.40 : 0.20),
+    baseCredits: { noAudio: 22, withAudio: 40 },
+    t2v: {
+      endpoint: 'fal-ai/veo3.1',
+      input: ({ prompt, aspectRatio, withAudio, duration, resolution }) => ({ prompt, duration: `${duration}s`, resolution, aspect_ratio: aspectRatio, generate_audio: !!withAudio }),
+    },
+    i2v: {
+      // fal's image-to-video page carries "This endpoint will be deprecated on
+      // October 22, 2026". Verified and wired, but OFF until you decide to run
+      // it for its last days (flip `enabled`) — see the i2v table in the report.
+      endpoint: 'fal-ai/veo3.1/image-to-video', enabled: false, priceRatio: 1,
+      input: ({ prompt, imageUrl, withAudio, duration, resolution }) => ({ prompt, image_url: imageUrl, duration: `${duration}s`, resolution, aspect_ratio: 'auto', generate_audio: !!withAudio }),
+    },
   },
   'seedance-2': {
-    label: 'Seedance 2.0', endpoint: 'bytedance/seedance-2.0/text-to-video',
-    enabled: true,
-    duration: 4, resolution: '720p', audioMode: 'always',
-    creditsNoAudio: 40, creditsWithAudio: 40, falPrice: 1.21,
-    input: ({ prompt, aspectRatio }) => ({ prompt, duration: '4', resolution: '720p', aspect_ratio: aspectRatio, generate_audio: true }),
+    label: 'Seedance 2.0', tier: null,
+    enabled: true, audioMode: 'always',
+    aspects: ASPECTS_16_9_AND_9_16,
+    durations: [4, 6, 8, 10], defaultDuration: 4,
+    resolutions: ['720p', '1080p'], defaultResolution: '720p',
+    perSecond: ({ resolution }) => ({ '720p': 0.3034, '1080p': 0.682 })[resolution],
+    baseCredits: { noAudio: 40, withAudio: 40 },
+    t2v: {
+      endpoint: 'bytedance/seedance-2.0/text-to-video',
+      input: ({ prompt, aspectRatio, duration, resolution }) => ({ prompt, duration: String(duration), resolution, aspect_ratio: aspectRatio, generate_audio: true }),
+    },
+    i2v: {
+      endpoint: 'bytedance/seedance-2.0/image-to-video', enabled: true, priceRatio: 1,
+      input: ({ prompt, imageUrl, duration, resolution }) => ({ prompt, image_url: imageUrl, duration: String(duration), resolution, aspect_ratio: 'auto', generate_audio: true }),
+    },
   },
   'seedance-2-5': {
-    label: 'Seedance 2.5', endpoint: 'bytedance/seedance-2.5/text-to-video',
-    enabled: true,
-    duration: 5, resolution: '720p', audioMode: 'always',
-    creditsNoAudio: 70, creditsWithAudio: 70, falPrice: 2.37,
-    input: ({ prompt, aspectRatio }) => ({ prompt, duration: '5', resolution: '720p', aspect_ratio: aspectRatio, generate_audio: true }),
+    label: 'Seedance 2.5', tier: null,
+    enabled: true, audioMode: 'always',
+    aspects: ASPECTS_16_9_AND_9_16,
+    durations: [4, 5, 8, 10], defaultDuration: 5,
+    resolutions: ['480p', '720p'], defaultResolution: '720p',
+    perSecond: ({ resolution }) => ({ '480p': 0.2205, '720p': 0.4730 })[resolution],
+    baseCredits: { noAudio: 70, withAudio: 70 },
+    t2v: {
+      endpoint: 'bytedance/seedance-2.5/text-to-video',
+      input: ({ prompt, aspectRatio, duration, resolution }) => ({ prompt, duration: String(duration), resolution, aspect_ratio: aspectRatio, generate_audio: true }),
+    },
+    i2v: {
+      endpoint: 'bytedance/seedance-2.5/image-to-video', enabled: true, priceRatio: 1,
+      input: ({ prompt, imageUrl, duration, resolution }) => ({ prompt, image_url: imageUrl, duration: String(duration), resolution, aspect_ratio: 'auto', generate_audio: true }),
+    },
   },
   'grok-imagine': {
-    label: 'Grok Imagine Video', endpoint: 'xai/grok-imagine-video/text-to-video',
-    enabled: true,
-    duration: 5, resolution: '480p', audioMode: 'always',
-    creditsNoAudio: 9, creditsWithAudio: 9, falPrice: 0.25,
-    input: ({ prompt, aspectRatio }) => ({ prompt, duration: 5, resolution: '480p', aspect_ratio: aspectRatio }),
+    label: 'Grok Imagine', tier: null,
+    enabled: true, audioMode: 'always',
+    aspects: ASPECTS_16_9_AND_9_16,
+    // fal's page does not state a duration range; only the length already in use is offered.
+    durations: [5], defaultDuration: 5,
+    resolutions: ['480p', '720p'], defaultResolution: '480p',
+    perSecond: ({ resolution }) => ({ '480p': 0.05, '720p': 0.07 })[resolution],
+    baseCredits: { noAudio: 9, withAudio: 9 },
+    t2v: {
+      endpoint: 'xai/grok-imagine-video/text-to-video',
+      input: ({ prompt, aspectRatio, duration, resolution }) => ({ prompt, duration, resolution, aspect_ratio: aspectRatio }),
+    },
+    i2v: {
+      endpoint: 'xai/grok-imagine-video/image-to-video', enabled: true, priceRatio: 1,
+      input: ({ prompt, imageUrl, duration, resolution }) => ({ prompt, image_url: imageUrl, duration, resolution }),
+    },
   },
 };
 
-// Per-model kill switch. A model is available unless its map entry has
-// `enabled: false` OR its id appears in the VIDEO_DISABLED_MODELS env var
-// (comma-separated, e.g. "veo-3-1,seedance-2-5"). The env var is the no-code
-// way to switch a model off after a failed manual test: set it in Vercel and
-// redeploy. A disabled model shows "Currently unavailable" in the studio and
-// the server refuses it with a 400 before any job row, charge or fal call.
-export function isVideoModelEnabled(modelId) {
+export const VIDEO_MODES = ['text', 'image'];
+
+/** True if the model offers this mode at all (image-to-video needs an i2v block). */
+export function modelHasMode(modelId, mode = 'text') {
   const m = VIDEO_MODELS[modelId];
-  if (!m || m.enabled === false) return false;
-  const off = (process.env.VIDEO_DISABLED_MODELS || '').split(',').map((x) => x.trim()).filter(Boolean);
-  return !off.includes(modelId);
+  if (!m) return false;
+  return mode === 'image' ? !!m.i2v : !!m.t2v;
 }
 
-/** Aspect ratios every video model above accepts. */
+// Per-model kill switch. A model/mode is available unless its map entry has
+// `enabled: false` (or `i2v.enabled: false`) OR it is listed in the
+// VIDEO_DISABLED_MODELS env var: comma-separated, each entry either a bare id
+// ("veo-3-1" switches it off for text AND image) or id:mode ("veo-3-1:image",
+// "seedance-2-5:text"). The env var is the no-code way to switch something off
+// after a failed manual test: set it in Vercel and redeploy. A disabled
+// model shows "Unavailable" in the studio and the server refuses it with a 400
+// before any job row, charge or fal call.
+export function isVideoModelEnabled(modelId, mode = 'text') {
+  const m = VIDEO_MODELS[modelId];
+  if (!m || m.enabled === false || !modelHasMode(modelId, mode)) return false;
+  if (mode === 'image' && m.i2v.enabled === false) return false;
+  const off = (process.env.VIDEO_DISABLED_MODELS || '').split(',').map((x) => x.trim()).filter(Boolean);
+  return !off.includes(modelId) && !off.includes(`${modelId}:${mode}`);
+}
+
+/** Aspect ratios offered by at least one model (used for validation messages). */
 export const VIDEO_ASPECT_RATIOS = ['16:9', '9:16'];
+
+/** Fills in defaults and checks a duration / resolution / aspect against the model's real options. Returns null if invalid. */
+export function normalizeVideoOptions(modelId, { duration, resolution, aspectRatio } = {}) {
+  const m = VIDEO_MODELS[modelId];
+  if (!m) return null;
+  const d = duration == null || duration === '' ? m.defaultDuration : Number(duration);
+  if (!m.durations.includes(d)) return null;
+  let r = null;
+  if (m.resolutions) {
+    r = resolution == null || resolution === '' ? m.defaultResolution : resolution;
+    if (!m.resolutions.includes(r)) return null;
+  } else if (resolution != null && resolution !== '') {
+    return null;
+  }
+  const a = aspectRatio == null || aspectRatio === '' ? '16:9' : aspectRatio;
+  if (!m.aspects.includes(a)) return null;
+  return { duration: d, resolution: r, aspectRatio: a };
+}
+
+export const videoPriceKey = (duration, resolution, withAudio) => `${duration}|${resolution || '-'}|${withAudio ? 1 : 0}`;
+
+function falCost(m, { duration, resolution, withAudio }) {
+  const perSecond = m.perSecond({ resolution, withAudio: m.audioMode === 'toggle' ? !!withAudio : false });
+  return perSecond * duration;
+}
 
 /**
  * What one video job costs, split so a failed second step can refund only its
  * own part. `sound` is 0 unless a sound-feature model was asked for audio.
- * Returns null for an unknown model / sound type.
+ * Returns null for an unknown model, an invalid option or an unknown sound type.
+ * Options not given default to the model's default duration / resolution.
  */
-export function videoCreditBreakdown(modelId, withAudio, soundType = 'effects') {
+export function videoCreditBreakdown(modelId, { mode = 'text', withAudio = false, duration, resolution, soundType = 'effects' } = {}) {
   const m = VIDEO_MODELS[modelId];
-  if (!m) return null;
-  if (m.audioMode === 'sound-feature') {
-    if (!withAudio) return { video: m.creditsNoAudio, sound: 0, total: m.creditsNoAudio };
+  if (!m || !modelHasMode(modelId, mode)) return null;
+  const opts = normalizeVideoOptions(modelId, { duration, resolution });
+  if (!opts) return null;
+
+  const audioKey = m.audioMode === 'toggle' && withAudio ? 'withAudio' : 'noAudio';
+  const base = m.baseCredits[audioKey];
+  const defaults = { duration: m.defaultDuration, resolution: m.defaultResolution, withAudio: !!withAudio };
+  const ratio = falCost(m, { ...opts, withAudio }) / falCost(m, defaults);
+  let video = Math.ceil(base * ratio - 1e-9);
+
+  if (mode === 'image') {
+    const pr = m.i2v.priceRatio ?? 1;
+    if (pr > 1.2 || pr < 0.8) video = Math.ceil(video * pr - 1e-9);
+  }
+
+  if (m.audioMode === 'sound-feature' && withAudio) {
     const sound = VIDEO_SOUND_CREDITS[soundType];
     if (sound == null) return null;
-    return { video: m.creditsNoAudio, sound, total: m.creditsNoAudio + sound };
+    return { video, sound, total: video + sound };
   }
-  const total = withAudio ? m.creditsWithAudio : m.creditsNoAudio;
-  return { video: total, sound: 0, total };
+  return { video, sound: 0, total: video };
+}
+
+/** The finished price table for one model and mode: { "<duration>|<resolution or ->|<0/1 audio>": credits }. */
+export function videoPriceTable(modelId, mode = 'text') {
+  const m = VIDEO_MODELS[modelId];
+  const table = {};
+  for (const duration of m.durations) {
+    for (const resolution of (m.resolutions || [null])) {
+      for (const withAudio of [false, true]) {
+        const b = videoCreditBreakdown(modelId, { mode, withAudio, duration, resolution });
+        table[videoPriceKey(duration, resolution, withAudio)] = b ? b.total : null;
+      }
+    }
+  }
+  return table;
 }
 
 /** ISO timestamp of the next 00:00 UTC — the daily credit reset boundary the UI promises. */

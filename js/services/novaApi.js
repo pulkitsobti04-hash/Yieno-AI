@@ -71,10 +71,20 @@ async function apiFetch(path, options = {}) {
  * @returns {Promise<Record<string, number>>} e.g. { standard: 1, premium: 4, sharp: 6, creative: 1 }
  */
 export async function getImageQualityPricing() {
+  return (await getImageGenerationConfig()).pricing;
+}
+
+/**
+ * Prices per quality tier AND the resolution rules the server enforces (which resolutions exist,
+ * what each adds to the price, which models honour one). The 2K / 4K buttons read this, so the
+ * total shown on Generate is the total the server charges.
+ * @returns {Promise<{ pricing: Record<string, number>, resolution: { tiers: string[], extra: Record<string, number>, supportedQualities: string[] } | null }>}
+ */
+export async function getImageGenerationConfig() {
   const res = await fetch('/api/image');
   if (!res.ok) throw new Error(`Could not load pricing (${res.status})`);
   const data = await res.json();
-  return data.pricing || {};
+  return { pricing: data.pricing || {}, resolution: data.resolution || null };
 }
 
 /**
@@ -275,7 +285,7 @@ export async function getVideoPricing() {
 export const VIDEO_POLL_TIMEOUT_MS = 15 * 60 * 1000;
 
 /**
- * Text to Video, both steps. Submits a job via /api/video (credits are
+ * Text to Video / Image to Video, both steps. Submits a job via /api/video (credits are
  * deducted there), then polls /api/video-status until it finishes.
  *
  * Resolves `{ videoUrl, audio, muted, audioError?, credits_deducted }`:
@@ -289,17 +299,22 @@ export const VIDEO_POLL_TIMEOUT_MS = 15 * 60 * 1000;
  *   - `{ timedOut: true, error }`   gave up waiting; the server keeps going
  *   - the raw apiFetch error (needsAuth / 402 / 429 / network)
  * Resolves `null` if `shouldContinue()` turned false.
- * @param {{ prompt: string, model: string, aspectRatio?: string, withAudio?: boolean, soundPrompt?: string, onStage?: (stage: string) => void, shouldContinue?: () => boolean, timeoutMs?: number }} opts
+ * @param {{ mode?: 'text'|'image', prompt: string, model: string, aspectRatio?: string, duration?: number, resolution?: string|null,
+ *   imageUrl?: string, withAudio?: boolean, soundPrompt?: string, onStage?: (stage: string) => void, shouldContinue?: () => boolean, timeoutMs?: number }} opts
  */
 export async function generateVideo(opts = {}) {
   const {
-    prompt = '', model, aspectRatio = '16:9', withAudio = false, soundPrompt = '',
+    mode = 'text', prompt = '', model, aspectRatio = '16:9', duration, resolution = null, imageUrl = null,
+    withAudio = false, soundPrompt = '',
     onStage, shouldContinue = () => true, timeoutMs = VIDEO_POLL_TIMEOUT_MS,
   } = opts;
 
   const init = await apiFetch('/api/video', {
     method: 'POST',
-    body: JSON.stringify({ prompt, model, aspectRatio, withAudio: !!withAudio, soundType: 'effects', soundPrompt }),
+    body: JSON.stringify({
+      mode, prompt, model, aspectRatio, duration, resolution, imageUrl,
+      withAudio: !!withAudio, soundType: 'effects', soundPrompt,
+    }),
   });
   const generationId = init.generationId;
   if (!generationId) throw { error: 'Invalid response from the video service.' };
@@ -330,6 +345,46 @@ export async function generateVideo(opts = {}) {
   }
   return null;
 }
+
+/**
+ * Image to Video, step 0: puts a picture the user chose from their computer into
+ * their own storage folder. Two requests: POST /api/video {action:'upload-url'} (checks the declared
+ * type and size and returns a short-lived signed upload URL), then the file goes
+ * straight to storage — a serverless function can't take a 10 MB body. The real
+ * checks (true file type, pixel size, ownership) happen on the server when the
+ * video is requested. Resolves `{ url }`, the file's public URL; that string is
+ * what generateVideo({ imageUrl }) takes.
+ * @param {File|Blob} file
+ */
+export async function uploadVideoInputImage(file) {
+  return uploadOriginalImage(file, '/api/video');
+}
+
+/**
+ * Edit Image: puts the user's ORIGINAL file (never shrunk or re-encoded) into their
+ * own storage folder, same two-step flow as above via /api/image-tools. Resolves
+ * `{ url }`, which transformImage() takes as `sourceImageUrl`.
+ * @param {File|Blob} file
+ */
+export async function uploadEditSourceImage(file) {
+  return uploadOriginalImage(file, '/api/image-tools');
+}
+
+async function uploadOriginalImage(file, endpoint) {
+  const init = await apiFetch(endpoint, {
+    method: 'POST',
+    body: JSON.stringify({ action: 'upload-url', contentType: file.type, size: file.size }),
+  });
+  let put;
+  try {
+    put = await fetch(init.uploadUrl, { method: 'PUT', headers: { 'Content-Type': file.type, 'x-upsert': 'false' }, body: file });
+  } catch {
+    throw { error: 'The upload was interrupted. Check your connection and try again.' };
+  }
+  if (!put.ok) throw { error: 'The image could not be uploaded. Please try again.' };
+  return { url: init.publicUrl };
+}
+
 /**
  * Joins a "notify me" waitlist for a not-yet-live tool via /api/site (POST).
  * No account required — it's a zero-friction capture, not a gated action.

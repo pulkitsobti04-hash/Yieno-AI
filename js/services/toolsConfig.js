@@ -31,41 +31,44 @@ export const TOOLS = {
     icon: 'message-square', fields: ['message'], credits: 0,
   },
 
-  // ---- VIDEO — LIVE now --------------------------------------------
+  // ---- VIDEO ---------------------------------------------------------
+  // Two tools are live (Text to Video, Image to Video). The rest are listed on the
+  // /video hub as "Coming soon" (comingSoon: true) — they have no backend yet, so
+  // they carry no price and their rows do nothing when clicked.
   textToVideo: {
     status: 'live', section: 'video', view: 'video-text', route: '/video/text',
-    title: 'Text to Video', desc: 'Generate HD AI video from a prompt',
+    title: 'Text to Video', desc: 'Describe a scene and generate a video clip.',
     icon: 'video', fields: ['prompt', 'aspectRatio', 'duration'], credits: 0, creditsDynamic: 'video',
   },
-  frameToVideo: {
-    status: 'live', section: 'video', view: 'video-frame', route: '/video/frame',
-    title: 'Frame to Video', desc: 'Animate between a start & end frame',
-    icon: 'layers', fields: ['startFrame', 'endFrame', 'prompt', 'aspectRatio'], credits: 0, creditsDynamic: 'video',
+  imageToVideo: {
+    status: 'live', section: 'video', view: 'video-image', route: '/video/image',
+    title: 'Image to Video', desc: 'Bring a picture to life as a video clip.',
+    icon: 'image', fields: ['image', 'prompt', 'duration'], credits: 0, creditsDynamic: 'video',
   },
   smartShot: {
-    status: 'live', section: 'video', view: 'video-smart-shot', route: '/video/smart-shot',
-    title: 'Smart Shot', desc: 'Cinematic shots from a prompt',
-    icon: 'clapperboard', fields: ['prompt', 'aspectRatio', 'duration'], credits: 0, creditsDynamic: 'video',
+    status: 'live', section: 'video', view: 'video-smart-shot', route: '/video/smart-shot', comingSoon: true,
+    title: 'Smart Shot', desc: 'Plan a shot and generate it from a prompt.',
+    icon: 'clapperboard', fields: ['prompt', 'aspectRatio', 'duration'], credits: 0,
   },
   editVideo: {
-    status: 'live', section: 'video', view: 'video-edit', route: '/video/edit',
-    title: 'Edit Video', desc: 'Edit clips with AI',
-    icon: 'scissors', fields: ['sourceClip', 'prompt'], credits: 20,
+    status: 'live', section: 'video', view: 'video-edit', route: '/video/edit', comingSoon: true,
+    title: 'Edit Video', desc: 'Edit an existing clip with a prompt.',
+    icon: 'scissors', fields: ['sourceClip', 'prompt'], credits: 0,
   },
   motionSync: {
-    status: 'live', section: 'video', view: 'video-motion', route: '/video/motion',
-    title: 'Motion Sync', desc: 'Apply motion from a reference',
-    icon: 'move', fields: ['sourceClip', 'referenceClip'], credits: 20,
+    status: 'live', section: 'video', view: 'video-motion', route: '/video/motion', comingSoon: true,
+    title: 'Motion Sync', desc: 'Apply the motion from one clip to another.',
+    icon: 'move', fields: ['sourceClip', 'referenceClip'], credits: 0,
   },
   lipSync: {
-    status: 'live', section: 'video', view: 'video-lip-sync', route: '/video/lip-sync',
-    title: 'Lip Sync', desc: 'Sync lips to audio',
-    icon: 'mic', fields: ['sourceClip', 'referenceAudio'], credits: 20,
+    status: 'live', section: 'video', view: 'video-lip-sync', route: '/video/lip-sync', comingSoon: true,
+    title: 'Lip Sync', desc: 'Match a speaker\'s lips to an audio track.',
+    icon: 'mic', fields: ['sourceClip', 'referenceAudio'], credits: 0,
   },
   relight: {
-    status: 'live', section: 'video', view: 'video-relight', route: '/video/relight',
-    title: 'Relight Video', desc: 'Relight a clip with AI',
-    icon: 'sun', fields: ['sourceClip', 'prompt'], credits: 20,
+    status: 'live', section: 'video', view: 'video-relight', route: '/video/relight', comingSoon: true,
+    title: 'Relight Video', desc: 'Change the lighting of an existing clip.',
+    icon: 'sun', fields: ['sourceClip', 'prompt'], credits: 0,
   },
 
   // ---- IMAGE tools --------------------------------------------------

@@ -69,7 +69,7 @@ const MODEL_REVEALS = [
     image: '/template-previews/cinematic-desert-hero.jpg',
     stats: [
       { label: 'Latency', value: '1.6s' },
-      { label: 'Fidelity', value: '99.4%' },
+      { label: 'Input', value: 'Text prompt' },
       { label: 'Aspects', value: 'All Formats' },
     ],
     ctaText: 'Create with GPT Image 2',

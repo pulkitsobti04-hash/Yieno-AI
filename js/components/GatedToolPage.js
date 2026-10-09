@@ -37,7 +37,6 @@ const FIELD_ACCEPT = {
 // unrelated preview. Captioned "Example", never presented as a real
 // generation.
 const EXAMPLE_MEDIA = {
-  frameToVideo: '/template-previews/portrait-studio-headshot.jpg',
   smartShot: '/template-previews/thumbnail-travel-vlog.jpg',
   editVideo: '/template-previews/cinematic-city-dusk.jpg',
   motionSync: '/template-previews/fashion-streetwear.jpg',

@@ -16,7 +16,7 @@ function packCard(pack) {
   return `
     <div class="nm-pack-card">
       <div class="nm-pack-credits">${pack.credits}<span> credits</span></div>
-      <div class="nm-pack-images">≈ ${pack.images || pack.credits} images<span class="js-pack-videos" data-pack-credits="${pack.credits}"></span></div>
+      <div class="nm-pack-images">≈ ${pack.credits} images<span class="js-pack-videos" data-pack-credits="${pack.credits}"></span></div>
       <div class="nm-pack-price">${pack.label}</div>
       <button class="btn btn-primary nm-pack-buy" data-pack="${pack.id}" type="button">Top up ${pack.label}</button>
     </div>`;
@@ -33,7 +33,7 @@ export function showOutOfCreditsModal() {
       </button>
       <h3>You're out of credits</h3>
       <p>Free credits reset daily at midnight UTC — or top up now. Credits never expire.</p>
-      <div class="nm-pack-grid">${CREDIT_PACKS.slice(0, 3).map(packCard).join('')}</div>
+      <div class="nm-pack-grid">${CREDIT_PACKS.map(packCard).join('')}</div>
       <button class="nm-credits-modal-chat" id="nm-credits-modal-chat" type="button">Or open chat — always free →</button>
     </div>`;
   document.body.appendChild(root);

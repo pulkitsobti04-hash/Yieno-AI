@@ -2,7 +2,11 @@
  * Yieno AI Platform — Proprietary Source Code
  * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
-// api/image-tools.js — POST { tool, imageB64, prompt, strength, quality }
+// api/image-tools.js — POST { tool, sourceImageUrl | imageB64, prompt, strength, quality }
+//                      POST { action: 'upload-url', contentType, size }  → a signed URL so the
+//                           browser can put the user's ORIGINAL file straight into storage
+//                           (see api/_lib/signedUploads.js; Hobby's 12-function cap means it
+//                           lives inside this function rather than in a function of its own)
 //
 // Every edit tool (imageVariations, upscale, expand, editImage, changeBg,
 // faceSwap) exposes the same quality selector as Create Image (see
@@ -26,7 +30,11 @@ import { deductCredits, refundCredits, reserveImageQuota, releaseImageQuota, CRE
 import { editNanoBananaImage, editGptImage, editGrokImage, editFluxImage, MAX_POLL_MS_UPSCALE } from './_lib/falai.js';
 import { expandEditPrompt } from './_lib/groq.js';
 import { uploadBuffer, generationKey, rehostFalResult, isOwnedStorageUrl } from './_lib/storage.js';
+import { checkInputImage } from './_lib/videoImages.js';
+import { inspectImage } from './_lib/imageInfo.js';
+import { createSignedImageUpload } from './_lib/signedUploads.js';
 import { getSupabase } from './_lib/supabase.js';
+import { publicErrorMessage } from './_lib/publicError.js';
 
 const EDIT_TIERS = {
   standard: (a) => editNanoBananaImage(a),
@@ -65,6 +73,40 @@ function creditTypeFor(tool, quality) {
 // this real $0.16/image cost — worth confirming your margin still holds.
 const UPSCALE_RESOLUTION = '4K';
 
+// An edit source can be the user's own upload or a Create Image result — and a 4K PNG
+// result easily passes the 10 MB limit used for video start images.
+const EDIT_SOURCE_MAX_BYTES = 20 * 1024 * 1024;
+
+// Spoken to the edit model for the tools that must leave most of the picture alone. Without
+// it the model is free to repaint the whole scene, which is how faces drifted into cartoons.
+const PRESERVE_FACE = "Keep the person's face, identity and skin texture unchanged. Change only what is described and keep everything else exactly as in the original image. Photorealistic, natural look; do not turn it into a cartoon or an illustration.";
+
+/**
+ * The text actually sent to the edit model.
+ *
+ * Edit Image and Change Background: the user's instruction VERBATIM plus PRESERVE_FACE.
+ * They are NOT passed through the Groq "expand" step any more — that step rewrites a short
+ * command ("make the shirt red") into a "cinema-grade visual scene description of the final
+ * image" (api/_lib/groq.js expandEditPrompt), which an edit model then paints from scratch,
+ * and it appended a generic "8k, photorealistic" suffix. Other tools keep their old behaviour.
+ *
+ * @param {string} tool  a TOOL_CONFIG key
+ * @param {string} userPrompt  what the user typed ('' if nothing)
+ * @param {{ expand?: (text: string, toolName: string) => Promise<string> }} [deps]  only the legacy tools expand
+ */
+export async function buildEditPrompt(tool, userPrompt, deps = { expand: expandEditPrompt }) {
+  const cfg = TOOL_CONFIG[tool];
+  const text = (userPrompt || '').trim();
+  if (tool === 'editImage') {
+    return `${text || 'Make a small, tasteful improvement to this image'}. ${PRESERVE_FACE}`;
+  }
+  if (tool === 'changeBg') {
+    return `${text || 'Replace the background'}, keeping the foreground subject exactly as it is. Lighting on the subject matches the new background. ${PRESERVE_FACE}`;
+  }
+  const enriched = text ? await deps.expand(text, cfg.defaultPrompt) : cfg.defaultPrompt;
+  return `${enriched}, ${cfg.suffix}`;
+}
+
 const TOOL_CONFIG = {
   imageVariations: { defaultPrompt: 'Creative aesthetic variation preserving core composition and subject', suffix: 'highly detailed, artistic, masterpiece', strength: 0.4 },
   upscale:         { defaultPrompt: 'Ultra high definition remaster, enhance resolution and fine details', suffix: 'crystal clear sharpness, 8k, photorealistic', strength: 0.18 },
@@ -97,6 +139,11 @@ export default async function handler(req, res) {
   const identity = await resolveIdentity(req);
   if (!identity) return res.status(401).json({ error: 'Sign in to transform images.' });
 
+  if (req.body?.action === 'upload-url') {
+    const r = await createSignedImageUpload(identity.userId, req.body, { prefix: 'image-input' });
+    return res.status(r.ok ? 200 : r.httpStatus).json(r.ok ? r.data : { error: r.error });
+  }
+
   const { tool, imageB64, sourceImageUrl, prompt = '' } = req.body || {};
   const cfg = TOOL_CONFIG[tool];
   // The source is either an uploaded image (base64) or — for "Refine this
@@ -113,6 +160,12 @@ export default async function handler(req, res) {
   // caller's own file — see isOwnedStorageUrl().
   if (hasUrl && !isOwnedStorageUrl(sourceImageUrl, identity.userId)) {
     return res.status(400).json({ error: "That image can't be used as a source." });
+  }
+  // Same rule as Image to Video: judge the real bytes (true type, size, pixel dimensions), not
+  // what the browser says. Rejected before quota/credits, so a bad file never costs anything.
+  if (hasUrl) {
+    const checked = await checkInputImage(sourceImageUrl, identity.userId, {}, { maxBytes: EDIT_SOURCE_MAX_BYTES });
+    if (!checked.ok) return res.status(checked.httpStatus).json({ error: checked.error });
   }
 
   // Checked before the prompt goes to Groq (expandEditPrompt) or costs anything.
@@ -131,14 +184,7 @@ export default async function handler(req, res) {
     return res.status(413).json({ error: 'Image is too large. Maximum size is 10MB.' });
   }
 
-  let enrichedPrompt = prompt.trim();
-  if (enrichedPrompt) {
-    enrichedPrompt = await expandEditPrompt(enrichedPrompt, cfg.defaultPrompt);
-  } else {
-    enrichedPrompt = cfg.defaultPrompt;
-  }
-
-  const rawPrompt = `${enrichedPrompt}, ${cfg.suffix}`;
+  const rawPrompt = await buildEditPrompt(tool, prompt);
   const checked = moderatePrompt(rawPrompt, IMAGE_PROMPT_MAX_SERVER);
   if (!checked.ok) return res.status(400).json({ error: checked.error });
 
@@ -170,7 +216,9 @@ export default async function handler(req, res) {
     if (!hasUrl) {
       const cleanB64 = imageB64.includes(',') ? imageB64.split(',')[1] : imageB64;
       const sourceBuffer = Buffer.from(cleanB64, 'base64');
-      sourceUrl = await uploadBuffer(sourceBuffer, generationKey(identity.userId, 'image-input', 'png'), 'image/png');
+      const kind = inspectImage(sourceBuffer)?.type || 'png'; // the real format, not always "png"
+      const ext = kind === 'jpeg' ? 'jpg' : kind;
+      sourceUrl = await uploadBuffer(sourceBuffer, generationKey(identity.userId, 'image-input', ext), `image/${kind}`);
     }
 
     const images = await edit({
@@ -200,7 +248,7 @@ export default async function handler(req, res) {
     await db.from('generations').update({ status: 'failed' }).eq('id', row?.id);
     const errorText = err?.code === 'FAL_RESULT_UNREACHABLE'
       ? "The generated image could not be retrieved. Please try again — you haven't been charged."
-      : (typeof err?.message === 'string' ? err.message : (typeof err === 'string' ? err : 'Image transformation failed. Credits refunded.'));
+      : publicErrorMessage(err, 'Image transformation failed. Your credits have been refunded.');
     return res.status(502).json({ error: errorText });
   }
 }

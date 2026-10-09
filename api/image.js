@@ -16,11 +16,12 @@
 import { applyCors } from './_lib/cors.js';
 import { resolveIdentity } from './_lib/identify.js';
 import { moderatePrompt, IMAGE_PROMPT_MAX_SERVER } from './_lib/moderate.js';
-import { deductCredits, refundCredits, reserveImageQuota, releaseImageQuota, CREDIT_COSTS } from './_lib/credits.js';
+import { deductCreditsAmount, refundCredits, reserveImageQuota, releaseImageQuota, CREDIT_COSTS } from './_lib/credits.js';
 import { generateNanoBananaImage, generateGptImage, generateGrokImage, generateFluxImage } from './_lib/falai.js';
 import { enhanceGenerationPrompt } from './_lib/groq.js';
 import { rehostFalResult } from './_lib/storage.js';
 import { getSupabase } from './_lib/supabase.js';
+import { publicErrorMessage } from './_lib/publicError.js';
 
 const QUALITY_TIERS = {
   standard: { creditType: 'image', generate: (a) => generateNanoBananaImage(a) },
@@ -29,6 +30,32 @@ const QUALITY_TIERS = {
   creative: { creditType: 'imageCreative', generate: (a) => generateGrokImage(a) },
   studio:   { creditType: 'imageStudio', generate: (a) => generateFluxImage(a) },
 };
+
+// ── Output resolution ───────────────────────────────────────────────────
+// The "2K / 4K" buttons. A resolution is only real for the models whose API takes one: the two
+// Nano Banana tiers. GPT Image, FLUX and Grok have fixed output sizes here, so for them the
+// request's resolution is ignored and costs nothing extra. Credits: 2K is the model's base price,
+// 4K is +1 on top of it. "8K" is NOT offered: no model wired here produces it (the old code
+// quietly sent it to the provider as 4K while the screen promised +2 credits for 8K).
+export const IMAGE_RESOLUTION_EXTRA = { '1K': 0, '2K': 0, '4K': 1 };
+export const IMAGE_RESOLUTION_QUALITIES = ['standard', 'premium'];
+
+/**
+ * What a request costs and what the provider is asked for.
+ * @returns {{ ok: true, creditType: string, extra: number, providerResolution: string|null } | { ok: false, error: string }}
+ */
+export function resolveImageCharge(qualityKey, requestedResolution) {
+  const tier = QUALITY_TIERS[qualityKey];
+  if (!tier) return { ok: false, error: `Unknown quality "${qualityKey}".` };
+  const supported = IMAGE_RESOLUTION_QUALITIES.includes(qualityKey);
+  if (requestedResolution === '8K') return { ok: false, error: '8K is not available. Choose 2K or 4K.' };
+  if (requestedResolution != null && requestedResolution !== '' && !(requestedResolution in IMAGE_RESOLUTION_EXTRA)) {
+    return { ok: false, error: 'Unknown resolution. Choose 2K or 4K.' };
+  }
+  if (!supported) return { ok: true, creditType: tier.creditType, extra: 0, providerResolution: null };
+  const res = requestedResolution || '1K';
+  return { ok: true, creditType: tier.creditType, extra: IMAGE_RESOLUTION_EXTRA[res], providerResolution: res };
+}
 
 export default async function handler(req, res) {
   if (applyCors(req, res)) return;
@@ -41,7 +68,10 @@ export default async function handler(req, res) {
     const pricing = Object.fromEntries(
       Object.entries(QUALITY_TIERS).map(([tier, { creditType }]) => [tier, CREDIT_COSTS[creditType]])
     );
-    res.status(200).json({ pricing });
+    res.status(200).json({
+      pricing,
+      resolution: { tiers: ['2K', '4K'], extra: { '2K': 0, '4K': 1 }, supportedQualities: IMAGE_RESOLUTION_QUALITIES },
+    });
     return;
   }
 
@@ -82,15 +112,16 @@ export default async function handler(req, res) {
 
   const qualityKey = req.body?.quality || 'standard';
   const tier = QUALITY_TIERS[qualityKey];
-  if (!tier) {
+  const charge = resolveImageCharge(qualityKey, req.body?.resolution);
+  if (!tier || !charge.ok) {
     await releaseImageQuota(userId);
-    res.status(400).json({ error: `Unknown quality "${qualityKey}".` });
+    res.status(400).json({ error: charge.error || `Unknown quality "${qualityKey}".` });
     return;
   }
 
   let deducted;
   try {
-    deducted = await deductCredits(userId, tier.creditType);
+    deducted = await deductCreditsAmount(userId, (CREDIT_COSTS[charge.creditType] ?? 1) + charge.extra, charge.creditType);
   } catch (err) {
     await releaseImageQuota(userId);
     res.status(503).json({ error: 'Credits system unavailable' });
@@ -114,12 +145,10 @@ export default async function handler(req, res) {
   }).select('id').single();
 
   try {
-    const resolutionMap = { '1K': '1K', '2K': '2K', '4K': '4K', '8K': '4K' };
-    const resolution = resolutionMap[req.body?.resolution] || '1K';
     const images = await tier.generate({
       prompt: enhancedPrompt,
       aspectRatio: req.body?.aspect_ratio || req.body?.aspectRatio || 'auto',
-      resolution,
+      ...(charge.providerResolution ? { resolution: charge.providerResolution } : {}),
     });
 
     const falImageUrl = images[0].url;
@@ -146,7 +175,7 @@ export default async function handler(req, res) {
     await supabase.from('generations').update({ status: 'failed' }).eq('id', pendingRow?.id);
     const errorText = err?.code === 'FAL_RESULT_UNREACHABLE'
       ? "The generated image could not be retrieved. Please try again — you haven't been charged."
-      : (typeof err?.message === 'string' ? err.message : (typeof err === 'string' ? err : 'Image generation failed. Credits refunded.'));
+      : publicErrorMessage(err, 'Image generation failed. Your credits have been refunded.');
     res.status(502).json({
       error: errorText,
     });

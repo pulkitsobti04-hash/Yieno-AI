@@ -9,15 +9,14 @@
 // the result to our own server for verification.
 import { getAccessToken } from './supabaseClient.js';
 
-// Kept in sync with api/_lib/pricing.js's CREDIT_PACKS for display purposes
-// only (labels, "≈ N images") — the actual charge always comes from the
-// server-side config when /api/billing?action=create-order is called, never from this.
+// A display mirror of api/_lib/pricing.js's CREDIT_PACKS (labels, "≈ N images"). The charge and the
+// credits granted always come from the server when /api/billing?action=create-order is called, never
+// from this table — and scripts/video-dryrun-test.mjs fails if the two ever differ.
 export const CREDIT_PACKS = [
-  { id: 'starter', name: 'Starter', credits: 2000,   label: '₹299', labelRollon: '₹399', videos: 80,  images: 2000, desc: '2,000 Credits / mo' },
-  { id: 'creator', name: 'Creator', credits: 6000,   label: '₹699', labelRollon: '₹799', videos: 240, images: 6000, desc: '6,000 Credits / mo (Popular)', popular: true },
-  { id: 'pro',     name: 'Pro',     credits: 15000,  label: '₹1,499', labelRollon: '₹1,699', videos: 600, images: 15000, desc: '15,000 Credits / mo' },
-  { id: 'studio',  name: 'Studio',  credits: 40000,  label: '₹3,499', labelRollon: '₹3,999', videos: 1600, images: 40000, desc: '40,000 Credits / mo' },
-  { id: 'business', name: 'Business', credits: 100000, label: '₹7,999', labelRollon: '₹8,999', videos: 4000, images: 100000, desc: '100,000 Credits / mo' },
+  { id: 'starter', name: 'Starter', credits: 100,  label: '₹500',   perCredit: '₹5.00' },
+  { id: 'creator', name: 'Creator', credits: 300,  label: '₹1,400', perCredit: '₹4.67', popular: true },
+  { id: 'pro',     name: 'Pro',     credits: 750,  label: '₹3,300', perCredit: '₹4.40' },
+  { id: 'mega',    name: 'Mega',    credits: 1600, label: '₹6,400', perCredit: '₹4.00' },
 ];
 
 const RAZORPAY_SRC = 'https://checkout.razorpay.com/v1/checkout.js';

@@ -367,7 +367,7 @@ const TOOL_ICON_MAP = {
   'image-expand': 'crop',
   'image-variations': 'grid',
   'video-text': 'video',
-  'video-frame': 'film',
+  'video-image': 'image',
   'video-motion': 'zap',
   'video-smart-shot': 'camera',
   'video-relight': 'sun',
@@ -398,12 +398,12 @@ export const CINEMA_CAMERA_PRESETS = [
     icon: 'camera',
     clip: '/videos/showcase/video_02_sneaker_orbit.mp4',
     poster: '/videos/showcase/posters/video_02_sneaker_orbit.jpg',
-    lens: 'Panavision C-Series 40mm Anamorphic · T2.0',
-    shutter: '1/48s',
-    iso: 'ISO 400',
-    fps: '60 FPS',
+    lens: 'Look: slow orbit',
+    shutter: 'Prompt style',
+    iso: 'Not a real camera',
+    fps: 'Sample',
     prompt: '360-degree slow orbit around futuristic cyberpunk neon holographic sneaker hovering over mirror dark glass, studio lighting, hyperrealistic 8k',
-    desc: 'Full 360-degree rotational trajectory preserving volumetric lighting and specular highlights with zero drift.',
+    desc: 'Slow 360-degree orbit around the subject.',
   },
   {
     id: 'drone',
@@ -411,12 +411,12 @@ export const CINEMA_CAMERA_PRESETS = [
     icon: 'compass',
     clip: '/videos/showcase/video_01_tokyo_drone.mp4',
     poster: '/template-previews/cinematic-city-dusk.jpg',
-    lens: 'Zeiss Ultra Prime 24mm · T1.9',
-    shutter: '1/96s',
-    iso: 'ISO 800',
-    fps: '60 FPS',
+    lens: 'Look: aerial sweep',
+    shutter: 'Prompt style',
+    iso: 'Not a real camera',
+    fps: 'Sample',
     prompt: 'Cinematic drone shot flying through neo-Tokyo streets at night, vibrant reflections on rain-slicked asphalt, 4k ultra-detailed volumetric lighting',
-    desc: 'High-altitude forward aerial sweep tracking through urban canyons with multi-plane depth parallax.',
+    desc: 'Forward aerial sweep through a city street.',
   },
   {
     id: 'drift',
@@ -424,12 +424,12 @@ export const CINEMA_CAMERA_PRESETS = [
     icon: 'zap',
     clip: '/videos/showcase/video_08_hypercar_drift.mp4',
     poster: '/template-previews/cinematic-desert-hero.jpg',
-    lens: 'ARRI Master Prime 35mm · T1.3',
-    shutter: '1/120s',
-    iso: 'ISO 640',
-    fps: '60 FPS',
+    lens: 'Look: low chase camera',
+    shutter: 'Prompt style',
+    iso: 'Not a real camera',
+    fps: 'Sample',
     prompt: 'Dramatic slow motion drift of a matte black hypercar through a foggy rain-slicked mountain pass, glowing violet taillights trailing smoke',
-    desc: 'Ground-level chase camera matching vehicular acceleration with motion blur and tire smoke physics.',
+    desc: 'Low-angle chase camera following a fast car.',
   },
   {
     id: 'runway',
@@ -437,12 +437,12 @@ export const CINEMA_CAMERA_PRESETS = [
     icon: 'user',
     clip: '/videos/showcase/video_05_paris_runway.mp4',
     poster: '/videos/showcase/posters/video_05_paris_runway.jpg',
-    lens: 'Cooke S4/i 75mm Prime · T2.0',
-    shutter: '1/50s',
-    iso: 'ISO 320',
-    fps: '60 FPS',
+    lens: 'Look: tracking shot',
+    shutter: 'Prompt style',
+    iso: 'Not a real camera',
+    fps: 'Sample',
     prompt: 'High fashion editorial runway walk in Paris haute couture, silk flowing garment, studio runway lighting, slow tracking shot',
-    desc: 'Front-facing smooth pedestal tracking synchronized to model gait with fluid fabric dynamics.',
+    desc: 'Front-facing tracking shot of a runway walk.',
   },
   {
     id: 'handheld',
@@ -450,12 +450,12 @@ export const CINEMA_CAMERA_PRESETS = [
     icon: 'eye',
     clip: '/videos/showcase/video_03_cyberpunk_portrait.mp4',
     poster: '/template-previews/portrait-cinematic-closeup.jpg',
-    lens: 'Leica Summilux-C 35mm · T1.4',
-    shutter: '1/48s',
-    iso: 'ISO 500',
-    fps: '60 FPS',
+    lens: 'Look: handheld close-up',
+    shutter: 'Prompt style',
+    iso: 'Not a real camera',
+    fps: 'Sample',
     prompt: 'Cinematic close-up portrait of a cyberpunk wanderer with glowing ocular implants, shallow depth of field, natural breathing micro-jitter',
-    desc: 'Subtle human camera operator micro-movements, breathing cadence, and optical anamorphic distortion.',
+    desc: 'Close-up with a gentle handheld feel.',
   },
   {
     id: 'anime',
@@ -463,38 +463,33 @@ export const CINEMA_CAMERA_PRESETS = [
     icon: 'crosshair',
     clip: '/videos/showcase/video_09_anime_samurai.mp4',
     poster: '/videos/showcase/posters/video_09_anime_samurai.jpg',
-    lens: 'Custom Cel Anamorphic · f/1.2',
-    shutter: '1/24s',
-    iso: 'ISO 100',
-    fps: '60 FPS',
+    lens: 'Look: stylized action',
+    shutter: 'Prompt style',
+    iso: 'Not a real camera',
+    fps: 'Sample',
     prompt: 'Cinematic tracking shot following an armored samurai walking through glowing blossom petals in a neon-lit bamboo forest, 60fps 4k',
-    desc: 'Dynamic anime camera whip-pans and impact keyframes inspired by ufotable and MAPPA action sequences.',
+    desc: 'Stylized action shot following a character.',
   },
 ];
 
-export const GENJUTSU_LAB_DATA = {
-  title: 'Yieno Neural Motion Lab & Reality Transfer',
-  subtitle: 'Temporal neural physics engine that separates human/object motion trajectories and applies them to completely recast 3D photorealistic environments without warping.',
+export const MOTION_PREVIEW_DATA = {
+  title: 'Motion transfer (coming soon)',
+  subtitle: 'An illustration of the idea: take the movement from one clip and apply it to a new scene. This tool is not available yet.',
   source: {
-    label: 'Source Motion Input (Physical Capture)',
-    badge: 'Live Capture Feed',
+    label: 'Reference clip',
+    badge: 'Reference',
     clip: '/videos/showcase/video_05_paris_runway.mp4',
     poster: '/videos/showcase/posters/video_05_paris_runway.jpg',
-    meta: '4K 60FPS Raw Actor Feed · 128 Joint Skeletal Rigging',
+    meta: 'Reference clip (illustration)',
   },
   recast: {
-    label: 'Recast Scene Output (Genjutsu 2.0)',
-    badge: 'Neural Recast (FLUX + Genjutsu)',
+    label: 'Example result',
+    badge: 'Example',
     clip: '/videos/showcase/video_03_cyberpunk_portrait.mp4',
     poster: '/template-previews/portrait-cinematic-closeup.jpg',
-    meta: 'Cyberpunk Wanderer Persona · 99.4% Temporal Consistency',
+    meta: 'Example output (illustration, not a live feature)',
   },
-  metrics: [
-    { label: 'Temporal Consistency', value: '99.4%' },
-    { label: 'Mesh Distortion', value: '< 0.02%' },
-    { label: 'Skeletal Tracking', value: '128 Joints' },
-    { label: 'Inference Latency', value: '2.4s / 5s Clip' },
-  ],
+  metrics: [],
 };
 
 export const COMMUNITY_PROMPT_RECIPES = [
@@ -555,7 +550,7 @@ const TRENDING_CREATIONS = [
     title: 'Neo Tokyo Rain',
     category: 'cinematic',
     categoryLabel: 'Cinematic Video',
-    model: 'GENJUTSU 2.0',
+    model: 'Sample',
     media: '/videos/showcase/video_01_tokyo_drone.mp4',
     poster: '/template-previews/cinematic-city-dusk.jpg',
     prompt: 'Cinematic drone shot flying through neo-Tokyo streets at night, vibrant reflections on rain-slicked asphalt, 4k ultra-detailed volumetric lighting',
@@ -601,7 +596,7 @@ const TRENDING_CREATIONS = [
     title: 'Cyberpunk Sneaker 360',
     category: 'product',
     categoryLabel: 'Product & Commercial',
-    model: 'GENJUTSU 2.0',
+    model: 'Sample',
     media: '/videos/showcase/video_02_sneaker_orbit.mp4',
     poster: '/template-previews/product-sneaker-studio.jpg',
     prompt: '360-degree slow orbit around futuristic cyberpunk neon holographic sneaker hovering over mirror dark glass, studio lighting, hyperrealistic 8k',
@@ -858,16 +853,16 @@ export function mountStudioHub(container) {
 
           <div class="hub-card-body">
             <div class="hub-card-tag-row">
-              <span class="hub-pill hub-pill--violet">${icon('zap', 12)} Video · Genjutsu 2.0</span>
-              <span class="hub-live-badge">Cinematic 4K</span>
+              <span class="hub-pill hub-pill--violet">${icon('zap', 12)} Video</span>
+              <span class="hub-live-badge">Text &amp; image to video</span>
             </div>
             <h2><a class="hub-card-main" href="/video" data-view="video">Video Studio</a></h2>
-            <p>Generate cinematic video clips with temporal consistency, character motion transfer, and 3D camera choreography.</p>
+            <p>Generate video clips from a text prompt or a picture. Choose the model, length and sound; the price is shown before you generate.</p>
             
             <div class="hub-chips">
               <a class="hub-chip" href="/video" data-view="video">${icon('video', 12)} Text to Video</a>
               <a class="hub-chip" href="/video" data-view="video">${icon('zap', 12)} Motion Transfer</a>
-              <a class="hub-chip" href="/video" data-view="video">${icon('camera', 12)} 3D Camera Orbit</a>
+              <a class="hub-chip" href="/video" data-view="video">${icon('camera', 12)} Smart Shot</a>
             </div>
 
             <div class="hub-card-footer">
@@ -920,7 +915,7 @@ export function mountStudioHub(container) {
           </div>
         </article>
 
-        <!-- MOTION & VIDEO FX CARD (YIENO GENJUTSU) -->
+        <!-- MOTION & VIDEO FX CARD -->
         <article class="hub-card hub-card--motion" data-reveal style="--i:1">
           <video class="hub-card-bg hub-card-video" id="hub-card-motion-el" src="/videos/showcase/video_02_sneaker_orbit.mp4" poster="/videos/showcase/posters/video_02_sneaker_orbit.jpg" muted loop playsinline autoplay preload="metadata" aria-hidden="true"></video>
           <div class="hub-card-shade" aria-hidden="true"></div>
@@ -931,11 +926,11 @@ export function mountStudioHub(container) {
 
           <div class="hub-card-body">
             <div class="hub-card-tag-row">
-              <span class="hub-pill hub-pill--violet">${icon('zap', 12)} Motion · Genjutsu 2.0</span>
-              <span class="hub-live-badge">60 FPS Motion</span>
+              <span class="hub-pill hub-pill--violet">${icon('zap', 12)} More video tools</span>
+              <span class="hub-live-badge">Coming soon</span>
             </div>
             <h2><a class="hub-card-main" href="/video/motion" data-view="video-motion">Motion &amp; Video FX</a></h2>
-            <p>Transfer lifelike character motion, choreograph dynamic 3D camera orbits, and generate temporal video from keyframes.</p>
+            <p>Motion transfer, lip sync, relighting and other video tools are on the way.</p>
             
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:relative;z-index:3;margin:2px 0">
               <button type="button" class="hub-audio-pill-btn hub-motion-preview-pill" id="hub-motion-pill-toggle" data-clip="/videos/showcase/video_02_sneaker_orbit.mp4">
@@ -947,9 +942,9 @@ export function mountStudioHub(container) {
 
             <div class="hub-chips">
               <a class="hub-chip" href="/video/motion" data-view="video-motion">${icon('zap', 12)} Motion Transfer</a>
-              <a class="hub-chip" href="/video/frame" data-view="video-frame">${icon('image', 12)} Frame to Video</a>
+              <a class="hub-chip" href="/video/image" data-view="video-image">${icon('image', 12)} Image to Video</a>
               <a class="hub-chip" href="/video/smart-shot" data-view="video-smart-shot">${icon('camera', 12)} 3D Camera Orbit</a>
-              <a class="hub-chip" href="/video/lip-sync" data-view="video-lip-sync">${icon('mic', 12)} Lip Sync 4K</a>
+              <a class="hub-chip" href="/video/lip-sync" data-view="video-lip-sync">${icon('mic', 12)} Lip Sync</a>
             </div>
 
             <div class="hub-card-footer">
@@ -978,11 +973,11 @@ export function mountStudioHub(container) {
       <section class="hub-section yn-cinema-rig-section" data-reveal>
         <div class="hub-section-head">
           <div>
-            <span class="section-eyebrow">VIRTUAL CINEMATOGRAPHY RIG</span>
-            <h2>Yieno Cinema Director &amp; Virtual Optics Studio</h2>
-            <p class="hub-section-sub">Choreograph precision camera trajectories with real-time optical physics, anamorphic distortion, and 60 FPS temporal framerates.</p>
+            <span class="section-eyebrow">CAMERA STYLES</span>
+            <h2>Camera styles to try</h2>
+            <p class="hub-section-sub">Sample camera movements. Pick one to start a video whose prompt asks for that style.</p>
           </div>
-          <a class="hub-link" href="/video" data-view="video">Open Video Director ${icon('arrow-right', 13)}</a>
+          <a class="hub-link" href="/video" data-view="video">Open Video ${icon('arrow-right', 13)}</a>
         </div>
 
         <div class="yn-cinema-rig-dock">
@@ -1038,57 +1033,57 @@ export function mountStudioHub(container) {
       </section>
 
       <!-- 4. YIENO NEURAL MOTION & REALITY LAB -->
-      <section class="hub-section hg-genjutsu-lab-section" data-reveal>
+      <section class="hub-section hg-motionlab-lab-section" data-reveal>
         <div class="hub-section-head">
           <div>
-            <span class="section-eyebrow">TEMPORAL MOTION TRANSFER</span>
-            <h2>${GENJUTSU_LAB_DATA.title}</h2>
-            <p class="hub-section-sub">${GENJUTSU_LAB_DATA.subtitle}</p>
+            <span class="section-eyebrow">MOTION TRANSFER · COMING SOON</span>
+            <h2>${MOTION_PREVIEW_DATA.title}</h2>
+            <p class="hub-section-sub">${MOTION_PREVIEW_DATA.subtitle}</p>
           </div>
           <a class="hub-link" href="/video/motion" data-view="video-motion">Open Motion Studio ${icon('arrow-right', 13)}</a>
         </div>
 
-        <div class="hg-genjutsu-box">
-          <div class="hg-genjutsu-dual">
+        <div class="hg-motionlab-box">
+          <div class="hg-motionlab-dual">
             <!-- Left Slot: Source Physical Capture -->
-            <div class="hg-genjutsu-card">
-              <video id="hg-genjutsu-source-vid" src="${GENJUTSU_LAB_DATA.source.clip}" poster="${GENJUTSU_LAB_DATA.source.poster}" muted loop playsinline autoplay preload="metadata"></video>
-              <div class="hg-genjutsu-card-overlay">
-                <span class="hg-genjutsu-tag">${GENJUTSU_LAB_DATA.source.label}</span>
-                <span class="hub-live-badge">${GENJUTSU_LAB_DATA.source.badge}</span>
+            <div class="hg-motionlab-card">
+              <video id="hg-motionlab-source-vid" src="${MOTION_PREVIEW_DATA.source.clip}" poster="${MOTION_PREVIEW_DATA.source.poster}" muted loop playsinline autoplay preload="metadata"></video>
+              <div class="hg-motionlab-card-overlay">
+                <span class="hg-motionlab-tag">${MOTION_PREVIEW_DATA.source.label}</span>
+                <span class="hub-live-badge">${MOTION_PREVIEW_DATA.source.badge}</span>
               </div>
-              <div class="hg-genjutsu-card-bottom">
-                ${icon('crosshair', 12)} <span>${GENJUTSU_LAB_DATA.source.meta}</span>
+              <div class="hg-motionlab-card-bottom">
+                ${icon('crosshair', 12)} <span>${MOTION_PREVIEW_DATA.source.meta}</span>
               </div>
             </div>
 
             <!-- Right Slot: Recast Scene Output -->
-            <div class="hg-genjutsu-card">
-              <video id="hg-genjutsu-recast-vid" src="${GENJUTSU_LAB_DATA.recast.clip}" poster="${GENJUTSU_LAB_DATA.recast.poster}" muted loop playsinline autoplay preload="metadata"></video>
-              <div class="hg-genjutsu-card-overlay">
-                <span class="hg-genjutsu-tag">${GENJUTSU_LAB_DATA.recast.label}</span>
-                <span class="hub-live-badge">${GENJUTSU_LAB_DATA.recast.badge}</span>
+            <div class="hg-motionlab-card">
+              <video id="hg-motionlab-recast-vid" src="${MOTION_PREVIEW_DATA.recast.clip}" poster="${MOTION_PREVIEW_DATA.recast.poster}" muted loop playsinline autoplay preload="metadata"></video>
+              <div class="hg-motionlab-card-overlay">
+                <span class="hg-motionlab-tag">${MOTION_PREVIEW_DATA.recast.label}</span>
+                <span class="hub-live-badge">${MOTION_PREVIEW_DATA.recast.badge}</span>
               </div>
-              <div class="hg-genjutsu-card-bottom">
-                ${icon('sparkles', 12)} <span>${GENJUTSU_LAB_DATA.recast.meta}</span>
+              <div class="hg-motionlab-card-bottom">
+                ${icon('sparkles', 12)} <span>${MOTION_PREVIEW_DATA.recast.meta}</span>
               </div>
             </div>
           </div>
 
           <!-- Bottom Control Toolbar & Telemetry -->
-          <div class="hg-genjutsu-toolbar">
+          <div class="hg-motionlab-toolbar">
             <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-              <button type="button" class="hg-btn-director-cta" id="hg-genjutsu-sync-btn">
-                <span id="hg-genjutsu-sync-icon">${icon('pause', 12)}</span>
-                <span id="hg-genjutsu-sync-text">Synchronize Playback</span>
+              <button type="button" class="hg-btn-director-cta" id="hg-motionlab-sync-btn">
+                <span id="hg-motionlab-sync-icon">${icon('pause', 12)}</span>
+                <span id="hg-motionlab-sync-text">Synchronize Playback</span>
               </button>
               <a class="hg-btn-director-secondary" href="/video/motion" data-view="video-motion">
                 ${icon('sliders', 12)} Launch Motion Transfer
               </a>
             </div>
 
-            <div class="hg-genjutsu-metrics">
-              ${GENJUTSU_LAB_DATA.metrics.map(m => `
+            <div class="hg-motionlab-metrics">
+              ${MOTION_PREVIEW_DATA.metrics.map(m => `
                 <div class="hg-metric-item">
                   <span>${m.label}:</span>
                   <strong>${m.value}</strong>
@@ -1335,7 +1330,7 @@ export function mountStudioHub(container) {
       motionVideoEl.play().catch(() => {});
       if (motionPlayToggle) motionPlayToggle.innerHTML = icon('pause', 12);
       document.dispatchEvent(new CustomEvent('toast:show', {
-        detail: { type: 'info', title: 'Camera Orbit Playing', message: '60 FPS 3D camera preview' }
+        detail: { type: 'info', title: 'Camera Orbit Playing', message: 'Sample camera style preview' }
       }));
     });
   }
@@ -1456,30 +1451,30 @@ export function mountStudioHub(container) {
     });
   }
 
-  // 6. Genjutsu Reality Lab Synchronizer
-  const genjutsuSrcVid = container.querySelector('#hg-genjutsu-source-vid');
-  const genjutsuRecastVid = container.querySelector('#hg-genjutsu-recast-vid');
-  const genjutsuSyncBtn = container.querySelector('#hg-genjutsu-sync-btn');
-  const genjutsuSyncIcon = container.querySelector('#hg-genjutsu-sync-icon');
-  const genjutsuSyncText = container.querySelector('#hg-genjutsu-sync-text');
+  // 6. Motion-transfer preview synchronizer
+  const motionlabSrcVid = container.querySelector('#hg-motionlab-source-vid');
+  const motionlabRecastVid = container.querySelector('#hg-motionlab-recast-vid');
+  const motionlabSyncBtn = container.querySelector('#hg-motionlab-sync-btn');
+  const motionlabSyncIcon = container.querySelector('#hg-motionlab-sync-icon');
+  const motionlabSyncText = container.querySelector('#hg-motionlab-sync-text');
 
-  let genjutsuIsPlaying = true;
-  if (genjutsuSyncBtn && genjutsuSrcVid && genjutsuRecastVid) {
-    genjutsuSyncBtn.addEventListener('click', () => {
-      if (genjutsuIsPlaying) {
-        genjutsuSrcVid.pause();
-        genjutsuRecastVid.pause();
-        genjutsuIsPlaying = false;
-        if (genjutsuSyncIcon) genjutsuSyncIcon.innerHTML = icon('play', 12);
-        if (genjutsuSyncText) genjutsuSyncText.textContent = 'Resume Synchronized Playback';
+  let motionlabIsPlaying = true;
+  if (motionlabSyncBtn && motionlabSrcVid && motionlabRecastVid) {
+    motionlabSyncBtn.addEventListener('click', () => {
+      if (motionlabIsPlaying) {
+        motionlabSrcVid.pause();
+        motionlabRecastVid.pause();
+        motionlabIsPlaying = false;
+        if (motionlabSyncIcon) motionlabSyncIcon.innerHTML = icon('play', 12);
+        if (motionlabSyncText) motionlabSyncText.textContent = 'Resume Synchronized Playback';
       } else {
-        const targetTime = genjutsuSrcVid.currentTime;
-        genjutsuRecastVid.currentTime = targetTime;
-        genjutsuSrcVid.play().catch(() => {});
-        genjutsuRecastVid.play().catch(() => {});
-        genjutsuIsPlaying = true;
-        if (genjutsuSyncIcon) genjutsuSyncIcon.innerHTML = icon('pause', 12);
-        if (genjutsuSyncText) genjutsuSyncText.textContent = 'Synchronize Playback';
+        const targetTime = motionlabSrcVid.currentTime;
+        motionlabRecastVid.currentTime = targetTime;
+        motionlabSrcVid.play().catch(() => {});
+        motionlabRecastVid.play().catch(() => {});
+        motionlabIsPlaying = true;
+        if (motionlabSyncIcon) motionlabSyncIcon.innerHTML = icon('pause', 12);
+        if (motionlabSyncText) motionlabSyncText.textContent = 'Synchronize Playback';
       }
     });
   }

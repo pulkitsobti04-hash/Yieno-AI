@@ -21,6 +21,7 @@ import { deductCredits, refundCredits, reserveAudioQuota, releaseAudioQuota, CRE
 import { generateElevenLabsTTS, generateElevenLabsSoundEffects } from './_lib/falai.js';
 import { rehostFalResult } from './_lib/storage.js';
 import { getSupabase } from './_lib/supabase.js';
+import { publicErrorMessage } from './_lib/publicError.js';
 
 const TTS_CHAR_CAP = 500;
 const SFX_DURATION_CAP = 10; // seconds
@@ -134,7 +135,7 @@ export default async function handler(req, res) {
     }
     const errorText = err?.code === 'FAL_RESULT_UNREACHABLE'
       ? "The generated audio could not be retrieved. Please try again — you haven't been charged."
-      : (typeof err?.message === 'string' ? err.message : (typeof err === 'string' ? err : 'Audio generation failed. Credits refunded.'));
+      : publicErrorMessage(err, 'Audio generation failed. Your credits have been refunded.');
     return res.status(502).json({ error: errorText });
   }
 }

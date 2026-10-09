@@ -2,7 +2,7 @@
  * Yieno AI Platform — Proprietary Source Code
  * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
-import { transformImage, getEditQualityPricing, isRefinableImageUrl } from '../services/novaApi.js';
+import { transformImage, getEditQualityPricing, isRefinableImageUrl, uploadEditSourceImage } from '../services/novaApi.js';
 import { buildToolPageShell, bindToolPageBack } from './ToolPageShell.js';
 import { icon } from '../services/icons.js';
 import { refreshCredits } from './HeaderPanel.js';
@@ -88,13 +88,19 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
   bindToolPageBack(container, 'image');
 
   const root = container.querySelector('#mode-workspace');
-  let currentSourceB64 = null;
-  // Set instead of currentSourceB64 when the source is an image already in our
-  // storage (Refine): sent to the server as a URL, so it's used at full
-  // resolution with no re-upload — unlike uploads/presets, which prepareImageBase64
-  // shrinks to 512px.
+  // The picture the server edits: always a URL to an ORIGINAL, full-resolution file in the
+  // user's own storage (an upload, a sample, or a Create Image result). Nothing is ever
+  // shrunk or re-encoded in the browser — doing that (512px JPEG) is what used to make
+  // edited faces come out wrong.
   let currentSourceRemoteUrl = null;
+  // What the source thumbnail / "Source Image" pane shows (an upload preview, or — after
+  // "Refine again" — the previous result).
   let currentSourceUrl = null;
+  // Re-edit chain. A model re-painting its own earlier output loses detail every pass, so a
+  // second edit is NOT applied to the first result. It is applied to the original, with every
+  // instruction so far listed in order. `applied` = instructions behind the result on screen.
+  let applied = [];
+  let uploadsInFlight = 0;
   let currentResultUrl = null;
   let isProcessing = false;
 
@@ -154,7 +160,7 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
           </div>
         </div>
 
-        <p class="image-field-note" id="refine-note" style="display:none;margin-top:10px">Refining your generated image — its full resolution is used. Describe what to change below; each refinement is a new generation, charged like any Edit Image.</p>
+        <p class="image-field-note" id="refine-note" style="display:none;margin-top:10px">Refining your picture: each new edit is applied to your original image together with your earlier changes, so quality doesn’t drop with every pass. Describe the next change below; each refinement is a new generation, charged like any Edit Image.</p>
 
         <!-- Sample Presets Strip -->
         <div class="live-tool-presets-section">
@@ -304,67 +310,57 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
     console.warn('Could not load real quality-tier pricing, using fallback estimates:', err?.message || err);
   });
 
-  function prepareImageBase64(fileOrBlob) {
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      const url = URL.createObjectURL(fileOrBlob);
-      img.onload = () => {
-        URL.revokeObjectURL(url);
-        const maxDim = 512;
-        let w = img.naturalWidth || img.width;
-        let h = img.naturalHeight || img.height;
-        if (w > maxDim || h > maxDim) {
-          if (w > h) {
-            h = Math.round((h * maxDim) / w);
-            w = maxDim;
-          } else {
-            w = Math.round((w * maxDim) / h);
-            h = maxDim;
-          }
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, w, h);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-        const b64 = dataUrl.split(',')[1];
-        resolve({ b64, previewUrl: dataUrl });
-      };
-      img.onerror = () => {
-        URL.revokeObjectURL(url);
-        reject(new Error('Failed to load image'));
-      };
-      img.src = url;
-    });
-  }
+  const UPLOAD_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+  const UPLOAD_MAX_BYTES = 10 * 1024 * 1024;
+  const toastError = (title, message) => document.dispatchEvent(new CustomEvent('toast:show', { detail: { type: 'error', title, message } }));
 
-  function setSourceImage(url, base64) {
+  function showSource(url) {
     currentSourceUrl = url;
-    currentSourceB64 = base64;
-    currentSourceRemoteUrl = null; // any upload/preset replaces a refine source
     thumbImg.src = url;
     uploadContent.style.display = 'none';
     thumbWrap.style.display = 'block';
   }
 
-  // Uses an already-hosted image (a Create Image result, or an earlier edit's
-  // output) as the source without fetching or re-encoding it.
+  // Uploads the file exactly as the user gave it, then uses its storage URL as the source.
+  async function useFile(file) {
+    if (!file) return;
+    if (!UPLOAD_TYPES.includes(file.type)) { toastError('Unsupported image', 'Use a JPG, PNG or WebP image.'); return; }
+    if (file.size > UPLOAD_MAX_BYTES) { toastError('Image too large', 'That image is larger than 10 MB. Choose a smaller file.'); return; }
+    const preview = URL.createObjectURL(file);
+    currentSourceRemoteUrl = null;
+    applied = [];
+    const note = root.querySelector('#refine-note');
+    if (note) note.style.display = 'none';
+    showSource(preview);
+    uploadsInFlight++;
+    try {
+      const { url } = await uploadEditSourceImage(file);
+      if (currentSourceUrl !== preview) return; // replaced or removed while uploading
+      currentSourceRemoteUrl = url;
+    } catch (err) {
+      if (currentSourceUrl !== preview) return;
+      clearSourceImage();
+      if (err?.needsAuth) document.dispatchEvent(new CustomEvent('auth:open'));
+      else toastError('Upload failed', err?.error || err?.message || 'The image could not be uploaded. Please try again.');
+    } finally {
+      uploadsInFlight--;
+    }
+  }
+
+  // Uses an image that is already in our storage (a Create Image result) without fetching or
+  // re-encoding it.
   function setRemoteSource(url) {
-    currentSourceUrl = url;
-    currentSourceB64 = null;
     currentSourceRemoteUrl = url;
-    thumbImg.src = url;
-    uploadContent.style.display = 'none';
-    thumbWrap.style.display = 'block';
+    applied = [];
+    showSource(url);
     const note = root.querySelector('#refine-note');
     if (note) note.style.display = 'block';
   }
 
   function clearSourceImage() {
     currentSourceUrl = null;
-    currentSourceB64 = null;
     currentSourceRemoteUrl = null;
+    applied = [];
     const note = root.querySelector('#refine-note');
     if (note) note.style.display = 'none';
     fileInput.value = '';
@@ -377,8 +373,7 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
     try {
       const res = await fetch(url);
       const blob = await res.blob();
-      const { b64, previewUrl } = await prepareImageBase64(blob);
-      setSourceImage(previewUrl, b64);
+      await useFile(new File([blob], url.split('/').pop() || 'sample.jpg', { type: blob.type || 'image/jpeg' }));
       if (suggestedPrompt && !promptInput.value.trim()) {
         promptInput.value = suggestedPrompt.slice(0, IMAGE_PROMPT_MAX);
         promptInput.dispatchEvent(new Event('input'));
@@ -388,17 +383,10 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
     }
   }
 
-  fileInput.addEventListener('change', async () => {
+  fileInput.addEventListener('change', () => {
     const file = fileInput.files?.[0];
-    if (!file) return;
-    try {
-      const { b64, previewUrl } = await prepareImageBase64(file);
-      setSourceImage(previewUrl, b64);
-    } catch (err) {
-      document.dispatchEvent(new CustomEvent('toast:show', {
-        detail: { type: 'error', title: 'Image error', message: 'Could not process uploaded image format.' }
-      }));
-    }
+    fileInput.value = '';
+    useFile(file);
   });
 
   removeBtn.addEventListener('click', (e) => {
@@ -433,7 +421,11 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
   generateBtn.addEventListener('click', async () => {
     if (isProcessing) return;
 
-    if (!currentSourceB64 && !currentSourceRemoteUrl) {
+    if (uploadsInFlight > 0) {
+      document.dispatchEvent(new CustomEvent('toast:show', { detail: { type: 'info', title: 'Still uploading', message: 'Your image is still uploading — try again in a moment.' } }));
+      return;
+    }
+    if (!currentSourceRemoteUrl) {
       document.dispatchEvent(new CustomEvent('toast:show', {
         detail: {
           type: 'error',
@@ -464,8 +456,16 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
 
     try {
       const userPrompt = promptInput.value.trim() || config.defaultPrompt;
-      const { imageUrl, usedFallback, fallbackReason } = await transformImage(tool.id, currentSourceB64, userPrompt, { strength: selectedStrength, quality: selectedQuality, sourceImageUrl: currentSourceRemoteUrl });
+      // First edit: just the instruction. A re-edit: the ORIGINAL picture plus every instruction so far.
+      const sentPrompt = applied.length
+        ? `Apply all of these changes to the image, in this order: ${[...applied, userPrompt].map((t, i) => `${i + 1}. ${t}`).join(' ')}`
+        : userPrompt;
+      if (sentPrompt.length > IMAGE_PROMPT_MAX) {
+        throw { error: 'That is too many changes in one chain. Start again from your original image.' };
+      }
+      const { imageUrl, usedFallback, fallbackReason } = await transformImage(tool.id, null, sentPrompt, { strength: selectedStrength, quality: selectedQuality, sourceImageUrl: currentSourceRemoteUrl });
       currentResultUrl = imageUrl;
+      const appliedForThisResult = [...applied, userPrompt];
 
       resultView.innerHTML = `
         <div class="live-tool-result-card">
@@ -516,7 +516,12 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
       // navigation, no re-upload). The next Generate is a new, separately
       // charged generation like any other.
       resultView.querySelector('#btn-refine-again')?.addEventListener('click', () => {
-        setRemoteSource(imageUrl);
+        // Show this result as the picture being refined, but keep sending the ORIGINAL file
+        // to the server (currentSourceRemoteUrl is untouched) with the instructions so far.
+        applied = appliedForThisResult;
+        showSource(imageUrl);
+        const refineNote = root.querySelector('#refine-note');
+        if (refineNote) refineNote.style.display = 'block';
         promptInput.value = '';
         promptInput.dispatchEvent(new Event('input'));
         emptyView.style.display = 'flex';

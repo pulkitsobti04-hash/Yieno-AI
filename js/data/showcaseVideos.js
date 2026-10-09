@@ -5,7 +5,9 @@
 // js/data/showcaseVideos.js — curated SAMPLE clips used as inspiration on the
 // video pages. They were generated earlier with a third-party video model, are
 // static files, and are NOT output of the current (unavailable) video pipeline.
-// The UI must always label them as samples. Posters live in
+// The UI must always label them as samples. They carry no resolution / frame-rate / author
+// claims: those would be unverified. (`fps` stays only because the home page's video strip
+// shows it as a small badge; it now just says "Sample".) Posters live in
 // /videos/showcase/posters/<id>.jpg (see videoPoster()).
 
 export const videoPoster = (item) => `/videos/showcase/posters/${item.id}.jpg`;
@@ -21,9 +23,7 @@ export const SHOWCASE_VIDEOS = [
     prompt: 'Cinematic drone shot flying through neo-Tokyo streets at night, vibrant neon reflections on rain-slicked asphalt, 4k ultra-detailed volumetric lighting',
     cameraMotion: 'FPV Drone Forward',
     videoUrl: '/videos/showcase/video_01_tokyo_drone.mp4',
-    author: 'Yieno AI Video Engine',
-    fps: '24 FPS',
-    resolution: '1080p Full HD',
+    fps: 'Sample',
   },
   {
     id: 'video_02_sneaker_orbit',
@@ -35,9 +35,7 @@ export const SHOWCASE_VIDEOS = [
     prompt: '360-degree slow orbit around futuristic cyberpunk neon holographic sneaker hovering over mirror dark glass, studio lighting, hyperrealistic 8k',
     cameraMotion: '360 Orbit',
     videoUrl: '/videos/showcase/video_02_sneaker_orbit.mp4',
-    author: 'Yieno AI Video Engine',
-    fps: '24 FPS',
-    resolution: '1080p Full HD',
+    fps: 'Sample',
   },
   {
     id: 'video_03_cyberpunk_portrait',
@@ -49,9 +47,7 @@ export const SHOWCASE_VIDEOS = [
     prompt: 'Close-up cinematic portrait of a cyberpunk wanderer in rain, neon glowing cybernetic ocular implants, shallow depth of field, anamorphic bokeh, 4k photoreal',
     cameraMotion: 'Slow Zoom-In',
     videoUrl: '/videos/showcase/video_03_cyberpunk_portrait.mp4',
-    author: 'Yieno AI Video Engine',
-    fps: '24 FPS',
-    resolution: '1080p Full HD',
+    fps: 'Sample',
   },
   {
     id: 'video_04_lava_macro',
@@ -63,9 +59,7 @@ export const SHOWCASE_VIDEOS = [
     prompt: 'Ultra-macro 120fps slow-motion of glowing molten volcanic gold and obsidian lava cooling and fracturing, high-contrast embers, 8k documentary quality',
     cameraMotion: 'Macro Pan',
     videoUrl: '/videos/showcase/video_04_lava_macro.mp4',
-    author: 'Yieno AI Video Engine',
-    fps: '24 FPS',
-    resolution: '1080p Full HD',
+    fps: 'Sample',
   },
   {
     id: 'video_05_paris_runway',
@@ -77,9 +71,7 @@ export const SHOWCASE_VIDEOS = [
     prompt: 'Haute couture high fashion runway show in Paris Grand Palais, models walking in iridescent flowing silk robes, cinematic strobe lighting, 4k slow motion',
     cameraMotion: 'Tracking Shot',
     videoUrl: '/videos/showcase/video_05_paris_runway.mp4',
-    author: 'Yieno AI Video Engine',
-    fps: '24 FPS',
-    resolution: '1080p Full HD',
+    fps: 'Sample',
   },
   {
     id: 'video_06_flame_burger',
@@ -91,9 +83,7 @@ export const SHOWCASE_VIDEOS = [
     prompt: 'Gourmet juicy wagyu burger with melted smoked cheddar, slow motion open-fire flame grilling with sizzling juices, luxury food commercial style, 4k',
     cameraMotion: 'Close-Up Sizzle',
     videoUrl: '/videos/showcase/video_06_flame_burger.mp4',
-    author: 'Yieno AI Video Engine',
-    fps: '24 FPS',
-    resolution: '1080p Full HD',
+    fps: 'Sample',
   },
   {
     id: 'video_07_alpine_villa',
@@ -105,9 +95,7 @@ export const SHOWCASE_VIDEOS = [
     prompt: 'Architectural drone sweep over a minimalist glass luxury villa on a snow-covered Swiss mountain cliff during golden hour sunset, photorealistic 8k',
     cameraMotion: 'Drone Crane Sweep',
     videoUrl: '/videos/showcase/video_07_alpine_villa.mp4',
-    author: 'Yieno AI Video Engine',
-    fps: '24 FPS',
-    resolution: '1080p Full HD',
+    fps: 'Sample',
   },
   {
     id: 'video_08_hypercar_drift',
@@ -119,9 +107,7 @@ export const SHOWCASE_VIDEOS = [
     prompt: 'Hypercar drifting around a wet mountain hairpin turn at sunset, tire smoke, sparks flying, motion blur, cinematic 4k action film cinematography',
     cameraMotion: 'High-Speed Chase Cam',
     videoUrl: '/videos/showcase/video_08_hypercar_drift.mp4',
-    author: 'Yieno AI Video Engine',
-    fps: '24 FPS',
-    resolution: '1080p Full HD',
+    fps: 'Sample',
   },
   {
     id: 'video_09_anime_samurai',
@@ -133,9 +119,7 @@ export const SHOWCASE_VIDEOS = [
     prompt: 'Epic anime style battle-ready samurai standing in bamboo forest under thunderstorm, cherry blossom petals flying, lightning flashes, 4k cinematic',
     cameraMotion: 'Dynamic Low Angle',
     videoUrl: '/videos/showcase/video_09_anime_samurai.mp4',
-    author: 'Yieno AI Video Engine',
-    fps: '24 FPS',
-    resolution: '1080p Full HD',
+    fps: 'Sample',
   },
   {
     id: 'video_10_crystal_coral',
@@ -147,9 +131,7 @@ export const SHOWCASE_VIDEOS = [
     prompt: 'Bioluminescent underwater coral reef with glowing neon manta rays and crystal jellyfish swimming in ultra clear deep ocean, National Geographic 8k',
     cameraMotion: 'Underwater Glide',
     videoUrl: '/videos/showcase/video_10_crystal_coral.mp4',
-    author: 'Yieno AI Video Engine',
-    fps: '24 FPS',
-    resolution: '1080p Full HD',
+    fps: 'Sample',
   },
   {
     id: 'video_11_espresso_pour',
@@ -161,9 +143,7 @@ export const SHOWCASE_VIDEOS = [
     prompt: 'Cinematic macro slow motion of thick golden espresso pouring into transparent crystal glass with creamy crema layer forming, cafe commercial 4k',
     cameraMotion: 'Macro Static Drop',
     videoUrl: '/videos/showcase/video_11_espresso_pour.mp4',
-    author: 'Yieno AI Video Engine',
-    fps: '24 FPS',
-    resolution: '1080p Full HD',
+    fps: 'Sample',
   },
 ];
 

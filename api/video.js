@@ -2,23 +2,35 @@
  * Yieno AI Platform — Proprietary Source Code
  * Copyright © 2025-2026 Yieno AI. All Rights Reserved.
  */
-// api/video.js — Text to Video.
+// api/video.js — Text to Video and Image to Video.
 //
-//   GET                                   → { models: [...] } per-model credit prices
-//   POST { model, prompt, aspectRatio, withAudio, soundType, soundPrompt }
-//                                         → 202 { generationId, credits_deducted }
+//   GET   → { models: [...], soundCredits, musicEnabled, input: {...limits} }
+//           per-model options (durations, resolutions, aspect ratios, audio) and the
+//           finished credit price tables, for both modes
+//   POST { mode: 'text'|'image', model, prompt, aspectRatio, duration, resolution,
+//          withAudio, soundType, soundPrompt, imageUrl }
+//         → 202 { generationId, credits_deducted }
+//   POST { action: 'upload-url', contentType, size }
+//         → 200 { uploadUrl, publicUrl, path }   a signed URL to send the user's start
+//           image straight to storage (see api/_lib/signedUploads.js; kept inside this
+//           function because the project is at Vercel Hobby's 12-function cap)
 //   (then poll GET /api/video-status?generationId=… — see api/video-status.js)
 //
-// Prices come straight from VIDEO_MODELS in api/_lib/credits.js (the same
-// table that is charged), so the UI can never drift from the bill. The
-// provider's name never appears in any response. Job creation, billing order
-// and refunds live in api/_lib/videoJobs.js.
+// Prices come straight from VIDEO_MODELS in api/_lib/credits.js (the same table
+// that is charged), so the UI can never drift from the bill. The provider's name
+// never appears in any response. Job creation, billing order, the start-image
+// check and refunds live in api/_lib/videoJobs.js / videoImages.js.
 import { applyCors } from './_lib/cors.js';
 import { resolveIdentity } from './_lib/identify.js';
 import { moderatePrompt } from './_lib/moderate.js';
-import { VIDEO_MODELS, VIDEO_SOUND_CREDITS, VIDEO_ASPECT_RATIOS, isVideoMusicEnabled, isVideoModelEnabled } from './_lib/credits.js';
+import { VIDEO_MODELS, VIDEO_SOUND_CREDITS, isVideoMusicEnabled, isVideoModelEnabled } from './_lib/credits.js';
 import { startVideo, resolveStaleVideoJobs, publicVideoModel } from './_lib/videoJobs.js';
+import {
+  MAX_INPUT_IMAGE_BYTES, MIN_INPUT_IMAGE_SIDE, MAX_INPUT_IMAGE_SIDE, INPUT_IMAGE_TYPES,
+} from './_lib/videoImages.js';
+import { createSignedImageUpload } from './_lib/signedUploads.js';
 import { getSupabase } from './_lib/supabase.js';
+import { checkDailyVideoCaps } from './_lib/videoCaps.js';
 
 // A user can have at most this many unfinished video jobs at once — stops a
 // double-click or a second tab from queueing duplicate paid generations.
@@ -32,7 +44,12 @@ export default async function handler(req, res) {
       models: Object.keys(VIDEO_MODELS).map(publicVideoModel),
       soundCredits: VIDEO_SOUND_CREDITS,
       musicEnabled: isVideoMusicEnabled(),
-      aspectRatios: VIDEO_ASPECT_RATIOS,
+      input: {
+        maxBytes: MAX_INPUT_IMAGE_BYTES,
+        minSide: MIN_INPUT_IMAGE_SIDE,
+        maxSide: MAX_INPUT_IMAGE_SIDE,
+        types: INPUT_IMAGE_TYPES,
+      },
     });
     return;
   }
@@ -49,12 +66,18 @@ export default async function handler(req, res) {
   const { userId } = identity;
 
   const body = req.body || {};
+  if (body.action === 'upload-url') {
+    const r = await createSignedImageUpload(userId, body, { prefix: 'video-input' });
+    res.status(r.ok ? 200 : r.httpStatus).json(r.ok ? r.data : { error: r.error });
+    return;
+  }
+  const mode = body.mode === 'image' ? 'image' : 'text';
   const model = body.model;
   if (typeof model !== 'string' || !VIDEO_MODELS[model]) {
     res.status(400).json({ error: 'Choose a valid video model.' });
     return;
   }
-  if (!isVideoModelEnabled(model)) {
+  if (!isVideoModelEnabled(model, mode)) {
     res.status(400).json({ error: 'This model is currently unavailable. Please choose another.' });
     return;
   }
@@ -95,9 +118,23 @@ export default async function handler(req, res) {
     return;
   }
 
+  try {
+    const caps = await checkDailyVideoCaps(getSupabase(), userId);
+    if (!caps.ok) {
+      res.status(caps.httpStatus).json({ error: caps.error });
+      return;
+    }
+  } catch (err) {
+    console.error('[video] daily-cap check failed —', err?.message || err);
+    res.status(503).json({ error: 'Video service unavailable right now. You have not been charged.' });
+    return;
+  }
+
   const result = await startVideo({
-    userId, model, prompt: mod.prompt,
+    userId, model, mode, prompt: mod.prompt,
     aspectRatio: body.aspectRatio || '16:9',
+    duration: body.duration, resolution: body.resolution,
+    imageUrl: typeof body.imageUrl === 'string' ? body.imageUrl : null,
     withAudio, soundType, soundPrompt,
   });
   if (!result.ok) {

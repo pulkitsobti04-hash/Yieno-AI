@@ -32,13 +32,15 @@
 // Real provider errors are logged server-side only; clients get the generic
 // messages below (no provider name, no raw error text).
 import {
-  VIDEO_MODELS, VIDEO_ASPECT_RATIOS, videoCreditBreakdown, isVideoMusicEnabled, isVideoModelEnabled, deductCreditsAmount, refundCredits,
+  VIDEO_MODELS, videoCreditBreakdown, isVideoMusicEnabled, isVideoModelEnabled, modelHasMode,
+  normalizeVideoOptions, videoPriceTable, deductCreditsAmount, refundCredits,
 } from './credits.js';
 import {
   isFalDryRun, startVideoJob, startSoundEffectsJob, startMiniMaxMusic, startMergeAudioVideo,
   checkFalVideoJob, checkFalAudioJob, cancelFalJob,
 } from './falai.js';
 import { rehostFalResult } from './storage.js';
+import { checkInputImage } from './videoImages.js';
 import { getSupabase } from './supabase.js';
 
 /** A job still unfinished after this long is cancelled and settled. */
@@ -70,6 +72,7 @@ function realDeps() {
     checkAudio: checkFalAudioJob,
     cancel: cancelFalJob,
     // A dry-run URL is fake; re-hosting it would be a real fetch to nowhere.
+    checkImage: (url, userId) => checkInputImage(url, userId),
     rehost: (url, userId) => (isFalDryRun() ? Promise.resolve(url) : rehostFalResult(url, userId, 'video', 'video-status')),
     now: () => Date.now(),
     log: (...a) => console.error(...a),
@@ -91,18 +94,25 @@ function friendlyError(err) {
   return MSG_FAILED;
 }
 
-/** The part of a model's config that is safe to show a client. */
+/**
+ * The part of a model's config that is safe to show a client — including the
+ * finished price tables, so the browser never does price maths of its own.
+ * `prices.<mode>` maps "<duration>|<resolution or ->|<0/1 audio>" -> credits.
+ */
 export function publicVideoModel(id) {
   const m = VIDEO_MODELS[id];
   return {
     id,
     label: m.label,
-    duration: m.duration,
-    resolution: m.resolution,
+    tier: m.tier || null,
     audioMode: m.audioMode,
-    available: isVideoModelEnabled(id),
-    creditsNoAudio: m.creditsNoAudio,
-    creditsWithAudio: m.creditsWithAudio,
+    aspects: m.aspects,
+    durations: m.durations,
+    defaultDuration: m.defaultDuration,
+    resolutions: m.resolutions,
+    defaultResolution: m.defaultResolution,
+    available: { text: isVideoModelEnabled(id, 'text'), image: isVideoModelEnabled(id, 'image') },
+    prices: { text: videoPriceTable(id, 'text'), image: m.i2v ? videoPriceTable(id, 'image') : null },
   };
 }
 
@@ -113,20 +123,41 @@ export function publicVideoModel(id) {
  * @returns {Promise<{ ok: true, generationId, credits_deducted, status: 'pending' } | { ok: false, httpStatus, error }>}
  */
 export async function startVideo(args, deps = realDeps()) {
-  const { userId, model, prompt, aspectRatio = '16:9', withAudio = false, soundType = 'effects', soundPrompt = '' } = args;
+  const {
+    userId, model, prompt, mode = 'text', aspectRatio, duration, resolution, imageUrl = null,
+    withAudio = false, soundType = 'effects', soundPrompt = '',
+  } = args;
+  const bad = (error, httpStatus = 400) => ({ ok: false, httpStatus, error });
   const cfg = VIDEO_MODELS[model];
-  if (!cfg) return { ok: false, httpStatus: 400, error: `Unknown model "${model}".` };
-  if (!isVideoModelEnabled(model)) return { ok: false, httpStatus: 400, error: 'This model is currently unavailable. Please choose another.' };
-  if (!VIDEO_ASPECT_RATIOS.includes(aspectRatio)) return { ok: false, httpStatus: 400, error: 'Unsupported aspect ratio.' };
+  if (!cfg) return bad(`Unknown model "${model}".`);
+  if (mode !== 'text' && mode !== 'image') return bad('Unknown mode.');
+  if (!modelHasMode(model, mode) || !isVideoModelEnabled(model, mode)) return bad('This model is currently unavailable. Please choose another.');
 
-  if (soundType === 'music' && !isVideoMusicEnabled()) return { ok: false, httpStatus: 400, error: 'That sound option is not available yet.' };
+  // Image to video follows the picture's own shape, so it takes no aspect ratio.
+  const opts = normalizeVideoOptions(model, { duration, resolution, aspectRatio: mode === 'image' ? '16:9' : aspectRatio });
+  if (!opts) return bad('That duration, resolution or aspect ratio is not available for this model.');
+
+  if (soundType === 'music' && !isVideoMusicEnabled()) return bad('That sound option is not available yet.');
 
   const wantsSound = cfg.audioMode === 'sound-feature' && !!withAudio;
-  const breakdown = videoCreditBreakdown(model, !!withAudio, soundType);
-  if (!breakdown) return { ok: false, httpStatus: 400, error: 'Unknown sound type.' };
+  const breakdown = videoCreditBreakdown(model, { mode, withAudio: !!withAudio, duration: opts.duration, resolution: opts.resolution, soundType });
+  if (!breakdown) return bad('Unknown sound type.');
+
+  // The start image is checked from its real bytes BEFORE anything is created or
+  // charged: a bad image is a plain 400 with no job row, no credit and no fal call.
+  let image = null;
+  if (mode === 'image') {
+    if (!imageUrl) return bad('Choose an image to animate.');
+    image = await deps.checkImage(imageUrl, userId);
+    if (!image.ok) return bad(image.error, image.httpStatus);
+  }
 
   const providerJob = {
-    model, aspectRatio, withAudio: !!withAudio,
+    model, mode,
+    aspectRatio: mode === 'image' ? null : opts.aspectRatio,
+    duration: opts.duration, resolution: opts.resolution,
+    imageUrl: mode === 'image' ? imageUrl : null,
+    withAudio: !!withAudio,
     // "Without audio" on an always-audio model is a muted player, nothing more.
     muted: cfg.audioMode === 'always' && !withAudio,
     soundType: wantsSound ? soundType : null,
@@ -164,7 +195,10 @@ export async function startVideo(args, deps = realDeps()) {
   // 3. fal. Any failure from here refunds the whole job.
   let handle;
   try {
-    handle = await deps.startVideo(cfg.endpoint, cfg.input({ prompt, aspectRatio, withAudio: !!withAudio }));
+    const route = mode === 'image' ? cfg.i2v : cfg.t2v;
+    handle = await deps.startVideo(route.endpoint, route.input({
+      prompt, aspectRatio: opts.aspectRatio, imageUrl, withAudio: !!withAudio, duration: opts.duration, resolution: opts.resolution,
+    }));
   } catch (err) {
     await failJob(deps, jobRow, err);
     return { ok: false, httpStatus: 502, error: 'Video generation failed to start. Your credits have been refunded.' };
@@ -262,6 +296,7 @@ export function resultFor(row) {
     const audio = pj.audioResult || 'none';
     return {
       status: 'complete', videoUrl: row.output_url, audio, muted: !!pj.muted,
+      model: pj.model, mode: pj.mode || 'text', duration: pj.duration, resolution: pj.resolution,
       ...(audio === 'failed' ? { audioError: MSG_AUDIO_FAILED } : {}),
     };
   }
@@ -274,7 +309,7 @@ async function submitSound(deps, row) {
   if (pj.soundType === 'music') {
     return deps.startMusic({ lyrics: MUSIC_PLACEHOLDER_LYRICS, style: pj.soundPrompt });
   }
-  return deps.startSound({ text: pj.soundPrompt, durationSeconds: VIDEO_MODELS[pj.model].duration });
+  return deps.startSound({ text: pj.soundPrompt, durationSeconds: pj.duration });
 }
 
 /**

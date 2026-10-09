@@ -35,17 +35,17 @@ export const ROUTE_MAP = {
   video: {
     path: '/video',
     title: 'Video' + SUFFIX,
-    description: 'Every video tool in one place — text to video, frame to video, and more. Built and ready, launching once billing is funded.',
+    description: 'Generate video clips from a text prompt or from a picture, with your choice of model and sound.',
   },
   'video-text': {
     path: '/video/text',
     title: 'Text to Video' + SUFFIX,
-    description: 'Generate video from a text prompt — built and ready, launching once billing is funded.',
+    description: 'Describe a scene and generate a video clip. Choose the model, length and sound; the credit cost is shown before you generate.',
   },
-  'video-frame': {
-    path: '/video/frame',
-    title: 'Frame to Video' + SUFFIX,
-    description: 'Animate between a start and end frame — built and ready, launching once billing is funded.',
+  'video-image': {
+    path: '/video/image',
+    title: 'Image to Video' + SUFFIX,
+    description: 'Bring a picture to life as a video clip. Upload an image or pick one from your library; the credit cost is shown before you generate.',
   },
   'video-smart-shot': {
     path: '/video/smart-shot',
@@ -130,7 +130,7 @@ export const ROUTE_MAP = {
   'video-templates': {
     path: '/templates/video',
     title: 'Video Templates' + SUFFIX,
-    description: 'Ready-to-use cinematic video prompt templates with Hollywood camera motion.',
+    description: 'Ready-to-use video prompt templates you can open straight in the video studio.',
   },
   library: {
     path: '/library',
@@ -218,6 +218,7 @@ export const ROUTE_MAP = {
 // redirected rather than 404ing.
 export const VIEW_REDIRECTS = {
   automation: 'discovery', // automation/autopilot was removed from the product
+  'video-frame': 'video-image', // Frame to Video was replaced by Image to Video
   creator: 'studio',       // /create retired — Image/Video/Chat are now separate top-level pages
   explore: 'templates',    // was a nav-unlinked duplicate of the real Templates gallery
   projects: 'library',     // renamed once it became a real generations library

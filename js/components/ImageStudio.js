@@ -7,27 +7,16 @@
 // this file has no provider-specific logic, so switching AI providers never
 // requires a change here.
 import { animate } from '../motion.js';
-import { generateImage, transformImage, getImageQualityPricing, isRefinableImageUrl } from '../services/novaApi.js';
+import { generateImage, transformImage, getImageGenerationConfig, isRefinableImageUrl } from '../services/novaApi.js';
 import { refreshCredits } from './HeaderPanel.js';
 import { showOutOfCreditsModal } from '../services/creditsModal.js';
 import { icon } from '../services/icons.js';
-import { TEMPLATES } from '../data/templates.js';
 import { buildToolPageShell, bindToolPageBack } from './ToolPageShell.js';
 import { openImageToolsDrawer, ensureImageToolsDrawer } from './ImageToolsDrawer.js';
 import { getCurrentUser } from '../services/supabaseClient.js';
 import { getMyGenerations } from '../services/generations.js';
 import { synthesisHudHTML, startSynthesisTimer, stopSynthesisTimer } from '../services/synthesisHud.js';
 import { IMAGE_PROMPT_MAX, promptMaxlengthAttr, promptCounterHTML, bindPromptCounter, wouldExceedPromptLimit } from '../services/promptCounter.js';
-
-// Starter templates shown as one masonry below the workspace. Tile shapes cycle
-// so the columns stay uneven (the point of a masonry). Clicking one fills the
-// prompt box — see bindTemplateTiles().
-const STUDIO_TEMPLATE_IDS = [
-  'product-sneaker-studio', 'portrait-cinematic-closeup', 'social-flatlay', 'art-cyberpunk-city',
-  'food-burger-closeup', 'fashion-editorial-pose', 'interior-cozy-cafe', '3d-product-pedestal',
-];
-const STUDIO_TEMPLATE_SHAPES = ['tall', 'square', 'wide', 'tall', 'square', 'wide', 'tall', 'square'];
-const STUDIO_TEMPLATES = STUDIO_TEMPLATE_IDS.map(id => TEMPLATES.find(t => t.id === id)).filter(Boolean);
 
 const MAX_CHARS = IMAGE_PROMPT_MAX;
 
@@ -157,6 +146,10 @@ let imageResults     = []; // [{ url, prompt, aspect, batch }]
 let pastGenerations  = []; // [{ id, type, prompt, output_url, status, created_at }]
 let activeViewedItem = null; // currently selected preview item on canvas
 let imageBatchCounter = 0;   // increments per finished generation run; results carry their batch id
+// Which batch the canvas shows (null = the newest). This declaration was deleted by accident when the
+// resolution buttons were added (commit 074857d), which made every generation end in
+// "activeBatch is not defined" right after the image had been produced.
+let activeBatch = null;
 let engineOpen       = false; // quality + count panel folded by default
 let negativePrompt   = '';
 let negativeDrawerOpen = false;
@@ -171,42 +164,7 @@ let guidanceScale       = 7.5;             // 1.0 to 20.0
 let samplingSteps       = 30;              // 20 to 50
 let customSeed          = '';
 let advancedParamsOpen  = false;
-let activeTokenTab      = 'optics';
 let activeLightboxIndex = null;
-
-export const PROMPT_TOKEN_CATEGORIES = {
-  optics: [
-    { label: '35mm Prime', snippet: ', shot on 35mm prime lens, shallow depth of field, f/1.8' },
-    { label: '85mm Portrait', snippet: ', 85mm portrait telephoto lens, soft creamy bokeh, f/1.4' },
-    { label: 'Anamorphic 2.39:1', snippet: ', Panavision anamorphic lens, horizontal flare, cinematic aspect' },
-    { label: 'Macro 100mm', snippet: ', 100mm macro lens, extreme close-up, razor-sharp micro detail' },
-    { label: 'Drone 16mm Wide', snippet: ', high-altitude 16mm wide aerial drone perspective, deep focus' },
-    { label: 'Fisheye Dynamic', snippet: ', 8mm fisheye curved ultra-wide lens, dynamic distortion' },
-  ],
-  lighting: [
-    { label: 'Volumetric Lavender Mist', snippet: ', volumetric atmospheric haze, glowing lavender rim light' },
-    { label: 'Studio Chiaroscuro', snippet: ', dramatic high-contrast chiaroscuro lighting, deep obsidian shadows' },
-    { label: 'Golden Hour Sunset', snippet: ', warm golden hour sunlight, low sun angle, long atmospheric shadows' },
-    { label: 'Cyberpunk Violet Rim', snippet: ', electric violet neon edge lighting, dark reflective surfaces' },
-    { label: 'Polarized Softbox', snippet: ', commercial diffused softbox studio key light, pristine reflections' },
-    { label: 'Ethereal Glow', snippet: ', bioluminescent celestial ambient lighting, subtle particle glow' },
-  ],
-  aesthetics: [
-    { label: '8K Photoreal Raw', snippet: ', 8k resolution, raw photography, natural skin pores, uncompressed' },
-    { label: 'Haute Editorial', snippet: ', avant-garde high fashion magazine editorial, Paris atelier aesthetic' },
-    { label: 'Anime Key Visual', snippet: ', vibrant cel-shaded anime key visual, Makoto Shinkai art style' },
-    { label: '3D Octane Render', snippet: ', 3D octane render, raytracing reflections, subsurface scattering' },
-    { label: 'Dark Cyber Sci-Fi', snippet: ', neo-tokyo cyberpunk aesthetic, matte titanium, holographic details' },
-    { label: 'Minimalist Monolith', snippet: ', minimalist architectural composition, clean lines, brutalist luxury' },
-  ],
-  composition: [
-    { label: 'Rule of Thirds', snippet: ', balanced rule of thirds composition, intentional negative space' },
-    { label: 'Heroic Low Angle', snippet: ', heroic low-angle shot, towering perspective, powerful posture' },
-    { label: 'Symmetrical Center', snippet: ', perfectly centered symmetrical framing, Wes Anderson aesthetic' },
-    { label: 'Cinematic Dutch Tilt', snippet: ', dynamic dutch tilt camera angle, cinematic tension' },
-    { label: 'Macro Focal Isolation', snippet: ', extreme focal point isolation, microscopic surface texture' },
-  ],
-};
 
 // Real cost for one image at the given tier — prefers the server-fetched
 // price (see getImageQualityPricing()) and only falls back to the
@@ -217,12 +175,41 @@ function imageTierCost(tierId) {
   return QUALITY_TIERS.find(t => t.id === tierId)?.fallbackCost ?? 1;
 }
 
-let imageResolutionTier = '2K'; // '2K' | '4K' | '8K'
+let imageResolutionTier = '2K'; // '2K' | '4K'
+
+// What the server enforces (GET /api/image → `resolution`). These values only show until it answers;
+// the server is the one that charges. There is no 8K: no model offered here produces it.
+let imageResolutionRules = { tiers: ['2K', '4K'], extra: { '2K': 0, '4K': 1 }, supportedQualities: ['standard', 'premium'] };
+
+// Only some models take a resolution (the Nano Banana pair). The others have a fixed output size,
+// so the buttons are off for them and nothing extra is charged or sent.
+function resolutionSupported() {
+  return imageResolutionRules.supportedQualities.includes(getActiveModel().tierId);
+}
 
 function imageResolutionExtra(tier) {
-  if (tier === '8K') return 2;
-  if (tier === '4K') return 1;
-  return 0; // 2K = base model credit (no extra)
+  if (!resolutionSupported()) return 0;
+  return imageResolutionRules.extra[tier] ?? 0; // 2K = base model credit (no extra)
+}
+
+function resolutionHintText() {
+  if (!resolutionSupported()) return 'Fixed output size for this model';
+  const extra = imageResolutionExtra(imageResolutionTier);
+  return extra === 0 ? `${imageResolutionTier} · Base cost` : `${imageResolutionTier} · +${extra} credit${extra > 1 ? 's' : ''}`;
+}
+
+function resolutionButtonsHTML() {
+  const off = !resolutionSupported();
+  return imageResolutionRules.tiers.map(tier => {
+    const extra = imageResolutionExtra(tier);
+    const extraLabel = off ? '—' : (extra === 0 ? 'Base' : `+${extra} credit${extra > 1 ? 's' : ''}`);
+    const active = !off && tier === imageResolutionTier;
+    return `
+      <button type="button" class="yn-quality-tier-btn${active ? ' active' : ''}" data-res-tier="${tier}" role="radio" aria-checked="${active}"${off ? ' disabled' : ''}>
+        <span class="yn-quality-tier-name">${tier}</span>
+        <span class="yn-quality-tier-cost">${extraLabel}</span>
+      </button>`;
+  }).join('');
 }
 
 function imageCostPerUnit() {
@@ -625,15 +612,6 @@ function renderDropzoneInner() {
   `;
 }
 
-function renderTokenPills() {
-  const tokens = PROMPT_TOKEN_CATEGORIES[activeTokenTab] || [];
-  return tokens.map(t => `
-    <button type="button" class="yn-token-chip" data-token-snippet="${t.snippet.replace(/"/g, '&quot;')}">
-      ${icon('plus', 11)} <span>${t.label}</span>
-    </button>
-  `).join('');
-}
-
 // ── Pro Canvas Lightbox Modal ──────────────────────────────────────────
 function openLightboxModal(indexOrItem) {
   const item = typeof indexOrItem === 'object' && indexOrItem !== null ? indexOrItem : imageResults[indexOrItem];
@@ -663,7 +641,7 @@ function openLightboxModal(indexOrItem) {
 
   const currentModel = getActiveModel();
   const aspect = item.aspect || '1:1';
-  const resLabel = aspect === '16:9' ? '3840 × 2160 (4K UHD)' : aspect === '9:16' ? '2160 × 3840 (Vertical 4K)' : '4096 × 4096 (Square UHD)';
+  const resLabel = item.res ? `${item.res} requested` : '—'; // replaced with the real pixel size once the image has loaded
   const seedVal = item.seed || customSeed || String(Math.floor(100000000 + (hashString(item.url || item.prompt) % 900000000)));
   const cfgVal = item.cfg || guidanceScale;
   const stepsVal = item.steps || samplingSteps;
@@ -673,7 +651,7 @@ function openLightboxModal(indexOrItem) {
   modalEl.innerHTML = `
     <div class="yn-lightbox-modal" role="document">
       <div class="yn-lightbox-preview">
-        <img src="${item.url}" alt="${safePrompt}" class="yn-lightbox-img" />
+        <img src="${item.url}" alt="${safePrompt}" class="yn-lightbox-img" onload="var d=document.getElementById('yn-lb-dims'); if (d && this.naturalWidth) d.textContent = this.naturalWidth + ' × ' + this.naturalHeight + ' px';" />
       </div>
       <div class="yn-lightbox-sidebar">
         <div class="yn-lightbox-head">
@@ -694,7 +672,7 @@ function openLightboxModal(indexOrItem) {
           </div>
           <div class="yn-hud-item">
             <span class="yn-hud-item-label">Resolution</span>
-            <span class="yn-hud-item-val">${resLabel}</span>
+            <span class="yn-hud-item-val" id="yn-lb-dims">${resLabel}</span>
           </div>
           <div class="yn-hud-item">
             <span class="yn-hud-item-label">Seed</span>
@@ -803,7 +781,7 @@ function getLibraryItems() {
   }));
 
   const pastItems = pastGenerations
-    .filter(g => (g.status === 'complete' || g.status === 'completed' || !g.status) && g.output_url)
+    .filter(g => g.type === 'image' && (g.status === 'complete' || g.status === 'completed' || !g.status) && g.output_url)
     .map((g, idx) => ({
       id: g.id || `past-${idx}`,
       url: g.output_url,
@@ -962,39 +940,17 @@ function buildImageMode() {
           </div>
         </div>
 
-        <!-- Quality Tier (2K / 4K / 8K) Buttons -->
+        <!-- Resolution (2K / 4K) -->
         <div class="studio-group yn-quality-tier-section" style="margin-top:10px;margin-bottom:14px">
           <div class="image-field-label-row" style="margin-bottom:6px">
-            <span class="image-field-label" id="lbl-quality-tier" style="font-size:12px">Resolution Tier</span>
-            <span class="image-field-hint" id="yn-quality-tier-hint">${imageResolutionTier} · Base cost</span>
+            <span class="image-field-label" id="lbl-quality-tier" style="font-size:12px">Resolution</span>
+            <span class="image-field-hint" id="yn-quality-tier-hint">${resolutionHintText()}</span>
           </div>
           <div class="yn-quality-tier-grid" role="radiogroup" aria-labelledby="lbl-quality-tier" id="yn-quality-tier-picker">
-            ${['2K', '4K', '8K'].map(tier => {
-              const extra = imageResolutionExtra(tier);
-              const extraLabel = extra === 0 ? 'Base' : `+${extra} credit${extra > 1 ? 's' : ''}`;
-              const active = tier === imageResolutionTier;
-              return `
-                <button type="button" class="yn-quality-tier-btn${active ? ' active' : ''}" data-res-tier="${tier}" role="radio" aria-checked="${active}">
-                  <span class="yn-quality-tier-name">${tier}</span>
-                  <span class="yn-quality-tier-cost">${extraLabel}</span>
-                </button>
-              `;
-            }).join('')}
+            ${resolutionButtonsHTML()}
           </div>
         </div>
 
-        <!-- Yieno Visual Reference Upload Box -->
-        <div class="oa-visual-ref-box" id="oa-visual-ref-trigger" role="button" tabindex="0" title="Attach reference images">
-          <div class="oa-visual-ref-left">
-            <div class="oa-visual-ref-icon">${icon('layers', 16)}</div>
-            <div>
-              <div class="oa-visual-ref-title">Add visual references <span class="oa-tool-badge-new" style="background:rgba(255,255,255,0.08);color:var(--text-muted);border:none">Optional</span></div>
-              <div class="oa-visual-ref-hint">JPEG / PNG / WebP · up to 16 images</div>
-            </div>
-          </div>
-          <div class="oa-visual-ref-count" id="oa-ref-count">0 / 16</div>
-          <input type="file" id="oa-ref-file-input" accept="image/png,image/jpeg,image/webp" multiple style="display:none" />
-        </div>
         <div class="image-prompt-field">
           <div class="image-field-label-row studio-prompt-head">
             <label class="image-field-label" for="image-prompt-input">Describe your image</label>
@@ -1133,28 +1089,7 @@ function buildImageMode() {
       ${icon('wand', 16)}
       <span>Image Tools</span>
       <span class="oa-tool-badge-new">Suite</span>
-    </button>
-
-    <section class="hub-section studio-templates">
-      <div class="hub-section-head">
-        <div>
-          <span class="section-eyebrow">TEMPLATES</span>
-          <h2>Start from a template</h2>
-        </div>
-        <a class="hub-link" href="/templates" data-view="templates">Browse all ${TEMPLATES.length} templates ${icon('arrow-right', 13)}</a>
-      </div>
-      <div class="hub-masonry hub-masonry--grid">
-        ${STUDIO_TEMPLATES.map((t, i) => `
-          <button class="hub-tpl hub-tpl--${STUDIO_TEMPLATE_SHAPES[i % STUDIO_TEMPLATE_SHAPES.length]}" type="button" data-fill-tpl="${t.id}" aria-label="${t.title} — use this prompt">
-            <img src="${t.preview}" alt="" loading="lazy">
-            <span class="hub-tpl-cap">
-              <span class="hub-tpl-cat">${t.category}</span>
-              <span class="hub-tpl-title">${t.title}</span>
-              <span class="hub-tpl-use">Use this prompt ${icon('arrow-right', 12)}</span>
-            </span>
-          </button>`).join('')}
-      </div>
-    </section>`;
+    </button>`;
 }
 
 function setImageButtonState(state) {
@@ -1231,7 +1166,7 @@ function resultCardHTML(r, i) {
         <div class="canvas-overlay-top">
           <div class="canvas-meta-chips">
             <span class="canvas-meta-badge">${itemAspect}</span>
-            <span class="canvas-meta-badge">4K UHD</span>
+            ${r.res ? `<span class="canvas-meta-badge">${r.res}</span>` : ''}
           </div>
           <div style="display:flex;align-items:center;gap:6px">
             <button type="button" class="canvas-copy-btn" data-lightbox-index="${i}" title="Inspect Telemetry &amp; Fullscreen" aria-label="Inspect Telemetry">
@@ -1260,6 +1195,9 @@ function resultCardHTML(r, i) {
           <button type="button" class="canvas-action-btn" data-canvas-action="remix" data-index="${i}" title="Load prompt back to editor">
             ${icon('zap', 12)} <span>Remix</span>
           </button>
+          ${isRefinableImageUrl(r.url) ? `<button type="button" class="canvas-action-btn" data-canvas-action="animate" data-index="${i}" title="Turn this image into a video">
+            ${icon('film', 12)} <span>Animate</span>
+          </button>` : ''}
           <a href="${r.url}" download="yieno-${itemAspect.replace(':', '-')}-${Date.now()}.png" target="_blank" rel="noopener noreferrer" class="canvas-action-btn" title="Download Image">
             ${icon('download', 12)} <span>Download</span>
           </a>
@@ -1272,6 +1210,7 @@ function resultCardHTML(r, i) {
         <button class="btn-icon" data-lightbox-index="${i}" title="Inspect Telemetry" aria-label="Inspect Telemetry">${icon('maximize-2', 15)}</button>
         <button class="btn-icon" data-regen-index="${i}" title="Regenerate" aria-label="Regenerate">${icon('refresh-cw', 15)}</button>
         <button class="btn-icon" data-copy-index="${i}" title="Copy prompt" aria-label="Copy prompt">${icon('copy', 15)}</button>
+        ${isRefinableImageUrl(r.url) ? `<button class="btn-icon" data-animate-index="${i}" title="Animate this image as a video" aria-label="Animate this image">${icon('film', 15)}</button>` : ''}
         ${isRefinableImageUrl(r.url) ? `<button class="btn-icon image-refine-btn" data-refine-index="${i}" title="Refine this image — describe a change and edit it" aria-label="Refine this image">${icon('edit-3', 15)}<span>Refine</span></button>` : ''}
       </div>
       ${promptText ? `<p class="image-result-prompt">${promptText}</p>` : ''}
@@ -1329,7 +1268,7 @@ function renderImageResults(errorState = null) {
         <div style="margin-bottom:20px">
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
             <span class="oa-tool-badge-new" style="background:var(--accent-soft);color:var(--accent);border-color:var(--accent-line)">AI CREATION SUITE</span>
-            <span style="font-size:12px;color:var(--text-muted)">Powered by Yieno Neural Engine</span>
+            <span style="font-size:12px;color:var(--text-muted)">Describe it, pick a model, generate</span>
           </div>
           <h2 style="font-size:24px;font-weight:800;color:var(--text-primary);margin:0 0 8px 0;letter-spacing:-0.02em">Image Creation</h2>
           <p style="font-size:13.5px;color:var(--text-muted);margin:0 0 14px 0;max-width:540px;line-height:1.5">
@@ -1410,27 +1349,31 @@ async function triggerImageGenerate() {
     for (let i = 0; i < imageCount; i++) {
       try {
         let resUrl = null;
+        let creditsDeducted = null; // what the server actually charged for this image
         if (isImg2Img) {
           const res = await transformImage('edit', img2imgReference.b64, finalPrompt, {
             strength: img2imgStrength,
             quality: imageQuality,
           });
           resUrl = res?.imageUrl;
+          creditsDeducted = res?.credits_deducted ?? null;
         } else if (isStyleTransfer) {
           const res = await transformImage('edit', styleRefImage.b64, `Apply visual style transfer: ${finalPrompt}`, {
             strength: styleRefWeight,
             quality: imageQuality,
           });
           resUrl = res?.imageUrl;
+          creditsDeducted = res?.credits_deducted ?? null;
         } else {
           const res = await generateImage(finalPrompt, {
             aspectRatio: currentAspect,
             style: imageStyle,
             quality: imageQuality,
-            resolution: imageResolutionTier,
+            resolution: resolutionSupported() ? imageResolutionTier : undefined,
             negativePrompt: negativePrompt?.trim(),
           });
           resUrl = res?.imageUrl;
+          creditsDeducted = res?.credits_deducted ?? null;
         }
 
         if (resUrl) {
@@ -1443,6 +1386,8 @@ async function triggerImageGenerate() {
             cfg: guidanceScale,
             steps: samplingSteps,
             mode: imageMode,
+            res: resolutionSupported() ? imageResolutionTier : null,
+            credits: typeof creditsDeducted === 'number' ? creditsDeducted : null,
           });
         }
       } catch (genErr) {
@@ -1465,7 +1410,10 @@ async function triggerImageGenerate() {
           title: results.length === 1 ? 'Image ready!' : `${results.length} images ready!`,
           message: results.length < imageCount
             ? `${results.length}/${imageCount} generated (${currentAspect}) — remaining refunded`
-            : `${results.length} credit${results.length > 1 ? 's' : ''} used (${currentAspect})`,
+            : (() => {
+                const spent = results.reduce((n, r) => n + (r.credits || 0), 0);
+                return spent ? `${spent} credit${spent > 1 ? 's' : ''} used (${currentAspect})` : `Done (${currentAspect})`;
+              })(),
         },
       }));
     } else {
@@ -1513,15 +1461,9 @@ function refreshEngineUi() {
   if (batchHint) batchHint.textContent = `${imageCount} render${imageCount > 1 ? 's' : ''}`;
 
   const tierHint = pageEl?.querySelector('#yn-quality-tier-hint');
-  const extra = imageResolutionExtra(imageResolutionTier);
-  if (tierHint) {
-    tierHint.textContent = extra === 0 ? `${imageResolutionTier} · Base cost` : `${imageResolutionTier} · +${extra} credit${extra > 1 ? 's' : ''}`;
-  }
-  pageEl?.querySelectorAll('#yn-quality-tier-picker .yn-quality-tier-btn').forEach(btn => {
-    const isAct = btn.dataset.resTier === imageResolutionTier;
-    btn.classList.toggle('active', isAct);
-    btn.setAttribute('aria-checked', String(isAct));
-  });
+  if (tierHint) tierHint.textContent = resolutionHintText();
+  const tierPicker = pageEl?.querySelector('#yn-quality-tier-picker');
+  if (tierPicker) tierPicker.innerHTML = resolutionButtonsHTML();
 
   setImageButtonState('idle');
 }
@@ -1624,43 +1566,6 @@ function bindImageModeEvents() {
     }
   });
 
-  // 3. Interactive Prompt Token Matrix
-  pageEl.querySelectorAll('.yn-token-tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-      activeTokenTab = tab.dataset.tokenTab;
-      pageEl.querySelectorAll('.yn-token-tab').forEach(t => t.classList.toggle('active', t === tab));
-      const pills = pageEl.querySelector('#yn-token-pills');
-      if (pills) {
-        pills.innerHTML = renderTokenPills();
-        bindTokenChips();
-      }
-    });
-  });
-
-  function bindTokenChips() {
-    pageEl.querySelectorAll('.yn-token-chip').forEach(chip => {
-      chip.addEventListener('click', () => {
-        const snippet = chip.dataset.tokenSnippet;
-        if (!snippet || !ta) return;
-        const cur = ta.value.trim();
-        if (!cur) {
-          ta.value = snippet.replace(/^,\s*/, '');
-        } else if (!cur.includes(snippet.trim())) {
-          ta.value = cur + snippet;
-        }
-        imagePrompt = ta.value;
-        ta.focus();
-        ta.setSelectionRange(ta.value.length, ta.value.length);
-        animate(chip, { scale: [0.93, 1] }, { duration: 0.18 });
-        document.dispatchEvent(new CustomEvent('toast:show', {
-          detail: { type: 'success', title: 'Studio Token Injected', message: snippet.replace(/^,\s*/, '') }
-        }));
-      });
-    });
-  }
-
-  bindTokenChips();
-
   // 4. Advanced Studio Parameters
   const paramsToggle = pageEl.querySelector('#btn-params-toggle');
   const paramsPanel = pageEl.querySelector('#yn-params-panel');
@@ -1716,15 +1621,15 @@ function bindImageModeEvents() {
     openModelGalleryModal();
   });
 
-  // Quality Tier (2K / 4K / 8K) Buttons
-  pageEl.querySelectorAll('#yn-quality-tier-picker .yn-quality-tier-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const tier = btn.dataset.resTier;
-      if (tier && tier !== imageResolutionTier) {
-        imageResolutionTier = tier;
-        refreshEngineUi();
-      }
-    });
+  // Resolution (2K / 4K) buttons — delegated, because refreshEngineUi() rebuilds them.
+  pageEl.querySelector('#yn-quality-tier-picker')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('.yn-quality-tier-btn');
+    if (!btn || btn.disabled) return;
+    const tier = btn.dataset.resTier;
+    if (tier && tier !== imageResolutionTier) {
+      imageResolutionTier = tier;
+      refreshEngineUi();
+    }
   });
 
   // Magic Polish button
@@ -1769,20 +1674,6 @@ function bindImageModeEvents() {
         detail: { type: 'info', title: 'Negative Filter Added', message: val }
       }));
     });
-  });
-
-  // Visual Reference Upload
-  const refTrigger = pageEl.querySelector('#oa-visual-ref-trigger');
-  const refInput = pageEl.querySelector('#oa-ref-file-input');
-  refTrigger?.addEventListener('click', () => refInput?.click());
-  refInput?.addEventListener('change', (e) => {
-    const files = Array.from(e.target.files || []);
-    if (!files.length) return;
-    const countEl = pageEl.querySelector('#oa-ref-count');
-    if (countEl) countEl.textContent = `${files.length} / 16`;
-    document.dispatchEvent(new CustomEvent('toast:show', {
-      detail: { type: 'success', title: 'References Attached', message: `${files.length} visual reference${files.length > 1 ? 's' : ''} attached` }
-    }));
   });
 
   ta?.addEventListener('keydown', (e) => {
@@ -1834,27 +1725,9 @@ function bindImageModeEvents() {
   });
 
   pageEl.querySelector('#btn-image-generate')?.addEventListener('click', triggerImageGenerate);
-  bindTemplateTiles();
   bindImageStyleThumbs();
   bindPromptModifiers();
   bindHorizontalScrollRails();
-}
-
-// Template tiles fill the prompt box (they never generate on their own).
-function bindTemplateTiles() {
-  pageEl.querySelectorAll('[data-fill-tpl]').forEach(tile => {
-    tile.addEventListener('click', () => {
-      const tmpl = TEMPLATES.find(t => t.id === tile.dataset.fillTpl);
-      const ta = pageEl.querySelector('#image-prompt-input');
-      if (!tmpl || !ta) return;
-      ta.value = tmpl.prompt;
-      imagePrompt = ta.value;
-      ta.dispatchEvent(new Event('input'));
-      ta.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      ta.focus({ preventScroll: true });
-      ta.setSelectionRange(ta.value.length, ta.value.length);
-    });
-  });
 }
 
 function bindPromptModifiers() {
@@ -1967,6 +1840,8 @@ function bindResultActions() {
         document.dispatchEvent(new CustomEvent('nav:navigate', { detail: { view: 'image-background', sourceImageUrl: item.url } }));
       } else if (action === 'edit') {
         document.dispatchEvent(new CustomEvent('nav:navigate', { detail: { view: 'image-edit', sourceImageUrl: item.url } }));
+      } else if (action === 'animate') {
+        document.dispatchEvent(new CustomEvent('nav:navigate', { detail: { view: 'video-image', initialImageUrl: item.url } }));
       } else if (action === 'remix') {
         const ta = pageEl?.querySelector('#image-prompt-input');
         if (ta && item.prompt) {
@@ -1993,6 +1868,16 @@ function bindResultActions() {
       const item = imageResults[idx] || activeViewedItem;
       if (!item?.url) return;
       document.dispatchEvent(new CustomEvent('nav:navigate', { detail: { view: 'image-edit', sourceImageUrl: item.url } }));
+    });
+  });
+
+  // "Animate this": opens Image to Video with this result already chosen as the start image.
+  pageEl.querySelectorAll('[data-animate-index]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.dataset.animateIndex, 10);
+      const item = imageResults[idx] || activeViewedItem;
+      if (!item?.url) return;
+      document.dispatchEvent(new CustomEvent('nav:navigate', { detail: { view: 'video-image', initialImageUrl: item.url } }));
     });
   });
 
@@ -2088,9 +1973,13 @@ export function mountImageStudio(container, options = {}) {
   // render first with the hand-written fallback estimate above so the UI
   // isn't blank, then patch in the confirmed real numbers once fetched.
   // Never fabricated/hardcoded as the final source of truth.
-  getImageQualityPricing().then((pricing) => {
+  getImageGenerationConfig().then(({ pricing, resolution }) => {
     if (pageEl !== container) return; // navigated away before this resolved
     imageQualityPricing = pricing;
+    if (resolution?.tiers?.length) {
+      imageResolutionRules = resolution;
+      if (!resolution.tiers.includes(imageResolutionTier)) imageResolutionTier = resolution.tiers[0];
+    }
     refreshEngineUi();
     if (!imageGenerating) setImageButtonState('idle');
   }).catch((err) => {
