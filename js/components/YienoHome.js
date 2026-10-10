@@ -184,7 +184,7 @@ function buildPage() {
         <div class="nm-bx-before">
           <div class="nm-bx-words">
             <span class="nm-bx-label">Their words</span>
-            <p class="nm-serif-i">“${esc(beforeAfter.prompt)}”</p>
+            <p class="nm-bx-prompt">“${esc(beforeAfter.prompt)}”</p>
           </div>
         </div>
         <div class="nm-bx-line" aria-hidden="true"></div>
