@@ -35,7 +35,7 @@ import { TEXT_TO_VIDEO_AVAILABLE, VIDEO_UNAVAILABLE_NOTICE } from '../services/t
 import { buildToolPageShell, bindToolPageBack } from './ToolPageShell.js';
 import { icon } from '../services/icons.js';
 import { VIDEO_MODELS, VIDEO_MODEL_BY_ID } from '../data/videoModels.js';
-import { VIDEO_TEMPLATE_BY_ID } from '../data/videoTemplates.js';
+import { VIDEO_TEMPLATES, VIDEO_TEMPLATE_BY_ID } from '../data/videoTemplates.js';
 import {
   loadVideoPricing, videoModelPricing, videoCredits, getCachedVideoPricing, videoCreditsFromLabel,
 } from '../services/videoPricing.js';
@@ -262,6 +262,7 @@ function skeleton() {
 
         <div class="vs-panel vs-bottom vs-glass vs-reveal" style="--i:1">
           <section class="vs-settings" aria-label="Video settings">
+            <div class="vs-opts" id="vs-opts"></div>
             <div class="vs-bar" id="vs-bar"></div>
             <p class="vs-note" id="vs-note" aria-live="polite"></p>
             <div class="vs-sound" id="vs-sound" hidden></div>
@@ -273,9 +274,15 @@ function skeleton() {
         </div>
 
         <div class="vs-stage">
-          <div class="vs-preview-head"><span><i aria-hidden="true"></i> PREVIEW STAGE</span><small>Review your render here</small></div>
-          <section class="vs-result vs-reveal" id="vs-result" style="--i:3" aria-live="polite"></section>
-          <section class="vs-opts vs-reveal" id="vs-opts" style="--i:2" aria-label="Output settings"></section>
+          <div class="vs-preview-head">
+            <div class="vs-preview-head-left">
+              <span><i aria-hidden="true"></i> PREVIEW STAGE</span>
+              <span class="vs-stage-status-badge" id="vs-stage-status">STANDBY</span>
+            </div>
+            <small id="vs-stage-meta">${esc(summaryLine() || 'Review your render here')}</small>
+          </div>
+          <section class="vs-result vs-reveal" id="vs-result" style="--i:2" aria-live="polite"></section>
+          <section class="vs-stage-gallery vs-reveal" id="vs-stage-gallery" style="--i:3" aria-label="Starter Inspirations"></section>
           <section class="vs-recent vs-reveal" id="vs-recent" style="--i:4" aria-label="Recent videos" hidden></section>
         </div>
       </div>
@@ -776,21 +783,131 @@ function renderResult() {
     video.play().catch(() => {});
     return;
   }
+  updateStageHead();
   const ratio = stageRatio();
+  if (S.template) {
+    const tpl = S.template;
+    el.innerHTML = `
+      <div class="vs-canvas vs-canvas--template-active" style="--ar:${ratio.css};--ar-n:${ratio.n}">
+        <div class="vs-tpl-media">
+          <video src="${esc(tpl.clipUrl)}" poster="${esc(tpl.posterUrl)}" muted loop playsinline autoplay></video>
+          <div class="vs-tpl-scrim"></div>
+        </div>
+        <div class="vs-hud-corner vs-hud-tl"></div>
+        <div class="vs-hud-corner vs-hud-tr"></div>
+        <div class="vs-hud-corner vs-hud-bl"></div>
+        <div class="vs-hud-corner vs-hud-br"></div>
+        <div class="vs-hud-top-meta">
+          <span class="vs-hud-rec vs-hud-rec--ref"><i class="vs-rec-dot is-cyan"></i> REFERENCE PREVIEW</span>
+          <span class="vs-hud-fmt">${esc(tpl.title)} · ${esc(tpl.ratio)}</span>
+        </div>
+        <div class="vs-tpl-meta-bottom">
+          <div class="vs-tpl-tag"><span class="vs-badge-sparkle">${icon('sparkles', 12)}</span> <span>${esc(tpl.category)}</span></div>
+          <strong class="vs-tpl-name">${esc(tpl.title)}</strong>
+          <span class="vs-tpl-hint">Starter prompt & aspect ratio ready. Click <b>Generate</b> to render.</span>
+        </div>
+      </div>`;
+    return;
+  }
   el.innerHTML = `
-    <div class="vs-canvas vs-canvas--empty" style="--ar:${ratio.css};--ar-n:${ratio.n}">
-      <span class="vs-aurora vs-aurora--a" aria-hidden="true"></span><span class="vs-aurora vs-aurora--b" aria-hidden="true"></span>
-      <span class="vs-film vs-film--1" aria-hidden="true"></span><span class="vs-film vs-film--2" aria-hidden="true"></span><span class="vs-film vs-film--3" aria-hidden="true"></span>
+    <div class="vs-canvas vs-canvas--standby" style="--ar:${ratio.css};--ar-n:${ratio.n}">
+      <span class="vs-aurora vs-aurora--a" aria-hidden="true"></span>
+      <span class="vs-aurora vs-aurora--b" aria-hidden="true"></span>
+      <div class="vs-hud-corner vs-hud-tl"></div>
+      <div class="vs-hud-corner vs-hud-tr"></div>
+      <div class="vs-hud-corner vs-hud-bl"></div>
+      <div class="vs-hud-corner vs-hud-br"></div>
+      <div class="vs-hud-top-meta">
+        <span class="vs-hud-rec"><i class="vs-rec-dot"></i> STANDBY</span>
+        <span class="vs-hud-fmt">${esc(S.aspect)} · ${esc(durLabel(S.duration))}</span>
+      </div>
       <div class="vs-empty-inner">
-        <span class="vs-empty-icon" aria-hidden="true">${icon('film', 26)}</span>
-        <strong>Your video will appear here</strong>
-        <span>${esc(summaryLine() || 'Write a prompt and press Generate.')}</span>
+        <div class="vs-viewfinder-graphic">
+          <span class="vs-viewfinder-ring"></span>
+          <span class="vs-empty-icon" aria-hidden="true">${icon('video', 26)}</span>
+        </div>
+        <strong class="vs-empty-title">Cinema Viewport Ready</strong>
+        <span class="vs-empty-sub">${esc(summaryLine() || 'Configure settings on the left or select an inspiration below.')}</span>
+        <div class="vs-empty-actions">
+          <button type="button" class="vs-btn-starter" data-action="surprise">${icon('sparkles', 13)} Try Starter Prompt</button>
+        </div>
+      </div>
+      <div class="vs-hud-bottom-meta">
+        <span>FPS: 24</span>
+        <span>MODEL: ${esc(displayName(S.modelId))}</span>
       </div>
     </div>`;
 }
 
+function updateStageHead() {
+  const statusEl = root?.querySelector('#vs-stage-status');
+  if (statusEl) {
+    const isReady = !!S.result;
+    const isBusy = !!S.generating;
+    const isRef = !!S.template;
+    statusEl.textContent = isReady ? 'RENDER READY' : isBusy ? 'RENDERING' : isRef ? 'REFERENCE' : 'STANDBY';
+    statusEl.className = `vs-stage-status-badge ${isReady ? 'is-done' : isBusy ? 'is-busy' : isRef ? 'is-ref' : 'is-standby'}`;
+  }
+  const metaEl = root?.querySelector('#vs-stage-meta');
+  if (metaEl) {
+    metaEl.textContent = summaryLine() || 'Review your render here';
+  }
+}
+
+// ── Starter Inspirations gallery ─────────────────────────────────────────
+
+function renderGallery() {
+  const gal = root?.querySelector('#vs-stage-gallery');
+  if (!gal) return;
+  const items = VIDEO_TEMPLATES || [];
+  if (!items.length) { gal.innerHTML = ''; return; }
+
+  gal.innerHTML = `
+    <div class="vs-gallery-bar">
+      <div class="vs-gallery-title-wrap">
+        <span class="vs-gallery-icon">${icon('sparkles', 14)}</span>
+        <strong class="vs-gallery-heading">Starter Inspirations</strong>
+        <span class="vs-gallery-badge">${items.length} clips</span>
+      </div>
+      <span class="vs-gallery-caption">Hover to play · Click to apply</span>
+    </div>
+    <div class="vs-gallery-strip" id="vs-gallery-strip">
+      ${items.map((tpl) => `
+        <button type="button" class="vs-gal-card${S.template?.id === tpl.id ? ' is-active' : ''}" data-action="apply-template" data-tpl="${tpl.id}" title="${esc(tpl.prompt)}">
+          <div class="vs-gal-thumb">
+            <video src="${esc(tpl.clipUrl)}" poster="${esc(tpl.posterUrl)}" muted loop playsinline preload="none"></video>
+            <span class="vs-gal-badge">${esc(tpl.ratio)}</span>
+            <span class="vs-gal-cat">${esc(tpl.category)}</span>
+          </div>
+          <div class="vs-gal-info">
+            <strong class="vs-gal-name">${esc(tpl.title)}</strong>
+            <span class="vs-gal-prompt">${esc(tpl.prompt)}</span>
+          </div>
+          <span class="vs-gal-action">${icon('plus', 12)} Apply</span>
+        </button>
+      `).join('')}
+    </div>`;
+
+  // Bind hover play to gallery videos
+  const reduce = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  gal.querySelectorAll('.vs-gal-card').forEach((card) => {
+    const v = card.querySelector('video');
+    if (!v) return;
+    card.addEventListener('mouseenter', () => {
+      if (reduce) return;
+      gal.querySelectorAll('video').forEach((other) => { if (other !== v) { other.pause(); other.currentTime = 0; } });
+      v.play().catch(() => {});
+    });
+    card.addEventListener('mouseleave', () => {
+      v.pause();
+      v.currentTime = 0;
+    });
+  });
+}
+
 /** Re-draws only the empty preview (its shape follows the aspect choice); never touches a running or finished job. */
 function refreshStage() {
+  updateStageHead();
   if (!S.generating && !S.result && !S.error) renderResult();
 }
 
@@ -882,6 +999,7 @@ function renderAll() {
   renderNote();
   renderSound();
   renderResult();
+  renderGallery();
 }
 
 function renderSettings() {
@@ -988,6 +1106,33 @@ function onClick(e) {
     if (url.searchParams.has('template')) {
       url.searchParams.delete('template');
       history.replaceState({ ...history.state, template: undefined }, '', url.pathname + (url.search || ''));
+    }
+    root.querySelectorAll('.vs-gal-card').forEach((c) => c.classList.remove('is-active'));
+    renderResult();
+  }
+  else if (a === 'apply-template') {
+    const tpl = VIDEO_TEMPLATE_BY_ID[t.dataset.tpl];
+    if (tpl) {
+      S.template = tpl;
+      S.prompt = tpl.prompt;
+      if (tpl.ratio) S.aspect = tpl.ratio;
+      normalizeOptions();
+      const ta = root.querySelector('#vs-prompt-input');
+      if (ta) ta.value = tpl.prompt;
+      const count = root.querySelector('#vs-count');
+      if (count) count.textContent = `${tpl.prompt.length} / ${MAX_PROMPT}`;
+      const chipWrap = root.querySelector('#vs-tpl-chip-wrap');
+      if (chipWrap) {
+        chipWrap.innerHTML = renderTemplateChipHtml(tpl);
+        chipWrap.hidden = false;
+      }
+      renderSettings();
+      refreshGenerate();
+      renderResult();
+      root.querySelectorAll('.vs-gal-card').forEach((c) => {
+        c.classList.toggle('is-active', c.dataset.tpl === tpl.id);
+      });
+      toast('info', 'Template Loaded', `Applied "${tpl.title}" prompt and ${tpl.ratio} ratio.`);
     }
   }
   else if (a === 'tab') {
