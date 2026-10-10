@@ -712,7 +712,7 @@ async function hydrateHubAccount(container) {
   if (!container.querySelector('.studio-hub-page')) return;
 
   if (!user) {
-    slot.innerHTML = `<button type="button" class="hub-signin" id="hub-signin">Sign in — 10 free credits daily</button>`;
+    slot.innerHTML = `<button type="button" class="hub-signin" id="hub-signin">Sign in — 100 free credits daily</button>`;
     slot.querySelector('#hub-signin')?.addEventListener('click', () => document.dispatchEvent(new CustomEvent('auth:open')));
     return;
   }
@@ -787,7 +787,7 @@ export function mountStudioHub(container) {
             <span class="hg-pulse-dot"></span>
             <span>YIENO CREATIVE SUITE 2.0</span>
             <span class="hub-header-sep">·</span>
-            <span class="hub-header-credits">Free 10 Daily Credits</span>
+            <span class="hub-header-credits">Free 100 Daily Credits</span>
           </div>
           <h1 class="hub-header-title">Creative Studio Hub</h1>
           <p class="hub-header-sub">
@@ -837,7 +837,7 @@ export function mountStudioHub(container) {
               <a class="hub-card-cta-btn" href="/image/create" data-view="image-create">
                 <span>Launch Image Studio</span> ${icon('arrow-right', 14)}
               </a>
-              <span class="hub-card-info">Free 10 Daily Credits</span>
+              <span class="hub-card-info">Free 100 Daily Credits</span>
             </div>
           </div>
         </article>

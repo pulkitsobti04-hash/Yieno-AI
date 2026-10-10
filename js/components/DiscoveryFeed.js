@@ -66,7 +66,7 @@ function hero() {
         <div class="nm-hero-content">
           <div class="nm-hero-badge">
             <span class="nm-badge-dot" aria-hidden="true"></span>
-            <span>AI Image & Video Studio · 10 Free Generations Daily</span>
+            <span>AI Image & Video Studio · 100 Free Generations Daily</span>
           </div>
 
           <h1 class="nm-hero-h1">
@@ -90,7 +90,7 @@ function hero() {
           </div>
 
           <div class="nm-trust-pills">
-            <span>${icon('check', 14)} 10 free credits daily • No card required • Resets at 00:00 UTC</span>
+            <span>${icon('check', 14)} 100 free credits daily • No card required • Resets at 00:00 UTC</span>
           </div>
         </div>
       </div>
@@ -970,7 +970,7 @@ function initPromptStageDemo(container) {
 // in mountDiscovery(); the glass surface + hover border are pure CSS.
 const GLASS_FACTS = [
   { icon: 'dollar-sign',      text: 'Real cost shown before you generate' },
-  { icon: 'gift',              text: '10 free credits daily' },
+  { icon: 'gift',              text: '100 free credits daily' },
   { icon: 'zap',                text: 'Fast AI image generation' },
   { icon: 'message-square',   text: 'Yieno AI Assistant' },
   { icon: 'video',              text: 'Yieno Video Studio' },
@@ -1417,12 +1417,12 @@ function frontierModelsSection() {
   return `
     <section class="nm-frontier-models-section">
       <div class="nm-bento-header">
-        <p class="nm-features-eyebrow">FRONTIER NEURAL ARCHITECTURE</p>
+        <p class="nm-features-eyebrow">FOUNDATION MODEL ENGINES</p>
         <h2 class="nm-features-h2 nm-mask-reveal">
-          <span class="nm-hl"><span>Powered by Industry-Leading</span></span>
-          <span class="nm-hl"><span><span class="nm-hero-gradient">Frontier AI Models.</span></span></span>
+          <span class="nm-hl"><span>Specialized Generative Models.</span></span>
+          <span class="nm-hl"><span><span class="nm-hero-gradient">Engineered for Production.</span></span></span>
         </h2>
-        <p class="nm-prompt-stage-sub">Yieno AI dynamically orchestrates specialized foundation models across image, video, vision, and natural language synthesis.</p>
+        <p class="nm-prompt-stage-sub">Direct access to specialized foundation models across 1080p video motion, macro photorealism, and prompt styling.</p>
       </div>
 
       <div class="nm-frontier-showcase" id="nm-frontier-showcase">
@@ -1548,12 +1548,12 @@ function videoCinematicsSection() {
   return `
     <section class="nm-video-cinematics-section">
       <div class="nm-bento-header">
-        <p class="nm-features-eyebrow">GENERATIVE CINEMATICS</p>
+        <p class="nm-features-eyebrow">GENERATIVE CINEMA SHOWCASE</p>
         <h2 class="nm-features-h2 nm-mask-reveal">
-          <span class="nm-hl"><span>Cinematic 4K</span></span>
-          <span class="nm-hl"><span><span class="nm-hero-gradient">AI Video Engine.</span></span></span>
+          <span class="nm-hl"><span>Cinematic 1080p</span></span>
+          <span class="nm-hl"><span><span class="nm-hero-gradient">Motion Engine.</span></span></span>
         </h2>
-        <p class="nm-prompt-stage-sub">Produce fluid 1080p motion, complex camera choreographies, and volumetric lighting directly from natural language prompts.</p>
+        <p class="nm-prompt-stage-sub">Produce fluid motion, multi-axis camera choreographies, and volumetric lighting directly from natural language prompts.</p>
       </div>
 
       <!-- Continuous Live Video Stream Dynamic Lens Carousel covering all 11 showcases -->
@@ -1565,12 +1565,12 @@ function videoCinematicsSection() {
                 <video src="${item.videoUrl}" loop muted playsinline preload="metadata"></video>
                 <div class="nm-video-stream-overlay"></div>
                 <div class="nm-video-stream-top">
-                  <span class="nm-stream-badge nm-stream-badge--model">🎬 Ultra Cinema HD</span>
-                  <span class="nm-stream-badge nm-stream-badge--fps">${item.fps}</span>
+                  <span class="nm-stream-badge nm-stream-badge--model">1080p Cinema</span>
+                  <span class="nm-stream-badge nm-stream-badge--fps">${item.aspectRatio || '16:9'} · 24 FPS</span>
                 </div>
                 <div class="nm-video-stream-bottom">
                   <div class="nm-stream-meta">
-                    <span class="nm-stream-cam">${item.cameraMotion}</span>
+                    <span class="nm-stream-cam">${item.cameraMotion || item.category || 'Cinematic Motion'}</span>
                     <h4 class="nm-stream-title">${item.title}</h4>
                     <p class="nm-stream-prompt">&ldquo;${item.prompt}&rdquo;</p>
                   </div>
@@ -1900,14 +1900,14 @@ function bindAiToolsEvents(container) {
 
 function buildPage(container) {
   container.innerHTML = ''; // Clear previous content
-  container.appendChild(cloudsInHandsHero()); // Append "Clouds in Hands" Hero
+  container.appendChild(cloudsInHandsHero()); // Append Studio Hero
 
   const restOfThePage = document.createElement('div');
   restOfThePage.innerHTML = `
     ${communityMarquee()}
-    ${cloudDivider('Motion Synthesis')}
+    ${cloudDivider('Motion Showcase')}
     ${videoCinematicsSection()}
-    ${cloudDivider('Aesthetic Direction')}
+    ${cloudDivider('Style Presets')}
     ${styleExplorer()}
     ${interactivePromptStage()}
     ${cloudDivider('Suite Capabilities')}
