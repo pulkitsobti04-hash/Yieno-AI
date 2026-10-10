@@ -419,7 +419,7 @@ const HIGH_DEMAND_THRESHOLD = 0.85;
 
 // Image generation quota — a per-user daily cap AND a site-wide daily cap
 export async function reserveImageQuota(userId) {
-  const perUserCap = parseInt(process.env.DAILY_FREE_GENERATIONS || '10');
+  const perUserCap = parseInt(process.env.DAILY_FREE_GENERATIONS || '100');
   const globalCap  = parseInt(process.env.MAX_DAILY_IMAGE_GENERATIONS || '500');
   const supabase = getSupabase();
 
@@ -514,7 +514,7 @@ export async function reserveAudioQuota(userId) {
       .eq('id', userId)
       .maybeSingle();
     const hasPurchasedBalance = typeof userRow?.image_credits_daily === 'number'
-      && userRow.image_credits_daily > parseInt(process.env.DAILY_FREE_GENERATIONS || '10');
+      && userRow.image_credits_daily > parseInt(process.env.DAILY_FREE_GENERATIONS || '100');
     if (userRow?.plan === 'pro' || hasPurchasedBalance) {
       userCap = Math.max(userCap, globalCap);
     }

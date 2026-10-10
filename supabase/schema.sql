@@ -17,7 +17,7 @@ create table if not exists public.users (
   id                     uuid primary key references auth.users(id) on delete cascade,
   email                  text,
   plan                   text not null default 'free',
-  image_credits_daily    integer not null default 10,
+  image_credits_daily    integer not null default 100,
   daily_reset_at         timestamptz not null default ((date_trunc('day', now() at time zone 'utc') + interval '1 day') at time zone 'utc'),
   free_videos_left       integer not null default 3,
   created_at             timestamptz not null default now()
@@ -103,13 +103,13 @@ create or replace function public.deduct_credits(
 declare
   v_credits integer;
   v_plan text;
-  v_allowance integer := 10;
+  v_allowance integer := 100;
 begin
   select plan into v_plan from public.users where id = p_user_id;
   if v_plan = 'pro' then
-    v_allowance := 50;
+    v_allowance := 250;
   else
-    v_allowance := 10;
+    v_allowance := 100;
   end if;
 
   update public.users

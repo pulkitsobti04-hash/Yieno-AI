@@ -55,7 +55,7 @@ let account = { credits: null, max: 10, plan: 'free', rates: {} };
 let headerEl = null;
 
 const FALLBACK_ACCOUNT = {
-  credits: 10, max: 10, plan: 'free',
+  credits: 100, max: 100, plan: 'free',
   rates: {
     image: 1,
     changeBg: 2,
@@ -478,8 +478,8 @@ export async function refreshCredits() {
   } else {
     try {
       const res = await getMyCredits();
-      const credits = typeof res?.credits === 'number' ? res.credits : (account.credits ?? 10);
-      const max = typeof res?.max === 'number' ? res.max : Math.max(credits, 10);
+      const credits = typeof res?.credits === 'number' ? res.credits : (account.credits ?? 100);
+      const max = typeof res?.max === 'number' ? res.max : Math.max(credits, 100);
       const plan = res?.plan || 'free';
       account = { credits, max, plan, rates: FALLBACK_ACCOUNT.rates };
     } catch (err) {

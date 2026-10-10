@@ -29,7 +29,7 @@ import { getGlobalImageUsageToday, nextUtcMidnightIso } from './_lib/credits.js'
 async function handleCredits(req, res, identity) {
   try {
     const supabase = getSupabase();
-    const defaultDailyCredits = parseInt(process.env.DAILY_FREE_GENERATIONS || '10');
+    const defaultDailyCredits = parseInt(process.env.DAILY_FREE_GENERATIONS || '100');
 
     let { data, error } = await supabase
       .from('users')
@@ -57,7 +57,7 @@ async function handleCredits(req, res, identity) {
     }
 
     const plan = data?.plan || 'free';
-    const planAllowance = plan === 'pro' ? 50 : defaultDailyCredits;
+    const planAllowance = plan === 'pro' ? 250 : defaultDailyCredits;
     let credits = typeof data?.image_credits_daily === 'number' ? data.image_credits_daily : planAllowance;
     const now = new Date();
     const resetAt = data?.daily_reset_at ? new Date(data.daily_reset_at) : null;
@@ -76,6 +76,16 @@ async function handleCredits(req, res, identity) {
         })
         .eq('id', identity.userId);
       data = { ...data, image_credits_daily: credits, daily_reset_at: nextReset };
+    } else if (credits < planAllowance) {
+      // Top up to testing allowance immediately
+      credits = planAllowance;
+      await supabase
+        .from('users')
+        .update({
+          image_credits_daily: credits,
+        })
+        .eq('id', identity.userId);
+      data = { ...data, image_credits_daily: credits };
     }
 
     const max = Math.max(credits, planAllowance);
@@ -86,7 +96,7 @@ async function handleCredits(req, res, identity) {
       daily_reset_at: data?.daily_reset_at || nextUtcMidnightIso(),
     });
   } catch (err) {
-    res.status(200).json({ credits: 10, max: 10, plan: 'free' });
+    res.status(200).json({ credits: 100, max: 100, plan: 'free' });
   }
 }
 

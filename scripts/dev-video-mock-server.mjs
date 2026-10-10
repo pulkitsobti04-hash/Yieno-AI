@@ -171,6 +171,7 @@ const server = http.createServer(async (req, res) => {
 
   try {
     if (p === '/api/site') return send(res, 200, { supabaseUrl: `http://127.0.0.1:${PORT}`, supabaseAnonKey: 'mock-anon-key' });
+    if (p === '/api/billing' && req.method === 'GET') return send(res, 200, { credits: ledger.balance, max: 100, plan: 'free' });
     if (p.startsWith('/auth/v1/user')) return send(res, 200, { id: USER, email: 'demo@example.com', aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {} });
     if (p.startsWith('/auth/v1/')) return send(res, 200, {});
     if (p === '/__debug/library') { libraryMode = url.searchParams.get('mode') || 'default'; return send(res, 200, { libraryMode }); }
