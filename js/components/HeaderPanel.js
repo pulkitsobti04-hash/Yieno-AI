@@ -25,6 +25,7 @@ import { viewToPath, SITE_NAME } from '../services/routes.js';
 import { mountSelect } from '../services/uiComponents.js';
 import { getFreeDailyStars, loadFreeDaily, FREE_RESET_LABEL } from '../services/copy.js';
 import { countTo } from '../services/yienoFx.js';
+import { icon } from '../services/icons.js';
 
 // Single source for the desktop links and the mobile drawer, so they can never
 // list different destinations. `views` = every view that should light the link.
@@ -38,11 +39,11 @@ const NAV_LINKS = [
 
 // Extra destinations that only the drawer needs (the sidebar carries them on desktop).
 const DRAWER_EXTRAS = [
-  { view: 'image', label: 'Pictures', glyph: '◐' },
-  { view: 'video', label: 'Video', glyph: '▷' },
-  { view: 'sound', label: 'Sound', glyph: '♪' },
-  { view: 'chat', label: 'Guide', glyph: '✧' },
-  { view: 'settings', label: 'Account', glyph: '○' },
+  { view: 'image', label: 'Pictures', icon: 'image' },
+  { view: 'video', label: 'Video', icon: 'video' },
+  { view: 'sound', label: 'Sound', icon: 'music' },
+  { view: 'chat', label: 'Guide', icon: 'message-square' },
+  { view: 'settings', label: 'Account', icon: 'user-round' },
 ];
 
 let currentUser = null;
@@ -131,10 +132,10 @@ function isActive(link, view) {
 function buildMobileDrawer(view) {
   const pct = Math.min(100, Math.round((creditsRemaining() / Math.max(1, account.max)) * 100));
   return `
-    <div class="nm-mobile-drawer" id="nm-mobile-drawer" aria-label="Mobile navigation" aria-hidden="true">
+    <div class="nm-mobile-drawer" id="nm-mobile-drawer" role="dialog" aria-modal="true" aria-label="Mobile navigation" aria-hidden="true" tabindex="-1">
       ${NAV_LINKS.map(l => `<a class="nm-mobile-link${isActive(l, view) ? ' active' : ''}" href="${viewToPath(l.view)}" data-view="${l.view}">${l.label}</a>`).join('')}
       <div class="nm-mobile-sep" aria-hidden="true"></div>
-      ${DRAWER_EXTRAS.map(l => `<a class="nm-mobile-link${view === l.view ? ' active' : ''}" href="${viewToPath(l.view)}" data-view="${l.view}"><span class="nm-mobile-glyph" aria-hidden="true">${l.glyph}</span>${l.label}</a>`).join('')}
+      ${DRAWER_EXTRAS.map(l => `<a class="nm-mobile-link${view === l.view ? ' active' : ''}" href="${viewToPath(l.view)}" data-view="${l.view}"><span class="nm-mobile-glyph" aria-hidden="true">${icon(l.icon, 20)}</span>${l.label}</a>`).join('')}
       <div class="nm-drawer-bottom">
         <div class="nm-drawer-credits-bar" aria-hidden="true">
           <div class="nm-drawer-credits-fill" style="width:${pct}%"></div>
@@ -281,19 +282,23 @@ function bindEvents(container) {
   const hamburger = container.querySelector('#nm-hamburger');
   const drawer = container.querySelector('#nm-mobile-drawer');
   const backdrop = container.querySelector('#nm-drawer-backdrop');
+  let previousBodyOverflow = '';
 
   function closeDrawer() {
+    if (!drawer?.classList.contains('open')) return;
     hamburger?.classList.remove('open');
     drawer?.classList.remove('open');
     backdrop?.classList.remove('open');
     hamburger?.setAttribute('aria-expanded', 'false');
     hamburger?.setAttribute('aria-label', 'Open menu');
     drawer?.setAttribute('aria-hidden', 'true');
-    document.body.style.overflow = '';
+    document.body.style.overflow = previousBodyOverflow;
+    hamburger?.focus({ preventScroll: true });
   }
 
   function openDrawer() {
     refreshCredits();
+    previousBodyOverflow = document.body.style.overflow;
     drawer?.classList.add('open');
     hamburger?.classList.add('open');
     backdrop?.classList.add('open');
@@ -301,6 +306,7 @@ function bindEvents(container) {
     hamburger?.setAttribute('aria-label', 'Close menu');
     drawer?.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden'; // lock background scroll while open
+    requestAnimationFrame(() => drawer?.querySelector('.nm-mobile-link')?.focus({ preventScroll: true }));
   }
 
   hamburger?.addEventListener('click', () => {
@@ -324,8 +330,22 @@ function bindEvents(container) {
   });
 
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && drawer?.classList.contains('open')) closeDrawer();
+    if (!drawer?.classList.contains('open')) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeDrawer(); return; }
+    if (e.key !== 'Tab') return;
+    const focusable = [...drawer.querySelectorAll('a[href], button:not(:disabled), [tabindex]:not([tabindex="-1"])')]
+      .filter(el => el.getClientRects().length && !el.hasAttribute('hidden'));
+    if (!focusable.length) { e.preventDefault(); drawer.focus(); return; }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === hamburger)) {
+      e.preventDefault(); last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault(); first.focus();
+    }
   });
+
+  document.addEventListener('nav:navigate', () => closeDrawer());
 
   // The drawer/hamburger are hidden by CSS above 820px; reset the open state + scroll lock.
   window.addEventListener('resize', () => {

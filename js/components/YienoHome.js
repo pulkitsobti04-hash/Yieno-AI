@@ -20,6 +20,7 @@ import { bindClipTiles, clipTile } from '../services/yienoMedia.js';
 import { isCalm } from '../services/yienoFx.js';
 import { loadFreeDaily, freeDailySpan, applyFreeDaily } from '../services/copy.js';
 import { viewToPath } from '../services/routes.js';
+import { icon } from '../services/icons.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -49,10 +50,10 @@ const PLACEHOLDERS = [
 ];
 
 const DOORS = [
-  { glyph: '◐', title: 'Pictures', line: 'Turn words or old photos into pictures you’ll want to frame.', cta: 'Start a picture', view: 'image' },
-  { glyph: '▷', title: 'Video', line: 'Let a photo move — or describe a scene and watch it play.', cta: 'Make it move', view: 'video' },
-  { glyph: '♪', title: 'Sound', line: 'A song for your story, a voice for your video.', cta: 'Find a sound', view: 'sound' },
-  { glyph: '✧', title: 'Guide', line: 'Not sure what to write? Tell the Guide your idea in your own words.', cta: 'Ask the Guide', view: 'chat', free: true },
+  { icon: 'image', title: 'Pictures', line: 'Turn words or old photos into pictures you’ll want to frame.', cta: 'Start a picture', view: 'image' },
+  { icon: 'video', title: 'Video', line: 'Let a photo move — or describe a scene and watch it play.', cta: 'Make it move', view: 'video' },
+  { icon: 'music', title: 'Sound', line: 'A song for your story, a voice for your video.', cta: 'Find a sound', view: 'sound' },
+  { icon: 'message-square', title: 'Guide', line: 'Not sure what to write? Tell the Guide your idea in your own words.', cta: 'Ask the Guide', view: 'chat', free: true },
 ];
 
 let cleanup = [];
@@ -200,7 +201,7 @@ function buildPage() {
         ${DOORS.map((d) => `
           <a class="nm-d-card nm-door nm-rv" href="${viewToPath(d.view)}" data-view="${d.view}">
             <div class="nm-door-top">
-              <span class="nm-door-glyph" aria-hidden="true">${d.glyph}</span>
+              <span class="nm-door-glyph" aria-hidden="true">${icon(d.icon, 24)}</span>
               <span class="nm-door-title"><span class="nm-serif">${d.title}</span>${d.free ? '<span class="nm-d-badge nm-d-badge--gold nm-d-badge--static">Free</span>' : ''}</span>
               <span class="nm-d-card-line">${d.line}</span>
             </div>

@@ -903,6 +903,11 @@ function buildImageMode() {
           </button>
         </div>
 
+        <button type="button" class="oa-floating-tools-btn oa-floating-tools-btn--inline" id="btn-open-tools-drawer" aria-label="Browse image tools">
+          ${icon('wand', 16)}
+          <span>Browse image tools</span>
+        </button>
+
         <!-- 2. Image-to-Image / Style Transfer Dropzone & Weight Slider -->
         <div class="yn-img2img-box" id="yn-img2img-box" style="${imageMode === 'text-to-image' ? 'display:none' : 'display:flex'}">
           <div id="yn-dropzone-content">
@@ -1079,12 +1084,7 @@ function buildImageMode() {
       </aside>
     </div>
 
-    <!-- Floating Yieno Image Tools Button -->
-    <button type="button" class="oa-floating-tools-btn" id="btn-open-tools-drawer" aria-label="Open Image Tools Suite">
-      ${icon('wand', 16)}
-      <span>Image Tools</span>
-      <span class="oa-tool-badge-new">Suite</span>
-    </button>`;
+    `;
 }
 
 function setImageButtonState(state) {

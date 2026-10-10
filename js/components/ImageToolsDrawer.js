@@ -72,6 +72,8 @@ export const IMAGE_TOOLS_DATA = [
 ];
 
 let drawerBackdropEl = null;
+let drawerOpener = null;
+let drawerBodyOverflow = '';
 
 export function ensureImageToolsDrawer() {
   if (drawerBackdropEl && document.body.contains(drawerBackdropEl)) return drawerBackdropEl;
@@ -82,6 +84,7 @@ export function ensureImageToolsDrawer() {
   drawerBackdropEl.setAttribute('role', 'dialog');
   drawerBackdropEl.setAttribute('aria-modal', 'true');
   drawerBackdropEl.setAttribute('aria-label', 'Image Tools Suite');
+  drawerBackdropEl.setAttribute('tabindex', '-1');
 
   drawerBackdropEl.innerHTML = `
     <div class="oa-drawer-modal" role="document">
@@ -141,9 +144,16 @@ export function ensureImageToolsDrawer() {
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && drawerBackdropEl.classList.contains('is-open')) {
-      closeImageToolsDrawer();
-    }
+    if (!drawerBackdropEl?.classList.contains('is-open')) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeImageToolsDrawer(); return; }
+    if (e.key !== 'Tab') return;
+    const focusable = [...drawerBackdropEl.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), [tabindex]:not([tabindex="-1"])')]
+      .filter(el => el.getClientRects().length && !el.hasAttribute('hidden'));
+    if (!focusable.length) { e.preventDefault(); drawerBackdropEl.focus(); return; }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   });
 
   // Mode tabs
@@ -180,16 +190,24 @@ export function ensureImageToolsDrawer() {
 
 export function openImageToolsDrawer() {
   ensureImageToolsDrawer();
+  if (drawerBackdropEl.classList.contains('is-open')) return;
+  drawerOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  drawerBodyOverflow = document.body.style.overflow;
+  document.body.style.overflow = 'hidden';
   drawerBackdropEl.classList.add('is-open');
+  requestAnimationFrame(() => drawerBackdropEl?.querySelector('#oa-drawer-btn-close')?.focus({ preventScroll: true }));
 }
 
 export function closeImageToolsDrawer() {
-  if (drawerBackdropEl) {
-    drawerBackdropEl.classList.remove('is-open');
-  }
+  if (!drawerBackdropEl?.classList.contains('is-open')) return;
+  drawerBackdropEl.classList.remove('is-open');
+  document.body.style.overflow = drawerBodyOverflow;
+  if (drawerOpener?.isConnected) drawerOpener.focus({ preventScroll: true });
+  drawerOpener = null;
 }
 
 // Global listener
 document.addEventListener('open-image-tools-drawer', () => {
   openImageToolsDrawer();
 });
+document.addEventListener('nav:navigate', () => closeImageToolsDrawer());

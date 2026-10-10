@@ -42,13 +42,13 @@
 @media (max-width: 960px) { .studio-layout { grid-template-columns: minmax(0, 1fr); } }
 
 .nm-panel, .studio-rail, .nm-tool-rail {
-  background: var(--y-panel); border: 1px solid rgba(237, 234, 246, .08); border-radius: 24px;
+  background: var(--y-panel); border: 1px solid rgba(237, 234, 246, .08); border-radius: var(--radius-card);
   box-shadow: none; padding: 24px; box-sizing: border-box;
 }
 .studio-rail { display: flex; flex-direction: column; gap: 20px; }
 .image-results-area, .studio-canvas {
   background: radial-gradient(700px 400px at 50% 40%, #141A33, #07080F 75%);
-  border: 1px solid rgba(237, 234, 246, .08); border-radius: 24px; min-height: 620px;
+  border: 1px solid rgba(237, 234, 246, .08); border-radius: var(--radius-card); min-height: 620px;
 }
 .studio-library-strip {
   background: transparent; border: 0; padding: 0; box-shadow: none; min-width: 0;
@@ -124,6 +124,11 @@
   background: var(--y-panel); border: 1px solid rgba(242, 200, 121, .4); color: var(--y-gold-soft);
   border-radius: 999px; font-family: var(--y-sans); box-shadow: 0 16px 40px -20px rgba(0, 0, 0, .8);
 }
+.oa-floating-tools-btn--inline {
+  position: static; align-self: flex-end; width: fit-content; min-height: 44px; margin: 4px 0 0;
+  padding-inline: 14px; box-shadow: none; font-size: 13px;
+}
+.oa-floating-tools-btn--inline:hover { transform: translateY(-1px); box-shadow: var(--shadow-level-1); }
 .oa-tool-badge-new { background: rgba(242, 200, 121, .14); color: var(--y-gold-soft); border: 1px solid rgba(242, 200, 121, .35); border-radius: 999px; }
 
 /* ---- modals (model picker, credits, library detail, auth) ---- */
@@ -140,6 +145,47 @@
 .nm-pill-neutral { border-radius: 999px; background: rgba(237, 234, 246, .06); color: var(--y-text-soft); }
 .library-card { background: var(--y-panel); border: 1px solid var(--y-line); border-radius: 20px; }
 .nm-stub-page { font-family: var(--y-sans); }
+
+/* Mobile controls need a real touch target, not just a visible label. */
+@media (max-width: 820px) {
+  #content-area :is(button, [role="button"], summary, input[type="button"], input[type="submit"], select) { min-height: 44px; }
+  #content-area :is(button, [role="button"]) { touch-action: manipulation; }
+  #content-area :is(a.btn, .nm-mobile-link) { min-height: 44px; }
+  #content-area .prompt-textarea, #content-area textarea, #content-area input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) { min-height: 44px; }
+  .auth-card :is(button, [role="button"]) { min-height: 44px; }
+}
+
+/* Keep the common legacy card families on the same surface radius. */
+.nm-d-panel, .nm-pack, .nm-step, .nm-contact-card, .nm-acc-profile, .nm-acc-stars,
+.nm-panel, .studio-rail, .nm-tool-rail, .image-results-area, .studio-canvas,
+.nm-modal, .nm-credits-modal, .oa-model-modal { border-radius: var(--radius-card); }
+.prompt-textarea, .nm-cfield-input, .nm-input, .nm-select-trigger, input[type="text"].yn-seed-input { border-radius: var(--radius-control); }
+
+:where(a[href], button:not(:disabled), [role="button"], summary) { cursor: pointer; }
+:where(button:disabled, [aria-disabled="true"]) { cursor: not-allowed; }
+button:active:not(:disabled), [role="button"]:active { transform: scale(.98); }
+
+@media (max-width: 640px) {
+  .creator-wrap { padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px)); }
+}
+
+#oa-tools-drawer-root .oa-drawer-close { width: 44px; height: 44px; min-height: 44px; }
+#oa-tools-drawer-root .oa-drawer-tab-btn { min-height: 44px; }
+
+/* Keep ambient movement to the starfield; the other loops are decorative and
+   made the first view compete with the work surface. Progress indicators keep
+   their motion while a task is active. */
+.nm-wish, .nm-breath, .nm-cloud-l, .nm-cloud-r, .nm-ken, .nm-drift,
+.nm-orb3d, .nm-orb3d *, .auth-orbs .orb,
+.vl-orb--a, .vl-orb--b, .vl-orb--c, .vl-orb--d,
+.vs-glass::before, .vs-swatch::after, .vs-generate-shine,
+.vs-aurora, .vs-viewfinder-ring, .vt-sphere { animation: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  html, body { scroll-behavior: auto !important; }
+  *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
+  button:active:not(:disabled), [role="button"]:active { transform: none; }
+}
 
 @media (max-width: 820px) {
   .creator-wrap { padding: 16px 16px 48px; }

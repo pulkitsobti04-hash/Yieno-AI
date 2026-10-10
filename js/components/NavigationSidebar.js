@@ -24,22 +24,23 @@ import { TOOLS } from '../services/toolsConfig.js';
 import { getAccount } from './HeaderPanel.js';
 import { getFreeDailyStars, FREE_RESET_LABEL } from '../services/copy.js';
 import { setHeaderActiveView } from './HeaderPanel.js';
+import { icon } from '../services/icons.js';
 
 const SIDEBAR_GROUPS = [
   { label: 'Create', items: [
-    { view: 'studio', label: 'Studio', glyph: '◇' },
-    { view: 'image', label: 'Pictures', glyph: '◐' },
-    { view: 'video', label: 'Video', glyph: '▷' },
-    { view: 'sound', label: 'Sound', glyph: '♪' },
-    { view: 'chat', label: 'Guide', glyph: '✧' },
+    { view: 'studio', label: 'Studio', icon: 'layers' },
+    { view: 'image', label: 'Pictures', icon: 'image' },
+    { view: 'video', label: 'Video', icon: 'video' },
+    { view: 'sound', label: 'Sound', icon: 'music' },
+    { view: 'chat', label: 'Guide', icon: 'message-square' },
   ]},
   { label: 'Yours', items: [
-    { view: 'library', label: 'Dream Journal', glyph: '☾' },
-    { view: 'templates', label: 'Ideas', glyph: '❖' },
+    { view: 'library', label: 'Dream Journal', icon: 'folder' },
+    { view: 'templates', label: 'Ideas', icon: 'sparkles' },
   ]},
   { label: 'Account', items: [
-    { view: 'settings', label: 'Account', glyph: '○' },
-    { view: 'pricing', label: 'Get stars', glyph: '✦' },
+    { view: 'settings', label: 'Account', icon: 'user-round' },
+    { view: 'pricing', label: 'Get stars', icon: 'credit-card' },
   ]},
 ];
 
@@ -67,7 +68,7 @@ function dispatch(view) {
 function navItem(item) {
   return `
     <a class="nm-rail-item" href="${viewToPath(item.view)}" data-view="${item.view}">
-      <span class="nm-rail-icon" aria-hidden="true">${item.glyph}</span>
+      <span class="nm-rail-icon" aria-hidden="true">${icon(item.icon, 20)}</span>
       <span class="nm-rail-label">${item.label}</span>
     </a>`;
 }

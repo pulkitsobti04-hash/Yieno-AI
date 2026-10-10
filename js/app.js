@@ -1620,14 +1620,11 @@ let currentView = null;
 // place of a flat fade, so every navigation reads as having real depth.
 // Skipped entirely under reduced-motion; falls back to the plain fade.
 function pageEnter3D(target) {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    animate(target, { opacity: [0, 1] }, { duration: 0.28 });
-    return;
-  }
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   animate(
     target,
-    { opacity: [0, 1], transform: ['perspective(1000px) rotateX(6deg) translateY(16px)', 'perspective(1000px) rotateX(0deg) translateY(0)'] },
-    { duration: 0.45 }
+    { opacity: [0, 1], transform: ['translateY(14px)', 'translateY(0)'] },
+    { duration: 0.2, easing: 'ease-out' }
   );
 }
 

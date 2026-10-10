@@ -18,6 +18,7 @@ import { bindClipTiles, clipTile } from '../services/yienoMedia.js';
 import { loadStarLabels } from '../services/stars.js';
 import { isCalm } from '../services/yienoFx.js';
 import { freeDailySpan, loadFreeDaily, applyFreeDaily } from '../services/copy.js';
+import { icon } from '../services/icons.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const go = (detail) => document.dispatchEvent(new CustomEvent('nav:navigate', { detail }));
@@ -72,7 +73,7 @@ async function loadRecent(root, slotSel, kinds, hrefView = 'library') {
     slot.innerHTML = items.map((g) => {
       const media = g.type === 'video'
         ? `<video src="${esc(g.output_url)}" muted playsinline preload="metadata"></video>`
-        : g.type === 'audio' ? '<span class="nm-recent-note" aria-hidden="true">♪</span>'
+        : g.type === 'audio' ? `<span class="nm-recent-note" aria-hidden="true">${icon('music', 20)}</span>`
           : `<img src="${esc(g.output_url)}" alt="${esc((g.prompt || '').slice(0, 60))}" loading="lazy" />`;
       return `<a class="nm-recent" href="${viewToPath(hrefView)}" data-view="${hrefView}" aria-label="Open in Dream Journal">${media}</a>`;
     }).join('');
@@ -427,7 +428,7 @@ export function mountSoundHub(container) {
         const [label, line, from] = SOUND_LINES[t.id] || [t.title, t.desc, ''];
         return `
         <a class="nm-d-card nm-sound-tab nm-rv" href="${esc(t.route)}" data-view="${esc(t.view)}">
-          <span class="nm-sound-glyph" aria-hidden="true">${t.id === 'createMusic' ? '♪' : t.id === 'textToSpeech' ? '❝' : '≋'}</span>
+          <span class="nm-sound-glyph" aria-hidden="true">${icon(t.id === 'createMusic' ? 'music' : t.id === 'textToSpeech' ? 'message-square' : 'audio', 24)}</span>
           <span class="nm-sound-name">${label}</span>
           <span class="nm-d-card-line">${line}</span>
           <span class="nm-d-card-cost">${from ? `${from} ` : ''}${t.credits} ✦</span>

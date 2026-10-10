@@ -33,6 +33,8 @@ const LANGUAGES = [
 let currentTab = 'google';
 let emailMode = 'signin'; // 'signin' | 'signup'
 let busy = false;
+let authOpener = null;
+let authBodyOverflow = '';
 
 function buildOrbs() {
   const positions = [
@@ -112,7 +114,7 @@ function tabContent() {
 
 function buildCard() {
   return `
-    <button type="button" id="auth-close-btn" aria-label="Close" style="position:absolute;top:14px;right:14px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:999px;background:transparent;border:none;color:var(--text-muted);cursor:pointer;z-index:2">
+    <button type="button" id="auth-close-btn" aria-label="Close" style="position:absolute;top:12px;right:12px;width:44px;height:44px;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:999px;background:transparent;border:none;color:var(--text-muted);cursor:pointer;z-index:2">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
     </button>
     <div class="auth-orbs">${buildOrbs()}</div>
@@ -281,10 +283,14 @@ function closePortal() {
   const finish = () => {
     portal.style.display = 'none';
     portal.innerHTML = '';
+    document.body.style.overflow = authBodyOverflow;
+    if (authOpener?.isConnected) authOpener.focus({ preventScroll: true });
+    authOpener = null;
   };
   if (!card) return finish();
 
-  animate(card, { opacity: [1, 0], scale: [1, 0.96], y: [0, 8] }, { duration: 0.25, easing: 'ease-in' })
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return finish();
+  animate(card, { opacity: [1, 0], scale: [1, 0.98], y: [0, 4] }, { duration: 0.2, easing: 'ease-out' })
     .then(() => animate(portal, { opacity: [1, 0] }, { duration: 0.2 }).then(finish));
 }
 
@@ -301,14 +307,32 @@ export function mountAuthPortal(container) {
   // same fixed position, so every piece of text in the modal doubles up
   // and visually corrupts. Always start from empty.
   container.innerHTML = '';
+  authOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  authBodyOverflow = document.body.style.overflow;
+  document.body.style.overflow = 'hidden';
 
   currentTab = 'google';
   emailMode = 'signin';
   busy = false;
 
   const root = document.createElement('div');
-  root.style.cssText = 'position:fixed;inset:0;z-index:400;background:rgba(8,9,12,0.72);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center';
+  root.setAttribute('role', 'dialog');
+  root.setAttribute('aria-modal', 'true');
+  root.setAttribute('aria-labelledby', 'auth-dialog-title');
+  root.setAttribute('tabindex', '-1');
+  root.style.cssText = 'position:fixed;inset:0;z-index:400;background:rgba(8,9,12,0.72);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;overflow:auto;padding:calc(16px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px))';
   root.addEventListener('click', (e) => { if (e.target === root) closePortal(); });
+  root.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); closePortal(); return; }
+    if (e.key !== 'Tab') return;
+    const focusable = [...root.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')]
+      .filter(el => el.getClientRects().length && !el.hasAttribute('hidden'));
+    if (!focusable.length) { e.preventDefault(); root.focus(); return; }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
   container.appendChild(root);
 
   const card = document.createElement('div');
@@ -317,14 +341,17 @@ export function mountAuthPortal(container) {
   card.style.opacity = '0';
   card.style.transform = 'scale(0.9) translateY(12px)';
   card.innerHTML = buildCard();
+  card.querySelector('.auth-title')?.setAttribute('id', 'auth-dialog-title');
   root.appendChild(card);
 
   card.querySelector('#auth-close-btn')?.addEventListener('click', () => closePortal());
 
   requestAnimationFrame(() => {
-    card.style.transition = 'opacity 0.45s cubic-bezier(0.4,0,0.2,1), transform 0.45s cubic-bezier(0.34,1.56,0.64,1)';
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    card.style.transition = reduceMotion ? 'none' : 'opacity 0.2s cubic-bezier(.2,.7,.2,1), transform 0.2s cubic-bezier(.2,.7,.2,1)';
     card.style.opacity = '1';
     card.style.transform = 'scale(1) translateY(0)';
+    card.querySelector('#auth-close-btn')?.focus({ preventScroll: true });
   });
 
   bindTabEvents(card);
