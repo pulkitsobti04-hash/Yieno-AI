@@ -1686,16 +1686,20 @@ function bindImageModeEvents() {
   pageEl.querySelector('#btn-surprise-prompt')?.addEventListener('click', () => {
     const pool = [
       ...IMAGE_PROMPT_SUGGESTIONS.map(s => s.text),
-      'Cinematic anime warrior standing at the edge of a rain-soaked neon skyscraper, 8k',
-      'High-end perfume bottle resting on black volcanic stone, red liquid reflections, studio rim light',
-      'Ultra-realistic portrait of an astronaut floating above Earth, reflective gold visor, sunrise glow',
-      'Cozy coffee shop in Tokyo during autumn, warm ambient fairy lights, bokeh, cinematic depth',
-      'Futuristic hypercar racing along a seaside cliff road at sunset, motion blur, golden hour reflections',
-      'Minimalist 3D isometric room with plants, pastel palette, octane render, soft clay textures',
-      'Dramatic macro shot of a mechanical watch movement, tourbillon gears, titanium finish',
-      'Epic fantasy castle carved into a snow-covered mountain peak, aurora borealis in starry night sky',
+      'Editorial fashion portrait of a model in beige silk blazer, soft studio lighting, Kodak Portra 400 film aesthetic, 85mm lens',
+      'High-end perfume bottle resting on black volcanic stone, red liquid reflections, studio rim light, luxury product photography',
+      'Ultra-realistic portrait of an astronaut floating above Earth, reflective gold visor, sunrise glow, Hasselblad shot',
+      'Cozy coffee shop in Tokyo during autumn, warm ambient fairy lights, bokeh, cinematic depth, 35mm photography',
+      'Minimalist Scandinavian living room interior, morning light casting soft geometric shadows, architectural digest style',
+      'Macro photograph of a colorful chameleon on a tropical monstera leaf, sharp eye focus, natural rainforest lighting',
+      'Dramatic macro shot of a luxury mechanical watch movement, tourbillon gears, brushed titanium finish, studio lighting',
+      'Gourmet artisan burger with melted aged cheddar, crispy bacon, brioche bun, commercial culinary photography',
+      'Epic mountain reflection in a mirror-still alpine lake at sunrise, mist rising from water, National Geographic photography',
+      'Cyberpunk street vendor stall at night in rainy Neo-Tokyo, steaming noodles, vibrant neon signs, shallow depth of field',
+      'Fine art ceramic vase with dried pampas grass on concrete pedestal, minimalist gallery aesthetic, soft diffuse shadows',
     ];
-    const chosen = pool[Math.floor(Math.random() * pool.length)];
+    const filtered = pool.filter(p => p !== imagePrompt);
+    const chosen = (filtered.length ? filtered : pool)[Math.floor(Math.random() * (filtered.length || pool.length))];
     if (ta) {
       ta.value = chosen;
       imagePrompt = chosen;

@@ -49,6 +49,78 @@ const MAX_SOUND_PROMPT = 300;
 const STORAGE_MARKER = '/storage/v1/object/public/generations/';
 const DEFAULT_LIMITS = { maxBytes: 10 * 1024 * 1024, minSide: 300, maxSide: 6000, types: ['image/jpeg', 'image/png', 'image/webp'] };
 
+/**
+ * Diverse, real-world daily-life video prompts for Text to Video.
+ * Designed with camera motion, pacing, and sensory details for high-fidelity video rendering.
+ */
+const VIDEO_SURPRISE_PROMPTS_TEXT = [
+  // Morning & Daily Routines
+  'Pouring freshly brewed espresso over ice in a tall glass, milk swirling in slow motion, morning sunbeams streaming through window',
+  'Barista skillfully pouring steamed milk to craft intricate latte art into a ceramic cup, warm cafe ambience, close-up macro',
+  'Opening sheer bedroom curtains to reveal a sunny golden morning cityscape, gentle camera tracking forward, soft lens flare',
+  'Cozy study desk with a warm lamp, raindrops sliding down the glass pane outside, hands typing on laptop next to steaming cup of tea',
+  'Time-lapse of golden sunlight shifting across a modern aesthetic living room, indoor monstera plants gently swaying in breeze',
+  
+  // Cooking, Food & Drinks
+  'Tossing freshly cooked pasta with garlic, olive oil, and cherry tomatoes in a smoking skillet, slow motion kitchen steam',
+  'Slicing smoothly through a warm chocolate lava cake, molten gooey chocolate oozing out onto a porcelain plate, macro shot',
+  'Drizzling raw golden honey over Greek yogurt topped with fresh berries and crushed walnuts, gentle camera orbit, soft morning light',
+  'Sizzling smash burger patty on a hot cast iron griddle, cheese melting over the edges, crispy caramelized crust, close-up',
+  'Steaming hot bowl of Japanese ramen with rich broth, noodles lifted gracefully with wooden chopsticks, soft restaurant bokeh',
+  'Slicing a ripe avocado cleanly on a rustic wooden cutting board, knife glide, fresh natural kitchen lighting, aesthetic food reel',
+  'Crispy golden sourdough bread being sliced with a bread knife, steam rising from the soft interior, crackling crust texture',
+
+  // Product Showcase & Commercial Aesthetics
+  'Unboxing a sleek matte-black smartwatch from minimalist packaging, hands lifting the lid, slow smooth studio glide, clean tabletop',
+  'Luxury glass perfume bottle resting on wet black marble, ultra-fine water droplets misting into the air in slow motion, studio rim lighting',
+  '360-degree turntable orbit around a futuristic clean white sneaker on dark reflective floor, soft neon rim light',
+  'Clear glass dropper dispensing a single drop of vitamin C facial serum into water, generating clean ripples, macro slow motion',
+  'Overhead flat-lay unboxing of luxury stationery, unrolling a leather pouch, turning crisp cream paper pages, calm aesthetic',
+
+  // Fitness, Wellness & Sports
+  'Runner in athletic wear sprinting down an empty coastal highway at dawn, sun rising over ocean horizon, low angle tracking shot',
+  'Outdoor morning yoga stretch on a wooden seaside deck at golden hour, gentle waves washing against shoreline, deep breathing',
+  'Cyclist riding along a winding autumn mountain road, golden trees canopy overhead, helmet camera POV, smooth motion blur',
+  'Gym workout, athlete chalking hands before lifting barbell, cloud of white chalk floating through dramatic sunbeams, slow motion',
+
+  // Pets & Heartwarming Moments
+  'Fluffy Golden Retriever puppy chasing floating soap bubbles in a sunlit backyard, ears flopping in slow motion, happy expression',
+  'Sleepy ginger kitten curled up and stretching in a warm afternoon sunbeam on a linen sofa, yawning, soft close-up focus',
+  'Playful border collie catching a flying frisbee mid-air against vibrant blue sky, high-speed camera freeze frame, graceful landing',
+
+  // Travel, Scenic & Daily Commute
+  'Passenger looking out the train window cruising along the Mediterranean coastline at sunset, sea breeze moving hair, golden sea glow',
+  'POV walking through a vibrant evening street market filled with fresh fruits and glowing lanterns, smooth gimbal glide',
+  'Aerial drone shot gliding low over gentle ocean waves crashing onto a sandy beach at sunset, glistening seafoam',
+  'Driving down a palm tree lined coastal boulevard at golden hour, convertible side mirror reflection of the setting sun',
+  'Walking through a serene bamboo grove in Kyoto, warm sunlight filtering through tall green stalks, gentle breeze whispering',
+
+  // Creative & Cinematic Moments
+  'Artist applying vibrant watercolor wash across wet textured paper, colors blooming and blending smoothly in real-time',
+  'Macro shot of vintage vinyl record spinning on a turntable, needle softly dropping into the groove, warm amber glow',
+  'Close-up of hands strumming an acoustic guitar beside an evening campfire, soft embers floating up into starry twilight',
+  'Potter gently shaping wet clay on a spinning wheel, hands smoothing the curves with water, earthy warm workshop lighting',
+  'Pouring sparkling champagne into a crystal flute, carbonated bubbles rapidly rising to the surface, festive party glow',
+];
+
+/**
+ * Natural motion prompts for Image to Video (animating user photos/portraits/scenes).
+ */
+const VIDEO_SURPRISE_PROMPTS_IMAGE = [
+  'Gentle breeze blowing through hair and clothing, subtle natural breathing movement, camera slowly pushing in',
+  'Soft natural blinking, gentle head turn towards camera with a warm subtle smile, background bokeh shifting softly',
+  'Water surface rippling smoothly, clouds drifting across the sky, soft atmospheric lighting shift',
+  'Steam gently rising from the cup, warm flickering firelight reflections dancing across the scene',
+  'Leaves rustling softly in a gentle breeze, sunlight shifting through trees creating dancing shadows',
+  'Smooth slow-motion push in towards the subject, cinematic depth of field defocusing the background',
+  'Subtle 3D camera parallax effect, subject stays grounded while foreground and background softly shift',
+  'Raindrops falling and splashing in slow motion, reflections shimmering on wet surfaces',
+  'Gentle ocean waves washing in and out, seafoam fizzing on the shore, sunset reflections glowing',
+  'Golden hour sunlight warming up the scene, lens flare sweeping gently across the frame',
+  'Slow 180-degree orbit around the subject, keeping focal point locked in center, cinematic lighting',
+  'City lights and neon signs shimmering and flickering in the background, gentle ambient motion',
+];
+
 const COPY = {
   text: {
     title: 'Text to Video',
@@ -56,10 +128,12 @@ const COPY = {
     placeholder: 'Describe the scene and how it moves…',
     promptLabel: 'Prompt',
     examples: [
-      ['Mountain sunrise', 'A slow aerial shot gliding over a misty mountain valley at sunrise, golden light spilling across the ridges'],
-      ['Rainy Tokyo', 'A neon-lit Tokyo street in the rain, the camera tracking forward past people with umbrellas, reflections on the wet road'],
-      ['Coffee steam', 'Close-up of a coffee cup on a wooden table, steam curling upward, soft morning light through a window'],
-      ['Paper boat', 'A small paper boat drifting down a rain-soaked gutter, shallow depth of field, gentle ripples'],
+      ['Morning coffee', 'Pouring freshly brewed espresso over ice in a tall glass, milk swirling in slow motion, morning sunbeams streaming through window'],
+      ['Food reel', 'Tossing freshly cooked pasta with garlic, olive oil, and cherry tomatoes in a smoking skillet, slow motion kitchen steam'],
+      ['Product unbox', 'Unboxing a sleek matte-black tech gadget from minimalist packaging, slow studio track, clean white tabletop'],
+      ['Sunset drive', 'Aerial drone tracking shot following a vintage car driving along a scenic ocean cliff highway during sunset'],
+      ['Puppy play', 'Fluffy golden retriever puppy chasing soap bubbles in a sunlit backyard, ears flopping in slow motion, happy expression'],
+      ['Rainy study', 'Cozy study desk with a warm desk lamp, raindrops sliding down the window pane outside, hands typing on laptop next to steaming tea'],
     ],
   },
   image: {
@@ -68,9 +142,10 @@ const COPY = {
     placeholder: 'Describe how the picture should move…',
     promptLabel: 'Motion prompt',
     examples: [
-      ['Gentle drift', 'The clouds drift slowly and the light shifts softly across the scene'],
-      ['Slow push-in', 'The camera pushes in slowly towards the subject while the background softly moves'],
-      ['Soft breeze', 'A gentle breeze moves the hair and clothing, everything else stays calm'],
+      ['Gentle drift', 'Gentle breeze blowing through hair and clothing, subtle natural breathing movement, camera slowly pushing in'],
+      ['Slow push-in', 'Smooth slow-motion push in towards the subject, cinematic depth of field defocusing the background'],
+      ['Soft parallax', 'Subtle 3D camera parallax effect, subject stays grounded while foreground and background softly shift'],
+      ['Water & light', 'Water surface rippling smoothly, clouds drifting across sky, soft golden hour lighting shift'],
     ],
   },
 };
@@ -1156,12 +1231,25 @@ function onClick(e) {
     if (S.mode !== next) { S.mode = next; normalizeOptions(); renderAll(); }
   }
   else if (a === 'surprise') {
-    const list = COPY[S.page].examples;
-    const ex = list[Math.floor(Math.random() * list.length)];
+    const list = S.page === 'image'
+      ? VIDEO_SURPRISE_PROMPTS_IMAGE
+      : S.page === 'smart'
+        ? COPY.smart.examples.map((x) => x[1])
+        : VIDEO_SURPRISE_PROMPTS_TEXT;
+    const current = (root.querySelector('#vs-prompt-input')?.value || S.prompt || '').trim();
+    const pool = list.filter((p) => p !== current);
+    const chosen = (pool.length ? pool : list)[Math.floor(Math.random() * (pool.length || list.length))];
     const ta = root.querySelector('#vs-prompt-input');
-    ta.value = ex[1]; S.prompt = ex[1]; S.soundTouched = false;
-    root.querySelector('#vs-count').textContent = `${S.prompt.length} / ${MAX_PROMPT}`;
-    renderSound(); ta.focus();
+    if (ta) {
+      ta.value = chosen;
+      S.prompt = chosen;
+      S.soundTouched = false;
+      const count = root.querySelector('#vs-count');
+      if (count) count.textContent = `${chosen.length} / ${MAX_PROMPT}`;
+      renderSound();
+      refreshGenerate();
+      ta.focus();
+    }
   }
   else if (a === 'clear-prompt') {
     const ta = root.querySelector('#vs-prompt-input');
