@@ -11,101 +11,103 @@
  * from any third-party platform.
  *
  * Author: Yieno AI Engineering Team
- * Version: 2.0.0
+ * Version: 3.0.0
  * License: Proprietary
  */
 
-// js/components/HeaderPanel.js — Yieno AI v2.0 Top Navbar
+// js/components/HeaderPanel.js — Yieno top navigation (design board "Nav").
+// Logo · Home / Studio / Ideas / Dream Journal / Stars · stars balance · account.
+// ≤ 820px the links collapse into the hamburger drawer.
 import { t, setLang, getLang, getAllLangs } from '../services/i18n.js';
 import { getMyCredits } from '../services/payments.js';
-import { icon } from '../services/icons.js';
 import { onAuthChange } from '../services/supabaseClient.js';
 import { viewToPath, SITE_NAME } from '../services/routes.js';
 import { mountSelect } from '../services/uiComponents.js';
+import { getFreeDailyStars, loadFreeDaily, FREE_RESET_LABEL } from '../services/copy.js';
+import { countTo } from '../services/yienoFx.js';
 
-// The "Create" dropdown and the mobile drawer both surface just the three
-// main sections — not every individual tool. Each section's own page (see
-// StudioSection.js) is where the full tool grid actually lives; cramming
-// every tool (Variations, Upscale, Face Swap, Frame to Video, …) into the
-// top-nav made it unusable as quick navigation. Single source so the
-// desktop dropdown and mobile drawer can never list different sections.
-const CREATE_SECTIONS = [
-  { view: 'image', icon: 'image',           title: 'Image', desc: 'Generate & edit images' },
-  { view: 'video', icon: 'video',           title: 'Video', desc: 'Neural motion & AI video' },
-  { view: 'sound', icon: 'music',           title: 'Sound', desc: 'Music, voice & speech' },
-  { view: 'chat',  icon: 'message-square',  title: 'Chat',  desc: 'AI assistant — free' },
+// Single source for the desktop links and the mobile drawer, so they can never
+// list different destinations. `views` = every view that should light the link.
+const NAV_LINKS = [
+  { view: 'discovery', label: 'Home', views: ['discovery'] },
+  { view: 'studio', label: 'Studio', views: ['studio', 'image', 'image-create', 'video', 'sound', 'chat'] },
+  { view: 'templates', label: 'Ideas', views: ['templates', 'video-templates'] },
+  { view: 'library', label: 'Dream Journal', views: ['library'] },
+  { view: 'pricing', label: 'Stars', views: ['pricing'] },
+];
+
+// Extra destinations that only the drawer needs (the sidebar carries them on desktop).
+const DRAWER_EXTRAS = [
+  { view: 'image', label: 'Pictures', glyph: '◐' },
+  { view: 'video', label: 'Video', glyph: '▷' },
+  { view: 'sound', label: 'Sound', glyph: '♪' },
+  { view: 'chat', label: 'Guide', glyph: '✧' },
+  { view: 'settings', label: 'Account', glyph: '○' },
 ];
 
 let currentUser = null;
 
-// Cinematic-dark redesign: only the homepage has a hero backdrop for the
-// navbar to sit transparently over — every other route keeps the plain
-// solid header it always had. app.js flips this via setHeaderHeroMode()
-// on every route change; updateHeaderSurface() below is the only place
-// that actually reads it (together with scroll position) to decide which
-// of the two surface classes #header-root gets.
+// The homepage hero sits behind a transparent navbar; every other route has the
+// plain blurred bar. app.js flips this via setHeaderHeroMode() on each route change.
 let heroMode = false;
 
-// api/_lib/credits.js's CREDIT_COSTS is the single source of truth for the
-// rate table — image costs 1, chat is free, video has no rate at all
-// because it isn't sold yet ("coming soon", not "15 credits"). The
-// account object below is only a display-until-first-fetch placeholder,
-// never charged.
-let account = { credits: null, max: 10, plan: 'free', rates: {} };
+// Display-until-first-fetch placeholder only — never charged. The real balance comes
+// from /api/billing (getMyCredits). Rates are the server's CREDIT_COSTS
+// (api/_lib/credits.js); video is priced per model so it has no single rate here.
+let account = { credits: null, max: getFreeDailyStars(), plan: 'free', rates: {} };
 let headerEl = null;
+let activeView = 'discovery';
 
-const FALLBACK_ACCOUNT = {
-  credits: 100, max: 100, plan: 'free',
-  rates: {
+const FALLBACK_RATES = {
     image: 1,
     changeBg: 2,
     upscale: 3,
     faceSwap: 3,
-    video: 25,
     createMusic: 2,
     textToSpeech: 2,
     soundEffects: 1,
     chat: 0,
-  },
 };
+
+// Anonymous visitors have no balance; they see the daily allowance a free account gets.
+function fallbackAccount() {
+  const n = getFreeDailyStars();
+  return { credits: n, max: n, plan: 'free', rates: FALLBACK_RATES };
+}
 
 const RATE_LABELS = {
   image: 'Create Image',
   changeBg: 'Change Background',
-  upscale: '4K/8K AI Upscale',
+  upscale: 'Upscale',
   faceSwap: 'Face Swap',
   createMusic: 'Create Music',
   textToSpeech: 'Text to Speech',
   soundEffects: 'Sound Effects',
-  video: '1080p AI Video',
-  chat: 'AI Chat Assistant',
+  chat: 'Guide (chat)',
 };
-
 
 function creditsRemaining() {
   return account.credits ?? account.max;
 }
 
-// While the balance hasn't resolved yet, show a shimmer skeleton instead
-// of text — never a bare "…" that could sit there forever if the fetch
-// never settles.
-function buildCreditsPillContent() {
-  if (account.credits === null) {
-    return '<span class="nm-credits-skeleton" aria-label="Loading credits"></span>';
-  }
-  return `${creditsRemaining()} / ${account.max} ${t('creator.cost.unit')}`;
+function initialOf(user) {
+  const name = user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email || 'A';
+  return String(name).trim()[0]?.toUpperCase() || 'A';
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 }
 
 function buildLangSelect() {
   return `
     <div class="nm-lang-switcher" id="nm-lang-wrap">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
       <div id="nm-lang-select-mount"></div>
     </div>`;
 }
 
-// Custom (non-native) select — see css/styles.css's ".nm-select" base
-// component and js/services/uiComponents.js#mountSelect.
+// Custom (non-native) select — see css/styles.css ".nm-select" and uiComponents.js#mountSelect.
 function mountLangSelect(container) {
   const mount = container.querySelector('#nm-lang-select-mount');
   if (!mount) return;
@@ -118,23 +120,27 @@ function mountLangSelect(container) {
   });
 }
 
-function buildMobileDrawer(activeView) {
-  const pct = Math.round((creditsRemaining() / account.max) * 100);
+function logoSvg(size = 24) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" stroke="#EDEAF6" stroke-width="1.5" stroke-linejoin="round"/><path d="M17 3.5l.6 1.4 1.4.6-1.4.6L17 7.5l-.6-1.4-1.4-.6 1.4-.6z" fill="#F2C879"/></svg>`;
+}
+
+function isActive(link, view) {
+  return link.views.includes(view);
+}
+
+function buildMobileDrawer(view) {
+  const pct = Math.min(100, Math.round((creditsRemaining() / Math.max(1, account.max)) * 100));
   return `
     <div class="nm-mobile-drawer" id="nm-mobile-drawer" aria-label="Mobile navigation" aria-hidden="true">
-      <a class="nm-mobile-link${activeView === 'discovery' ? ' active' : ''}" href="/" data-view="discovery">${icon('house', 16)} Home</a>
-      <a class="nm-mobile-link${activeView === 'studio' ? ' active' : ''}" href="/studio" data-view="studio">${icon('sparkles', 16)} Studio</a>
-      ${CREATE_SECTIONS.map(s => `<a class="nm-mobile-link${activeView === s.view ? ' active' : ''}" href="${viewToPath(s.view)}" data-view="${s.view}">${icon(s.icon, 16)} ${s.title}${s.soon ? '<span class="nm-mobile-link-soon">Soon</span>' : ''}</a>`).join('')}
-      <a class="nm-mobile-link${activeView === 'templates' ? ' active' : ''}" href="/templates" data-view="templates">${icon('grid', 16)} Templates</a>
-      <a class="nm-mobile-link${activeView === 'library' ? ' active' : ''}" href="/library" data-view="library">${icon('folder', 16)} My Library</a>
-      <a class="nm-mobile-link${activeView === 'pricing' ? ' active' : ''}" href="/pricing" data-view="pricing">${icon('credit-card', 16)} Pricing</a>
-      <a class="nm-mobile-link${activeView === 'settings' ? ' active' : ''}" href="/account" data-view="settings">${icon('user-round', 16)} Account</a>
+      ${NAV_LINKS.map(l => `<a class="nm-mobile-link${isActive(l, view) ? ' active' : ''}" href="${viewToPath(l.view)}" data-view="${l.view}">${l.label}</a>`).join('')}
+      <div class="nm-mobile-sep" aria-hidden="true"></div>
+      ${DRAWER_EXTRAS.map(l => `<a class="nm-mobile-link${view === l.view ? ' active' : ''}" href="${viewToPath(l.view)}" data-view="${l.view}"><span class="nm-mobile-glyph" aria-hidden="true">${l.glyph}</span>${l.label}</a>`).join('')}
       <div class="nm-drawer-bottom">
-        <div class="nm-drawer-credits-bar">
+        <div class="nm-drawer-credits-bar" aria-hidden="true">
           <div class="nm-drawer-credits-fill" style="width:${pct}%"></div>
         </div>
-        <span class="nm-drawer-credits-text">${creditsRemaining()} / ${account.max} Credits</span>
-        <button class="nm-drawer-upgrade-btn" id="nm-drawer-upgrade" type="button">${icon('zap', 14)} Upgrade Plan</button>
+        <span class="nm-drawer-credits-text"><span class="nm-star-glyph">✦</span> ${creditsRemaining()} stars left</span>
+        <button class="nm-drawer-upgrade-btn" id="nm-drawer-upgrade" type="button">Get more stars →</button>
       </div>
     </div>`;
 }
@@ -143,111 +149,90 @@ function buildCreditsPopoverInner() {
   const rateRows = Object.keys(RATE_LABELS).map(key => {
     const cost = account.rates[key];
     if (cost === undefined) return '';
-    return `<div class="nm-credits-pop-row"><span>${RATE_LABELS[key]}</span><strong>${cost === 0 ? 'Free' : `${cost} cr`}</strong></div>`;
+    return `<div class="nm-credits-pop-row"><span>${RATE_LABELS[key]}</span><strong>${cost === 0 ? 'Free' : `${cost} ✦`}</strong></div>`;
   }).join('');
-
-  const resetLine = account.plan === 'free'
-    ? '<div class="nm-credits-pop-reset">Resets daily at 00:00 UTC • Full commercial license included • No card required</div>'
-    : '<div class="nm-credits-pop-reset">Rolls over month to month • Full commercial license included</div>';
-
   return `
-    <div class="nm-credits-pop-plan">${account.plan.toUpperCase()} PLAN · ${creditsRemaining()} / ${account.max} CREDITS</div>
+    <div class="nm-credits-pop-plan"><span class="nm-star-glyph">✦</span> ${creditsRemaining()} stars left</div>
     <div class="nm-credits-pop-divider"></div>
     ${rateRows}
-    ${resetLine}`;
+    <div class="nm-credits-pop-row"><span>Video</span><strong>by model</strong></div>
+    <div class="nm-credits-pop-reset">Your balance is topped up to ${getFreeDailyStars()} stars every day at ${FREE_RESET_LABEL}. The exact cost is always shown before you create.</div>
+    <a class="nm-credits-pop-link" href="${viewToPath('pricing')}" data-view="pricing">Get more stars →</a>`;
 }
 
 function buildCreditsPopover() {
-  return `<div class="nm-credits-popover" id="nm-credits-popover" role="dialog" aria-label="Credit balance and rates">${buildCreditsPopoverInner()}</div>`;
+  return `<div class="nm-credits-popover" id="nm-credits-popover" role="dialog" aria-label="Stars balance and costs">${buildCreditsPopoverInner()}</div>`;
 }
 
-// Primary destinations surfaced directly in the top navbar. The "Create"
-// dropdown links to the three section pages (Image/Video/Chat) — not to
-// individual tools; each section page is where its full tool grid lives
-// (see StudioSection.js). Kept deliberately short: quick-access navigation,
-// not a duplicate of every route in the app.
-function buildNavbarLinks(activeView) {
+function buildNavbarLinks(view) {
   return `
-    <div class="nm-navbar-links">
-      <a class="nm-navbar-link${activeView === 'discovery' ? ' active' : ''}" href="/" data-view="discovery">Explore</a>
-      <div class="nm-nav-dropdown-wrap nm-tools-menu" id="nm-tools-menu">
-        <a class="nm-navbar-link nm-tools-trigger${['image', 'video', 'sound', 'chat', 'studio'].includes(activeView) ? ' active' : ''}" href="${viewToPath('studio')}" data-view="studio" aria-haspopup="menu" aria-expanded="false">
-          Studio ${icon('chevron-down', 13)}
-        </a>
-        <div class="nm-tools-mega" role="menu">
-          ${CREATE_SECTIONS.map(s => `
-            <a class="nm-tools-item" href="${viewToPath(s.view)}" data-view="${s.view}" role="menuitem">
-              <span class="nm-tools-item-icon">${icon(s.icon, 16)}</span>
-              <span><strong>${s.title} Studio</strong><small>${s.desc}</small></span>
-              ${s.soon ? '<em>Beta</em>' : s.noStatus ? '' : '<span class="nm-tools-live-dot"></span>'}
-            </a>`).join('')}
-          <a class="nm-tools-mega-footer" href="${viewToPath('studio')}" data-view="studio" role="menuitem">
-            All-in-One Studio Hub ${icon('arrow-right', 13)}
-          </a>
-        </div>
-      </div>
-      <a class="nm-navbar-link${activeView === 'templates' ? ' active' : ''}" href="${viewToPath('templates')}" data-view="templates">Templates</a>
-      <a class="nm-navbar-link${activeView === 'library' ? ' active' : ''}" href="${viewToPath('library')}" data-view="library">Library</a>
-      <a class="nm-navbar-link${activeView === 'pricing' ? ' active' : ''}" href="${viewToPath('pricing')}" data-view="pricing">Pricing</a>
+    <nav class="nm-navlinks nm-navbar-links" aria-label="Main">
+      ${NAV_LINKS.map(l => `<a class="nm-navbar-link${isActive(l, view) ? ' active' : ''}" href="${viewToPath(l.view)}" data-view="${l.view}"${isActive(l, view) ? ' aria-current="page"' : ''}>${l.label}</a>`).join('')}
+    </nav>`;
+}
+
+function buildAuthSlot() {
+  if (currentUser) {
+    const label = esc(currentUser.user_metadata?.full_name || currentUser.email || 'Your account');
+    return `<a class="nm-avatar" id="nm-avatar" href="${viewToPath('settings')}" data-view="settings" aria-label="Your account" title="${label}">${esc(initialOf(currentUser))}</a>`;
+  }
+  return `
+    <button class="nm-login-btn" id="nm-login-btn" type="button">Sign in</button>
+    <button class="nm-d-btn nm-d-btn--gold nm-nav-start" id="nm-start-btn" type="button">Start dreaming</button>`;
+}
+
+function buildStarsPill() {
+  const loading = account.credits === null;
+  const aria = loading ? 'Loading your stars' : `${creditsRemaining()} stars left. Get more stars`;
+  return `
+    <div class="nm-credits-pill-wrap">
+      <button class="nm-credits-pill" id="nm-credits-pill" type="button" aria-haspopup="true" aria-expanded="false" aria-label="${aria}">
+        <span class="nm-star-glyph" aria-hidden="true">✦</span>
+        <span id="nm-credits-text">${loading ? '<span class="nm-credits-skeleton" aria-hidden="true"></span>' : creditsRemaining()}</span>
+      </button>
+      ${buildCreditsPopover()}
     </div>`;
 }
 
-function buildNavbar(activeView) {
+function buildNavbar(view) {
   return `
-    <nav class="nm-navbar" role="navigation" aria-label="Main navigation">
-      <div class="nm-logo" id="nm-logo" role="button" tabindex="0" aria-label="${SITE_NAME} home">
-        <div class="nm-logo-icon">Y</div>
-        <span>${SITE_NAME}</span>
-        <span class="nm-beta-badge">BETA</span>
-      </div>
+    <nav class="nm-navbar" role="navigation" aria-label="Site">
+      <a class="nm-logo" id="nm-logo" href="/" data-view="discovery" aria-label="${SITE_NAME} home">
+        ${logoSvg(24)}
+        <span class="nm-serif">Yieno</span>
+      </a>
 
-      ${buildNavbarLinks(activeView)}
+      ${buildNavbarLinks(view)}
 
       <div class="nm-nav-right">
         ${buildLangSelect()}
-        <div class="nm-credits-pill-wrap">
-          <button class="nm-credits-pill" id="nm-credits-pill" type="button" aria-haspopup="true" aria-expanded="false">
-            <div class="nm-credits-dot"></div>
-            <span id="nm-credits-text">${buildCreditsPillContent()}</span>
-          </button>
-          ${buildCreditsPopover()}
-        </div>
-        <button class="nm-upgrade-btn" id="nm-upgrade-btn" type="button">${icon('zap', 14)} ${t('nav.upgrade')}</button>
-        ${currentUser
-          ? `<div class="nm-avatar" id="nm-avatar" role="button" tabindex="0" aria-label="Account settings" title="${currentUser.email ?? ''}">${(currentUser.email?.[0] ?? 'A').toUpperCase()}</div>`
-          : `<button class="nm-login-btn" id="nm-login-btn" type="button">${t('nav.login')}</button>`}
+        ${buildStarsPill()}
+        <span class="nm-auth-slot" id="nm-auth-slot">${buildAuthSlot()}</span>
+        <button class="nm-hamburger" id="nm-hamburger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nm-mobile-drawer">
+          <span></span><span></span><span></span>
+        </button>
       </div>
-
-      <button class="nm-hamburger" id="nm-hamburger" type="button"
-        aria-label="Toggle menu" aria-expanded="false">
-        <span></span><span></span><span></span>
-      </button>
     </nav>
     <div class="nm-drawer-backdrop" id="nm-drawer-backdrop" aria-hidden="true"></div>
-    ${buildMobileDrawer(activeView)}`;
+    ${buildMobileDrawer(view)}`;
 }
 
 function dispatch(view) {
   document.dispatchEvent(new CustomEvent('nav:navigate', { detail: view }));
 }
 
-// Decides which of the two scoped surface classes #header-root gets:
-// transparent (heroMode on, still within the hero) or the blurred glass
-// condense (heroMode on, scrolled past it). On every non-hero route
-// heroMode is false and neither class is ever applied, so their plain
-// solid #header-root CSS (unchanged from before this redesign) still
-// governs those pages exactly as it always did.
+// heroMode (homepage) + scroll position decide the surface class #header-root gets:
+// transparent over the hero, blurred glass once the page has moved.
 function updateHeaderSurface() {
   if (!headerEl) return;
   const atTop = window.scrollY <= 40;
   headerEl.classList.toggle('nm-header-transparent', heroMode && atTop);
-  headerEl.classList.toggle('nm-header-blur', heroMode && !atTop);
+  headerEl.classList.toggle('nm-header-blur', !(heroMode && atTop));
 }
 
 /**
- * Tells the header whether the current route has a hero backdrop behind
- * it — called by app.js's router on every navigation. Only the discovery
- * (home) view currently does.
+ * Tells the header whether the current route has a hero backdrop behind it —
+ * called by app.js's router on every navigation.
  * @param {boolean} isHero
  */
 export function setHeaderHeroMode(isHero) {
@@ -255,18 +240,35 @@ export function setHeaderHeroMode(isHero) {
   updateHeaderSurface();
 }
 
-function bindEvents(container) {
-  // Logo → discovery
-  container.querySelector('#nm-logo')?.addEventListener('click', () => dispatch('discovery'));
-  container.querySelector('#nm-logo')?.addEventListener('keydown', e => {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dispatch('discovery'); }
+/** Re-marks the active link when the route changes (called from setActiveNav in app.js). */
+export function setHeaderActiveView(view) {
+  activeView = view;
+  if (!headerEl) return;
+  headerEl.querySelectorAll('.nm-navbar-link, .nm-mobile-link[data-view]').forEach((a) => {
+    const link = NAV_LINKS.find(l => l.view === a.dataset.view);
+    const on = link ? isActive(link, view) : a.dataset.view === view;
+    a.classList.toggle('active', on);
+    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
+}
 
-  // Upgrade button → pricing
-  container.querySelector('#nm-upgrade-btn')?.addEventListener('click', () => dispatch('pricing'));
+function bindAuthSlot(container) {
+  container.querySelector('#nm-login-btn')?.addEventListener('click', () => {
+    document.dispatchEvent(new CustomEvent('auth:open'));
+  });
+  container.querySelector('#nm-start-btn')?.addEventListener('click', () => {
+    document.dispatchEvent(new CustomEvent('auth:open'));
+  });
+  container.querySelector('#nm-avatar')?.addEventListener('click', (e) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    dispatch('settings');
+  });
+}
 
-  // Primary navbar links
-  container.querySelectorAll('.nm-navbar-link').forEach(a => {
+function bindEvents(container) {
+  // Logo + every link: plain left-click is the SPA transition, modified clicks open natively.
+  container.querySelectorAll('.nm-logo, .nm-navbar-link').forEach(a => {
     a.addEventListener('click', (e) => {
       if (!a.dataset.view) return;
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -275,41 +277,17 @@ function bindEvents(container) {
     });
   });
 
-  const toolsMenu = container.querySelector('#nm-tools-menu');
-  const toolsTrigger = toolsMenu?.querySelector('.nm-tools-trigger');
-  const closeTools = () => { toolsMenu?.classList.remove('open'); toolsTrigger?.setAttribute('aria-expanded', 'false'); };
-  toolsTrigger?.addEventListener('click', e => { e.stopPropagation(); const open = !toolsMenu.classList.contains('open'); toolsMenu.classList.toggle('open', open); toolsTrigger.setAttribute('aria-expanded', String(open)); });
-  let hoverTimer;
-  toolsMenu?.addEventListener('mouseenter', () => { clearTimeout(hoverTimer); toolsMenu.classList.add('open'); toolsTrigger?.setAttribute('aria-expanded', 'true'); });
-  toolsMenu?.addEventListener('mouseleave', () => { hoverTimer = setTimeout(closeTools, 130); });
-  toolsMenu?.querySelectorAll('.nm-tools-item, .nm-tools-mega-footer').forEach(a => a.addEventListener('click', e => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); dispatch(a.dataset.view); closeTools(); }));
-  document.addEventListener('click', e => { if (!toolsMenu?.contains(e.target)) closeTools(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeTools(); });
-
-  // Avatar → settings
-  container.querySelector('#nm-avatar')?.addEventListener('click', () => dispatch('settings'));
-  container.querySelector('#nm-avatar')?.addEventListener('keydown', e => {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dispatch('settings'); }
-  });
-
-  // Log in → the (optional-to-dismiss, but required before generating) auth modal
-  container.querySelector('#nm-login-btn')?.addEventListener('click', () => {
-    document.dispatchEvent(new CustomEvent('auth:open'));
-  });
-
-  // Language select — see mountLangSelect(), called from mountHeader()
-  // once this markup is in the DOM (the custom select mounts itself).
-
   // Hamburger + mobile drawer
   const hamburger = container.querySelector('#nm-hamburger');
-  const drawer    = container.querySelector('#nm-mobile-drawer');
-  const backdrop  = container.querySelector('#nm-drawer-backdrop');
+  const drawer = container.querySelector('#nm-mobile-drawer');
+  const backdrop = container.querySelector('#nm-drawer-backdrop');
 
   function closeDrawer() {
     hamburger?.classList.remove('open');
     drawer?.classList.remove('open');
     backdrop?.classList.remove('open');
     hamburger?.setAttribute('aria-expanded', 'false');
+    hamburger?.setAttribute('aria-label', 'Open menu');
     drawer?.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
   }
@@ -320,6 +298,7 @@ function bindEvents(container) {
     hamburger?.classList.add('open');
     backdrop?.classList.add('open');
     hamburger?.setAttribute('aria-expanded', 'true');
+    hamburger?.setAttribute('aria-label', 'Close menu');
     drawer?.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden'; // lock background scroll while open
   }
@@ -328,14 +307,13 @@ function bindEvents(container) {
     if (drawer?.classList.contains('open')) closeDrawer();
     else openDrawer();
   });
-
   backdrop?.addEventListener('click', closeDrawer);
 
-  drawer?.querySelectorAll('.nm-mobile-link').forEach(btn => {
-    btn.addEventListener('click', (e) => {
+  drawer?.querySelectorAll('.nm-mobile-link').forEach(a => {
+    a.addEventListener('click', (e) => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
-      dispatch(btn.dataset.view);
+      dispatch(a.dataset.view);
       closeDrawer();
     });
   });
@@ -345,28 +323,16 @@ function bindEvents(container) {
     closeDrawer();
   });
 
-  // Close drawer on outside click/tap (the backdrop covers most of this, but
-  // catches taps on anything that isn't visually part of the backdrop, e.g.
-  // browser chrome edge cases)
-  document.addEventListener('click', e => {
-    if (!drawer?.classList.contains('open')) return;
-    if (drawer.contains(e.target) || hamburger?.contains(e.target)) return;
-    closeDrawer();
-  }, { capture: true });
-
-  // Close on Escape
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && drawer?.classList.contains('open')) closeDrawer();
   });
 
-  // Close when resizing back to desktop — the drawer/hamburger are hidden
-  // by CSS above 900px anyway, but the open classes + scroll lock would
-  // otherwise linger until the next manual toggle.
+  // The drawer/hamburger are hidden by CSS above 820px; reset the open state + scroll lock.
   window.addEventListener('resize', () => {
-    if (window.innerWidth > 900 && drawer?.classList.contains('open')) closeDrawer();
+    if (window.innerWidth > 820 && drawer?.classList.contains('open')) closeDrawer();
   });
 
-  // Credits pill → rate-table popover
+  // Stars pill → cost list popover
   const creditsPill = container.querySelector('#nm-credits-pill');
   const creditsPopover = container.querySelector('#nm-credits-popover');
   creditsPill?.addEventListener('click', e => {
@@ -375,12 +341,29 @@ function bindEvents(container) {
     creditsPopover?.classList.toggle('open', opening);
     creditsPill.setAttribute('aria-expanded', String(opening));
   });
+  creditsPopover?.addEventListener('click', (e) => {
+    const link = e.target.closest('a[data-view]');
+    if (!link) return;
+    e.preventDefault();
+    creditsPopover.classList.remove('open');
+    creditsPill?.setAttribute('aria-expanded', 'false');
+    dispatch(link.dataset.view);
+  });
   document.addEventListener('click', e => {
     if (!creditsPopover?.classList.contains('open')) return;
     if (creditsPopover.contains(e.target) || creditsPill?.contains(e.target)) return;
     creditsPopover.classList.remove('open');
     creditsPill?.setAttribute('aria-expanded', 'false');
   }, { capture: true });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && creditsPopover?.classList.contains('open')) {
+      creditsPopover.classList.remove('open');
+      creditsPill?.setAttribute('aria-expanded', 'false');
+      creditsPill?.focus();
+    }
+  });
+
+  bindAuthSlot(container);
 }
 
 /**
@@ -389,109 +372,69 @@ function bindEvents(container) {
  */
 export function mountHeader(container) {
   headerEl = container;
-  container.innerHTML = buildNavbar('discovery');
+  container.innerHTML = buildNavbar(activeView);
   bindEvents(container);
   mountLangSelect(container);
   refreshCredits();
+  loadFreeDaily().then(() => { if (!currentUser) refreshCredits(); });
   updateHeaderSurface(); // re-apply current hero/scroll surface after a rebuild (e.g. lang change)
 
-  // Re-render just the sign-in/avatar slot whenever auth state changes,
-  // rather than the whole navbar (keeps scroll-condense state etc. intact,
-  // and avoids re-binding every other navbar listener on each auth change).
+  // Re-render just the sign-in/avatar slot whenever auth state changes, rather
+  // than the whole navbar (keeps listeners and scroll state intact).
   onAuthChange(user => {
     const signInStateChanged = Boolean(currentUser) !== Boolean(user);
     currentUser = user;
     if (signInStateChanged) refreshCredits(); // anonymous fallback <-> real balance
-    const slot = container.querySelector('#nm-avatar, #nm-login-btn');
+    const slot = container.querySelector('#nm-auth-slot');
     if (!slot) return;
-    const replacement = document.createElement('div');
-    replacement.innerHTML = currentUser
-      ? `<div class="nm-avatar" id="nm-avatar" role="button" tabindex="0" aria-label="Account settings" title="${currentUser.email ?? ''}">${(currentUser.email?.[0] ?? 'A').toUpperCase()}</div>`
-      : `<button class="nm-login-btn" id="nm-login-btn" type="button">${t('nav.login')}</button>`;
-    const newEl = replacement.firstElementChild;
-    slot.replaceWith(newEl);
-
-    if (currentUser) {
-      newEl.addEventListener('click', () => dispatch('settings'));
-      newEl.addEventListener('keydown', e => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dispatch('settings'); }
-      });
-    } else {
-      newEl.addEventListener('click', () => document.dispatchEvent(new CustomEvent('auth:open')));
-    }
+    slot.innerHTML = buildAuthSlot();
+    bindAuthSlot(slot);
   });
 
-  // Re-sync credits on custom updates or tab visibility changes
+  // Re-sync the balance on custom updates or tab visibility changes
   document.addEventListener('credits:updated', () => refreshCredits());
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) refreshCredits();
   });
 
-  // ── Hero-transparent / glass-condense on scroll + close drawer ────
-  window.addEventListener('scroll', () => {
-    const y = window.scrollY;
-    updateHeaderSurface();
-    if (y > 60 && container.querySelector('#nm-mobile-drawer')?.classList.contains('open')) {
-      // Mirrors closeDrawer() in bindEvents() — that function is out of
-      // scope here, so the backdrop/scroll-lock reset is repeated rather
-      // than left out (leaving body scroll locked after an auto-close on
-      // scroll would be a real, easy-to-miss bug).
-      container.querySelector('#nm-hamburger')?.classList.remove('open');
-      container.querySelector('#nm-hamburger')?.setAttribute('aria-expanded', 'false');
-      container.querySelector('#nm-mobile-drawer')?.classList.remove('open');
-      container.querySelector('#nm-mobile-drawer')?.setAttribute('aria-hidden', 'true');
-      container.querySelector('#nm-drawer-backdrop')?.classList.remove('open');
-      document.body.style.overflow = '';
-    }
-  }, { passive: true });
-
-  // ── Magnetic upgrade button (desktop only) ────────────────────────
-  const upgradeBtn = container.querySelector('#nm-upgrade-btn');
-  if (upgradeBtn && !('ontouchstart' in window)) {
-    upgradeBtn.addEventListener('mousemove', e => {
-      const rect = upgradeBtn.getBoundingClientRect();
-      const dx = (e.clientX - (rect.left + rect.width / 2)) * 0.35;
-      const dy = (e.clientY - (rect.top  + rect.height / 2)) * 0.35;
-      upgradeBtn.style.transform = `translate(${dx}px, ${dy}px) scale(1.04)`;
-      upgradeBtn.style.transition = 'transform 0.08s linear';
-    });
-    upgradeBtn.addEventListener('mouseleave', () => {
-      upgradeBtn.style.transform = '';
-      upgradeBtn.style.transition = 'transform 0.4s cubic-bezier(0.16,1,0.3,1)';
-    });
-  }
+  window.addEventListener('scroll', updateHeaderSurface, { passive: true });
 }
 
 /**
- * Re-fetches the real balance/plan/rates from the server and patches the
- * navbar + mobile drawer in place. Call this on mount and again after any
- * generation completes, fails, or is refunded — the pill must never show
- * a stale number.
+ * Re-fetches the real balance from the server and patches the navbar + drawer
+ * in place. Call this on mount and again after any generation completes, fails,
+ * or is refunded — the pill must never show a stale number.
  */
 export async function refreshCredits() {
   if (!currentUser) {
-    // No signed-in-only balance to fetch for an anonymous visitor — the
-    // real credit system (api/billing.js) has no anonymous path at all.
-    // Show the honest daily-free offer rather than calling an endpoint
-    // that would just 401.
-    account = { ...FALLBACK_ACCOUNT };
+    // No anonymous balance exists (api/billing.js has no anonymous path). Show the
+    // honest daily allowance instead of calling an endpoint that would 401.
+    account = fallbackAccount();
   } else {
     try {
       const res = await getMyCredits();
-      const credits = typeof res?.credits === 'number' ? res.credits : (account.credits ?? 100);
-      const max = typeof res?.max === 'number' ? res.max : Math.max(credits, 100);
+      const credits = typeof res?.credits === 'number' ? res.credits : (account.credits ?? getFreeDailyStars());
+      const max = typeof res?.max === 'number' ? res.max : Math.max(credits, getFreeDailyStars());
       const plan = res?.plan || 'free';
-      account = { credits, max, plan, rates: FALLBACK_ACCOUNT.rates };
+      account = { credits, max, plan, rates: FALLBACK_RATES };
     } catch (err) {
       if (account.credits === null) {
-        account = { ...FALLBACK_ACCOUNT };
+        account = fallbackAccount();
       }
     }
   }
   if (!headerEl) return;
 
   const textEl = headerEl.querySelector('#nm-credits-text');
-  if (textEl) textEl.innerHTML = buildCreditsPillContent();
+  if (textEl) {
+    textEl.innerHTML = '<span id="nm-credits-num"></span>';
+    const num = textEl.querySelector('#nm-credits-num');
+    num.dataset.nmCount = String(headerEl.dataset.lastStars ?? creditsRemaining());
+    num.textContent = Number(num.dataset.nmCount).toLocaleString('en-IN');
+    countTo(num, creditsRemaining());
+    headerEl.dataset.lastStars = String(creditsRemaining());
+    headerEl.querySelector('#nm-credits-pill')?.setAttribute('aria-label', `${creditsRemaining()} stars left. Get more stars`);
+  }
 
   const popover = headerEl.querySelector('#nm-credits-popover');
   if (popover) popover.innerHTML = buildCreditsPopoverInner();
@@ -500,7 +443,7 @@ export async function refreshCredits() {
   const drawerFill = headerEl.querySelector('.nm-drawer-credits-fill');
   if (drawerFill) drawerFill.style.width = `${pct}%`;
   const drawerText = headerEl.querySelector('.nm-drawer-credits-text');
-  if (drawerText) drawerText.textContent = `${creditsRemaining()} / ${account.max} Credits`;
+  if (drawerText) drawerText.innerHTML = `<span class="nm-star-glyph">✦</span> ${creditsRemaining()} stars left`;
 }
 
 export function getAccount() {

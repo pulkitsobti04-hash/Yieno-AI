@@ -76,7 +76,7 @@ export function mountLiveSoundToolPage(container, tool) {
 
   container.innerHTML = buildToolPageShell({
     eyebrow: 'Sound',
-    title: `${config.title}.`,
+    title: config.title,
     sub: config.tagline,
     metaLine: `AI audio generation  ·  ${config.capLabel}  ·  MP3 output`,
     bodyId: 'mode-workspace',
@@ -89,7 +89,7 @@ export function mountLiveSoundToolPage(container, tool) {
   let selectedVoice = 'Rachel';
 
   function creditButtonText() {
-    return `Generate — ${toolCost} credit${toolCost > 1 ? 's' : ''}`;
+    return `Generate — ${toolCost} star${toolCost > 1 ? 's' : ''}`;
   }
 
   root.innerHTML = `
@@ -118,7 +118,7 @@ export function mountLiveSoundToolPage(container, tool) {
         <div class="image-prompt-field">
           <div class="image-field-label-row">
             <label class="image-field-label">${isSpeech ? 'Script to speak' : 'Describe the sound effect'}</label>
-            <span class="image-field-hint" id="sound-tool-cost-hint">${toolCost} credit${toolCost > 1 ? 's' : ''}</span>
+            <span class="image-field-hint" id="sound-tool-cost-hint">${toolCost} star${toolCost > 1 ? 's' : ''}</span>
           </div>
           <textarea class="prompt-textarea" id="sound-tool-input" placeholder="${isSpeech ? 'Write exactly what the voice will read out loud. Type @ to reference attachments…' : escapeAttr(config.placeholder)}" maxlength="${config.cap}" rows="4"></textarea>
           ${isSpeech ? `<p class="image-field-note" id="sound-tool-char-count">0 / ${TTS_CHAR_CAP} characters</p>` : ''}
@@ -128,13 +128,13 @@ export function mountLiveSoundToolPage(container, tool) {
         <!-- Neural Model Card -->
         <div class="oa-model-card" style="margin-top:14px">
           <div class="oa-model-left">
-            <div class="oa-model-avatar" style="background:linear-gradient(135deg, #8B5CF6, #6D28D9);color:#FFF">${icon('music', 14)}</div>
+            <div class="oa-model-avatar" style="background:linear-gradient(135deg, #F2C879, #8B6C93);color:#1A1405">${icon('music', 14)}</div>
             <div>
-              <div class="oa-model-name">ElevenLabs v3 · Neural Speech</div>
+              <div class="oa-model-name">Natural speech</div>
               <div class="oa-model-badge">Real-time Latent Synthesis</div>
             </div>
           </div>
-          <span style="font-size:11.5px;color:#DDD6FE;background:rgba(139,92,246,0.15);border:1px solid rgba(139,92,246,0.3);padding:2px 8px;border-radius:6px;font-weight:700">Studio HD</span>
+          <span style="font-size:11.5px;color:#F6E7C8;background:rgba(242,200,121,0.15);border:1px solid rgba(242,200,121,0.3);padding:2px 8px;border-radius:6px;font-weight:700">Studio HD</span>
         </div>
 
         <!-- Voice Details Tone & Pacing Input -->
@@ -160,7 +160,7 @@ export function mountLiveSoundToolPage(container, tool) {
         <div class="image-results-empty" id="sound-tool-empty-view">
           <div class="hg-audio-head-banner">
             <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:6px">
-              <span class="oa-tool-badge-new" style="background:rgba(139,92,246,0.18);color:#DDD6FE;border-color:rgba(139,92,246,0.35)">TEXT TO SPEECH</span>
+              <span class="oa-tool-badge-new" style="background:rgba(242,200,121,0.18);color:#F6E7C8;border-color:rgba(242,200,121,0.35)">TEXT TO SPEECH</span>
               <span style="font-size:12px;color:var(--text-muted)">Neural Voice Synthesis</span>
             </div>
             <h2 class="hg-audio-head-title">TURN TEXT INTO SPEECH</h2>
@@ -209,7 +209,7 @@ export function mountLiveSoundToolPage(container, tool) {
                   <span style="font-size:12px;color:var(--text-muted)">Selected Preset:</span>
                   <span style="font-size:13px;font-weight:700;color:var(--neon-lime);margin-left:6px" id="hg-active-voice-name">${selectedVoice}</span>
                 </div>
-                <span class="oa-tool-badge-new" style="background:rgba(139,92,246,0.15);color:#DDD6FE;border-color:rgba(139,92,246,0.35)">48kHz Studio</span>
+                <span class="oa-tool-badge-new" style="background:rgba(242,200,121,0.15);color:#F6E7C8;border-color:rgba(242,200,121,0.35)">Voice</span>
               </div>
             </div>
           </div>
@@ -273,7 +273,7 @@ export function mountLiveSoundToolPage(container, tool) {
   getSoundToolPricing(tool.id).then((pricing) => {
     if (typeof pricing?.standard === 'number') toolCost = pricing.standard;
     const hint = root.querySelector('#sound-tool-cost-hint');
-    if (hint) hint.textContent = `${toolCost} credit${toolCost > 1 ? 's' : ''}`;
+    if (hint) hint.textContent = `${toolCost} star${toolCost > 1 ? 's' : ''}`;
     if (!isProcessing) generateBtn.innerHTML = `<span class="nm-surge" aria-hidden="true"></span>${icon('zap', 16)} ${creditButtonText()}`;
   }).catch((err) => {
     console.warn('Could not load real tool pricing, using fallback estimate:', err?.message || err);
@@ -359,7 +359,7 @@ export function mountLiveSoundToolPage(container, tool) {
     resultView.innerHTML = `
       <div class="nm-error-recovery-box">
         <h4>Generation Interrupted</h4>
-        <p>${message || 'Something went wrong. Your credits were not deducted.'}</p>
+        <p>${message || 'Something went wrong. Your stars were not deducted.'}</p>
         <button class="nm-retry-btn" type="button" id="btn-sound-tool-retry">${icon('zap', 13)} Retry Generation</button>
       </div>`;
     resultView.querySelector('#btn-sound-tool-retry')?.addEventListener('click', triggerGenerate);
@@ -392,10 +392,10 @@ export function mountLiveSoundToolPage(container, tool) {
       if (res?.audioUrl) {
         showResult(res.audioUrl);
         document.dispatchEvent(new CustomEvent('toast:show', {
-          detail: { type: 'success', title: 'Audio ready!', message: `${res.credits_deducted ?? toolCost} credit(s) used` },
+          detail: { type: 'success', title: 'Audio ready!', message: `${res.credits_deducted ?? toolCost} star(s) used` },
         }));
       } else {
-        throw new Error('Generation failed. Credits were refunded.');
+        throw new Error('Generation failed. Stars were refunded.');
       }
     } catch (err) {
       if (err?.needsAuth) {

@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="UTF-8">
+  <!-- Bare module specifiers can't resolve without a bundler; this must stay before every module script. -->
+  <script type="importmap">{"imports":{"lottie-web":"/js/vendor/lottie-global.js"}}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Bring a picture to life as a video clip. Upload an image or pick one from your library; the credit cost is shown before you generate.">
+  <title>Image to Video — Yieno AI</title>
+  <link rel="canonical" href="https://yieno-ai.vercel.app/video/image">
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.json?v=20260809">
+  <meta name="theme-color" content="#07080F">
+  <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Yieno AI">
+  <meta property="og:title" content="Image to Video — Yieno AI">
+  <meta property="og:description" content="Bring a picture to life as a video clip. Upload an image or pick one from your library; the credit cost is shown before you generate.">
+  <meta property="og:url" content="https://yieno-ai.vercel.app/video/image">
+  <meta property="og:image" content="https://yieno-ai.vercel.app/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Image to Video — Yieno AI">
+  <meta name="twitter:description" content="Bring a picture to life as a video clip. Upload an image or pick one from your library; the credit cost is shown before you generate.">
+  <meta name="twitter:image" content="https://yieno-ai.vercel.app/og-image.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600&amp;family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+
+  <!-- defer: parallel fetch without blocking parsing -->
+  <script defer="" src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script defer="" src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie.min.js"></script>
+  <script defer="" src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script defer="" src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+  <script defer="" src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <link rel="stylesheet" href="/css/styles.css?v=20261011_1200">
+  <link rel="stylesheet" href="/css/yieno.css?v=20261011_1200">
+  <link rel="stylesheet" href="/css/yieno-pages.css?v=20261011_1200">
+  <link rel="stylesheet" href="/css/yieno-info.css?v=20261011_1200">
+  <link rel="stylesheet" href="/css/yieno-hubs.css?v=20261011_1200">
+  <link rel="stylesheet" href="/css/yieno-tools.css?v=20261011_1200">
+</head>
+<body style="">
+  <canvas id="nm-trail" aria-hidden="true"></canvas>
+  <div class="noise-overlay" aria-hidden="true"></div>
+
+  <div class="nm-field" id="nm-field" aria-hidden="true">
+    <div class="nm-field-fallback"></div>
+  <div class="nm-stars" aria-hidden="true"><span class="nm-star" style="left: 90.44%; top: 29.76%; width: 1.5px; height: 1.5px; animation-delay: 0.52s; animation-duration: 4.14s;"></span><span class="nm-star" style="left: 32.74%; top: 80.24%; width: 1.5px; height: 1.5px; animation-delay: 1.69s; animation-duration: 6.09s;"></span><span class="nm-star" style="left: 51.9%; top: 29.8%; width: 2.5px; height: 2.5px; animation-delay: 2.27s; animation-duration: 5.22s;"></span><span class="nm-star" style="left: 81.24%; top: 11.76%; width: 1.5px; height: 1.5px; animation-delay: 3.9s; animation-duration: 3.19s;"></span><span class="nm-star" style="left: 54.1%; top: 59.46%; width: 1.5px; height: 1.5px; animation-delay: 3.27s; animation-duration: 6.68s;"></span><span class="nm-star" style="left: 3.8%; top: 6.24%; width: 1.5px; height: 1.5px; animation-delay: 2.04s; animation-duration: 7.33s; background: rgb(242, 200, 121);"></span><span class="nm-star" style="left: 63.7%; top: 85.42%; width: 1.5px; height: 1.5px; animation-delay: 1.87s; animation-duration: 6.83s;"></span><span class="nm-star" style="left: 67.11%; top: 30.35%; width: 1.5px; height: 1.5px; animation-delay: 4.43s; animation-duration: 6.84s;"></span><span class="nm-star" style="left: 47.38%; top: 74.35%; width: 1.5px; height: 1.5px; animation-delay: 1.39s; animation-duration: 4.02s;"></span><span class="nm-star" style="left: 37.83%; top: 50.75%; width: 1.5px; height: 1.5px; animation-delay: 4.42s; animation-duration: 5.05s;"></span><span class="nm-star" style="left: 71.8%; top: 92.9%; width: 1.5px; height: 1.5px; animation-delay: 0.17s; animation-duration: 6.59s;"></span><span class="nm-star" style="left: 82.62%; top: 34.12%; width: 1.5px; height: 1.5px; animation-delay: 0.33s; animation-duration: 5.3s;"></span><span class="nm-star" style="left: 3.62%; top: 7.75%; width: 1.5px; height: 1.5px; animation-delay: 1.55s; animation-duration: 7.86s;"></span><span class="nm-star" style="left: 68.15%; top: 47.12%; width: 1.5px; height: 1.5px; animation-delay: 0.5s; animation-duration: 5.92s;"></span><span class="nm-star" style="left: 9.52%; top: 85.57%; width: 2.5px; height: 2.5px; animation-delay: 3.85s; animation-duration: 6.16s; background: rgb(242, 200, 121);"></span><span class="nm-star" style="left: 61.08%; top: 56.42%; width: 2.5px; height: 2.5px; animation-delay: 3.27s; animation-duration: 5.24s;"></span><span class="nm-star" style="left: 56.16%; top: 93.01%; width: 1.5px; height: 1.5px; animation-delay: 0.41s; animation-duration: 4.83s;"></span><span class="nm-star" style="left: 28.09%; top: 28.68%; width: 1.5px; height: 1.5px; animation-delay: 1.96s; animation-duration: 6.6s;"></span><span class="nm-star" style="left: 10.21%; top: 96.75%; width: 1.5px; height: 1.5px; animation-delay: 4.56s; animation-duration: 7.21s;"></span><span class="nm-star" style="left: 35.85%; top: 30.56%; width: 1.5px; height: 1.5px; animation-delay: 4.9s; animation-duration: 3.33s;"></span><span class="nm-star" style="left: 38.33%; top: 63.45%; width: 1.5px; height: 1.5px; animation-delay: 4.64s; animation-duration: 6.63s;"></span><span class="nm-star" style="left: 51.01%; top: 28.75%; width: 1.5px; height: 1.5px; animation-delay: 0.45s; animation-duration: 3.77s;"></span><span class="nm-star" style="left: 7.2%; top: 59.78%; width: 1.5px; height: 1.5px; animation-delay: 3.98s; animation-duration: 6.41s;"></span><span class="nm-star" style="left: 40.24%; top: 89.9%; width: 1.5px; height: 1.5px; animation-delay: 1.91s; animation-duration: 6.24s;"></span><span class="nm-star" style="left: 83.47%; top: 52.41%; width: 1.5px; height: 1.5px; animation-delay: 0.91s; animation-duration: 4.9s;"></span><span class="nm-star" style="left: 70.21%; top: 80.67%; width: 1.5px; height: 1.5px; animation-delay: 2.64s; animation-duration: 4.08s;"></span><span class="nm-star" style="left: 33.81%; top: 8%; width: 1.5px; height: 1.5px; animation-delay: 3.77s; animation-duration: 5.43s;"></span><span class="nm-star" style="left: 7.6%; top: 67.75%; width: 1.5px; height: 1.5px; animation-delay: 0.96s; animation-duration: 5.62s;"></span><span class="nm-star" style="left: 24.9%; top: 93.23%; width: 1.5px; height: 1.5px; animation-delay: 0.89s; animation-duration: 6.33s;"></span><span class="nm-star" style="left: 19.05%; top: 17.78%; width: 2.5px; height: 2.5px; animation-delay: 0.21s; animation-duration: 4.21s; background: rgb(242, 200, 121);"></span><span class="nm-star" style="left: 23.39%; top: 74.74%; width: 2.5px; height: 2.5px; animation-delay: 0.59s; animation-duration: 5.93s;"></span><span class="nm-star" style="left: 71.25%; top: 97.45%; width: 2.5px; height: 2.5px; animation-delay: 3.71s; animation-duration: 3.16s;"></span><span class="nm-star" style="left: 95.96%; top: 19.22%; width: 1.5px; height: 1.5px; animation-delay: 1.23s; animation-duration: 7.56s;"></span><span class="nm-star" style="left: 30.85%; top: 73.41%; width: 1.5px; height: 1.5px; animation-delay: 4.81s; animation-duration: 5.81s;"></span><span class="nm-star" style="left: 9.26%; top: 93.33%; width: 1.5px; height: 1.5px; animation-delay: 1.12s; animation-duration: 4.57s; background: rgb(242, 200, 121);"></span><span class="nm-star" style="left: 64.53%; top: 12.33%; width: 1.5px; height: 1.5px; animation-delay: 1.83s; animation-duration: 5.51s;"></span><span class="nm-star" style="left: 29.98%; top: 63.74%; width: 1.5px; height: 1.5px; animation-delay: 3.61s; animation-duration: 5.28s;"></span><span class="nm-star" style="left: 38.95%; top: 80.89%; width: 1.5px; height: 1.5px; animation-delay: 3.12s; animation-duration: 5.57s;"></span><span class="nm-star" style="left: 24.77%; top: 97.11%; width: 1.5px; height: 1.5px; animation-delay: 2.02s; animation-duration: 3.03s; background: rgb(242, 200, 121);"></span><span class="nm-star" style="left: 20.77%; top: 45.74%; width: 1.5px; height: 1.5px; animation-delay: 1.99s; animation-duration: 4.34s;"></span><span class="nm-star" style="left: 60.3%; top: 60.11%; width: 2.5px; height: 2.5px; animation-delay: 4.69s; animation-duration: 6.15s;"></span><span class="nm-star" style="left: 76.67%; top: 73.55%; width: 2.5px; height: 2.5px; animation-delay: 1.79s; animation-duration: 5.14s;"></span><span class="nm-star" style="left: 3.24%; top: 19.4%; width: 1.5px; height: 1.5px; animation-delay: 4.96s; animation-duration: 7.98s;"></span><span class="nm-star" style="left: 73.32%; top: 31%; width: 1.5px; height: 1.5px; animation-delay: 0.85s; animation-duration: 6.32s;"></span><span class="nm-star" style="left: 20.25%; top: 41.66%; width: 1.5px; height: 1.5px; animation-delay: 1.15s; animation-duration: 6.83s; background: rgb(242, 200, 121);"></span><span class="nm-star" style="left: 77.36%; top: 84.74%; width: 1.5px; height: 1.5px; animation-delay: 2.51s; animation-duration: 6.2s;"></span><span class="nm-star" style="left: 78%; top: 93.55%; width: 1.5px; height: 1.5px; animation-delay: 1.6s; animation-duration: 6.07s; background: rgb(242, 200, 121);"></span><span class="nm-star" style="left: 55.49%; top: 1.44%; width: 1.5px; height: 1.5px; animation-delay: 0.08s; animation-duration: 3.11s;"></span><span class="nm-star" style="left: 43.16%; top: 41.73%; width: 1.5px; height: 1.5px; animation-delay: 4.64s; animation-duration: 4s;"></span><span class="nm-star" style="left: 74.35%; top: 47.77%; width: 1.5px; height: 1.5px; animation-delay: 1.92s; animation-duration: 5.4s;"></span><span class="nm-star" style="left: 82.39%; top: 52.88%; width: 1.5px; height: 1.5px; animation-delay: 3.61s; animation-duration: 3.97s;"></span><span class="nm-star" style="left: 0.62%; top: 90.4%; width: 1.5px; height: 1.5px; animation-delay: 1.35s; animation-duration: 6.39s;"></span><span class="nm-star" style="left: 62.37%; top: 93.66%; width: 1.5px; height: 1.5px; animation-delay: 1.83s; animation-duration: 4.31s;"></span><span class="nm-star" style="left: 0.96%; top: 95.99%; width: 1.5px; height: 1.5px; animation-delay: 1.71s; animation-duration: 4.41s;"></span><span class="nm-star" style="left: 49.75%; top: 30.73%; width: 1.5px; height: 1.5px; animation-delay: 2.65s; animation-duration: 3.36s; background: rgb(242, 200, 121);"></span><span class="nm-star" style="left: 42.05%; top: 31.21%; width: 2.5px; height: 2.5px; animation-delay: 1.33s; animation-duration: 7.81s;"></span><span class="nm-star" style="left: 11.2%; top: 30.77%; width: 1.5px; height: 1.5px; animation-delay: 4.4s; animation-duration: 4.44s;"></span><span class="nm-star" style="left: 90.54%; top: 62.73%; width: 2.5px; height: 2.5px; animation-delay: 3.53s; animation-duration: 4.91s; background: rgb(242, 200, 121);"></span><span class="nm-star" style="left: 13.4%; top: 60.43%; width: 1.5px; height: 1.5px; animation-delay: 0.4s; animation-duration: 5.89s;"></span><span class="nm-star" style="left: 13.11%; top: 57.21%; width: 1.5px; height: 1.5px; animation-delay: 1.67s; animation-duration: 4.05s;"></span><span class="nm-star" style="left: 23%; top: 86.39%; width: 2.5px; height: 2.5px; animation-delay: 4s; animation-duration: 6.05s; background: rgb(242, 200, 121);"></span><span class="nm-star" style="left: 76.42%; top: 81.32%; width: 1.5px; height: 1.5px; animation-delay: 4.06s; animation-duration: 3.56s;"></span><span class="nm-star" style="left: 6.68%; top: 75.32%; width: 1.5px; height: 1.5px; animation-delay: 3.52s; animation-duration: 3.24s;"></span><span class="nm-star" style="left: 47.13%; top: 1.73%; width: 2.5px; height: 2.5px; animation-delay: 4.05s; animation-duration: 6.77s;"></span></div></div>
+
+  <div id="app">
+    <div id="auth-portal-root"></div>
+
+    <div id="main-app" style="display: block; opacity: 1;">
+      <div id="header-root" data-last-stars="100" class="nm-header-blur">
+    <nav class="nm-navbar" role="navigation" aria-label="Site">
+      <a class="nm-logo" id="nm-logo" href="/" data-view="discovery" aria-label="Yieno AI home">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" stroke="#EDEAF6" stroke-width="1.5" stroke-linejoin="round"></path><path d="M17 3.5l.6 1.4 1.4.6-1.4.6L17 7.5l-.6-1.4-1.4-.6 1.4-.6z" fill="#F2C879"></path></svg>
+        <span class="nm-serif">Yieno</span>
+      </a>
+
+      
+    <nav class="nm-navlinks nm-navbar-links" aria-label="Main">
+      <a class="nm-navbar-link" href="/" data-view="discovery">Home</a><a class="nm-navbar-link active" href="/studio" data-view="studio" aria-current="page">Studio</a><a class="nm-navbar-link" href="/templates" data-view="templates">Ideas</a><a class="nm-navbar-link" href="/library" data-view="library">Dream Journal</a><a class="nm-navbar-link" href="/pricing" data-view="pricing">Stars</a>
+    </nav>
+
+      <div class="nm-nav-right">
+        
+    <div class="nm-lang-switcher" id="nm-lang-wrap">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+      <div id="nm-lang-select-mount"><div class="nm-select nm-select--compact" role="listbox" aria-label="Select language" aria-expanded="false">
+    <button type="button" class="nm-select-trigger" aria-haspopup="listbox">
+      <span class="nm-select-trigger-label">EN</span>
+      <svg class="nm-select-trigger-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+    </button>
+    <div class="nm-select-listbox">
+      <div class="nm-select-option highlighted" role="option" data-value="en" aria-selected="true">
+        EN
+      </div>
+      <div class="nm-select-option" role="option" data-value="hi" aria-selected="false">
+        HI
+      </div>
+      <div class="nm-select-option" role="option" data-value="es" aria-selected="false">
+        ES
+      </div>
+      <div class="nm-select-option" role="option" data-value="fr" aria-selected="false">
+        FR
+      </div>
+      <div class="nm-select-option" role="option" data-value="de" aria-selected="false">
+        DE
+      </div>
+      <div class="nm-select-option" role="option" data-value="ja" aria-selected="false">
+        JA
+      </div></div></div></div>
+    </div>
+        
+    <div class="nm-credits-pill-wrap">
+      <button class="nm-credits-pill" id="nm-credits-pill" type="button" aria-haspopup="true" aria-expanded="false" aria-label="100 stars left. Get more stars">
+        <span class="nm-star-glyph" aria-hidden="true">✦</span>
+        <span id="nm-credits-text"><span id="nm-credits-num" data-nm-count="100">100</span></span>
+      </button>
+      <div class="nm-credits-popover" id="nm-credits-popover" role="dialog" aria-label="Stars balance and costs">
+    <div class="nm-credits-pop-plan"><span class="nm-star-glyph">✦</span> 100 stars left</div>
+    <div class="nm-credits-pop-divider"></div>
+    <div class="nm-credits-pop-row"><span>Create Image</span><strong>1 ✦</strong></div><div class="nm-credits-pop-row"><span>Change Background</span><strong>2 ✦</strong></div><div class="nm-credits-pop-row"><span>Upscale</span><strong>3 ✦</strong></div><div class="nm-credits-pop-row"><span>Face Swap</span><strong>3 ✦</strong></div><div class="nm-credits-pop-row"><span>Create Music</span><strong>2 ✦</strong></div><div class="nm-credits-pop-row"><span>Text to Speech</span><strong>2 ✦</strong></div><div class="nm-credits-pop-row"><span>Sound Effects</span><strong>1 ✦</strong></div><div class="nm-credits-pop-row"><span>Guide (chat)</span><strong>Free</strong></div>
+    <div class="nm-credits-pop-row"><span>Video</span><strong>by model</strong></div>
+    <div class="nm-credits-pop-reset">Your balance is topped up to 100 stars every day at 5:30 AM IST (midnight UTC). The exact cost is always shown before you create.</div>
+    <a class="nm-credits-pop-link" href="/pricing" data-view="pricing">Get more stars →</a></div>
+    </div>
+        <span class="nm-auth-slot" id="nm-auth-slot">
+    <button class="nm-login-btn" id="nm-login-btn" type="button">Sign in</button>
+    <button class="nm-d-btn nm-d-btn--gold nm-nav-start" id="nm-start-btn" type="button">Start dreaming</button></span>
+        <button class="nm-hamburger" id="nm-hamburger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nm-mobile-drawer">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </nav>
+    <div class="nm-drawer-backdrop" id="nm-drawer-backdrop" aria-hidden="true"></div>
+    
+    <div class="nm-mobile-drawer" id="nm-mobile-drawer" aria-label="Mobile navigation" aria-hidden="true">
+      <a class="nm-mobile-link" href="/" data-view="discovery">Home</a><a class="nm-mobile-link active" href="/studio" data-view="studio" aria-current="page">Studio</a><a class="nm-mobile-link" href="/templates" data-view="templates">Ideas</a><a class="nm-mobile-link" href="/library" data-view="library">Dream Journal</a><a class="nm-mobile-link" href="/pricing" data-view="pricing">Stars</a>
+      <div class="nm-mobile-sep" aria-hidden="true"></div>
+      <a class="nm-mobile-link" href="/image" data-view="image"><span class="nm-mobile-glyph" aria-hidden="true">◐</span>Pictures</a><a class="nm-mobile-link active" href="/video" data-view="video" aria-current="page"><span class="nm-mobile-glyph" aria-hidden="true">▷</span>Video</a><a class="nm-mobile-link" href="/sound" data-view="sound"><span class="nm-mobile-glyph" aria-hidden="true">♪</span>Sound</a><a class="nm-mobile-link" href="/chat" data-view="chat"><span class="nm-mobile-glyph" aria-hidden="true">✧</span>Guide</a><a class="nm-mobile-link" href="/account" data-view="settings"><span class="nm-mobile-glyph" aria-hidden="true">○</span>Account</a>
+      <div class="nm-drawer-bottom">
+        <div class="nm-drawer-credits-bar" aria-hidden="true">
+          <div class="nm-drawer-credits-fill" style="width:100%"></div>
+        </div>
+        <span class="nm-drawer-credits-text"><span class="nm-star-glyph">✦</span> 100 stars left</span>
+        <button class="nm-drawer-upgrade-btn" id="nm-drawer-upgrade" type="button">Get more stars →</button>
+      </div>
+    </div></div>
+      <div id="nm-app-shell" class="nm-layout-marketing">
+        <div id="sidebar-root">
+    <aside class="nm-rail" id="nm-rail" aria-label="Studio">
+      
+        <div class="nm-rail-group">
+          <span class="nm-rail-group-label">Create</span>
+          
+    <a class="nm-rail-item" href="/studio" data-view="studio">
+      <span class="nm-rail-icon" aria-hidden="true">◇</span>
+      <span class="nm-rail-label">Studio</span>
+    </a>
+    <a class="nm-rail-item" href="/image" data-view="image">
+      <span class="nm-rail-icon" aria-hidden="true">◐</span>
+      <span class="nm-rail-label">Pictures</span>
+    </a>
+    <a class="nm-rail-item active" href="/video" data-view="video" aria-current="page">
+      <span class="nm-rail-icon" aria-hidden="true">▷</span>
+      <span class="nm-rail-label">Video</span>
+    </a>
+    <a class="nm-rail-item" href="/sound" data-view="sound">
+      <span class="nm-rail-icon" aria-hidden="true">♪</span>
+      <span class="nm-rail-label">Sound</span>
+    </a>
+    <a class="nm-rail-item" href="/chat" data-view="chat">
+      <span class="nm-rail-icon" aria-hidden="true">✧</span>
+      <span class="nm-rail-label">Guide</span>
+    </a>
+        </div>
+        <div class="nm-rail-group">
+          <span class="nm-rail-group-label">Yours</span>
+          
+    <a class="nm-rail-item" href="/library" data-view="library">
+      <span class="nm-rail-icon" aria-hidden="true">☾</span>
+      <span class="nm-rail-label">Dream Journal</span>
+    </a>
+    <a class="nm-rail-item" href="/templates" data-view="templates">
+      <span class="nm-rail-icon" aria-hidden="true">❖</span>
+      <span class="nm-rail-label">Ideas</span>
+    </a>
+        </div>
+        <div class="nm-rail-group">
+          <span class="nm-rail-group-label">Account</span>
+          
+    <a class="nm-rail-item" href="/account" data-view="settings">
+      <span class="nm-rail-icon" aria-hidden="true">○</span>
+      <span class="nm-rail-label">Account</span>
+    </a>
+    <a class="nm-rail-item" href="/pricing" data-view="pricing">
+      <span class="nm-rail-icon" aria-hidden="true">✦</span>
+      <span class="nm-rail-label">Get stars</span>
+    </a>
+        </div>
+      <div class="nm-rail-card" id="nm-rail-card">
+    <span class="nm-rail-card-line"><span class="nm-star-glyph">✦</span> <span id="nm-rail-stars">100</span> stars left</span>
+    <span class="nm-rail-card-sub">Topped up to 100 every day at 5:30 AM IST (midnight UTC).</span>
+    <a class="nm-rail-card-link" href="/pricing" data-view="pricing">Get more stars →</a></div>
+    </aside></div>
+        <main id="content-area" style="">
+        <div id="view-discovery" style="display: none;"></div>
+        <div id="view-studio" style="display:none"></div>
+        <div id="view-image" style="display:none"></div>
+        <div id="view-video" style="display:none"></div>
+        <div id="view-templates" style="display:none"></div>
+        <div id="view-library" style="display:none"></div>
+        <div id="view-chat" style="display:none"></div>
+        <div id="view-pricing" style="display:none"></div>
+        <div id="view-settings" style="display:none"></div>
+        <div id="view-help" style="display:none"></div>
+        <!-- Footer nav — stub / legal / contact views -->
+        <div id="view-model-video-engine" style="display:none"></div>
+        <div id="view-model-image-generation" style="display:none"></div>
+        <div id="view-model-music-sync" style="display:none"></div>
+        <div id="view-docs" style="display:none"></div>
+        <div id="view-status" style="display:none"></div>
+        <div id="view-about" style="display:none"></div>
+        <div id="view-privacy" style="display:none"></div>
+        <div id="view-terms" style="display:none"></div>
+        <div id="view-refund" style="display:none"></div>
+        <div id="view-contact" style="display:none"></div>
+        <div id="view-not-found" style="display:none"></div>
+        <div id="view-video-image" style="display: block;">
+    <div class="creator-wrap view-enter">
+      <div class="studio-header">
+        <div class="studio-header-text">
+          <span class="section-eyebrow">Video</span>
+          <h1>Image to Video</h1>
+          <p>Choose a picture and describe how it should move.</p>
+        </div>
+        <div class="studio-header-actions">
+          
+          <button class="studio-header-back" id="btn-back-discovery" type="button">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            <span>← Video</span>
+          </button>
+        </div>
+      </div>
+      <p class="studio-meta-line">Stars: <span class="js-video-cost-label">from 7 credits</span> · the exact price is on the Generate button</p>
+      <div id="vs-body">
+    <div class="vs" id="vs-root" data-page="image">
+      
+
+      <div class="vs-layout">
+        <div class="vs-col">
+        <div class="vs-panel vs-top vs-glass vs-reveal" style="--i:0">
+          
+    <div class="vs-header-nav">
+      <a href="/video" class="vs-back-btn" data-action="back-templates">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="20" y1="12" x2="5" y2="12"></line><path d="m11 6-7 6 7 6"></path></svg> <span>Templates</span>
+      </a>
+      <nav class="vs-tabs" aria-label="Video generation mode">
+        <button type="button" class="vs-tab" data-action="tab" data-view="video-text">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5h16v2M12 5v14M9 19h6"></path></svg><span>Text to Video</span>
+        </button>
+        <button type="button" class="vs-tab is-on" data-action="tab" data-view="video-image" aria-current="page">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8.5" cy="8.5" r="1.6"></circle><path d="M21 15l-5-5-9 9"></path></svg><span>Image to Video</span>
+        </button>
+      </nav>
+    </div>
+          <div class="vs-model" id="vs-model">
+      <div class="vs-field-label vs-model-label">Model</div>
+      <div class="vs-mgrid" role="radiogroup" aria-label="Video model">
+        
+            <button type="button" role="radio" aria-checked="false" class="vs-mcard" data-action="pick-model" data-id="seedance-2" title="Multi-shot clips with sound generated alongside the picture.">
+              <span class="vs-swatch vs-swatch--sm" data-model="seedance-2" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M7 3v18M17 3v18M3 7.5h4M3 12h18M3 16.5h4M17 7.5h4M17 16.5h4"></path></svg></span>
+              <span class="vs-mcard-name">Seedance 2.0</span>
+              <span class="vs-mcard-meta">40 stars</span>
+              <span class="vs-mcard-badge">With sound</span>
+            </button>
+            <button type="button" role="radio" aria-checked="false" class="vs-mcard" data-action="pick-model" data-id="seedance-2-5" title="The newer Seedance, with sound generated alongside the picture.">
+              <span class="vs-swatch vs-swatch--sm" data-model="seedance-2-5" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M7 3v18M17 3v18M3 7.5h4M3 12h18M3 16.5h4M17 7.5h4M17 16.5h4"></path></svg></span>
+              <span class="vs-mcard-name">Seedance 2.5</span>
+              <span class="vs-mcard-meta">70 stars</span>
+              <span class="vs-mcard-badge">With sound</span>
+            </button>
+            <button type="button" role="radio" aria-checked="true" class="vs-mcard is-on" data-action="pick-model" data-id="kling-3-standard" title="Smooth, natural motion with optional built-in sound.">
+              <span class="vs-swatch vs-swatch--sm" data-model="kling-3-standard" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M7 3v18M17 3v18M3 7.5h4M3 12h18M3 16.5h4M17 7.5h4M17 16.5h4"></path></svg></span>
+              <span class="vs-mcard-name">Kling 3.0<em>Standard</em></span>
+              <span class="vs-mcard-meta">12 stars</span>
+              <span class="vs-mcard-badge">Optional sound</span>
+            </button>
+            <button type="button" role="radio" aria-checked="false" class="vs-mcard is-off" data-action="pick-model" data-id="veo-3-1" disabled="" aria-disabled="true" title="Google's video model, with optional built-in sound.">
+              <span class="vs-swatch vs-swatch--sm" data-model="veo-3-1" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M7 3v18M17 3v18M3 7.5h4M3 12h18M3 16.5h4M17 7.5h4M17 16.5h4"></path></svg></span>
+              <span class="vs-mcard-name">Veo 3.1</span>
+              <span class="vs-mcard-meta"><b class="is-warn">Unavailable</b></span>
+              <span class="vs-mcard-badge">Optional sound</span>
+            </button>
+            <button type="button" role="radio" aria-checked="false" class="vs-mcard" data-action="pick-model" data-id="grok-imagine" title="Quick, low-cost clips with sound generated alongside.">
+              <span class="vs-swatch vs-swatch--sm" data-model="grok-imagine" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M7 3v18M17 3v18M3 7.5h4M3 12h18M3 16.5h4M17 7.5h4M17 16.5h4"></path></svg></span>
+              <span class="vs-mcard-name">Grok Imagine</span>
+              <span class="vs-mcard-meta">9 stars</span>
+              <span class="vs-mcard-badge">With sound</span>
+            </button>
+            <button type="button" role="radio" aria-checked="false" class="vs-mcard" data-action="pick-model" data-id="wan-3" title="Low-cost clips. Add a generated sound-effect track if you like.">
+              <span class="vs-swatch vs-swatch--sm" data-model="wan-3" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M7 3v18M17 3v18M3 7.5h4M3 12h18M3 16.5h4M17 7.5h4M17 16.5h4"></path></svg></span>
+              <span class="vs-mcard-name">Wan 3</span>
+              <span class="vs-mcard-meta">7 stars</span>
+              <span class="vs-mcard-badge">Silent + effects</span>
+            </button>
+            <button type="button" role="radio" aria-checked="false" class="vs-mcard" data-action="pick-model" data-id="minimax-h3" title="Low-cost clips. Add a generated sound-effect track if you like.">
+              <span class="vs-swatch vs-swatch--sm" data-model="minimax-h3" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M7 3v18M17 3v18M3 7.5h4M3 12h18M3 16.5h4M17 7.5h4M17 16.5h4"></path></svg></span>
+              <span class="vs-mcard-name">MiniMax H3</span>
+              <span class="vs-mcard-meta">7 stars</span>
+              <span class="vs-mcard-badge">Silent + effects</span>
+            </button>
+      </div>
+      <p class="vs-mcard-blurb" id="vs-mcard-blurb">Smooth, natural motion with optional built-in sound.</p></div>
+
+          <section class="vs-image" id="vs-image" aria-label="Start image">
+      <div class="vs-drop" id="vs-drop">
+        <span class="vs-drop-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8.5" cy="8.5" r="1.6"></circle><path d="M21 15l-5-5-9 9"></path></svg></span>
+        <div class="vs-drop-text">
+          <strong>Start image</strong>
+          <span>Drop a picture here, upload one, or pick from your library.</span>
+          <span class="vs-hint">JPG, PNG or WebP · up to 10 MB · at least 300px on each side</span>
+        </div>
+        <div class="vs-drop-actions">
+          <button type="button" class="vs-btn" data-action="upload"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"></path><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"></path></svg> Upload image</button>
+          <button type="button" class="vs-btn" data-action="library"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.2a1.2 1.2 0 0 1 1.2-1.2h4.6l2 2.2h9a1.2 1.2 0 0 1 1.2 1.2v9.6a1.2 1.2 0 0 1-1.2 1.2H4.2A1.2 1.2 0 0 1 3 17.8z"></path></svg> From my library</button>
+        </div>
+        <input type="file" id="vs-file" accept="image/jpeg,image/png,image/webp" hidden="">
+      </div></section>
+
+          <section class="vs-prompt">
+            <div class="vs-tpl-chip-wrap" id="vs-tpl-chip-wrap" hidden="">
+              
+            </div>
+            <div class="vs-prompt-head">
+              <label class="vs-label" for="vs-prompt-input">Motion prompt</label>
+              <span class="vs-count" id="vs-count">0 / 2000</span>
+            </div>
+            <div class="vs-pills" aria-label="Prompt helpers">
+              <button type="button" class="vs-pill" data-action="surprise"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"></path><path d="m7 7 1.5 1.5M15.5 15.5 17 17M17 7l-1.5 1.5M8.5 15.5 7 17"></path><circle cx="12" cy="12" r="2.2"></circle></svg> Surprise me</button>
+              <button type="button" class="vs-pill" data-action="clear-prompt"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="5" x2="19" y2="19"></line><line x1="19" y1="5" x2="5" y2="19"></line></svg> Clear</button>
+            </div>
+            <textarea id="vs-prompt-input" class="vs-textarea" rows="5" maxlength="2000" placeholder="Describe how the picture should move…"></textarea>
+            <div class="vs-examples" aria-label="Example prompts">
+              <span class="vs-examples-label">Try</span>
+              <button type="button" class="vs-example" data-action="example" data-i="0">Gentle drift</button><button type="button" class="vs-example" data-action="example" data-i="1">Slow push-in</button><button type="button" class="vs-example" data-action="example" data-i="2">Soft parallax</button><button type="button" class="vs-example" data-action="example" data-i="3">Water &amp; light</button>
+            </div>
+          </section>
+
+        </div>
+
+        <div class="vs-panel vs-bottom vs-glass vs-reveal" style="--i:1">
+          <section class="vs-settings" aria-label="Video settings">
+            <div class="vs-opts" id="vs-opts"><div class="vs-opt-block"><div class="vs-opt-head"><span>Aspect ratio</span><span>Output canvas</span></div><p class="vs-static">The video keeps your image's own shape.</p></div>
+        <div class="vs-opt-row">
+          <div class="vs-opt-block"><div class="vs-opt-head"><span>Duration</span><span>Clip length</span></div><div class="vs-tiles vs-tiles--2" role="radiogroup" aria-label="Duration"><button type="button" role="radio" aria-checked="true" class="vs-otile vs-otile--sm is-on" data-action="duration" data-value="5"><b>5s</b><small>12 stars</small></button><button type="button" role="radio" aria-checked="false" class="vs-otile vs-otile--sm" data-action="duration" data-value="10"><b>10s</b><small>24 stars</small></button></div></div>
+          
+        </div></div>
+            <div class="vs-bar" id="vs-bar">
+      <div class="vs-sound-control">
+        <div class="vs-sound-head">
+          <span class="vs-field-label">Sound</span>
+          <span class="vs-sound-badge-mode">Optional sound</span>
+        </div>
+        <div class="vs-segmented vs-segmented--sound" role="radiogroup" aria-label="Audio mode">
+          <button type="button" role="radio" aria-checked="true" class="vs-seg-btn is-on" data-action="audio" data-value="0">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"></polygon><line x1="16" y1="9" x2="22" y2="15"></line><line x1="22" y1="9" x2="16" y2="15"></line></svg>
+            <span>Without sound</span>
+          </button>
+          <button type="button" role="radio" aria-checked="false" class="vs-seg-btn" data-action="audio" data-value="1">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" stroke="none"></polygon><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M19 5a10 10 0 0 1 0 14"></path></svg>
+            <span>With sound</span>
+            <span class="vs-seg-tag">+6 stars</span>
+          </button>
+        </div>
+        <p class="vs-sound-explainer"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><line x1="12" y1="11" x2="12" y2="16"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg> <span>Native audio generated with video (+6 stars).</span></p>
+      </div></div>
+            <p class="vs-note" id="vs-note" aria-live="polite"></p>
+            <div class="vs-sound" id="vs-sound" hidden=""></div>
+          </section>
+
+          <div class="vs-genbar" id="vs-genbar"><button type="button" class="vs-generate" id="vs-generate" data-action="generate" disabled=""><span class="vs-generate-shine" aria-hidden="true"></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M7 3v18M17 3v18M3 7.5h4M3 12h18M3 16.5h4M17 7.5h4M17 16.5h4"></path></svg><span>Generate · 12 stars</span></button></div>
+          <p class="vs-hint vs-keyhint">Ctrl + Enter to generate</p>
+        </div>
+        </div>
+
+        <div class="vs-stage">
+          <div class="vs-preview-head">
+            <div class="vs-preview-head-left">
+              <span><i aria-hidden="true"></i> PREVIEW STAGE</span>
+              <span class="vs-stage-status-badge is-standby" id="vs-stage-status">STANDBY</span>
+            </div>
+            <small id="vs-stage-meta">Kling 3.0 · 5s · Without sound</small>
+          </div>
+          <section class="vs-result vs-reveal" id="vs-result" style="--i:2" aria-live="polite">
+    <div class="vs-canvas vs-canvas--standby" style="--ar:16 / 9;--ar-n:1.7777777777777777">
+      <span class="vs-aurora vs-aurora--a" aria-hidden="true"></span>
+      <span class="vs-aurora vs-aurora--b" aria-hidden="true"></span>
+      <div class="vs-hud-corner vs-hud-tl"></div>
+      <div class="vs-hud-corner vs-hud-tr"></div>
+      <div class="vs-hud-corner vs-hud-bl"></div>
+      <div class="vs-hud-corner vs-hud-br"></div>
+      <div class="vs-hud-top-meta">
+        <span class="vs-hud-rec"><i class="vs-rec-dot"></i> STANDBY</span>
+        <span class="vs-hud-fmt">16:9 · 5s</span>
+      </div>
+      <div class="vs-empty-inner">
+        <div class="vs-viewfinder-graphic">
+          <span class="vs-viewfinder-ring"></span>
+          <span class="vs-empty-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5.5" width="14" height="13" rx="2.5"></rect><path d="M20.5 9.2 L20.5 14.8 L16.5 12z" fill="currentColor" stroke="none"></path></svg></span>
+        </div>
+        <strong class="vs-empty-title">Cinema Viewport Ready</strong>
+        <span class="vs-empty-sub">Kling 3.0 · 5s · Without sound</span>
+        <div class="vs-empty-actions">
+          <button type="button" class="vs-btn-starter" data-action="surprise"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"></path><path d="m7 7 1.5 1.5M15.5 15.5 17 17M17 7l-1.5 1.5M8.5 15.5 7 17"></path><circle cx="12" cy="12" r="2.2"></circle></svg> Try Starter Prompt</button>
+        </div>
+      </div>
+      <div class="vs-hud-bottom-meta">
+        <span>FPS: 24</span>
+        <span>MODEL: Kling 3.0</span>
+      </div>
+    </div></section>
+          <section class="vs-stage-gallery vs-reveal" id="vs-stage-gallery" style="--i:3" aria-label="Starter Inspirations">
+    <div class="vs-gallery-bar">
+      <div class="vs-gallery-title-wrap">
+        <span class="vs-gallery-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"></path><path d="m7 7 1.5 1.5M15.5 15.5 17 17M17 7l-1.5 1.5M8.5 15.5 7 17"></path><circle cx="12" cy="12" r="2.2"></circle></svg></span>
+        <strong class="vs-gallery-heading">Starter Inspirations</strong>
+        <span class="vs-gallery-badge">11 clips</span>
+      </div>
+      <span class="vs-gallery-caption">Hover to play · Click to apply</span>
+    </div>
+    <div class="vs-gallery-strip" id="vs-gallery-strip">
+      
+        <button type="button" class="vs-gal-card" data-action="apply-template" data-tpl="video_01_tokyo_drone" title="Cinematic drone shot gliding through rain-slicked Tokyo streets at night with vibrant neon reflections">
+          <div class="vs-gal-thumb">
+            <video src="/videos/templates/video_01_tokyo_drone.mp4" poster="/videos/showcase/posters/video_01_tokyo_drone.jpg" muted="" loop="" playsinline="" preload="none"></video>
+            <span class="vs-gal-badge">16:9</span>
+            <span class="vs-gal-cat">Cinematic</span>
+          </div>
+          <div class="vs-gal-info">
+            <strong class="vs-gal-name">Neo Tokyo Night</strong>
+            <span class="vs-gal-prompt">Cinematic drone shot gliding through rain-slicked Tokyo streets at night with vibrant neon reflections</span>
+          </div>
+          <span class="vs-gal-action"> Apply</span>
+        </button>
+      
+        <button type="button" class="vs-gal-card" data-action="apply-template" data-tpl="video_02_sneaker_orbit" title="Smooth 360-degree studio orbit around a glowing futuristic sneaker hovering over dark reflective glass">
+          <div class="vs-gal-thumb">
+            <video src="/videos/templates/video_02_sneaker_orbit.mp4" poster="/videos/showcase/posters/video_02_sneaker_orbit.jpg" muted="" loop="" playsinline="" preload="none"></video>
+            <span class="vs-gal-badge">1:1</span>
+            <span class="vs-gal-cat">Product</span>
+          </div>
+          <div class="vs-gal-info">
+            <strong class="vs-gal-name">Cyber Sneaker 360</strong>
+            <span class="vs-gal-prompt">Smooth 360-degree studio orbit around a glowing futuristic sneaker hovering over dark reflective glass</span>
+          </div>
+          <span class="vs-gal-action"> Apply</span>
+        </button>
+      
+        <button type="button" class="vs-gal-card" data-action="apply-template" data-tpl="video_03_cyberpunk_portrait" title="Close-up cinematic vertical portrait in the rain with glowing cybernetic ocular details and neon bokeh">
+          <div class="vs-gal-thumb">
+            <video src="/videos/templates/video_03_cyberpunk_portrait.mp4" poster="/videos/showcase/posters/video_03_cyberpunk_portrait.jpg" muted="" loop="" playsinline="" preload="none"></video>
+            <span class="vs-gal-badge">9:16</span>
+            <span class="vs-gal-cat">People</span>
+          </div>
+          <div class="vs-gal-info">
+            <strong class="vs-gal-name">Cyberpunk Portrait</strong>
+            <span class="vs-gal-prompt">Close-up cinematic vertical portrait in the rain with glowing cybernetic ocular details and neon bokeh</span>
+          </div>
+          <span class="vs-gal-action"> Apply</span>
+        </button>
+      
+        <button type="button" class="vs-gal-card" data-action="apply-template" data-tpl="video_04_lava_macro" title="Macro slow-motion tracking shot of glowing molten volcanic lava cooling and cracking into black rock">
+          <div class="vs-gal-thumb">
+            <video src="/videos/templates/video_04_lava_macro.mp4" poster="/videos/showcase/posters/video_04_lava_macro.jpg" muted="" loop="" playsinline="" preload="none"></video>
+            <span class="vs-gal-badge">16:9</span>
+            <span class="vs-gal-cat">Nature</span>
+          </div>
+          <div class="vs-gal-info">
+            <strong class="vs-gal-name">Molten Lava Flow</strong>
+            <span class="vs-gal-prompt">Macro slow-motion tracking shot of glowing molten volcanic lava cooling and cracking into black rock</span>
+          </div>
+          <span class="vs-gal-action"> Apply</span>
+        </button>
+      
+        <button type="button" class="vs-gal-card" data-action="apply-template" data-tpl="video_05_paris_runway" title="Vertical tracking shot of a high-fashion runway model walking in fluid iridescent silk attire">
+          <div class="vs-gal-thumb">
+            <video src="/videos/templates/video_05_paris_runway.mp4" poster="/videos/showcase/posters/video_05_paris_runway.jpg" muted="" loop="" playsinline="" preload="none"></video>
+            <span class="vs-gal-badge">9:16</span>
+            <span class="vs-gal-cat">Fashion</span>
+          </div>
+          <div class="vs-gal-info">
+            <strong class="vs-gal-name">Runway Walk</strong>
+            <span class="vs-gal-prompt">Vertical tracking shot of a high-fashion runway model walking in fluid iridescent silk attire</span>
+          </div>
+          <span class="vs-gal-action"> Apply</span>
+        </button>
+      
+        <button type="button" class="vs-gal-card" data-action="apply-template" data-tpl="video_06_flame_burger" title="Close-up commercial shot of a gourmet beef burger searing on an open flame with melting cheese">
+          <div class="vs-gal-thumb">
+            <video src="/videos/templates/video_06_flame_burger.mp4" poster="/videos/showcase/posters/video_06_flame_burger.jpg" muted="" loop="" playsinline="" preload="none"></video>
+            <span class="vs-gal-badge">1:1</span>
+            <span class="vs-gal-cat">Food</span>
+          </div>
+          <div class="vs-gal-info">
+            <strong class="vs-gal-name">Flame-Grilled Burger</strong>
+            <span class="vs-gal-prompt">Close-up commercial shot of a gourmet beef burger searing on an open flame with melting cheese</span>
+          </div>
+          <span class="vs-gal-action"> Apply</span>
+        </button>
+      
+        <button type="button" class="vs-gal-card" data-action="apply-template" data-tpl="video_07_alpine_villa" title="Aerial drone sweep revealing a modern minimalist glass villa perched on a snowy mountain ridge at golden hour">
+          <div class="vs-gal-thumb">
+            <video src="/videos/templates/video_07_alpine_villa.mp4" poster="/videos/showcase/posters/video_07_alpine_villa.jpg" muted="" loop="" playsinline="" preload="none"></video>
+            <span class="vs-gal-badge">16:9</span>
+            <span class="vs-gal-cat">Architecture</span>
+          </div>
+          <div class="vs-gal-info">
+            <strong class="vs-gal-name">Alpine Glass Villa</strong>
+            <span class="vs-gal-prompt">Aerial drone sweep revealing a modern minimalist glass villa perched on a snowy mountain ridge at golden hour</span>
+          </div>
+          <span class="vs-gal-action"> Apply</span>
+        </button>
+      
+        <button type="button" class="vs-gal-card" data-action="apply-template" data-tpl="video_08_hypercar_drift" title="Dynamic chase-cam shot of a dark hypercar drifting along a wet mountain road at dusk with sparks and spray">
+          <div class="vs-gal-thumb">
+            <video src="/videos/templates/video_08_hypercar_drift.mp4" poster="/videos/showcase/posters/video_08_hypercar_drift.jpg" muted="" loop="" playsinline="" preload="none"></video>
+            <span class="vs-gal-badge">16:9</span>
+            <span class="vs-gal-cat">Vehicles</span>
+          </div>
+          <div class="vs-gal-info">
+            <strong class="vs-gal-name">Mountain Drift</strong>
+            <span class="vs-gal-prompt">Dynamic chase-cam shot of a dark hypercar drifting along a wet mountain road at dusk with sparks and spray</span>
+          </div>
+          <span class="vs-gal-action"> Apply</span>
+        </button>
+      
+        <button type="button" class="vs-gal-card" data-action="apply-template" data-tpl="video_09_anime_samurai" title="Stylized anime cinematography of a samurai standing in a bamboo grove under lightning flashes and storm rain">
+          <div class="vs-gal-thumb">
+            <video src="/videos/templates/video_09_anime_samurai.mp4" poster="/videos/showcase/posters/video_09_anime_samurai.jpg" muted="" loop="" playsinline="" preload="none"></video>
+            <span class="vs-gal-badge">16:9</span>
+            <span class="vs-gal-cat">Anime</span>
+          </div>
+          <div class="vs-gal-info">
+            <strong class="vs-gal-name">Thunder Samurai</strong>
+            <span class="vs-gal-prompt">Stylized anime cinematography of a samurai standing in a bamboo grove under lightning flashes and storm rain</span>
+          </div>
+          <span class="vs-gal-action"> Apply</span>
+        </button>
+      
+        <button type="button" class="vs-gal-card" data-action="apply-template" data-tpl="video_10_crystal_coral" title="Smooth underwater camera glide through a deep bioluminescent reef with glowing coral formations and jellyfish">
+          <div class="vs-gal-thumb">
+            <video src="/videos/templates/video_10_crystal_coral.mp4" poster="/videos/showcase/posters/video_10_crystal_coral.jpg" muted="" loop="" playsinline="" preload="none"></video>
+            <span class="vs-gal-badge">16:9</span>
+            <span class="vs-gal-cat">Nature</span>
+          </div>
+          <div class="vs-gal-info">
+            <strong class="vs-gal-name">Bioluminescent Reef</strong>
+            <span class="vs-gal-prompt">Smooth underwater camera glide through a deep bioluminescent reef with glowing coral formations and jellyfish</span>
+          </div>
+          <span class="vs-gal-action"> Apply</span>
+        </button>
+      
+        <button type="button" class="vs-gal-card" data-action="apply-template" data-tpl="video_11_espresso_pour" title="Macro slow-motion shot of rich espresso pouring into a clear glass cup, forming thick golden crema layers">
+          <div class="vs-gal-thumb">
+            <video src="/videos/templates/video_11_espresso_pour.mp4" poster="/videos/showcase/posters/video_11_espresso_pour.jpg" muted="" loop="" playsinline="" preload="none"></video>
+            <span class="vs-gal-badge">1:1</span>
+            <span class="vs-gal-cat">Food</span>
+          </div>
+          <div class="vs-gal-info">
+            <strong class="vs-gal-name">Espresso Crema Pour</strong>
+            <span class="vs-gal-prompt">Macro slow-motion shot of rich espresso pouring into a clear glass cup, forming thick golden crema layers</span>
+          </div>
+          <span class="vs-gal-action"> Apply</span>
+        </button>
+      
+    </div></section>
+          <section class="vs-recent vs-reveal" id="vs-recent" style="--i:4" aria-label="Recent videos">
+    <div class="vs-recent-head"><span class="vs-label">Recent videos</span></div>
+    <div class="vs-recent-row">
+      
+        <button type="button" class="vs-recent-item" data-action="play-recent" data-i="0" title="a finished video">
+          <video src="/videos/showcase/video_01_tokyo_drone.mp4#t=0.1" muted="" loop="" playsinline="" preload="metadata" tabindex="-1" disablepictureinpicture="" disableremoteplayback="" controlslist="nodownload noremoteplayback nofullscreen"></video>
+          <span class="vs-recent-cap">a finished video</span>
+        </button>
+    </div></section>
+        </div>
+      </div>
+    </div></div>
+    </div></div><footer id="footer-root">
+    <div class="nm-foot">
+      <div class="nm-foot-top">
+        <div class="nm-foot-brand">
+          <span class="nm-serif nm-foot-logo">Yieno</span>
+          <span class="nm-foot-tag">Where dreams wake up.</span>
+        </div>
+        <div class="nm-foot-cols">
+          
+    <div class="nm-foot-col">
+      <span class="nm-foot-title">Create</span>
+      <a class="footer-link" href="/image" data-view="image">Pictures</a><a class="footer-link" href="/video" data-view="video">Video</a><a class="footer-link" href="/sound" data-view="sound">Sound</a><a class="footer-link" href="/chat" data-view="chat">Guide</a>
+    </div>
+          
+    <div class="nm-foot-col">
+      <span class="nm-foot-title">Yours</span>
+      <a class="footer-link" href="/templates" data-view="templates">Ideas</a><a class="footer-link" href="/library" data-view="library">Dream Journal</a><a class="footer-link" href="/pricing" data-view="pricing">Stars</a>
+    </div>
+          
+    <div class="nm-foot-col">
+      <span class="nm-foot-title">Help</span>
+      <a class="footer-link" href="/help" data-view="help">How it works</a><a class="footer-link" href="/about" data-view="about">About</a><a class="footer-link" href="/contact" data-view="contact">Contact us</a><a class="footer-link" href="/docs" data-view="docs">Docs</a><a class="footer-link" href="/status" data-view="status">Status</a>
+    </div>
+          
+    <div class="nm-foot-col">
+      <span class="nm-foot-title">Small print</span>
+      <a class="footer-link" href="/privacy" data-view="privacy">Privacy</a><a class="footer-link" href="/terms" data-view="terms">Terms</a><a class="footer-link" href="/refund" data-view="refund">Refunds</a>
+    </div>
+        </div>
+      </div>
+      <p class="nm-foot-copy">© 2026 Yieno. What you make is yours.</p>
+    </div></footer>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-root" role="alert" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- Mobile bottom CTA (visible only on ≤768px) -->
+  <div class="nm-mob-cta is-hidden" id="nm-mob-cta" aria-hidden="true">
+    <div class="nm-mob-cta-copy">
+      <div class="nm-mob-cta-title">Start dreaming</div>
+      <div class="nm-mob-cta-sub">100 free stars every day, no card needed</div>
+    </div>
+    <button class="nm-mob-cta-btn" id="nm-mob-cta-btn" type="button">Start free</button>
+  </div>
+
+  <script type="module" src="/js/app.js?v=20261011_1200"></script>
+  <script type="module">
+    const btn = document.getElementById('nm-mob-cta-btn');
+    if (btn) {
+      let isAuthed = false;
+      document.addEventListener('auth:success', () => { isAuthed = true; });
+      btn.addEventListener('click', () => {
+        if (isAuthed) {
+          document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'image-create' }));
+        } else {
+          document.dispatchEvent(new CustomEvent('auth:open'));
+        }
+      });
+    }
+  </script>
+
+
+</body></html>

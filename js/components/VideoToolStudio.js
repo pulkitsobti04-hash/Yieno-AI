@@ -95,11 +95,11 @@ const STAGE_COPY = {
 
 const RELIGHT_PRESETS = [
   { id: 'golden', label: 'Golden hour', az: -60, el: 14, color: '#ffb14a', intensity: 1.7, softness: 0.4 },
-  { id: 'moon', label: 'Moonlight', az: 50, el: 38, color: '#9ec5ff', intensity: 1.2, softness: 0.55 },
+  { id: 'moon', label: 'Moonlight', az: 50, el: 38, color: '#F6E7C8', intensity: 1.2, softness: 0.55 },
   { id: 'neon', label: 'Neon pink', az: -72, el: 8, color: '#ff3df0', intensity: 1.9, softness: 0.3 },
   { id: 'rim', label: 'Studio rim', az: 140, el: 22, color: '#ffffff', intensity: 1.5, softness: 0.2 },
   { id: 'top', label: 'Dramatic top', az: 0, el: 78, color: '#fff3d6', intensity: 1.8, softness: 0.25 },
-  { id: 'soft', label: 'Soft window', az: -35, el: 20, color: '#f4f1ff', intensity: 1.2, softness: 0.85 },
+  { id: 'soft', label: 'Soft window', az: -35, el: 20, color: '#F6E7C8', intensity: 1.2, softness: 0.85 },
 ];
 
 let T = null;       // the tool being shown (TOOLS entry)
@@ -360,7 +360,7 @@ function renderOptions() {
   if (!el) return;
   const p = pricingFor();
   if (!p) { el.innerHTML = '<div class="vs-opt-skel" aria-hidden="true"><span></span><span></span><span></span></div>'; return; }
-  const priceText = (change) => { const c = credits(change); return c == null ? 'per second' : `${c} credits`; };
+  const priceText = (change) => { const c = credits(change); return c == null ? 'per second' : `${c} stars`; };
   const block = (head, tail, inner) => `<div class="vs-opt-block"><div class="vs-opt-head"><span>${head}</span><span>${tail}</span></div>${inner}</div>`;
   let html = '';
 
@@ -514,7 +514,7 @@ function generateLabel() {
   const m = missing();
   if (m.length) return `Add ${m[0]}`;
   const c = credits();
-  return c == null ? 'Unavailable' : `Generate · ${c} credits`;
+  return c == null ? 'Unavailable' : `Generate · ${c} stars`;
 }
 const generateDisabled = () => !enabled() || S.generating || S.pricing !== 'ready' || missing().length > 0 || credits() == null
   || (T.needsPrompt && !S.prompt.trim());
@@ -536,7 +536,7 @@ function renderNote() {
   const f = clip();
   if (S.pricing === 'error') text = 'Prices could not be loaded, so generating is paused.';
   else if (!enabled()) text = 'This tool is unavailable right now. Please try again later.';
-  else if (f?.status === 'ready' && seconds() != null) text = `Your clip is ${f.info.seconds.toFixed(1)}s and is priced as ${seconds()}s. The exact credits are on the button; if it fails, they are refunded.`;
+  else if (f?.status === 'ready' && seconds() != null) text = `Your clip is ${f.info.seconds.toFixed(1)}s and is priced as ${seconds()}s. The exact stars are on the button; if it fails, they are refunded.`;
   else text = `Priced per second of your clip (${videoToolLimits().minSeconds}–${videoToolLimits().maxSeconds} seconds). Upload it to see the exact price.`;
   if (S.toolId === 'lip-sync') text += ' The face should be clear and facing the camera.';
   el.textContent = text;
@@ -564,7 +564,7 @@ function renderResult() {
           <p class="vs-progress-text" id="vs-progress-text">${STAGE_COPY.queued}</p>
           <div class="vs-progress-bar"><span id="vs-progress-fill" style="width:6%"></span></div>
           <ol class="vs-steps" id="vs-steps">${steps.map(([k, label]) => `<li data-step="${k}">${label}</li>`).join('')}</ol>
-          <p class="vs-hint">Elapsed <span id="vs-elapsed">0s</span> · usually a few minutes. You can leave this page open. If it fails, your credits are refunded.</p>
+          <p class="vs-hint">Elapsed <span id="vs-elapsed">0s</span> · usually a few minutes. You can leave this page open. If it fails, your stars are refunded.</p>
         </div>
       </div>`;
     updateProgress();
@@ -727,7 +727,7 @@ async function generate() {
     });
     if (out && S === mine) {
       mine.result = { url: out.videoUrl, summary };
-      toast('success', 'Your clip is ready', `${T.title} · ${out.credits_deducted ?? spent} credits used.`);
+      toast('success', 'Your clip is ready', `${T.title} · ${out.credits_deducted ?? spent} stars used.`);
     }
   } catch (err) {
     if (S !== mine) return;
@@ -735,7 +735,7 @@ async function generate() {
     else if (err?.status === 402) showOutOfCreditsModal();
     else if (err?.status === 429 || err?.timedOut) toast('info', err.timedOut ? 'Still working' : 'Please wait', err.error || 'Please wait before starting another video.');
     else {
-      mine.error = err?.error || err?.message || 'Something went wrong. Any credits taken have been refunded.';
+      mine.error = err?.error || err?.message || 'Something went wrong. Any stars taken have been refunded.';
       toast('error', 'Generation failed', mine.error);
     }
   } finally {
@@ -875,7 +875,7 @@ export function mountVideoToolStudio(container, tool) {
 
   container.innerHTML = buildToolPageShell({
     eyebrow: 'Video', title: T.title, sub: T.sub, bodyId: 'vs-body',
-    metaLine: `Credits: <span class="js-tool-cost-label" data-tool="${id}">${esc(videoToolFromLabel(id))}</span> · priced per second of your clip`,
+    metaLine: `Stars: <span class="js-tool-cost-label" data-tool="${id}">${esc(videoToolFromLabel(id))}</span> · priced per second of your clip`,
   });
   bindToolPageBack(container, 'video');
   container.querySelector('#vs-body').innerHTML = skeleton();

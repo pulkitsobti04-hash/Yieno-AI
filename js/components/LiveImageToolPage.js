@@ -5,6 +5,7 @@
 import { transformImage, getEditQualityPricing, isRefinableImageUrl, uploadEditSourceImage } from '../services/novaApi.js';
 import { buildToolPageShell, bindToolPageBack } from './ToolPageShell.js';
 import { icon } from '../services/icons.js';
+import { toolsForSection } from '../services/toolsConfig.js';
 import { refreshCredits } from './HeaderPanel.js';
 import { showOutOfCreditsModal } from '../services/creditsModal.js';
 import { synthesisHudHTML, startSynthesisTimer, stopSynthesisTimer } from '../services/synthesisHud.js';
@@ -80,7 +81,7 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
 
   container.innerHTML = buildToolPageShell({
     eyebrow: 'Image Studio',
-    title: `${config.title}.`,
+    title: config.title,
     sub: `${config.tagline}`,
     metaLine: 'AI image transformation · Instant rendering · PNG output',
     bodyId: 'mode-workspace',
@@ -136,7 +137,7 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
 
   function creditButtonText() {
     const cost = tierCost(selectedQuality);
-    return `Transform Image — ${cost} credit${cost > 1 ? 's' : ''}`;
+    return `Transform Image — ${cost} star${cost > 1 ? 's' : ''}`;
   }
 
   root.innerHTML = `
@@ -204,7 +205,7 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
             ${QUALITY_TIERS.map(t => `
               <button class="aspect-chip${t.id === selectedQuality ? ' active' : ''}" data-quality="${t.id}" type="button" role="radio" aria-checked="${t.id === selectedQuality}">
                 <span class="aspect-chip-ratio">${t.label}</span>
-                <span class="aspect-chip-sub" data-quality-cost="${t.id}">${tierCost(t.id)} credit${tierCost(t.id) > 1 ? 's' : ''}</span>
+                <span class="aspect-chip-sub" data-quality-cost="${t.id}">${tierCost(t.id)} star${tierCost(t.id) > 1 ? 's' : ''}</span>
               </button>`).join('')}
           </div>
         </div>
@@ -216,7 +217,7 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
             <label class="image-field-label">2. Transformation Instruction</label>
             <div style="display: flex; align-items: center; gap: 8px;">
               <span class="image-keyboard-badge" title="Press Ctrl+Enter or Cmd+Enter to transform">⌘/Ctrl + ↵</span>
-              <span class="image-field-hint" id="transform-cost-hint">${tierCost(selectedQuality)} credit${tierCost(selectedQuality) > 1 ? 's' : ''}</span>
+              <span class="image-field-hint" id="transform-cost-hint">${tierCost(selectedQuality)} star${tierCost(selectedQuality) > 1 ? 's' : ''}</span>
             </div>
           </div>
           <textarea class="prompt-textarea" id="transform-prompt-input" placeholder="${config.placeholder} (Press Ctrl+Enter to transform)" rows="3" ${promptMaxlengthAttr()}></textarea>
@@ -279,7 +280,7 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
     const hint = root.querySelector('#transform-cost-hint');
     if (hint) {
       const cost = tierCost(selectedQuality);
-      hint.textContent = `${cost} credit${cost > 1 ? 's' : ''}`;
+      hint.textContent = `${cost} star${cost > 1 ? 's' : ''}`;
     }
     if (!isProcessing) generateBtn.innerHTML = `<span class="nm-surge" aria-hidden="true"></span>${icon('zap', 16)} ${creditButtonText()}`;
   }
@@ -303,7 +304,7 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
     qualityPricing = pricing;
     root.querySelectorAll('#quality-picker [data-quality-cost]').forEach(el => {
       const cost = tierCost(el.dataset.qualityCost);
-      el.textContent = `${cost} credit${cost > 1 ? 's' : ''}`;
+      el.textContent = `${cost} star${cost > 1 ? 's' : ''}`;
     });
     refreshCostDisplay();
   }).catch((err) => {

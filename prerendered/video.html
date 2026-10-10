@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="UTF-8">
+  <!-- Bare module specifiers can't resolve without a bundler; this must stay before every module script. -->
+  <script type="importmap">{"imports":{"lottie-web":"/js/vendor/lottie-global.js"}}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Generate video from text or a picture, direct the camera, edit footage, match motion and lips, and re-light a clip. Seven video models, with the credit cost shown before you generate.">
+  <title>Video — Yieno AI</title>
+  <link rel="canonical" href="https://yieno-ai.vercel.app/video">
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.json?v=20260809">
+  <meta name="theme-color" content="#07080F">
+  <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Yieno AI">
+  <meta property="og:title" content="Video — Yieno AI">
+  <meta property="og:description" content="Generate video from text or a picture, direct the camera, edit footage, match motion and lips, and re-light a clip. Seven video models, with the credit cost shown before you generate.">
+  <meta property="og:url" content="https://yieno-ai.vercel.app/video">
+  <meta property="og:image" content="https://yieno-ai.vercel.app/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Video — Yieno AI">
+  <meta name="twitter:description" content="Generate video from text or a picture, direct the camera, edit footage, match motion and lips, and re-light a clip. Seven video models, with the credit cost shown before you generate.">
+  <meta name="twitter:image" content="https://yieno-ai.vercel.app/og-image.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600&amp;family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+
+  <!-- defer: parallel fetch without blocking parsing -->
+  <script defer="" src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script defer="" src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie.min.js"></script>
+  <script defer="" src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script defer="" src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+  <script defer="" src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <link rel="stylesheet" href="/css/styles.css?v=20261011_1200">
+  <link rel="stylesheet" href="/css/yieno.css?v=20261011_1200">
+  <link rel="stylesheet" href="/css/yieno-pages.css?v=20261011_1200">
+  <link rel="stylesheet" href="/css/yieno-info.css?v=20261011_1200">
+  <link rel="stylesheet" href="/css/yieno-hubs.css?v=20261011_1200">
+  <link rel="stylesheet" href="/css/yieno-tools.css?v=20261011_1200">
+</head>
+<body style="">
+  <canvas id="nm-trail" aria-hidden="true"></canvas>
+  <div class="noise-overlay" aria-hidden="true"></div>
+
+  <div class="nm-field" id="nm-field" aria-hidden="true">
+    <div class="nm-field-fallback"></div>
+  <div class="nm-stars" aria-hidden="true"><span class="nm-star" style="left: 90.44%; top: 29.76%; width: 1.5px; height: 1.5px; animation-delay: 0.52s; animation-duration: 4.14s;"></span><span class="nm-star" style="left: 32.74%; top: 80.24%; width: 1.5px; height: 1.5px; animation-delay: 1.69s; animation-duration: 6.09s;"></span><span class="nm-star" style="left: 51.9%; top: 29.8%; width: 2.5px; height: 2.5px; animation-delay: 2.27s; animation-duration: 5.22s;"></span><span class="nm-star" style="left: 81.24%; top: 11.76%; width: 1.5px; height: 1.5px; animation-delay: 3.9s; animation-duration: 3.19s;"></span><span class="nm-star" style="left: 54.1%; top: 59.46%; width: 1.5px; height: 1.5px; animation-delay: 3.27s; animation-duration: 6.68s;"></span><span class="nm-star" style="left: 3.8%; top: 6.24%; width: 1.5px; height: 1.5px; animation-delay: 2.04s; animation-duration: 7.33s; background: rgb(242, 200, 121);"></span><span class="nm-star" style="left: 63.7%; top: 85.42%; width: 1.5px; height: 1.5px; animation-delay: 1.87s; animation-duration: 6.83s;"></span><span class="nm-star" style="left: 67.11%; top: 30.35%; width: 1.5px; height: 1.5px; animation-delay: 4.43s; animation-duration: 6.84s;"></span><span class="nm-star" style="left: 47.38%; top: 74.35%; width: 1.5px; height: 1.5px; animation-delay: 1.39s; animation-duration: 4.02s;"></span><span class="nm-star" style="left: 37.83%; top: 50.75%; width: 1.5px; height: 1.5px; animation-delay: 4.42s; animation-duration: 5.05s;"></span><span class="nm-star" style="left: 71.8%; top: 92.9%; width: 1.5px; height: 1.5px; animation-delay: 0.17s; animation-duration: 6.59s;"></span><span class="nm-star" style="left: 82.62%; top: 34.12%; width: 1.5px; height: 1.5px; animation-delay: 0.33s; animation-duration: 5.3s;"></span><span class="nm-star" style="left: 3.62%; top: 7.75%; width: 1.5px; height: 1.5px; animation-delay: 1.55s; animation-duration: 7.86s;"></span><span class="nm-star" style="left: 68.15%; top: 47.12%; width: 1.5px; height: 1.5px; animation-delay: 0.5s; animation-duration: 5.92s;"></span><span class="nm-star" style="left: 9.52%; top: 85.57%; width: 2.5px; height: 2.5px; animation-delay: 3.85s; animation-duration: 6.16s; background: rgb(242, 200, 121);"></span><span class="nm-star" style="left: 61.08%; top: 56.42%; width: 2.5px; height: 2.5px; animation-delay: 3.27s; animation-duration: 5.24s;"></span><span class="nm-star" style="left: 56.16%; top: 93.01%; width: 1.5px; height: 1.5px; animation-delay: 0.41s; animation-duration: 4.83s;"></span><span class="nm-star" style="left: 28.09%; top: 28.68%; width: 1.5px; height: 1.5px; animation-delay: 1.96s; animation-duration: 6.6s;"></span><span class="nm-star" style="left: 10.21%; top: 96.75%; width: 1.5px; height: 1.5px; animation-delay: 4.56s; animation-duration: 7.21s;"></span><span class="nm-star" style="left: 35.85%; top: 30.56%; width: 1.5px; height: 1.5px; animation-delay: 4.9s; animation-duration: 3.33s;"></span><span class="nm-star" style="left: 38.33%; top: 63.45%; width: 1.5px; height: 1.5px; animation-delay: 4.64s; animation-duration: 6.63s;"></span><span class="nm-star" style="left: 51.01%; top: 28.75%; width: 1.5px; height: 1.5px; animation-delay: 0.45s; animation-duration: 3.77s;"></span><span class="nm-star" style="left: 7.2%; top: 59.78%; width: 1.5px; height: 1.5px; animation-delay: 3.98s; animation-duration: 6.41s;"></span><span class="nm-star" style="left: 40.24%; top: 89.9%; width: 1.5px; height: 1.5px; animation-delay: 1.91s; animation-duration: 6.24s;"></span><span class="nm-star" style="left: 83.47%; top: 52.41%; width: 1.5px; height: 1.5px; animation-delay: 0.91s; animation-duration: 4.9s;"></span><span class="nm-star" style="left: 70.21%; top: 80.67%; width: 1.5px; height: 1.5px; animation-delay: 2.64s; animation-duration: 4.08s;"></span><span class="nm-star" style="left: 33.81%; top: 8%; width: 1.5px; height: 1.5px; animation-delay: 3.77s; animation-duration: 5.43s;"></span><span class="nm-star" style="left: 7.6%; top: 67.75%; width: 1.5px; height: 1.5px; animation-delay: 0.96s; animation-duration: 5.62s;"></span><span class="nm-star" style="left: 24.9%; top: 93.23%; width: 1.5px; height: 1.5px; animation-delay: 0.89s; animation-duration: 6.33s;"></span><span class="nm-star" style="left: 19.05%; top: 17.78%; width: 2.5px; height: 2.5px; animation-delay: 0.21s; animation-duration: 4.21s; background: rgb(242, 200, 121);"></span><span class="nm-star" style="left: 23.39%; top: 74.74%; width: 2.5px; height: 2.5px; animation-delay: 0.59s; animation-duration: 5.93s;"></span><span class="nm-star" style="left: 71.25%; top: 97.45%; width: 2.5px; height: 2.5px; animation-delay: 3.71s; animation-duration: 3.16s;"></span><span class="nm-star" style="left: 95.96%; top: 19.22%; width: 1.5px; height: 1.5px; animation-delay: 1.23s; animation-duration: 7.56s;"></span><span class="nm-star" style="left: 30.85%; top: 73.41%; width: 1.5px; height: 1.5px; animation-delay: 4.81s; animation-duration: 5.81s;"></span><span class="nm-star" style="left: 9.26%; top: 93.33%; width: 1.5px; height: 1.5px; animation-delay: 1.12s; animation-duration: 4.57s; background: rgb(242, 200, 121);"></span><span class="nm-star" style="left: 64.53%; top: 12.33%; width: 1.5px; height: 1.5px; animation-delay: 1.83s; animation-duration: 5.51s;"></span><span class="nm-star" style="left: 29.98%; top: 63.74%; width: 1.5px; height: 1.5px; animation-delay: 3.61s; animation-duration: 5.28s;"></span><span class="nm-star" style="left: 38.95%; top: 80.89%; width: 1.5px; height: 1.5px; animation-delay: 3.12s; animation-duration: 5.57s;"></span><span class="nm-star" style="left: 24.77%; top: 97.11%; width: 1.5px; height: 1.5px; animation-delay: 2.02s; animation-duration: 3.03s; background: rgb(242, 200, 121);"></span><span class="nm-star" style="left: 20.77%; top: 45.74%; width: 1.5px; height: 1.5px; animation-delay: 1.99s; animation-duration: 4.34s;"></span><span class="nm-star" style="left: 60.3%; top: 60.11%; width: 2.5px; height: 2.5px; animation-delay: 4.69s; animation-duration: 6.15s;"></span><span class="nm-star" style="left: 76.67%; top: 73.55%; width: 2.5px; height: 2.5px; animation-delay: 1.79s; animation-duration: 5.14s;"></span><span class="nm-star" style="left: 3.24%; top: 19.4%; width: 1.5px; height: 1.5px; animation-delay: 4.96s; animation-duration: 7.98s;"></span><span class="nm-star" style="left: 73.32%; top: 31%; width: 1.5px; height: 1.5px; animation-delay: 0.85s; animation-duration: 6.32s;"></span><span class="nm-star" style="left: 20.25%; top: 41.66%; width: 1.5px; height: 1.5px; animation-delay: 1.15s; animation-duration: 6.83s; background: rgb(242, 200, 121);"></span><span class="nm-star" style="left: 77.36%; top: 84.74%; width: 1.5px; height: 1.5px; animation-delay: 2.51s; animation-duration: 6.2s;"></span><span class="nm-star" style="left: 78%; top: 93.55%; width: 1.5px; height: 1.5px; animation-delay: 1.6s; animation-duration: 6.07s; background: rgb(242, 200, 121);"></span><span class="nm-star" style="left: 55.49%; top: 1.44%; width: 1.5px; height: 1.5px; animation-delay: 0.08s; animation-duration: 3.11s;"></span><span class="nm-star" style="left: 43.16%; top: 41.73%; width: 1.5px; height: 1.5px; animation-delay: 4.64s; animation-duration: 4s;"></span><span class="nm-star" style="left: 74.35%; top: 47.77%; width: 1.5px; height: 1.5px; animation-delay: 1.92s; animation-duration: 5.4s;"></span><span class="nm-star" style="left: 82.39%; top: 52.88%; width: 1.5px; height: 1.5px; animation-delay: 3.61s; animation-duration: 3.97s;"></span><span class="nm-star" style="left: 0.62%; top: 90.4%; width: 1.5px; height: 1.5px; animation-delay: 1.35s; animation-duration: 6.39s;"></span><span class="nm-star" style="left: 62.37%; top: 93.66%; width: 1.5px; height: 1.5px; animation-delay: 1.83s; animation-duration: 4.31s;"></span><span class="nm-star" style="left: 0.96%; top: 95.99%; width: 1.5px; height: 1.5px; animation-delay: 1.71s; animation-duration: 4.41s;"></span><span class="nm-star" style="left: 49.75%; top: 30.73%; width: 1.5px; height: 1.5px; animation-delay: 2.65s; animation-duration: 3.36s; background: rgb(242, 200, 121);"></span><span class="nm-star" style="left: 42.05%; top: 31.21%; width: 2.5px; height: 2.5px; animation-delay: 1.33s; animation-duration: 7.81s;"></span><span class="nm-star" style="left: 11.2%; top: 30.77%; width: 1.5px; height: 1.5px; animation-delay: 4.4s; animation-duration: 4.44s;"></span><span class="nm-star" style="left: 90.54%; top: 62.73%; width: 2.5px; height: 2.5px; animation-delay: 3.53s; animation-duration: 4.91s; background: rgb(242, 200, 121);"></span><span class="nm-star" style="left: 13.4%; top: 60.43%; width: 1.5px; height: 1.5px; animation-delay: 0.4s; animation-duration: 5.89s;"></span><span class="nm-star" style="left: 13.11%; top: 57.21%; width: 1.5px; height: 1.5px; animation-delay: 1.67s; animation-duration: 4.05s;"></span><span class="nm-star" style="left: 23%; top: 86.39%; width: 2.5px; height: 2.5px; animation-delay: 4s; animation-duration: 6.05s; background: rgb(242, 200, 121);"></span><span class="nm-star" style="left: 76.42%; top: 81.32%; width: 1.5px; height: 1.5px; animation-delay: 4.06s; animation-duration: 3.56s;"></span><span class="nm-star" style="left: 6.68%; top: 75.32%; width: 1.5px; height: 1.5px; animation-delay: 3.52s; animation-duration: 3.24s;"></span><span class="nm-star" style="left: 47.13%; top: 1.73%; width: 2.5px; height: 2.5px; animation-delay: 4.05s; animation-duration: 6.77s;"></span></div></div>
+
+  <div id="app">
+    <div id="auth-portal-root"></div>
+
+    <div id="main-app" style="display: block; opacity: 1;">
+      <div id="header-root" data-last-stars="100" class="nm-header-blur">
+    <nav class="nm-navbar" role="navigation" aria-label="Site">
+      <a class="nm-logo" id="nm-logo" href="/" data-view="discovery" aria-label="Yieno AI home">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" stroke="#EDEAF6" stroke-width="1.5" stroke-linejoin="round"></path><path d="M17 3.5l.6 1.4 1.4.6-1.4.6L17 7.5l-.6-1.4-1.4-.6 1.4-.6z" fill="#F2C879"></path></svg>
+        <span class="nm-serif">Yieno</span>
+      </a>
+
+      
+    <nav class="nm-navlinks nm-navbar-links" aria-label="Main">
+      <a class="nm-navbar-link" href="/" data-view="discovery">Home</a><a class="nm-navbar-link active" href="/studio" data-view="studio" aria-current="page">Studio</a><a class="nm-navbar-link" href="/templates" data-view="templates">Ideas</a><a class="nm-navbar-link" href="/library" data-view="library">Dream Journal</a><a class="nm-navbar-link" href="/pricing" data-view="pricing">Stars</a>
+    </nav>
+
+      <div class="nm-nav-right">
+        
+    <div class="nm-lang-switcher" id="nm-lang-wrap">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+      <div id="nm-lang-select-mount"><div class="nm-select nm-select--compact" role="listbox" aria-label="Select language" aria-expanded="false">
+    <button type="button" class="nm-select-trigger" aria-haspopup="listbox">
+      <span class="nm-select-trigger-label">EN</span>
+      <svg class="nm-select-trigger-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+    </button>
+    <div class="nm-select-listbox">
+      <div class="nm-select-option highlighted" role="option" data-value="en" aria-selected="true">
+        EN
+      </div>
+      <div class="nm-select-option" role="option" data-value="hi" aria-selected="false">
+        HI
+      </div>
+      <div class="nm-select-option" role="option" data-value="es" aria-selected="false">
+        ES
+      </div>
+      <div class="nm-select-option" role="option" data-value="fr" aria-selected="false">
+        FR
+      </div>
+      <div class="nm-select-option" role="option" data-value="de" aria-selected="false">
+        DE
+      </div>
+      <div class="nm-select-option" role="option" data-value="ja" aria-selected="false">
+        JA
+      </div></div></div></div>
+    </div>
+        
+    <div class="nm-credits-pill-wrap">
+      <button class="nm-credits-pill" id="nm-credits-pill" type="button" aria-haspopup="true" aria-expanded="false" aria-label="100 stars left. Get more stars">
+        <span class="nm-star-glyph" aria-hidden="true">✦</span>
+        <span id="nm-credits-text"><span id="nm-credits-num" data-nm-count="100">100</span></span>
+      </button>
+      <div class="nm-credits-popover" id="nm-credits-popover" role="dialog" aria-label="Stars balance and costs">
+    <div class="nm-credits-pop-plan"><span class="nm-star-glyph">✦</span> 100 stars left</div>
+    <div class="nm-credits-pop-divider"></div>
+    <div class="nm-credits-pop-row"><span>Create Image</span><strong>1 ✦</strong></div><div class="nm-credits-pop-row"><span>Change Background</span><strong>2 ✦</strong></div><div class="nm-credits-pop-row"><span>Upscale</span><strong>3 ✦</strong></div><div class="nm-credits-pop-row"><span>Face Swap</span><strong>3 ✦</strong></div><div class="nm-credits-pop-row"><span>Create Music</span><strong>2 ✦</strong></div><div class="nm-credits-pop-row"><span>Text to Speech</span><strong>2 ✦</strong></div><div class="nm-credits-pop-row"><span>Sound Effects</span><strong>1 ✦</strong></div><div class="nm-credits-pop-row"><span>Guide (chat)</span><strong>Free</strong></div>
+    <div class="nm-credits-pop-row"><span>Video</span><strong>by model</strong></div>
+    <div class="nm-credits-pop-reset">Your balance is topped up to 100 stars every day at 5:30 AM IST (midnight UTC). The exact cost is always shown before you create.</div>
+    <a class="nm-credits-pop-link" href="/pricing" data-view="pricing">Get more stars →</a></div>
+    </div>
+        <span class="nm-auth-slot" id="nm-auth-slot">
+    <button class="nm-login-btn" id="nm-login-btn" type="button">Sign in</button>
+    <button class="nm-d-btn nm-d-btn--gold nm-nav-start" id="nm-start-btn" type="button">Start dreaming</button></span>
+        <button class="nm-hamburger" id="nm-hamburger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nm-mobile-drawer">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </nav>
+    <div class="nm-drawer-backdrop" id="nm-drawer-backdrop" aria-hidden="true"></div>
+    
+    <div class="nm-mobile-drawer" id="nm-mobile-drawer" aria-label="Mobile navigation" aria-hidden="true">
+      <a class="nm-mobile-link" href="/" data-view="discovery">Home</a><a class="nm-mobile-link active" href="/studio" data-view="studio" aria-current="page">Studio</a><a class="nm-mobile-link" href="/templates" data-view="templates">Ideas</a><a class="nm-mobile-link" href="/library" data-view="library">Dream Journal</a><a class="nm-mobile-link" href="/pricing" data-view="pricing">Stars</a>
+      <div class="nm-mobile-sep" aria-hidden="true"></div>
+      <a class="nm-mobile-link" href="/image" data-view="image"><span class="nm-mobile-glyph" aria-hidden="true">◐</span>Pictures</a><a class="nm-mobile-link active" href="/video" data-view="video" aria-current="page"><span class="nm-mobile-glyph" aria-hidden="true">▷</span>Video</a><a class="nm-mobile-link" href="/sound" data-view="sound"><span class="nm-mobile-glyph" aria-hidden="true">♪</span>Sound</a><a class="nm-mobile-link" href="/chat" data-view="chat"><span class="nm-mobile-glyph" aria-hidden="true">✧</span>Guide</a><a class="nm-mobile-link" href="/account" data-view="settings"><span class="nm-mobile-glyph" aria-hidden="true">○</span>Account</a>
+      <div class="nm-drawer-bottom">
+        <div class="nm-drawer-credits-bar" aria-hidden="true">
+          <div class="nm-drawer-credits-fill" style="width:100%"></div>
+        </div>
+        <span class="nm-drawer-credits-text"><span class="nm-star-glyph">✦</span> 100 stars left</span>
+        <button class="nm-drawer-upgrade-btn" id="nm-drawer-upgrade" type="button">Get more stars →</button>
+      </div>
+    </div></div>
+      <div id="nm-app-shell">
+        <div id="sidebar-root">
+    <aside class="nm-rail" id="nm-rail" aria-label="Studio">
+      
+        <div class="nm-rail-group">
+          <span class="nm-rail-group-label">Create</span>
+          
+    <a class="nm-rail-item" href="/studio" data-view="studio">
+      <span class="nm-rail-icon" aria-hidden="true">◇</span>
+      <span class="nm-rail-label">Studio</span>
+    </a>
+    <a class="nm-rail-item" href="/image" data-view="image">
+      <span class="nm-rail-icon" aria-hidden="true">◐</span>
+      <span class="nm-rail-label">Pictures</span>
+    </a>
+    <a class="nm-rail-item active" href="/video" data-view="video" aria-current="page">
+      <span class="nm-rail-icon" aria-hidden="true">▷</span>
+      <span class="nm-rail-label">Video</span>
+    </a>
+    <a class="nm-rail-item" href="/sound" data-view="sound">
+      <span class="nm-rail-icon" aria-hidden="true">♪</span>
+      <span class="nm-rail-label">Sound</span>
+    </a>
+    <a class="nm-rail-item" href="/chat" data-view="chat">
+      <span class="nm-rail-icon" aria-hidden="true">✧</span>
+      <span class="nm-rail-label">Guide</span>
+    </a>
+        </div>
+        <div class="nm-rail-group">
+          <span class="nm-rail-group-label">Yours</span>
+          
+    <a class="nm-rail-item" href="/library" data-view="library">
+      <span class="nm-rail-icon" aria-hidden="true">☾</span>
+      <span class="nm-rail-label">Dream Journal</span>
+    </a>
+    <a class="nm-rail-item" href="/templates" data-view="templates">
+      <span class="nm-rail-icon" aria-hidden="true">❖</span>
+      <span class="nm-rail-label">Ideas</span>
+    </a>
+        </div>
+        <div class="nm-rail-group">
+          <span class="nm-rail-group-label">Account</span>
+          
+    <a class="nm-rail-item" href="/account" data-view="settings">
+      <span class="nm-rail-icon" aria-hidden="true">○</span>
+      <span class="nm-rail-label">Account</span>
+    </a>
+    <a class="nm-rail-item" href="/pricing" data-view="pricing">
+      <span class="nm-rail-icon" aria-hidden="true">✦</span>
+      <span class="nm-rail-label">Get stars</span>
+    </a>
+        </div>
+      <div class="nm-rail-card" id="nm-rail-card">
+    <span class="nm-rail-card-line"><span class="nm-star-glyph">✦</span> <span id="nm-rail-stars">100</span> stars left</span>
+    <span class="nm-rail-card-sub">Topped up to 100 every day at 5:30 AM IST (midnight UTC).</span>
+    <a class="nm-rail-card-link" href="/pricing" data-view="pricing">Get more stars →</a></div>
+    </aside></div>
+        <main id="content-area" style="">
+        <div id="view-discovery" style="display: none;"></div>
+        <div id="view-studio" style="display:none"></div>
+        <div id="view-image" style="display:none"></div>
+        <div id="view-video" style="display: block;">
+  <div class="nm-dsn nm-d-main vl-gallery-hub">
+    <section class="nm-hub-hero nm-hub-hero--video">
+      <div class="nm-ho-media" aria-hidden="true">
+        <img src="/videos/showcase/posters/video_01_tokyo_drone.jpg" alt="" decoding="async">
+        
+        <div class="nm-ho-media-shade"></div>
+      </div>
+      <span class="nm-d-badge" style="right:18px;top:18px">Sample video</span>
+      <div class="nm-hub-hero-copy nm-rise" style="position:relative">
+        <span class="nm-d-eyebrow">Video</span>
+        <h1 class="nm-d-h1 nm-d-h1--xl">Let it <span class="nm-d-gold-i">breathe.</span></h1>
+        <p class="nm-d-lead" style="color:#E4DDF0">A still picture is a memory. A moving one feels like being there again. Turn words or photos into short scenes — with sound, if you like.</p>
+        <div class="nm-d-chips" style="gap:10px;margin-top:6px">
+          <a class="nm-d-btn nm-d-btn--gold" href="/video/text" data-view="video-text">Make something move</a>
+          <a class="nm-d-btn" href="/video/image" data-view="video-image">Bring a photo to life</a>
+        </div>
+      </div>
+    </section>
+
+    <h2 class="nm-d-h3 nm-hub-h">Choose a tool</h2>
+    <div class="nm-tools">
+      
+        <a class="nm-d-card nm-rv is-in nm-rv--css" href="/video/text" data-view="video-text" data-nm-rv-bound="1">
+          <div class="nm-d-card-art" style="aspect-ratio:16/9">
+            <img class="nm-ken" src="/videos/showcase/posters/video_01_tokyo_drone.jpg" alt="" loading="lazy" decoding="async">
+            <span class="nm-tool-play" aria-hidden="true">▶</span>
+          </div>
+          <div class="nm-d-card-body">
+            <div class="nm-d-card-row"><span class="nm-d-card-title">Text to Video</span><span class="nm-d-card-cost"><span class="js-v-stars">from 7 ✦</span></span></div>
+            <span class="nm-d-card-line">Describe a scene. Watch it play.</span>
+          </div>
+        </a>
+        <a class="nm-d-card nm-rv is-in nm-rv--css" href="/video/image" data-view="video-image" data-nm-rv-bound="1">
+          <div class="nm-d-card-art" style="aspect-ratio:16/9">
+            <img class="nm-ken" src="/videos/showcase/posters/video_03_cyberpunk_portrait.jpg" alt="" loading="lazy" decoding="async">
+            <span class="nm-tool-play" aria-hidden="true">▶</span>
+          </div>
+          <div class="nm-d-card-body">
+            <div class="nm-d-card-row"><span class="nm-d-card-title">Image to Video</span><span class="nm-d-card-cost"><span class="js-v-stars">from 7 ✦</span></span></div>
+            <span class="nm-d-card-line">Your photo takes its first breath.</span>
+          </div>
+        </a>
+        <a class="nm-d-card nm-rv is-in nm-rv--css" href="/video/smart-shot" data-view="video-smart-shot" data-nm-rv-bound="1">
+          <div class="nm-d-card-art" style="aspect-ratio:16/9">
+            <img class="nm-ken" src="/videos/showcase/posters/video_08_hypercar_drift.jpg" alt="" loading="lazy" decoding="async">
+            <span class="nm-tool-play" aria-hidden="true">▶</span>
+          </div>
+          <div class="nm-d-card-body">
+            <div class="nm-d-card-row"><span class="nm-d-card-title">Smart Shot</span><span class="nm-d-card-cost"><span class="js-v-stars">from 7 ✦</span></span></div>
+            <span class="nm-d-card-line">Choose how the camera moves — closer, around, above.</span>
+          </div>
+        </a>
+        <a class="nm-d-card nm-rv is-in nm-rv--css" href="/video/edit" data-view="video-edit" data-nm-rv-bound="1">
+          <div class="nm-d-card-art" style="aspect-ratio:16/9">
+            <img class="nm-ken" src="/videos/showcase/posters/video_02_sneaker_orbit.jpg" alt="" loading="lazy" decoding="async">
+            <span class="nm-tool-play" aria-hidden="true">▶</span>
+          </div>
+          <div class="nm-d-card-body">
+            <div class="nm-d-card-row"><span class="nm-d-card-title">Edit Video</span><span class="nm-d-card-cost"><span class="js-t-stars" data-tool="edit-video">from 10 ✦</span></span></div>
+            <span class="nm-d-card-line">Change an outfit, the weather, or the whole look.</span>
+          </div>
+        </a>
+        <a class="nm-d-card nm-rv is-in" href="/video/motion" data-view="video-motion" data-nm-rv-bound="1">
+          <div class="nm-d-card-art" style="aspect-ratio:16/9">
+            <img class="nm-ken" src="/videos/showcase/posters/video_05_paris_runway.jpg" alt="" loading="lazy" decoding="async">
+            <span class="nm-tool-play" aria-hidden="true">▶</span>
+          </div>
+          <div class="nm-d-card-body">
+            <div class="nm-d-card-row"><span class="nm-d-card-title">Motion Sync</span><span class="nm-d-card-cost"><span class="js-t-stars" data-tool="motion-sync">from 7 ✦</span></span></div>
+            <span class="nm-d-card-line">Make the person in your photo move like the video you love.</span>
+          </div>
+        </a>
+        <a class="nm-d-card nm-rv is-in" href="/video/lip-sync" data-view="video-lip-sync" data-nm-rv-bound="1">
+          <div class="nm-d-card-art" style="aspect-ratio:16/9">
+            <img class="nm-ken" src="/videos/showcase/posters/video_09_anime_samurai.jpg" alt="" loading="lazy" decoding="async">
+            <span class="nm-tool-play" aria-hidden="true">▶</span>
+          </div>
+          <div class="nm-d-card-body">
+            <div class="nm-d-card-row"><span class="nm-d-card-title">Lip Sync</span><span class="nm-d-card-cost"><span class="js-t-stars" data-tool="lip-sync">from 5 ✦</span></span></div>
+            <span class="nm-d-card-line">Your voice, their lips. A clip that speaks your words.</span>
+          </div>
+        </a>
+        <a class="nm-d-card nm-rv is-in" href="/video/relight" data-view="video-relight" data-nm-rv-bound="1">
+          <div class="nm-d-card-art" style="aspect-ratio:16/9">
+            <img class="nm-ken" src="/videos/showcase/posters/video_07_alpine_villa.jpg" alt="" loading="lazy" decoding="async">
+            <span class="nm-tool-play" aria-hidden="true">▶</span>
+          </div>
+          <div class="nm-d-card-body">
+            <div class="nm-d-card-row"><span class="nm-d-card-title">Relight Video</span><span class="nm-d-card-cost"><span class="js-t-stars" data-tool="relight">from 5 ✦</span></span></div>
+            <span class="nm-d-card-line">Turn noon into moonlight. Golden, soft or neon.</span>
+          </div>
+        </a>
+    </div>
+
+    
+
+    <h2 class="nm-d-h3 nm-hub-h" style="margin-bottom:8px">Ideas to try</h2>
+    <p class="nm-d-sub" style="margin:0 0 20px">Hover to watch. Tap one to borrow it.</p>
+    <div class="nm-vtpl-grid nm-vtpl-grid--feature" id="nm-vid-picks">
+    <article class="nm-d-card nm-vtpl nm-rv" data-template-id="video_04_lava_macro" data-category="Nature" tabindex="0" role="button" aria-label="Use idea: Molten Lava Flow" data-nm-rv-bound="1">
+      
+    <div class="nm-clip nm-d-card-art" data-clip="" style="aspect-ratio:16 / 9">
+      <img class="nm-clip-poster" src="/videos/showcase/posters/video_04_lava_macro.jpg" alt="Molten Lava Flow" loading="lazy" decoding="async">
+      <video class="nm-clip-video" data-src="/videos/templates/video_04_lava_macro.mp4" poster="/videos/showcase/posters/video_04_lava_macro.jpg" preload="none" muted="" loop="" playsinline="" disablepictureinpicture="" tabindex="-1" aria-hidden="true"></video>
+      
+    </div>
+      <span class="nm-d-badge" style="right:10px;top:10px">16:9</span>
+      <div class="nm-d-card-body" style="padding:14px 16px 16px;gap:6px">
+        <span class="nm-d-card-title" style="font-size:16px">Molten Lava Flow</span>
+        <span class="nm-vtpl-words">Macro slow-motion tracking shot of glowing molten volcanic lava cooling and cracking into black rock</span>
+      </div>
+    </article>
+    <article class="nm-d-card nm-vtpl nm-rv" data-template-id="video_11_espresso_pour" data-category="Food" tabindex="0" role="button" aria-label="Use idea: Espresso Crema Pour" data-nm-rv-bound="1">
+      
+    <div class="nm-clip nm-d-card-art" data-clip="" style="aspect-ratio:1 / 1">
+      <img class="nm-clip-poster" src="/videos/showcase/posters/video_11_espresso_pour.jpg" alt="Espresso Crema Pour" loading="lazy" decoding="async">
+      <video class="nm-clip-video" data-src="/videos/templates/video_11_espresso_pour.mp4" poster="/videos/showcase/posters/video_11_espresso_pour.jpg" preload="none" muted="" loop="" playsinline="" disablepictureinpicture="" tabindex="-1" aria-hidden="true"></video>
+      
+    </div>
+      <span class="nm-d-badge" style="right:10px;top:10px">1:1</span>
+      <div class="nm-d-card-body" style="padding:14px 16px 16px;gap:6px">
+        <span class="nm-d-card-title" style="font-size:16px">Espresso Crema Pour</span>
+        <span class="nm-vtpl-words">Macro slow-motion shot of rich espresso pouring into a clear glass cup, forming thick golden crema layers</span>
+      </div>
+    </article>
+    <article class="nm-d-card nm-vtpl nm-rv" data-template-id="video_10_crystal_coral" data-category="Nature" tabindex="0" role="button" aria-label="Use idea: Bioluminescent Reef" data-nm-rv-bound="1">
+      
+    <div class="nm-clip nm-d-card-art" data-clip="" style="aspect-ratio:16 / 9">
+      <img class="nm-clip-poster" src="/videos/showcase/posters/video_10_crystal_coral.jpg" alt="Bioluminescent Reef" loading="lazy" decoding="async">
+      <video class="nm-clip-video" data-src="/videos/templates/video_10_crystal_coral.mp4" poster="/videos/showcase/posters/video_10_crystal_coral.jpg" preload="none" muted="" loop="" playsinline="" disablepictureinpicture="" tabindex="-1" aria-hidden="true"></video>
+      
+    </div>
+      <span class="nm-d-badge" style="right:10px;top:10px">16:9</span>
+      <div class="nm-d-card-body" style="padding:14px 16px 16px;gap:6px">
+        <span class="nm-d-card-title" style="font-size:16px">Bioluminescent Reef</span>
+        <span class="nm-vtpl-words">Smooth underwater camera glide through a deep bioluminescent reef with glowing coral formations and jellyfish</span>
+      </div>
+    </article>
+    <article class="nm-d-card nm-vtpl nm-rv" data-template-id="video_02_sneaker_orbit" data-category="Product" tabindex="0" role="button" aria-label="Use idea: Cyber Sneaker 360" data-nm-rv-bound="1">
+      
+    <div class="nm-clip nm-d-card-art" data-clip="" style="aspect-ratio:1 / 1">
+      <img class="nm-clip-poster" src="/videos/showcase/posters/video_02_sneaker_orbit.jpg" alt="Cyber Sneaker 360" loading="lazy" decoding="async">
+      <video class="nm-clip-video" data-src="/videos/templates/video_02_sneaker_orbit.mp4" poster="/videos/showcase/posters/video_02_sneaker_orbit.jpg" preload="none" muted="" loop="" playsinline="" disablepictureinpicture="" tabindex="-1" aria-hidden="true"></video>
+      
+    </div>
+      <span class="nm-d-badge" style="right:10px;top:10px">1:1</span>
+      <div class="nm-d-card-body" style="padding:14px 16px 16px;gap:6px">
+        <span class="nm-d-card-title" style="font-size:16px">Cyber Sneaker 360</span>
+        <span class="nm-vtpl-words">Smooth 360-degree studio orbit around a glowing futuristic sneaker hovering over dark reflective glass</span>
+      </div>
+    </article></div>
+
+    <section class="nm-vtpl-all" id="vl-templates-section" aria-label="All video templates">
+      <div class="nm-hub-row" style="margin-top:56px">
+        <h2 class="nm-d-h3 nm-hub-h" style="margin:0">All video templates</h2>
+      </div>
+      <div class="nm-tabs nm-tabs--left" role="tablist" aria-label="Template categories" id="nm-vid-cats">
+        <button class="nm-d-chip nm-d-chip--sm is-on" type="button" role="tab" aria-selected="true" data-cat="All">All</button><button class="nm-d-chip nm-d-chip--sm" type="button" role="tab" aria-selected="false" data-cat="Cinematic">Cinematic</button><button class="nm-d-chip nm-d-chip--sm" type="button" role="tab" aria-selected="false" data-cat="Product">Product</button><button class="nm-d-chip nm-d-chip--sm" type="button" role="tab" aria-selected="false" data-cat="People">People</button><button class="nm-d-chip nm-d-chip--sm" type="button" role="tab" aria-selected="false" data-cat="Nature">Nature</button><button class="nm-d-chip nm-d-chip--sm" type="button" role="tab" aria-selected="false" data-cat="Fashion">Fashion</button><button class="nm-d-chip nm-d-chip--sm" type="button" role="tab" aria-selected="false" data-cat="Food">Food</button><button class="nm-d-chip nm-d-chip--sm" type="button" role="tab" aria-selected="false" data-cat="Architecture">Architecture</button><button class="nm-d-chip nm-d-chip--sm" type="button" role="tab" aria-selected="false" data-cat="Vehicles">Vehicles</button><button class="nm-d-chip nm-d-chip--sm" type="button" role="tab" aria-selected="false" data-cat="Anime">Anime</button>
+      </div>
+      <div class="nm-vtpl-grid" id="nm-vid-grid">
+    <article class="nm-d-card nm-vtpl nm-rv" data-template-id="video_01_tokyo_drone" data-category="Cinematic" tabindex="0" role="button" aria-label="Use idea: Neo Tokyo Night" data-nm-rv-bound="1">
+      
+    <div class="nm-clip nm-d-card-art" data-clip="" style="aspect-ratio:16 / 9">
+      <img class="nm-clip-poster" src="/videos/showcase/posters/video_01_tokyo_drone.jpg" alt="Neo Tokyo Night" loading="lazy" decoding="async">
+      <video class="nm-clip-video" data-src="/videos/templates/video_01_tokyo_drone.mp4" poster="/videos/showcase/posters/video_01_tokyo_drone.jpg" preload="none" muted="" loop="" playsinline="" disablepictureinpicture="" tabindex="-1" aria-hidden="true"></video>
+      
+    </div>
+      <span class="nm-d-badge" style="right:10px;top:10px">16:9</span>
+      <div class="nm-d-card-body" style="padding:14px 16px 16px;gap:6px">
+        <span class="nm-d-card-title" style="font-size:16px">Neo Tokyo Night</span>
+        <span class="nm-vtpl-words">Cinematic drone shot gliding through rain-slicked Tokyo streets at night with vibrant neon reflections</span>
+      </div>
+    </article>
+    <article class="nm-d-card nm-vtpl nm-rv" data-template-id="video_02_sneaker_orbit" data-category="Product" tabindex="0" role="button" aria-label="Use idea: Cyber Sneaker 360" data-nm-rv-bound="1">
+      
+    <div class="nm-clip nm-d-card-art" data-clip="" style="aspect-ratio:1 / 1">
+      <img class="nm-clip-poster" src="/videos/showcase/posters/video_02_sneaker_orbit.jpg" alt="Cyber Sneaker 360" loading="lazy" decoding="async">
+      <video class="nm-clip-video" data-src="/videos/templates/video_02_sneaker_orbit.mp4" poster="/videos/showcase/posters/video_02_sneaker_orbit.jpg" preload="none" muted="" loop="" playsinline="" disablepictureinpicture="" tabindex="-1" aria-hidden="true"></video>
+      
+    </div>
+      <span class="nm-d-badge" style="right:10px;top:10px">1:1</span>
+      <div class="nm-d-card-body" style="padding:14px 16px 16px;gap:6px">
+        <span class="nm-d-card-title" style="font-size:16px">Cyber Sneaker 360</span>
+        <span class="nm-vtpl-words">Smooth 360-degree studio orbit around a glowing futuristic sneaker hovering over dark reflective glass</span>
+      </div>
+    </article>
+    <article class="nm-d-card nm-vtpl nm-rv" data-template-id="video_03_cyberpunk_portrait" data-category="People" tabindex="0" role="button" aria-label="Use idea: Cyberpunk Portrait" data-nm-rv-bound="1">
+      
+    <div class="nm-clip nm-d-card-art" data-clip="" style="aspect-ratio:9 / 16">
+      <img class="nm-clip-poster" src="/videos/showcase/posters/video_03_cyberpunk_portrait.jpg" alt="Cyberpunk Portrait" loading="lazy" decoding="async">
+      <video class="nm-clip-video" data-src="/videos/templates/video_03_cyberpunk_portrait.mp4" poster="/videos/showcase/posters/video_03_cyberpunk_portrait.jpg" preload="none" muted="" loop="" playsinline="" disablepictureinpicture="" tabindex="-1" aria-hidden="true"></video>
+      
+    </div>
+      <span class="nm-d-badge" style="right:10px;top:10px">9:16</span>
+      <div class="nm-d-card-body" style="padding:14px 16px 16px;gap:6px">
+        <span class="nm-d-card-title" style="font-size:16px">Cyberpunk Portrait</span>
+        <span class="nm-vtpl-words">Close-up cinematic vertical portrait in the rain with glowing cybernetic ocular details and neon bokeh</span>
+      </div>
+    </article>
+    <article class="nm-d-card nm-vtpl nm-rv" data-template-id="video_04_lava_macro" data-category="Nature" tabindex="0" role="button" aria-label="Use idea: Molten Lava Flow" data-nm-rv-bound="1">
+      
+    <div class="nm-clip nm-d-card-art" data-clip="" style="aspect-ratio:16 / 9">
+      <img class="nm-clip-poster" src="/videos/showcase/posters/video_04_lava_macro.jpg" alt="Molten Lava Flow" loading="lazy" decoding="async">
+      <video class="nm-clip-video" data-src="/videos/templates/video_04_lava_macro.mp4" poster="/videos/showcase/posters/video_04_lava_macro.jpg" preload="none" muted="" loop="" playsinline="" disablepictureinpicture="" tabindex="-1" aria-hidden="true"></video>
+      
+    </div>
+      <span class="nm-d-badge" style="right:10px;top:10px">16:9</span>
+      <div class="nm-d-card-body" style="padding:14px 16px 16px;gap:6px">
+        <span class="nm-d-card-title" style="font-size:16px">Molten Lava Flow</span>
+        <span class="nm-vtpl-words">Macro slow-motion tracking shot of glowing molten volcanic lava cooling and cracking into black rock</span>
+      </div>
+    </article>
+    <article class="nm-d-card nm-vtpl nm-rv" data-template-id="video_05_paris_runway" data-category="Fashion" tabindex="0" role="button" aria-label="Use idea: Runway Walk" data-nm-rv-bound="1">
+      
+    <div class="nm-clip nm-d-card-art" data-clip="" style="aspect-ratio:9 / 16">
+      <img class="nm-clip-poster" src="/videos/showcase/posters/video_05_paris_runway.jpg" alt="Runway Walk" loading="lazy" decoding="async">
+      <video class="nm-clip-video" data-src="/videos/templates/video_05_paris_runway.mp4" poster="/videos/showcase/posters/video_05_paris_runway.jpg" preload="none" muted="" loop="" playsinline="" disablepictureinpicture="" tabindex="-1" aria-hidden="true"></video>
+      
+    </div>
+      <span class="nm-d-badge" style="right:10px;top:10px">9:16</span>
+      <div class="nm-d-card-body" style="padding:14px 16px 16px;gap:6px">
+        <span class="nm-d-card-title" style="font-size:16px">Runway Walk</span>
+        <span class="nm-vtpl-words">Vertical tracking shot of a high-fashion runway model walking in fluid iridescent silk attire</span>
+      </div>
+    </article>
+    <article class="nm-d-card nm-vtpl nm-rv" data-template-id="video_06_flame_burger" data-category="Food" tabindex="0" role="button" aria-label="Use idea: Flame-Grilled Burger" data-nm-rv-bound="1">
+      
+    <div class="nm-clip nm-d-card-art" data-clip="" style="aspect-ratio:1 / 1">
+      <img class="nm-clip-poster" src="/videos/showcase/posters/video_06_flame_burger.jpg" alt="Flame-Grilled Burger" loading="lazy" decoding="async">
+      <video class="nm-clip-video" data-src="/videos/templates/video_06_flame_burger.mp4" poster="/videos/showcase/posters/video_06_flame_burger.jpg" preload="none" muted="" loop="" playsinline="" disablepictureinpicture="" tabindex="-1" aria-hidden="true"></video>
+      
+    </div>
+      <span class="nm-d-badge" style="right:10px;top:10px">1:1</span>
+      <div class="nm-d-card-body" style="padding:14px 16px 16px;gap:6px">
+        <span class="nm-d-card-title" style="font-size:16px">Flame-Grilled Burger</span>
+        <span class="nm-vtpl-words">Close-up commercial shot of a gourmet beef burger searing on an open flame with melting cheese</span>
+      </div>
+    </article>
+    <article class="nm-d-card nm-vtpl nm-rv" data-template-id="video_07_alpine_villa" data-category="Architecture" tabindex="0" role="button" aria-label="Use idea: Alpine Glass Villa" data-nm-rv-bound="1">
+      
+    <div class="nm-clip nm-d-card-art" data-clip="" style="aspect-ratio:16 / 9">
+      <img class="nm-clip-poster" src="/videos/showcase/posters/video_07_alpine_villa.jpg" alt="Alpine Glass Villa" loading="lazy" decoding="async">
+      <video class="nm-clip-video" data-src="/videos/templates/video_07_alpine_villa.mp4" poster="/videos/showcase/posters/video_07_alpine_villa.jpg" preload="none" muted="" loop="" playsinline="" disablepictureinpicture="" tabindex="-1" aria-hidden="true"></video>
+      
+    </div>
+      <span class="nm-d-badge" style="right:10px;top:10px">16:9</span>
+      <div class="nm-d-card-body" style="padding:14px 16px 16px;gap:6px">
+        <span class="nm-d-card-title" style="font-size:16px">Alpine Glass Villa</span>
+        <span class="nm-vtpl-words">Aerial drone sweep revealing a modern minimalist glass villa perched on a snowy mountain ridge at golden hour</span>
+      </div>
+    </article>
+    <article class="nm-d-card nm-vtpl nm-rv" data-template-id="video_08_hypercar_drift" data-category="Vehicles" tabindex="0" role="button" aria-label="Use idea: Mountain Drift" data-nm-rv-bound="1">
+      
+    <div class="nm-clip nm-d-card-art" data-clip="" style="aspect-ratio:16 / 9">
+      <img class="nm-clip-poster" src="/videos/showcase/posters/video_08_hypercar_drift.jpg" alt="Mountain Drift" loading="lazy" decoding="async">
+      <video class="nm-clip-video" data-src="/videos/templates/video_08_hypercar_drift.mp4" poster="/videos/showcase/posters/video_08_hypercar_drift.jpg" preload="none" muted="" loop="" playsinline="" disablepictureinpicture="" tabindex="-1" aria-hidden="true"></video>
+      
+    </div>
+      <span class="nm-d-badge" style="right:10px;top:10px">16:9</span>
+      <div class="nm-d-card-body" style="padding:14px 16px 16px;gap:6px">
+        <span class="nm-d-card-title" style="font-size:16px">Mountain Drift</span>
+        <span class="nm-vtpl-words">Dynamic chase-cam shot of a dark hypercar drifting along a wet mountain road at dusk with sparks and spray</span>
+      </div>
+    </article>
+    <article class="nm-d-card nm-vtpl nm-rv" data-template-id="video_09_anime_samurai" data-category="Anime" tabindex="0" role="button" aria-label="Use idea: Thunder Samurai" data-nm-rv-bound="1">
+      
+    <div class="nm-clip nm-d-card-art" data-clip="" style="aspect-ratio:16 / 9">
+      <img class="nm-clip-poster" src="/videos/showcase/posters/video_09_anime_samurai.jpg" alt="Thunder Samurai" loading="lazy" decoding="async">
+      <video class="nm-clip-video" data-src="/videos/templates/video_09_anime_samurai.mp4" poster="/videos/showcase/posters/video_09_anime_samurai.jpg" preload="none" muted="" loop="" playsinline="" disablepictureinpicture="" tabindex="-1" aria-hidden="true"></video>
+      
+    </div>
+      <span class="nm-d-badge" style="right:10px;top:10px">16:9</span>
+      <div class="nm-d-card-body" style="padding:14px 16px 16px;gap:6px">
+        <span class="nm-d-card-title" style="font-size:16px">Thunder Samurai</span>
+        <span class="nm-vtpl-words">Stylized anime cinematography of a samurai standing in a bamboo grove under lightning flashes and storm rain</span>
+      </div>
+    </article>
+    <article class="nm-d-card nm-vtpl nm-rv" data-template-id="video_10_crystal_coral" data-category="Nature" tabindex="0" role="button" aria-label="Use idea: Bioluminescent Reef" data-nm-rv-bound="1">
+      
+    <div class="nm-clip nm-d-card-art" data-clip="" style="aspect-ratio:16 / 9">
+      <img class="nm-clip-poster" src="/videos/showcase/posters/video_10_crystal_coral.jpg" alt="Bioluminescent Reef" loading="lazy" decoding="async">
+      <video class="nm-clip-video" data-src="/videos/templates/video_10_crystal_coral.mp4" poster="/videos/showcase/posters/video_10_crystal_coral.jpg" preload="none" muted="" loop="" playsinline="" disablepictureinpicture="" tabindex="-1" aria-hidden="true"></video>
+      
+    </div>
+      <span class="nm-d-badge" style="right:10px;top:10px">16:9</span>
+      <div class="nm-d-card-body" style="padding:14px 16px 16px;gap:6px">
+        <span class="nm-d-card-title" style="font-size:16px">Bioluminescent Reef</span>
+        <span class="nm-vtpl-words">Smooth underwater camera glide through a deep bioluminescent reef with glowing coral formations and jellyfish</span>
+      </div>
+    </article>
+    <article class="nm-d-card nm-vtpl nm-rv" data-template-id="video_11_espresso_pour" data-category="Food" tabindex="0" role="button" aria-label="Use idea: Espresso Crema Pour" data-nm-rv-bound="1">
+      
+    <div class="nm-clip nm-d-card-art" data-clip="" style="aspect-ratio:1 / 1">
+      <img class="nm-clip-poster" src="/videos/showcase/posters/video_11_espresso_pour.jpg" alt="Espresso Crema Pour" loading="lazy" decoding="async">
+      <video class="nm-clip-video" data-src="/videos/templates/video_11_espresso_pour.mp4" poster="/videos/showcase/posters/video_11_espresso_pour.jpg" preload="none" muted="" loop="" playsinline="" disablepictureinpicture="" tabindex="-1" aria-hidden="true"></video>
+      
+    </div>
+      <span class="nm-d-badge" style="right:10px;top:10px">1:1</span>
+      <div class="nm-d-card-body" style="padding:14px 16px 16px;gap:6px">
+        <span class="nm-d-card-title" style="font-size:16px">Espresso Crema Pour</span>
+        <span class="nm-vtpl-words">Macro slow-motion shot of rich espresso pouring into a clear glass cup, forming thick golden crema layers</span>
+      </div>
+    </article></div>
+    </section>
+  </div></div>
+        <div id="view-templates" style="display:none"></div>
+        <div id="view-library" style="display:none"></div>
+        <div id="view-chat" style="display:none"></div>
+        <div id="view-pricing" style="display:none"></div>
+        <div id="view-settings" style="display:none"></div>
+        <div id="view-help" style="display:none"></div>
+        <!-- Footer nav — stub / legal / contact views -->
+        <div id="view-model-video-engine" style="display:none"></div>
+        <div id="view-model-image-generation" style="display:none"></div>
+        <div id="view-model-music-sync" style="display:none"></div>
+        <div id="view-docs" style="display:none"></div>
+        <div id="view-status" style="display:none"></div>
+        <div id="view-about" style="display:none"></div>
+        <div id="view-privacy" style="display:none"></div>
+        <div id="view-terms" style="display:none"></div>
+        <div id="view-refund" style="display:none"></div>
+        <div id="view-contact" style="display:none"></div>
+        <div id="view-not-found" style="display:none"></div>
+        <footer id="footer-root">
+    <div class="nm-foot">
+      <div class="nm-foot-top">
+        <div class="nm-foot-brand">
+          <span class="nm-serif nm-foot-logo">Yieno</span>
+          <span class="nm-foot-tag">Where dreams wake up.</span>
+        </div>
+        <div class="nm-foot-cols">
+          
+    <div class="nm-foot-col">
+      <span class="nm-foot-title">Create</span>
+      <a class="footer-link" href="/image" data-view="image">Pictures</a><a class="footer-link" href="/video" data-view="video">Video</a><a class="footer-link" href="/sound" data-view="sound">Sound</a><a class="footer-link" href="/chat" data-view="chat">Guide</a>
+    </div>
+          
+    <div class="nm-foot-col">
+      <span class="nm-foot-title">Yours</span>
+      <a class="footer-link" href="/templates" data-view="templates">Ideas</a><a class="footer-link" href="/library" data-view="library">Dream Journal</a><a class="footer-link" href="/pricing" data-view="pricing">Stars</a>
+    </div>
+          
+    <div class="nm-foot-col">
+      <span class="nm-foot-title">Help</span>
+      <a class="footer-link" href="/help" data-view="help">How it works</a><a class="footer-link" href="/about" data-view="about">About</a><a class="footer-link" href="/contact" data-view="contact">Contact us</a><a class="footer-link" href="/docs" data-view="docs">Docs</a><a class="footer-link" href="/status" data-view="status">Status</a>
+    </div>
+          
+    <div class="nm-foot-col">
+      <span class="nm-foot-title">Small print</span>
+      <a class="footer-link" href="/privacy" data-view="privacy">Privacy</a><a class="footer-link" href="/terms" data-view="terms">Terms</a><a class="footer-link" href="/refund" data-view="refund">Refunds</a>
+    </div>
+        </div>
+      </div>
+      <p class="nm-foot-copy">© 2026 Yieno. What you make is yours.</p>
+    </div></footer>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-root" role="alert" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- Mobile bottom CTA (visible only on ≤768px) -->
+  <div class="nm-mob-cta is-hidden" id="nm-mob-cta" aria-hidden="true">
+    <div class="nm-mob-cta-copy">
+      <div class="nm-mob-cta-title">Start dreaming</div>
+      <div class="nm-mob-cta-sub">100 free stars every day, no card needed</div>
+    </div>
+    <button class="nm-mob-cta-btn" id="nm-mob-cta-btn" type="button">Start free</button>
+  </div>
+
+  <script type="module" src="/js/app.js?v=20261011_1200"></script>
+  <script type="module">
+    const btn = document.getElementById('nm-mob-cta-btn');
+    if (btn) {
+      let isAuthed = false;
+      document.addEventListener('auth:success', () => { isAuthed = true; });
+      btn.addEventListener('click', () => {
+        if (isAuthed) {
+          document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'image-create' }));
+        } else {
+          document.dispatchEvent(new CustomEvent('auth:open'));
+        }
+      });
+    }
+  </script>
+
+
+</body></html>

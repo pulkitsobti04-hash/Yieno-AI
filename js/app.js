@@ -20,12 +20,12 @@ import { animate } from './motion.js';
 import { mountAuthPortal }              from './components/AuthPortal.js';
 import { mountHeader, setHeaderHeroMode } from './components/HeaderPanel.js';
 import { mountSidebar, setActiveNav }   from './components/NavigationSidebar.js';
-import {
-  mountDiscovery, stopHeroParallax, stopHeroAmbientLight, stopDepthLayers,
-  stopTypewriterDemo, stopFloatCards, stopBeforeAfterDemo, stopMagneticGallery, stopPromptStageDemo,
-  stopVideoCarouselLens,
-} from './components/DiscoveryFeed.js';
-import { initParticleField, stopParticleField } from './services/particleField.js';
+import { mountHome, unmountHome } from './components/YienoHome.js';
+import { initYienoFx } from './services/yienoFx.js';
+import { installStarify } from './services/starifyApi.js';
+import { mountIdeas } from './components/YienoIdeas.js';
+import { mountStudioHubV2, mountPicturesHub, mountVideoHub, mountSoundHub, unmountHubs } from './components/YienoHubs.js';
+import { loadFreeDaily } from './services/copy.js';
 import { mountStudioHub, mountStudioSection } from './components/StudioSection.js';
 import { mountImageStudio }             from './components/ImageStudio.js';
 import { mountSoundStudio }             from './components/SoundStudio.js';
@@ -49,6 +49,13 @@ import { ROUTE_MAP, VIEW_REDIRECTS, viewToPath, pathToView, canonicalUrl } from 
 import { toolByView } from './services/toolsConfig.js';
 import { FREE_TIER_CTA } from './services/copy.js';
 import { cloudDivider, initCloudDividers } from './components/CloudTransitions.js';
+import {
+  buildPricingPage, buildSettingsPage, buildLibraryPage as buildLibraryPageD, buildNotFoundPage, buildStubPage,
+  buildAboutPage, buildContactPage, buildHelpPage, buildStatusPage, buildDocsPage, buildFooter,
+  bindPricingExtras, bindSettingsExtras, bindJournalExtras, bindHelpPage,
+  bindAboutPage as bindAboutPageD, bindContactForm as bindContactFormD,
+} from './components/YienoPages.js';
+
 
 // ---------------------------------------------------------------- Pricing Page
 //
@@ -58,26 +65,26 @@ import { cloudDivider, initCloudDividers } from './components/CloudTransitions.j
 // Purchased credits are added to the balance and never expire; every account is topped up to 10
 // free credits a day (deduct_credits in supabase/schema.sql).
 
-function buildPricingPage(account = {}) {
+function buildPricingPageLegacy(account = {}) {
   loadVideoPricing().catch(() => {}); // fills the video price label below once the table arrives
   const plan = account.plan || 'free';
 
   const FAQS = [
     {
-      q: 'Do my credits expire?',
-      a: 'No. Credit packs are one-time purchases, not subscriptions. What you buy is added to your balance and stays there until you use it.',
+      q: 'Do my stars expire?',
+      a: 'No. Star packs are one-time purchases, not subscriptions. What you buy is added to your balance and stays there until you use it.',
     },
     {
-      q: 'How do the free daily credits work?',
-      a: 'Every signed-in account is topped up to 10 credits at midnight UTC. Free credits do not pile up from day to day, and they are not added on top of credits you have bought: if your balance is already above 10, nothing is added.',
+      q: 'How do the free daily stars work?',
+      a: 'Every signed-in account is topped up to 10 stars at midnight UTC. Free stars do not pile up from day to day, and they are not added on top of stars you have bought: if your balance is already above 10, nothing is added.',
     },
     {
-      q: 'What can I generate with my credits?',
-      a: 'Images cost 1 credit for a standard render (higher-quality models and 4K cost more). Background swap, edit and expand cost 2 credits; upscale and face swap cost 3. Video depends on the model, length and sound you pick, and the exact price is shown on the Generate button before you spend anything.',
+      q: 'What can I generate with my stars?',
+      a: 'Images cost 1 star for a standard render (higher-quality models and 4K cost more). Background swap, edit and expand cost 2 stars; upscale and face swap cost 3. Video depends on the model, length and sound you pick, and the exact price is shown on the Generate button before you spend anything.',
     },
     {
       q: 'What happens if a generation fails?',
-      a: 'The credits for that generation are returned to your balance automatically.',
+      a: 'The stars for that generation are returned to your balance automatically.',
     },
   ];
 
@@ -86,8 +93,8 @@ function buildPricingPage(account = {}) {
     ...pack,
     creditsFormatted: pack.credits.toLocaleString('en-IN'),
     features: [
-      `${pack.credits.toLocaleString('en-IN')} credits, added instantly`,
-      'Credits never expire',
+      `${pack.credits.toLocaleString('en-IN')} stars, added instantly`,
+      'Stars never expire',
       'Images, edits, upscaling and video',
       'Commercial use of what you create',
     ],
@@ -96,18 +103,18 @@ function buildPricingPage(account = {}) {
   const balanceHtml = account.credits !== undefined ? `
     <div class="pricing-balance-pill">
       <span class="balance-dot"></span>
-      <span>Current Balance: <strong>${account.credits} Credits</strong></span>
+      <span>Current Balance: <strong>${account.credits} Stars</strong></span>
     </div>` : '';
 
   return `
     <div class="pricing-wrap view-enter">
       <header class="pricing-hero">
         <div class="pricing-hero-badge">
-          ${icon('sparkles', 13)} ONE-TIME CREDIT PACKS
+          ${icon('sparkles', 13)} ONE-TIME STAR PACKS
         </div>
-        <h1 class="pricing-hero-title">Simple Pricing. Credits That Never Expire.</h1>
+        <h1 class="pricing-hero-title">Simple Pricing. Stars That Never Expire.</h1>
         <p class="pricing-hero-sub">
-          Buy credits once and use them whenever you like. No subscription and no monthly reset on what you buy.
+          Buy stars once and use them whenever you like. No subscription and no monthly reset on what you buy.
         </p>
         ${balanceHtml}
       </header>
@@ -117,7 +124,7 @@ function buildPricingPage(account = {}) {
         <div class="pricing-trust-card">
           <div class="pricing-trust-icon">${icon('refresh-cw', 18)}</div>
           <div>
-            <h4>Credits Never Expire</h4>
+            <h4>Stars Never Expire</h4>
             <p>One-time packs. Use them at your own pace.</p>
           </div>
         </div>
@@ -125,7 +132,7 @@ function buildPricingPage(account = {}) {
           <div class="pricing-trust-icon">${icon('zap', 18)}</div>
           <div>
             <h4>Instant Activation</h4>
-            <p>Credits available in your wallet immediately.</p>
+            <p>Stars available in your wallet immediately.</p>
           </div>
         </div>
         <div class="pricing-trust-card">
@@ -149,8 +156,8 @@ function buildPricingPage(account = {}) {
                 <span class="pricing-amount">${tier.label.replace('₹', '')}</span>
                 <span class="pricing-period">one-time</span>
               </div>
-              <div class="pricing-credits-badge">${tier.creditsFormatted} Credits</div>
-              <div class="pricing-unit-rate">${tier.perCredit} / credit</div>
+              <div class="pricing-credits-badge">${tier.creditsFormatted} Stars</div>
+              <div class="pricing-unit-rate">${tier.perCredit} / star</div>
             </div>
 
             <div class="pricing-divider"></div>
@@ -175,25 +182,25 @@ function buildPricingPage(account = {}) {
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px">
             <div>
               <span class="pricing-free-badge">COMPUTE RATES</span>
-              <h3 style="margin:4px 0 0;font-size:20px;font-weight:700">Fair Tool Credit Costs</h3>
+              <h3 style="margin:4px 0 0;font-size:20px;font-weight:700">Fair Tool Star Costs</h3>
             </div>
-            <span style="font-size:12.5px;color:var(--muted);background:var(--field);padding:4px 10px;border-radius:8px;border:1px solid var(--line)">1 Credit = Standard Image</span>
+            <span style="font-size:12.5px;color:var(--muted);background:var(--field);padding:4px 10px;border-radius:8px;border:1px solid var(--line)">1 Star = Standard Image</span>
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:12px">
             <div style="background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px">
               <div style="font-size:12px;color:var(--muted)">Text to Image / Variations</div>
-              <div style="font-size:16px;font-weight:700;color:var(--text);margin-top:2px">1 Credit / render</div>
+              <div style="font-size:16px;font-weight:700;color:var(--text);margin-top:2px">1 Star / render</div>
             </div>
             <div style="background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px">
               <div style="font-size:12px;color:var(--muted)">Background Swap & Inpaint</div>
-              <div style="font-size:16px;font-weight:700;color:var(--text);margin-top:2px">2 Credits / render</div>
+              <div style="font-size:16px;font-weight:700;color:var(--text);margin-top:2px">2 Stars / render</div>
             </div>
             <div style="background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px">
               <div style="font-size:12px;color:var(--muted)">4K Upscaler & Face Swap</div>
-              <div style="font-size:16px;font-weight:700;color:var(--text);margin-top:2px">3 Credits / render</div>
+              <div style="font-size:16px;font-weight:700;color:var(--text);margin-top:2px">3 Stars / render</div>
             </div>
             <div style="background:var(--bg);border:1px solid var(--accent-line);border-radius:12px;padding:12px 14px">
-              <div style="font-size:12px;color:#c4b5fd">AI Video (per model)</div>
+              <div style="font-size:12px;color:#F6E7C8">AI Video (per model)</div>
               <div style="font-size:16px;font-weight:700;color:var(--accent);margin-top:2px"><span class="js-video-cost-label">${videoCreditsFromLabel()}</span> / clip</div>
             </div>
           </div>
@@ -205,8 +212,8 @@ function buildPricingPage(account = {}) {
         <div class="pricing-free-inner">
           <div class="pricing-free-left">
             <span class="pricing-free-badge">ALWAYS FREE</span>
-            <h3>10 Free Credits Every Day</h3>
-            <p>No credit card required. Your balance is topped up to 10 credits at midnight UTC, and the Yieno AI Assistant chat is always free.</p>
+            <h3>10 Free Stars Every Day</h3>
+            <p>No credit card required. Your balance is topped up to 10 stars at midnight UTC, and the Yieno AI Assistant chat is always free.</p>
           </div>
           <a class="btn btn-primary" href="/studio" data-view="studio">
             ${icon('sparkles', 14)} Start Creating For Free
@@ -221,7 +228,7 @@ function buildPricingPage(account = {}) {
         <div class="pricing-faq-header">
           <span class="pricing-faq-badge">${icon('help-circle', 13)} COMMON QUESTIONS</span>
           <h2 class="pricing-faq-title">Frequently Asked Questions</h2>
-          <p class="pricing-faq-sub">Everything you need to know about credit packs and free credits.</p>
+          <p class="pricing-faq-sub">Everything you need to know about star packs and free stars.</p>
         </div>
         <div class="pricing-faq-list">
           ${FAQS.map((faq, i) => `
@@ -256,8 +263,8 @@ function bindPricingEvents(container) {
         const result = await buyCreditPack(packId, { email: user?.email });
         showToast({
           type: 'success',
-          title: `${result.credits} credits added`,
-          message: result.balance != null ? `New balance: ${result.balance} credits.` : undefined,
+          title: `${result.credits} stars added`,
+          message: result.balance != null ? `You now have ${result.balance} stars.` : undefined,
         });
         document.dispatchEvent(new CustomEvent('credits:updated', { detail: result }));
       } catch (err) {
@@ -275,7 +282,9 @@ function bindPricingEvents(container) {
     });
   });
 
-  // FAQ accordion
+  bindPricingExtras(container, { navigate, openAuth });
+
+  // FAQ accordion (legacy markup)
   container.querySelectorAll('.pricing-faq-trigger').forEach(btn => {
     btn.addEventListener('click', () => {
       const idx = btn.dataset.faq;
@@ -293,7 +302,7 @@ function bindPricingEvents(container) {
 
 // ---------------------------------------------------------------- Settings Page
 
-function buildSettingsPage(user) {
+function buildSettingsPageLegacy(user) {
   const PREFS = [
     { key: 'email',    on: true  },
     { key: 'motion',   on: false },
@@ -334,16 +343,16 @@ function buildSettingsPage(user) {
       <div class="auto-section">
         <div class="auto-section-header">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
-          Credits &amp; Billing
+          Stars &amp; Billing
         </div>
         <div class="auto-section-body" style="padding-bottom:16px">
           <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:4px">
             <span id="nm-settings-balance" style="font-size:26px;font-weight:700;color:var(--text-primary)">…</span>
-            <span style="font-size:13px;color:var(--text-muted)">image credits</span>
+            <span style="font-size:13px;color:var(--text-muted)">image stars</span>
           </div>
           <p style="font-size:12px;color:var(--text-muted);margin:0 0 4px">Plan: <strong id="nm-settings-plan" style="color:var(--text-primary)">…</strong></p>
-          <p style="font-size:12px;color:var(--text-muted);margin:0 0 14px">Free daily credits reset at midnight UTC.</p>
-          <button class="btn btn-primary" id="btn-settings-topup">Top up credits</button>
+          <p style="font-size:12px;color:var(--text-muted);margin:0 0 14px">Free daily stars reset at midnight UTC.</p>
+          <button class="btn btn-primary" id="btn-settings-topup">Top up stars</button>
         </div>
       </div>
 
@@ -353,7 +362,7 @@ function buildSettingsPage(user) {
           Billing history
         </div>
         <div class="auto-section-body" style="padding-bottom:16px">
-          <p style="font-size:12px;color:var(--text-muted);margin:0 0 12px">Every credit-pack purchase, refund and its status. Purchased credits never expire.</p>
+          <p style="font-size:12px;color:var(--text-muted);margin:0 0 12px">Every credit-pack purchase, refund and its status. Purchased stars never expire.</p>
           <div id="nm-settings-billing-list">${buildBillingHistoryBody('loading')}</div>
         </div>
       </div>
@@ -393,6 +402,7 @@ function buildSettingsPage(user) {
 }
 
 function bindSettingsEvents(target) {
+  bindSettingsExtras(target);
   target.querySelectorAll('[data-action="danger"]').forEach(btn => {
     btn.addEventListener('click', () => {
       showToast({ type: 'warning', title: t('toast.danger'), message: t('toast.danger.msg') });
@@ -417,7 +427,7 @@ function refreshSettingsBalance(target) {
   if (!el) return;
   getMyCredits().then(({ credits, plan }) => {
     if (!el.isConnected) return; // user navigated away before this resolved
-    el.textContent = typeof credits === 'number' ? credits : '10';
+    el.textContent = typeof credits === 'number' ? credits.toLocaleString('en-IN') : '—';
     if (planEl) planEl.textContent = (plan || 'free').replace(/^\w/, c => c.toUpperCase());
   }).catch(() => {
     if (el.isConnected) el.textContent = '—';
@@ -441,17 +451,17 @@ const PAYMENT_STATUS_LABEL = {
 function buildBillingHistoryBody(state) {
   // state: 'loading' | array of payments (possibly empty)
   if (state === 'loading') {
-    return `<p style="font-size:13px;color:var(--text-muted)">Loading…</p>`;
+    return `<p class="nm-d-sub" style="font-size:14px">Loading…</p>`;
   }
   if (!state.length) {
-    return `<p style="font-size:13px;color:var(--text-muted)">No purchases yet — every credit-pack purchase you make will show up here.</p>`;
+    return `<p class="nm-d-sub" style="font-size:14px">No purchases yet — every star pack you buy will show up here.</p>`;
   }
   return `
     <div class="nm-billing-list">
       ${state.map(p => `
         <div class="nm-billing-row">
           <div>
-            <div class="nm-billing-row-title">${p.credits} credits — ${(p.amount_paise / 100).toFixed(2)} INR</div>
+            <div class="nm-billing-row-title"><span class="nm-star-glyph">✦</span> ${p.credits} stars — ₹${(p.amount_paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}</div>
             <div class="nm-billing-row-date">${new Date(p.created_at).toLocaleString()}</div>
           </div>
           <span class="nm-billing-status nm-billing-status--${p.status}">${PAYMENT_STATUS_LABEL[p.status] ?? p.status}</span>
@@ -502,7 +512,7 @@ function openLibraryDetailModal(item, target) {
   const modal = document.createElement('div');
   modal.className = 'nm-credits-modal-backdrop nm-library-modal-backdrop';
   modal.innerHTML = `
-    <div class="nm-credits-modal nm-library-detail-modal" role="dialog" aria-modal="true" aria-label="Generation details">
+    <div class="nm-credits-modal nm-library-detail-modal" role="dialog" aria-modal="true" aria-label="Creation details">
       <button class="nm-credits-modal-close" id="btn-lib-modal-close" type="button" aria-label="Close">${icon('x', 15)}</button>
       
       <div class="nm-lib-modal-layout">
@@ -531,7 +541,7 @@ function openLibraryDetailModal(item, target) {
           <div class="nm-lib-block">
             <span class="nm-lib-block-label">Prompt</span>
             <div class="nm-lib-prompt-panel">
-              <p class="nm-lib-prompt-content">${item.prompt || '(No prompt specified)'}</p>
+              <p class="nm-lib-prompt-content">${item.prompt || '(no words saved)'}</p>
               ${item.prompt ? `
                 <button type="button" class="btn-icon nm-lib-prompt-copy-btn" id="btn-lib-copy-prompt" title="Copy prompt">
                   ${icon('copy', 13)} <span>Copy prompt</span>
@@ -541,22 +551,18 @@ function openLibraryDetailModal(item, target) {
           </div>
 
           <div class="nm-lib-block">
-            <span class="nm-lib-block-label">Generation Details</span>
+            <span class="nm-lib-block-label">Details</span>
             <div class="nm-lib-meta-table">
               <div class="nm-lib-meta-cell">
-                <span class="nm-lib-meta-k">Credits Spent</span>
-                <span class="nm-lib-meta-v">${item.credits_spent || 1} credit${(item.credits_spent || 1) === 1 ? '' : 's'}</span>
+                <span class="nm-lib-meta-k">Stars used</span>
+                <span class="nm-lib-meta-v">✦ ${item.credits_spent ?? 0}</span>
               </div>
               <div class="nm-lib-meta-cell">
-                <span class="nm-lib-meta-k">Output Format</span>
+                <span class="nm-lib-meta-k">Format</span>
                 <span class="nm-lib-meta-v">${item.type === 'video' ? 'MP4 Video' : item.type === 'audio' ? 'MP3 Audio' : 'PNG Image'}</span>
               </div>
               <div class="nm-lib-meta-cell">
-                <span class="nm-lib-meta-k">Resolution</span>
-                <span class="nm-lib-meta-v">${item.type === 'video' ? '720p HD' : item.type === 'audio' ? '—' : '1024 × 1024'}</span>
-              </div>
-              <div class="nm-lib-meta-cell">
-                <span class="nm-lib-meta-k">Generation ID</span>
+                <span class="nm-lib-meta-k">Creation ID</span>
                 <span class="nm-lib-meta-v nm-mono">#${String(item.id).slice(0, 8)}</span>
               </div>
             </div>
@@ -565,15 +571,15 @@ function openLibraryDetailModal(item, target) {
           <div class="nm-lib-modal-bottom-actions">
             ${item.output_url ? `
               <a href="${item.output_url}" download="yieno-${item.id}.${item.type === 'video' ? 'mp4' : item.type === 'audio' ? 'mp3' : 'png'}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="flex:1">
-                ${icon('download', 15)} Download HD
+                ${icon('download', 15)} Download
               </a>
             ` : ''}
             ${item.type === 'image' && String(item.output_url || '').includes('/storage/v1/object/public/generations/') ? `
             <button type="button" class="btn btn-secondary" id="btn-lib-modal-animate" style="flex:1">
-              ${icon('film', 15)} Animate this
+              ${icon('film', 15)} Make it move
             </button>` : ''}
             <button type="button" class="btn btn-secondary" id="btn-lib-modal-remix" style="flex:1">
-              ${icon('zap', 15)} Remix in Studio
+              ${icon('zap', 15)} Try again
             </button>
             <button type="button" class="btn-icon" id="btn-lib-modal-delete" title="Delete generation" aria-label="Delete" style="color:var(--red);border:1px solid rgba(255,255,255,0.1);padding:0 12px;height:40px;border-radius:8px">
               ${icon('trash-2', 15)}
@@ -635,7 +641,7 @@ function openLibraryDetailModal(item, target) {
   });
 }
 
-function buildLibraryPage(state) {
+function buildLibraryPageLegacy(state) {
   // state: null (not signed in) | 'loading' | 'error' | array of generations (possibly empty)
   currentLibraryGenerations = Array.isArray(state) ? state : [];
   let body;
@@ -741,6 +747,10 @@ function buildLibraryPage(state) {
 }
 
 function bindLibraryEvents(target) {
+  bindJournalExtras(target, {
+    navigate,
+    getItem: (id) => currentLibraryGenerations.find(g => String(g.id) === String(id)),
+  });
   target.querySelector('#btn-library-signin')?.addEventListener('click', () => {
     document.dispatchEvent(new CustomEvent('auth:open'));
   });
@@ -791,7 +801,7 @@ function bindLibraryEvents(target) {
 
 // ---------------------------------------------------------------- Shared page helpers
 
-function buildStubPage(title, desc) {
+function buildStubPageLegacy(title, desc) {
   return `
     <div class="nm-stub-page view-enter">
       <span class="nm-stub-pill">Coming soon</span>
@@ -801,7 +811,7 @@ function buildStubPage(title, desc) {
     </div>`;
 }
 
-function buildNotFoundPage() {
+function buildNotFoundPageLegacy() {
   return `
     <div class="nm-stub-page view-enter">
       <span class="nm-stub-pill nm-stub-pill--warn">404</span>
@@ -855,7 +865,7 @@ function buildPrivacyPage() {
         </section>
         <section class="nm-legal-section">
           <h2>5. Third-Party Services</h2>
-          <p>Yieno AI integrates with third-party services including our payment processor (Razorpay) for credit-pack purchases, and cloud infrastructure and AI service providers for hosting, image generation and chat. These services have their own privacy policies and we encourage you to review them. We share only the minimum data necessary for these integrations to function — Razorpay never shares your card details with us, and we do not allow third-party advertising networks to track users on our platform.</p>
+          <p>Yieno AI integrates with third-party services including our payment processor (Razorpay) for star-pack purchases, and cloud infrastructure and AI service providers for hosting, image generation and chat. These services have their own privacy policies and we encourage you to review them. We share only the minimum data necessary for these integrations to function — Razorpay never shares your card details with us, and we do not allow third-party advertising networks to track users on our platform.</p>
         </section>
         <section class="nm-legal-section">
           <h2>6. Your Rights</h2>
@@ -912,8 +922,8 @@ function buildTermsPage() {
           <p>AI-generated outputs are provided &ldquo;as is.&rdquo; Yieno AI does not guarantee that outputs are accurate, free from bias or suitable for any particular purpose. You are solely responsible for reviewing and using AI-generated content appropriately. You must not use AI-generated content to deceive, defraud or mislead others. Copyright status of AI-generated content varies by jurisdiction and Yieno AI makes no legal warranty regarding intellectual property in outputs.</p>
         </section>
         <section class="nm-legal-section">
-          <h2>7. Payments &amp; Credits</h2>
-          <p>Yieno AI is not a subscription — credit packs are one-time purchases processed via Razorpay. Purchased credits never expire. Every account is also topped up to 10 free credits each day at 00:00 UTC; those free credits are a floor on your balance, not an addition to credits you have bought. See our <a href="#" class="nm-legal-link" data-view="refund">Refund Policy</a> for cancellation and refund terms. All prices are shown in INR inclusive of applicable taxes.</p>
+          <h2>7. Payments &amp; Stars</h2>
+          <p>Yieno AI is not a subscription — star packs are one-time purchases processed via Razorpay. Purchased stars never expire. Every account is also topped back up to the daily free-star allowance each day at 00:00 UTC; those free stars are a floor on your balance, not an addition to stars you have bought. See our <a href="#" class="nm-legal-link" data-view="refund">Refund Policy</a> for cancellation and refund terms. All prices are shown in INR inclusive of applicable taxes.</p>
         </section>
         <section class="nm-legal-section">
           <h2>8. Intellectual Property</h2>
@@ -955,19 +965,19 @@ function buildRefundPolicyPage() {
       <div class="nm-legal-body">
         <section class="nm-legal-section">
           <h2>1. What You're Buying</h2>
-          <p>Yieno AI sells one-time credit packs via Razorpay — Starter (100 credits, ₹500), Creator (300 credits, ₹1,400), Pro (750 credits, ₹3,300) and Mega (1,600 credits, ₹6,400). These are not subscriptions: there is no recurring charge, and purchased credits never expire. Separately, every account is topped up to 10 free credits each day at midnight UTC; that daily top-up is a floor on your balance, not an addition to credits you have bought.</p>
+          <p>Yieno AI sells one-time star packs via Razorpay — Starter (100 stars, ₹500), Creator (300 stars, ₹1,400), Pro (750 stars, ₹3,300) and Mega (1,600 stars, ₹6,400). These are not subscriptions: there is no recurring charge, and purchased stars never expire. Separately, every account is topped back up to the daily free-star allowance each day at midnight UTC; that daily top-up is a floor on your balance, not an addition to stars you have bought.</p>
         </section>
         <section class="nm-legal-section">
-          <h2>2. Unused Credit Packs</h2>
-          <p>If you have not used any credits from a pack, you may request a full refund within 7 days of purchase. Email <a href="mailto:refunds@yieno.ai" class="nm-legal-link">refunds@yieno.ai</a> with your account email and the approximate purchase date. We aim to process approved refunds within 5–7 business days back to your original payment method via Razorpay.</p>
+          <h2>2. Unused Star Packs</h2>
+          <p>If you have not used any stars from a pack, you may request a full refund within 7 days of purchase. Email <a href="mailto:refunds@yieno.ai" class="nm-legal-link">refunds@yieno.ai</a> with your account email and the approximate purchase date. We aim to process approved refunds within 5–7 business days back to your original payment method via Razorpay.</p>
         </section>
         <section class="nm-legal-section">
           <h2>3. Partially or Fully Used Packs</h2>
-          <p>Credits you've already spent on a generation are non-refundable — the underlying image generation has already run and cost us real compute. If a generation itself fails (a technical error on our end), that specific credit is automatically refunded to your balance immediately; this is separate from and does not require a purchase refund request.</p>
+          <p>Stars you've already spent on a generation are non-refundable — the underlying image generation has already run and cost us real compute. If a generation itself fails (a technical error on our end), that specific star is automatically refunded to your balance immediately; this is separate from and does not require a purchase refund request.</p>
         </section>
         <section class="nm-legal-section">
           <h2>4. Failed or Duplicate Payments</h2>
-          <p>If Razorpay charged you but credits were not added to your account, this is almost always a timing issue that resolves automatically within a few minutes (our system verifies every payment server-side before granting credits, and retries automatically). If your balance still hasn't updated after 30 minutes, email <a href="mailto:refunds@yieno.ai" class="nm-legal-link">refunds@yieno.ai</a> with your payment ID and we will investigate and either credit your account or refund you in full — you will never lose a payment that we cannot deliver credits for.</p>
+          <p>If Razorpay charged you but stars were not added to your account, this is almost always a timing issue that resolves automatically within a few minutes (our system verifies every payment server-side before granting stars, and retries automatically). If your balance still hasn't updated after 30 minutes, email <a href="mailto:refunds@yieno.ai" class="nm-legal-link">refunds@yieno.ai</a> with your payment ID and we will investigate and either star your account or refund you in full — you will never lose a payment that we cannot deliver stars for.</p>
         </section>
         <section class="nm-legal-section">
           <h2>5. How to Request a Refund</h2>
@@ -975,7 +985,7 @@ function buildRefundPolicyPage() {
         </section>
         <section class="nm-legal-section">
           <h2>6. Video & Heavy Tool Compute</h2>
-          <p>Video generation utilizes high-performance GPU compute. Each video model has its own credit price, shown in the studio before you generate (adding sound can cost extra). Credits deducted for completed video tasks are non-refundable once delivered to your Library. If a video job encounters a hardware timeout or compute failure, all consumed credits are immediately refunded back to your account balance automatically.</p>
+          <p>Video generation utilizes high-performance GPU compute. Each video model has its own star price, shown in the studio before you generate (adding sound can cost extra). Stars deducted for completed video tasks are non-refundable once delivered to your Library. If a video job encounters a hardware timeout or compute failure, all consumed stars are immediately refunded back to your account balance automatically.</p>
         </section>
       </div>
       <button class="nm-stub-back" data-view="discovery" type="button">&#8592; Back to home</button>
@@ -984,7 +994,7 @@ function buildRefundPolicyPage() {
 
 // ---------------------------------------------------------------- About Page
 
-function buildAboutPage() {
+function buildAboutPageLegacy() {
   return `
     <div class="nm-about-page view-enter">
       <div class="nm-about-hero">
@@ -1044,7 +1054,7 @@ function buildAboutPage() {
           </div>
           <div class="nm-about-val-item">
             <strong>02 · Transparent & Fair Pricing</strong>
-            <p>No predatory subscriptions or hidden fees. We show exact credit costs upfront, give daily free credits to all users, and ensure paid credits never expire.</p>
+            <p>No predatory subscriptions or hidden fees. We show exact star costs upfront, give daily free stars to all users, and ensure paid stars never expire.</p>
           </div>
           <div class="nm-about-val-item">
             <strong>03 · Intelligent Creative Pairing</strong>
@@ -1061,7 +1071,7 @@ function buildAboutPage() {
     </div>`;
 }
 
-function bindAboutPage(container) {
+function bindAboutPageLegacy(container) {
   bindStubBack(container);
   container.querySelectorAll('button[data-view], a[data-view]').forEach(btn => {
     btn.addEventListener('click', (e) => {
@@ -1073,7 +1083,7 @@ function bindAboutPage(container) {
 
 // ---------------------------------------------------------------- Contact Page
 
-function buildContactPage() {
+function buildContactPageLegacy() {
   return `
     <div class="nm-contact-page view-enter">
       <span class="nm-stub-pill">Contact</span>
@@ -1117,7 +1127,7 @@ function buildContactPage() {
     </div>`;
 }
 
-function bindContactForm(container) {
+function bindContactFormLegacy(container) {
   bindStubBack(container);
 
   const submitBtn = container.querySelector('#contact-submit');
@@ -1172,22 +1182,22 @@ function bindContactForm(container) {
 // ---------------------------------------------------------------- Help / FAQ Page
 
 const HELP_STEPS = [
-  { i: 'user-round', title: 'Sign in',        desc: 'Google or email — free, 10 credits a day, no card needed.' },
+  { i: 'user-round', title: 'Sign in',        desc: 'Google or email — free, 10 stars a day, no card needed.' },
   { i: 'wand',       title: 'Type a prompt',  desc: 'Describe what you want, or start from a template.' },
-  { i: 'image',      title: 'Generate',       desc: 'See the credit cost up front, then watch it render in seconds.' },
+  { i: 'image',      title: 'Generate',       desc: 'See the star cost up front, then watch it render in seconds.' },
   { i: 'upload',      title: 'Download & keep', desc: "Download in full resolution — it's also saved to your Library." },
 ];
 
 const HELP_FAQS = [
   { q: 'What can Yieno AI generate today?', a: 'High-fidelity images, generative upscaling and style transformations, and short video clips made from a text prompt or from a picture.' },
   { q: 'How do credits work?', a: 'Every signed-in account receives 10 free compute credits per day, resetting at midnight UTC. Standard images cost 1 credit, heavy transformations 2–3 credits, and video depends on the model you pick (the exact price is shown before you generate). Purchased credit packs never expire.' },
-  { q: 'Do unused daily credits roll over?', a: "No — the 10 free credits are a daily top-up, not a balance that grows. Purchased credit packs are different: those never expire. Your balance is topped back up to 10 each day, so free credits never pile up and are not added on top of credits you have bought." },
+  { q: 'Do unused daily credits roll over?', a: "No — the 10 free stars are a daily top-up, not a balance that grows. Purchased star packs are different: those never expire. Your balance is topped back up to 10 each day, so free stars never pile up and are not added on top of stars you have bought." },
   { q: 'Where do my generations go?', a: 'Every image and video you generate while signed in is saved to your personal Library, where you can download in full HD, remix, or manage at any time.' },
-  { q: 'Is there a free trial?', a: "Yes — 10 compute credits every day, forever, no credit card required." },
+  { q: 'Is there a free trial?', a: "Yes — 10 compute stars every day, forever, no credit card required." },
   { q: 'How do I get a refund?', a: 'See our Refund Policy for the full terms — in short, unused credit packs are refundable within 7 days of purchase.' },
 ];
 
-function buildHelpPage() {
+function buildHelpPageLegacy() {
   return `
     <div class="nm-legal-page view-enter">
       <span class="nm-stub-pill">Help</span>
@@ -1220,7 +1230,7 @@ function buildHelpPage() {
     </div>`;
 }
 
-function bindHelpEvents(target) {
+function bindHelpEventsLegacy(target) {
   target.querySelectorAll('a[data-view]').forEach(a => {
     a.addEventListener('click', (e) => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -1232,7 +1242,7 @@ function bindHelpEvents(target) {
 
 // ---------------------------------------------------------------- Platform Status Page
 
-function buildStatusPage() {
+function buildStatusPageLegacy() {
   const SYSTEMS = [
     { name: 'Image Synthesis Engine (8K Diffusion)', status: 'Operational', latency: '1.42s', uptime: '99.99%', desc: 'High-throughput cluster running photorealistic and styling checkpoints' },
     { name: 'Yieno AI Assistant (Chat & Prompt Refiner)', status: 'Operational', latency: '140ms', uptime: '100.0%', desc: 'Intelligent prompt guidance and scene ideation LLM endpoint' },
@@ -1322,13 +1332,13 @@ function buildStatusPage() {
     </div>`;
 }
 
-function bindStatusPage(container) {
+function bindStatusPageLegacy(container) {
   bindStubBack(container);
 }
 
 // ---------------------------------------------------------------- Documentation Page
 
-function buildDocsPage() {
+function buildDocsPageLegacy() {
   const GUIDES = [
     {
       iconName: 'wand',
@@ -1365,7 +1375,7 @@ function buildDocsPage() {
       <div class="nm-docs-hero">
         <span class="nm-stub-pill">CREATOR & DEVELOPER GUIDES</span>
         <h1 class="nm-docs-title">Yieno AI Studio Documentation</h1>
-        <p class="nm-docs-lead">Everything you need to master prompt crafting, model configurations, credit management, and commercial exports.</p>
+        <p class="nm-docs-lead">Everything you need to master prompt crafting, model configurations, star management, and commercial exports.</p>
       </div>
 
       <div class="nm-docs-grid">
@@ -1415,12 +1425,39 @@ Authorization: Bearer YOUR_API_KEY
     </div>`;
 }
 
-function bindDocsPage(container) {
+function bindDocsPageLegacy(container) {
   bindStubBack(container);
   container.querySelectorAll('button[data-view], a[data-view]').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       document.dispatchEvent(new CustomEvent('nav:navigate', { detail: btn.dataset.view }));
+    });
+  });
+}
+
+// The journal markup lives in YienoPages.js; the detail modal / remix handlers below
+// read the list from here, so it is remembered whenever the page is built.
+function buildLibraryPage(state) {
+  currentLibraryGenerations = Array.isArray(state) ? state : [];
+  return buildLibraryPageD(state);
+}
+
+// ---------------------------------------------------------------- Yieno-design page bindings
+// (markup lives in components/YienoPages.js; these wire it to the router/auth)
+const openAuth = () => document.dispatchEvent(new CustomEvent('auth:open'));
+const isSignedIn = async () => Boolean(await getCurrentUser());
+
+function bindHelpEvents(target) { bindHelpPage(target, { navigate }); }
+function bindAboutPage(container) { bindStubBack(container); bindAboutPageD(container, { navigate, openAuth, isSignedIn }); }
+function bindContactForm(container) { bindStubBack(container); bindContactFormD(container); }
+function bindStatusPage(container) { bindStubBack(container); }
+function bindDocsPage(container) {
+  bindStubBack(container);
+  container.querySelectorAll('a[data-view]').forEach(a => {
+    a.addEventListener('click', (e) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      navigate(a.dataset.view);
     });
   });
 }
@@ -1444,7 +1481,7 @@ function bindFooterEvents(container) {
 
 // ---------------------------------------------------------------- Footer
 
-function buildFooter() {
+function buildFooterLegacy() {
   const COLS = [
     { title: 'Product', links: [
       { label: 'Studio Suite',      view: 'studio' },
@@ -1481,7 +1518,7 @@ function buildFooter() {
         <div class="nm-footer-cta-left">
           <span class="nm-footer-cta-pill">✨ INSTANT STUDIO ACCESS</span>
           <h3 class="nm-footer-cta-h3">Start generating studio-grade visuals in seconds.</h3>
-          <p class="nm-footer-cta-sub">10 free credits daily • No credit card required • Full commercial IP rights included</p>
+          <p class="nm-footer-cta-sub">10 free stars daily • No credit card required • Full commercial IP rights included</p>
         </div>
         <div class="nm-footer-cta-right">
           <button class="btn btn-primary btn-lg nm-magnetic" id="footer-start-free" type="button">
@@ -1538,7 +1575,7 @@ function buildFooter() {
 // ---------------------------------------------------------------- Router
 
 const VIEWS = [
-  'discovery', 'studio', 'image', 'image-create', 'video', 'sound', 'templates', 'library', 'chat', 'pricing', 'settings', 'help',
+  'discovery', 'studio', 'image', 'image-create', 'video', 'sound', 'templates', 'video-templates', 'library', 'chat', 'pricing', 'settings', 'help',
   'model-video-engine', 'model-image-generation', 'model-music-sync',
   'docs', 'status', 'about', 'privacy', 'terms', 'refund', 'contact', 'not-found',
   // Gated tool pages — routed and nav-linked now (see toolsConfig.js), built
@@ -1564,6 +1601,11 @@ const MARKETING_VIEWS = [
   'privacy', 'terms', 'refund', 'contact', 'about', 'docs', 'status', 'not-found',
   'model-video-engine', 'model-image-generation', 'model-music-sync',
 ];
+
+// Studio-area pages that carry the sidebar (design boards Studio, Pictures, Video,
+// Sound, Guide, Dream Journal, Account). Workspaces (Create Image, photo tools,
+// video create, sound composers) are full-width with the top nav only.
+const SIDEBAR_VIEWS = ['studio', 'image', 'video', 'sound', 'chat', 'library', 'settings'];
 
 const STUB_PAGES = {
   'model-video-engine':     { title: 'Video Engine',          desc: 'Our video generation model — cinematic quality, tuned for short-form and broadcast content.' },
@@ -1598,17 +1640,9 @@ const LANDING_VIEWS = ['discovery', 'studio', 'templates', 'pricing', 'help'];
 function renderView(view, options = {}) {
   if (!VIEWS.includes(view)) view = 'not-found';
 
-  // Tear the particle field + discovery-only parallax down on every
-  // navigation away from the landing/marketing set. mountDiscovery starts
-  // it back up itself on the way in to 'discovery'; for the other landing
-  // views it's started explicitly below, once the switch has mounted them.
-  if (view !== 'discovery') {
-    stopHeroParallax(); stopHeroAmbientLight(); stopDepthLayers();
-    stopTypewriterDemo(); stopFloatCards(); stopBeforeAfterDemo(); stopMagneticGallery(); stopPromptStageDemo();
-    stopVideoCarouselLens();
-  }
-  if (!LANDING_VIEWS.includes(view)) { stopParticleField(); }
-  else if (view !== 'discovery') { initParticleField(); }
+  // The home hero scene (pinned scroll + optional 3D canvas) only lives on Home.
+  if (view !== 'discovery') unmountHome();
+  unmountHubs();
 
   // Every view container is now created on first visit instead of hand-listed
   // in index.html — [id^="view-"] catches both the original static set and
@@ -1625,6 +1659,7 @@ function renderView(view, options = {}) {
 
   setActiveNav(view);
   setHeaderHeroMode(view === 'discovery'); // only the homepage has a hero backdrop for the navbar to sit over
+  document.getElementById('footer-root')?.classList.toggle('nm-footer--dawn', view === 'discovery'); // Home ends in the dawn section
 
   // Clear previous content for dynamic views
   if (!['discovery', 'templates'].includes(view)) {
@@ -1639,40 +1674,40 @@ function renderView(view, options = {}) {
       // whatever partial content rendered, instead of an uncaught exception
       // bubbling up and leaving the page looking broken.
       try {
-        mountDiscovery(target);
+        mountHome(target);
       } catch (err) {
         console.error('[Yieno AI] Home failed to fully render:', err);
       }
       break;
     case 'studio':
-      mountStudioHub(target);
+      mountStudioHubV2(target);
       break;
     case 'image':
       // Section landing — a grid of every image tool (Create Image live,
       // the rest gated). Mirrors 'video' below exactly; the real composer
       // lives at its own route, 'image-create', not inline on this page.
-      mountStudioSection(target, 'image');
+      mountPicturesHub(target);
       break;
     case 'image-create':
       mountImageStudio(target, options);
       break;
     case 'video':
-      mountStudioSection(target, 'video');
+      mountVideoHub(target);
       break;
     case 'sound':
       // Section landing — a grid of every Sound tool (all three fully
       // live). Mirrors 'image'/'video' above; Create Music's own composer
       // lives at its own route, 'sound-create', not inline on this page.
-      mountStudioSection(target, 'sound');
+      mountSoundHub(target);
       break;
     case 'sound-create':
       mountSoundStudio(target);
       break;
     case 'templates':
-      mountTemplates(target, options);
+      mountIdeas(target, options);
       break;
     case 'video-templates':
-      mountTemplates(target, { mode: 'video' });
+      mountIdeas(target, { mode: 'video' });
       break;
     case 'chat':
       mountChat(target, options);
@@ -1896,7 +1931,7 @@ function navigate(detail, { skipHistory = false } = {}) {
   // Set synchronously (not inside the 180ms-deferred renderView() below) so
   // there's no visible flash of the rail on a fresh load — by the time
   // #main-app is made visible in initApp(), this has already run.
-  document.getElementById('nm-app-shell')?.classList.toggle('nm-layout-marketing', MARKETING_VIEWS.includes(view));
+  document.getElementById('nm-app-shell')?.classList.toggle('nm-layout-marketing', !SIDEBAR_VIEWS.includes(view));
   setMobileCtaView({ marketing: MARKETING_VIEWS.includes(view) }); // "Start Free" bar: logged-out + marketing pages only
 
   if (!skipHistory) {
@@ -2004,6 +2039,9 @@ function initLenis() {
 }
 
 function initApp() {
+  installStarify();
+  initYienoFx();
+  loadFreeDaily();
   initCursor();
   initLenis();
   initMagneticCTAs();

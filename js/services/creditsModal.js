@@ -15,7 +15,7 @@ let modalEl = null;
 function packCard(pack) {
   return `
     <div class="nm-pack-card">
-      <div class="nm-pack-credits">${pack.credits}<span> credits</span></div>
+      <div class="nm-pack-credits">${pack.credits}<span> stars</span></div>
       <div class="nm-pack-images">≈ ${pack.credits} images<span class="js-pack-videos" data-pack-credits="${pack.credits}"></span></div>
       <div class="nm-pack-price">${pack.label}</div>
       <button class="btn btn-primary nm-pack-buy" data-pack="${pack.id}" type="button">Top up ${pack.label}</button>
@@ -27,12 +27,12 @@ export function showOutOfCreditsModal() {
   const root = document.createElement('div');
   root.className = 'nm-credits-modal-backdrop';
   root.innerHTML = `
-    <div class="nm-credits-modal nm-credits-modal--wide" role="dialog" aria-modal="true" aria-label="Out of credits">
+    <div class="nm-credits-modal nm-credits-modal--wide" role="dialog" aria-modal="true" aria-label="Out of stars">
       <button class="nm-credits-modal-close" id="nm-credits-modal-close" type="button" aria-label="Close">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
-      <h3>You're out of credits</h3>
-      <p>Free credits reset daily at midnight UTC — or top up now. Credits never expire.</p>
+      <h3>You're out of stars</h3>
+      <p>Free stars reset daily at midnight UTC — or top up now. Stars never expire.</p>
       <div class="nm-pack-grid">${CREDIT_PACKS.map(packCard).join('')}</div>
       <button class="nm-credits-modal-chat" id="nm-credits-modal-chat" type="button">Or open chat — always free →</button>
     </div>`;
@@ -67,8 +67,8 @@ export function showOutOfCreditsModal() {
         document.dispatchEvent(new CustomEvent('toast:show', {
           detail: {
             type: 'success',
-            title: `${result.credits} credits added`,
-            message: result.balance != null ? `New balance: ${result.balance} credits.` : undefined,
+            title: `${result.credits} stars added`,
+            message: result.balance != null ? `New balance: ${result.balance} stars.` : undefined,
           },
         }));
         document.dispatchEvent(new CustomEvent('credits:updated', { detail: result }));

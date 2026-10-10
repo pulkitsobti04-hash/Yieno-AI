@@ -367,7 +367,7 @@ function skeleton() {
 /** Credits for one option tile: the current choices with just that one changed (a lookup, never a sum). */
 function optionPrice(change) {
   const p = price(S.modelId, { ...opts(), ...change });
-  return p == null ? '' : `${p} credits`;
+  return p == null ? '' : `${p} stars`;
 }
 
 function renderBar() {
@@ -394,7 +394,7 @@ function renderBar() {
             priceLabel = '<b class="is-warn">Unavailable</b>';
           } else {
             const curP = currentModelPrice(mm.id);
-            priceLabel = curP != null ? `${curP} credits` : '';
+            priceLabel = curP != null ? `${curP} stars` : '';
           }
           return `
             <button type="button" role="radio" aria-checked="${selected}" class="vs-mcard${selected ? ' is-on' : ''}${on ? '' : ' is-off'}" data-action="pick-model" data-id="${mm.id}"${on ? '' : ' disabled aria-disabled="true"'} title="${esc(mm.blurb)}">
@@ -421,15 +421,15 @@ function renderBar() {
       const pOff = videoCredits(S.modelId, S.mode, { duration: S.duration, resolution: S.resolution, withAudio: false });
       const pOn  = videoCredits(S.modelId, S.mode, { duration: S.duration, resolution: S.resolution, withAudio: true });
       const delta = (pOn != null && pOff != null) ? (pOn - pOff) : 0;
-      deltaBadge = delta > 0 ? `<span class="vs-seg-tag">+${delta} credits</span>` : '<span class="vs-seg-tag">Free</span>';
-      explainerNote = delta > 0 ? `Native audio generated with video (+${delta} credits).` : 'Native audio generated with video.';
+      deltaBadge = delta > 0 ? `<span class="vs-seg-tag">+${delta} stars</span>` : '<span class="vs-seg-tag">Free</span>';
+      explainerNote = delta > 0 ? `Native audio generated with video (+${delta} stars).` : 'Native audio generated with video.';
     } else if (audioMode === 'sound-feature') {
       const pOff = videoCredits(S.modelId, S.mode, { duration: S.duration, resolution: S.resolution, withAudio: false });
       const pOn  = videoCredits(S.modelId, S.mode, { duration: S.duration, resolution: S.resolution, withAudio: true });
       const delta = (pOn != null && pOff != null) ? (pOn - pOff) : 1;
-      deltaBadge = `<span class="vs-seg-tag">+${delta} credit${delta > 1 ? 's' : ''}</span>`;
+      deltaBadge = `<span class="vs-seg-tag">+${delta} star${delta > 1 ? 's' : ''}</span>`;
       explainerNote = S.withAudio
-        ? `Adds an AI sound-effect track mixed into the video (+${delta} credit${delta > 1 ? 's' : ''}).`
+        ? `Adds an AI sound-effect track mixed into the video (+${delta} star${delta > 1 ? 's' : ''}).`
         : 'Generates a silent video clip.';
     }
 
@@ -522,7 +522,7 @@ function generateLabel() {
   if (S.pricing === 'error') return 'Prices unavailable';
   if (!isOn(S.modelId)) return 'Model unavailable';
   const p = price();
-  return p == null ? 'Unavailable' : `Generate · ${p} credits`;
+  return p == null ? 'Unavailable' : `Generate · ${p} stars`;
 }
 
 function generateDisabled() {
@@ -804,7 +804,7 @@ function renderResult() {
           <p class="vs-progress-text" id="vs-progress-text">${STAGE_COPY.queued}</p>
           <div class="vs-progress-bar"><span id="vs-progress-fill" style="width:6%"></span></div>
           <ol class="vs-steps" id="vs-steps">${steps.map((k) => `<li data-step="${k}">${STEP_LABEL[k]}</li>`).join('')}</ol>
-          <p class="vs-hint">Elapsed <span id="vs-elapsed">0s</span> · usually a few minutes. You can leave this page open. If it fails, your credits are refunded.</p>
+          <p class="vs-hint">Elapsed <span id="vs-elapsed">0s</span> · usually a few minutes. You can leave this page open. If it fails, your stars are refunded.</p>
         </div>
       </div>`;
     updateProgress();
@@ -1135,7 +1135,7 @@ async function generate() {
     });
     if (out && S === mine) {
       mine.result = { ...snapshot, url: out.videoUrl, muted: out.muted, audio: out.audio, audioError: out.audioError, summary };
-      toast('success', 'Video ready', `${displayName(snapshot.modelId)} · ${out.credits_deducted ?? price(snapshot.modelId, snapshot)} credits used.`);
+      toast('success', 'Video ready', `${displayName(snapshot.modelId)} · ${out.credits_deducted ?? price(snapshot.modelId, snapshot)} stars used.`);
       if (out.audioError) toast('info', 'Sound not added', out.audioError);
     }
   } catch (err) {
@@ -1144,7 +1144,7 @@ async function generate() {
     else if (err?.status === 402) showOutOfCreditsModal();
     else if (err?.status === 429 || err?.timedOut) toast('info', err.timedOut ? 'Still working' : 'Please wait', err.error || 'Please wait before starting another video.');
     else {
-      mine.error = err?.error || err?.message || 'Something went wrong. Any credits taken have been refunded.';
+      mine.error = err?.error || err?.message || 'Something went wrong. Any stars taken have been refunded.';
       toast('error', 'Generation failed', mine.error);
     }
   } finally {
@@ -1383,7 +1383,7 @@ function mountStudio(container, page, options = {}) {
   // "from N credits": the cheapest option on offer, read from the server's price table (never typed here).
   container.innerHTML = buildToolPageShell({
     eyebrow: 'Video', title: c.title, sub: c.sub, bodyId: 'vs-body',
-    metaLine: `Credits: <span class="js-video-cost-label">${videoCreditsFromLabel()}</span> · the exact price is on the Generate button`,
+    metaLine: `Stars: <span class="js-video-cost-label">${videoCreditsFromLabel()}</span> · the exact price is on the Generate button`,
   });
   bindToolPageBack(container, 'video');
   container.querySelector('#vs-body').innerHTML = skeleton();

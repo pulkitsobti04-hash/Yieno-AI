@@ -12,9 +12,9 @@ let controller = null;
 // instead of a blank box. Click inserts text into the input; it doesn't
 // send, so the user can still edit before submitting.
 const HELPER_CHIPS = [
-  'Improve my prompt',
-  'Ideas for a product shot',
-  'How do credits work?',
+  'Which tool should I use?',
+  'Help me describe a memory',
+  'How do stars work?',
 ];
 
 function escapeHtml(str) {
@@ -59,22 +59,34 @@ function formatMarkdown(text) {
 
 function buildPage() {
   return `
-    <section class="nm-chat-page">
+    <section class="nm-chat-page nm-dsn">
       <div class="nm-chat-header">
-        <h1>Yieno AI Assistant <span class="nm-chat-free-badge">Free — 0 credits</span></h1>
-        <p>Ask for help using Yieno AI, or get help writing a great generation prompt.</p>
+        <span class="nm-chat-avatar" aria-hidden="true">✧</span>
+        <div class="nm-chat-header-text">
+          <h1>Guide <span class="nm-chat-free-badge">Free</span></h1>
+          <p>Not sure how to describe it? Tell me in your own words.</p>
+        </div>
       </div>
-      <div class="nm-chat-window" id="nm-chat-window" aria-live="polite"></div>
+      <div class="nm-chat-window" id="nm-chat-window" role="log" aria-label="Conversation" aria-live="polite"></div>
       <div class="nm-chat-helper-chips">
-        ${HELPER_CHIPS.map(c => `<button type="button" class="prompt-chip" data-chat-chip="${c.replace(/"/g, '&quot;')}">${c}</button>`).join('')}
+        ${HELPER_CHIPS.map(c => `<button type="button" class="prompt-chip nm-d-chip nm-d-chip--sm" data-chat-chip="${c.replace(/"/g, '&quot;')}">${c}</button>`).join('')}
       </div>
-      <form class="nm-chat-input-row" id="nm-chat-form">
+      <form class="nm-chat-input-row" id="nm-chat-form" aria-label="Ask the Guide">
+        <label class="nm-sr" for="nm-chat-input">Message</label>
         <input class="nm-chat-input" id="nm-chat-input" type="text"
-          placeholder="Ask Yieno AI anything…" autocomplete="off" />
+          placeholder="What's on your mind?" autocomplete="off" />
         <button class="nm-chat-stop" id="nm-chat-stop" type="button" style="display:none">Stop</button>
-        <button class="nm-chat-send" id="nm-chat-send" type="submit"><span class="nm-surge" aria-hidden="true"></span>Send</button>
+        <button class="nm-chat-send nm-d-btn nm-d-btn--gold" id="nm-chat-send" type="submit">Send</button>
       </form>
+      <span class="nm-chat-note">The Guide can make mistakes — trust your own eyes.</span>
     </section>`;
+}
+
+// A reply that quotes a ready-to-use description gets a shortcut into Create Image.
+function extractPrompt(text) {
+  if (!text) return '';
+  const m = text.match(/[“"]([^”"\n]{24,600})[”"]/) || text.match(/^>\s+(.{24,600})$/m);
+  return m ? m[1].trim() : '';
 }
 
 function appendMessage(window_, role, text) {
@@ -83,7 +95,22 @@ function appendMessage(window_, role, text) {
   el.innerHTML = `<div class="nm-chat-bubble">${role === 'user' ? escapeHtml(text) : formatMarkdown(text)}</div>`;
   window_.appendChild(el);
   window_.scrollTop = window_.scrollHeight;
+  if (role === 'assistant') addPromptAction(el, text);
   return el.querySelector('.nm-chat-bubble');
+}
+
+function addPromptAction(el, text) {
+  el.querySelector('.nm-chat-action')?.remove();
+  const prompt = extractPrompt(text);
+  if (!prompt) return;
+  const a = document.createElement('button');
+  a.type = 'button';
+  a.className = 'nm-chat-action';
+  a.textContent = 'Use these words in Create Image →';
+  a.addEventListener('click', () => {
+    document.dispatchEvent(new CustomEvent('nav:navigate', { detail: { view: 'image-create', initialPrompt: prompt } }));
+  });
+  el.appendChild(a);
 }
 
 function appendError(window_, message) {
@@ -141,6 +168,7 @@ function bindEvents(container) {
         window_.scrollTop = window_.scrollHeight;
       }, controller.signal);
       history.push({ role: 'assistant', content: reply });
+      addPromptAction(bubble.closest('.nm-chat-msg'), reply);
     } catch (err) {
       if (err?.name === 'AbortError') {
         bubble.innerHTML = formatMarkdown(reply || '(stopped)');
@@ -168,7 +196,7 @@ export function mountChat(container, options = {}) {
   const window_ = container.querySelector('#nm-chat-window');
   history.forEach(m => appendMessage(window_, m.role, m.content));
   if (!history.length) {
-    appendMessage(window_, 'assistant', "Hi! I'm your Yieno AI assistant. Ask me anything about creating images, videos, voiceovers, or improving your prompts!");
+    appendMessage(window_, 'assistant', "Hi, I’m the Yieno Guide. Tell me what you’re imagining — even if it’s messy. I’ll turn it into words Yieno understands and help you pick the right tool.");
   }
   if (options?.initialPrompt) {
     const input = container.querySelector('#nm-chat-input');

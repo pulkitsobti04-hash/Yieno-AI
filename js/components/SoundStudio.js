@@ -70,12 +70,12 @@ function musicTierCost(tierId) {
 
 function musicCostLabel() {
   const cost = musicTierCost(musicQuality);
-  return ` Generate — ${cost} credit${cost > 1 ? 's' : ''}`;
+  return ` Generate — ${cost} star${cost > 1 ? 's' : ''}`;
 }
 
 function musicCostHint() {
   const cost = musicTierCost(musicQuality);
-  return `${cost} credit${cost > 1 ? 's' : ''}`;
+  return `${cost} star${cost > 1 ? 's' : ''}`;
 }
 
 function buildFieldsForTier() {
@@ -124,7 +124,7 @@ function buildMusicMode() {
             ${QUALITY_TIERS.map(t => `
               <button class="aspect-chip${t.id === musicQuality ? ' active' : ''}" data-quality="${t.id}" type="button" role="radio" aria-checked="${t.id === musicQuality}">
                 <span class="aspect-chip-ratio">${t.label}</span>
-                <span class="aspect-chip-sub" data-quality-cost="${t.id}">${musicTierCost(t.id)} credit${musicTierCost(t.id) > 1 ? 's' : ''}</span>
+                <span class="aspect-chip-sub" data-quality-cost="${t.id}">${musicTierCost(t.id)} star${musicTierCost(t.id) > 1 ? 's' : ''}</span>
               </button>`).join('')}
           </div>
         </div>
@@ -223,7 +223,7 @@ function updateMusicHud() {
   if (warn && !warn.innerHTML && seconds >= 25) {
     warn.innerHTML = `
       <div class="nm-synthesis-warning">
-        <span>Music takes a little while. If it fails, your credits are refunded automatically.</span>
+        <span>Music takes a little while. If it fails, your stars are refunded automatically.</span>
         <button type="button" class="nm-synthesis-cancel-btn" id="btn-music-stop-watching">Stop watching</button>
       </div>`;
     warn.querySelector('#btn-music-stop-watching')?.addEventListener('click', stopWatching);
@@ -249,7 +249,7 @@ function stopWatching() {
   setMusicButtonState('idle');
   renderMusicResults();
   document.dispatchEvent(new CustomEvent('toast:show', {
-    detail: { type: 'info', title: 'Still generating', message: 'Your track keeps generating in the background. Reopen this page to pick it up — if it fails, your credits are refunded automatically.' },
+    detail: { type: 'info', title: 'Still generating', message: 'Your track keeps generating in the background. Reopen this page to pick it up — if it fails, your stars are refunded automatically.' },
   }));
 }
 
@@ -320,7 +320,7 @@ async function watchJob(job, { resumed = false } = {}) {
       clearJob();
       musicResults = [{ url: res.audioUrl, label: job.label }, ...musicResults].slice(0, 12);
       document.dispatchEvent(new CustomEvent('toast:show', {
-        detail: { type: 'success', title: 'Track ready!', message: `${job.credits ?? musicTierCost(job.quality)} credit(s) used` },
+        detail: { type: 'success', title: 'Track ready!', message: `${job.credits ?? musicTierCost(job.quality)} star(s) used` },
       }));
     }
   } catch (err) {
@@ -481,7 +481,7 @@ export function mountSoundStudio(container) {
 
   container.innerHTML = buildToolPageShell({
     eyebrow: 'Sound',
-    title: 'Create music.',
+    title: 'Create Music',
     sub: 'Describe a song or instrumental, pick a tier, and generate.',
     metaLine: 'AI music generation  ·  Standard: lyrics + style, length varies with your prompt  ·  Premium Quality: one prompt, fixed 60-second track',
     bodyId: 'mode-workspace',
@@ -509,7 +509,7 @@ export function mountSoundStudio(container) {
     musicPricing = pricing;
     pageEl.querySelectorAll('#sound-quality-picker [data-quality-cost]').forEach(el => {
       const cost = musicTierCost(el.dataset.qualityCost);
-      el.textContent = `${cost} credit${cost > 1 ? 's' : ''}`;
+      el.textContent = `${cost} star${cost > 1 ? 's' : ''}`;
     });
     const hint = pageEl.querySelector('#sound-cost-hint');
     if (hint) hint.textContent = musicCostHint();

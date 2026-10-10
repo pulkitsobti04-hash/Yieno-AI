@@ -42,7 +42,7 @@ function imageCard(tmpl) {
         <div class="nm-tpl-thumb-placeholder">${icon('image', 20)}</div>
         <img src="${tmpl.preview}" alt="${tmpl.title}" loading="lazy" />
         <div class="nm-tpl-card-badges">
-          <span class="nm-tpl-cost-badge">${icon('zap', 11)} ${tmpl.credits || 1} credit</span>
+          <span class="nm-tpl-cost-badge">${icon('zap', 11)} ${tmpl.credits || 1} star</span>
           <span class="nm-tpl-model-badge">✨ Neural Studio HD</span>
         </div>
         <span class="nm-tpl-cat-badge">${tmpl.category}</span>
@@ -221,7 +221,7 @@ function openModal(id, mode) {
           <span class="nm-tpl-modal-category">${tmpl.category}</span>
           <h3>${tmpl.title}</h3>
           <p class="nm-tpl-modal-prompt">&ldquo;${tmpl.prompt}&rdquo;</p>
-          <div class="nm-tpl-modal-cost">${icon('zap', 14)} ${tmpl.credits || 1} credit to generate</div>
+          <div class="nm-tpl-modal-cost">${icon('zap', 14)} ${tmpl.credits || 1} ✦ to generate</div>
           <div class="nm-tpl-modal-actions">
             <button class="btn btn-primary" id="nm-tpl-use" type="button">Use in Image Studio</button>
             <button class="btn btn-secondary" id="nm-tpl-copy" type="button">${icon('copy', 14)} Copy prompt</button>

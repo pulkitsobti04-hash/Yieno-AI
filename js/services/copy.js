@@ -2,11 +2,56 @@
  * Yieno AI Platform — Proprietary Source Code
  * Copyright © 2025 Yieno AI. All Rights Reserved.
  */
-// js/services/copy.js — single source of truth for the free-tier claim.
-// Video generation isn't verified working end-to-end yet (the backend that
-// powers it returns real errors), so the free-tier pitch is image-only.
-// Every surface that used to also promise "3 free videos" (hero CTA, mobile
-// CTA, bento tile, pricing tiers/FAQ) reads from here instead, so they can
-// never drift back out of sync with each other or with what's actually true.
-export const FREE_TIER_LINE = '100 free credits daily, no card needed';
+// js/services/copy.js — single source of truth for the free-tier claim, as
+// shown to people. The UI calls credits "stars" (✦); the backend, database and
+// API fields stay "credits".
+//
+// The daily allowance is whatever the server tops balances up to
+// (DAILY_FREE_GENERATIONS in api/billing.js, default 100). GET /api/site
+// exposes it as `freeDailyStars` so pages that anonymous visitors see can show
+// the real number. FREE_DAILY_STARS below is only the value used until that
+// answers (and if it cannot be reached); every place that prints the number
+// renders a `.js-free-daily` span which applyFreeDaily() fills in. The top-up
+// happens at 00:00 UTC (nextUtcMidnightIso in api/_lib/credits.js) = 5:30 AM IST.
+export const FREE_DAILY_STARS = 100;
+export const FREE_RESET_LABEL = '5:30 AM IST (midnight UTC)';
+export const STAR = '✦';
+
+let freeDaily = FREE_DAILY_STARS;
+let freeDailyPromise = null;
+
+/** Resolves to the real daily allowance (never rejects). */
+export function loadFreeDaily() {
+  if (!freeDailyPromise) {
+    freeDailyPromise = fetch('/api/site')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((cfg) => {
+        const n = Number(cfg?.freeDailyStars);
+        if (Number.isFinite(n) && n > 0) freeDaily = n;
+        return freeDaily;
+      })
+      .catch(() => freeDaily)
+      .then((n) => { applyFreeDaily(); return n; });
+  }
+  return freeDailyPromise;
+}
+
+export function getFreeDailyStars() {
+  return freeDaily;
+}
+
+/** Fills every `.js-free-daily` placeholder under `root` with the real number. */
+export function applyFreeDaily(root = document) {
+  root.querySelectorAll('.js-free-daily').forEach((el) => {
+    el.textContent = String(freeDaily);
+    el.classList.remove('nm-pending');
+  });
+}
+
+/** Markup for the number: invisible until the server's value has arrived. */
+export function freeDailySpan() {
+  return `<span class="js-free-daily nm-pending">${freeDaily}</span>`;
+}
+
+export const FREE_TIER_LINE = `${FREE_DAILY_STARS} free stars every day, no card needed`;
 export const FREE_TIER_CTA = `Start Free — ${FREE_TIER_LINE}`;

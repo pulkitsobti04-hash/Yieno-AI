@@ -24,8 +24,15 @@ async function handleConfig(req, res) {
     return;
   }
 
+  // The daily free allowance is shown to visitors who are not signed in yet, so it
+  // has to come from the same env value api/billing.js tops balances up to.
+  const freeDaily = parseInt(process.env.DAILY_FREE_GENERATIONS || '100', 10);
   res.setHeader('Cache-Control', 'public, max-age=300');
-  res.status(200).json({ supabaseUrl, supabaseAnonKey });
+  res.status(200).json({
+    supabaseUrl,
+    supabaseAnonKey,
+    freeDailyStars: Number.isFinite(freeDaily) && freeDaily > 0 ? freeDaily : 100,
+  });
 }
 
 async function handleNotifyVideo(req, res) {

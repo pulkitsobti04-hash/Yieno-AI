@@ -10,8 +10,8 @@
 // each page file.
 import { t } from '../services/i18n.js';
 
-const PARENT_LABEL = { image: 'Image', video: 'Video', sound: 'Sound', chat: 'Chat', studio: 'Studio' };
-function backLabel(target) { return `${t('creator.back')} ${PARENT_LABEL[target] ?? PARENT_LABEL.studio}`; }
+const PARENT_LABEL = { image: 'Pictures', video: 'Video', sound: 'Sound', chat: 'Guide', studio: 'Studio' };
+function backLabel(target) { void t; return `← ${PARENT_LABEL[target] ?? PARENT_LABEL.studio}`; }
 
 /**
  * @param {{ eyebrow: string, title: string, sub: string, metaLine?: string, bodyId?: string, pill?: string }} opts

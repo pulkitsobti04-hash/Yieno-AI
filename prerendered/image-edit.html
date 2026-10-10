@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="UTF-8">
+  <!-- Bare module specifiers can't resolve without a bundler; this must stay before every module script. -->
+  <script type="importmap">{"imports":{"lottie-web":"/js/vendor/lottie-global.js"}}</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Edit an existing image with a prompt.">
+  <title>Edit Image — Yieno AI</title>
+  <link rel="canonical" href="https://yieno-ai.vercel.app/image/edit">
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.json?v=20260809">
+  <meta name="theme-color" content="#07080F">
+  <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Yieno AI">
+  <meta property="og:title" content="Edit Image — Yieno AI">
+  <meta property="og:description" content="Edit an existing image with a prompt.">
+  <meta property="og:url" content="https://yieno-ai.vercel.app/image/edit">
+  <meta property="og:image" content="https://yieno-ai.vercel.app/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Edit Image — Yieno AI">
+  <meta name="twitter:description" content="Edit an existing image with a prompt.">
+  <meta name="twitter:image" content="https://yieno-ai.vercel.app/og-image.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600&amp;family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+
+  <!-- defer: parallel fetch without blocking parsing -->
+  <script defer="" src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script defer="" src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie.min.js"></script>
+  <script defer="" src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script defer="" src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+  <script defer="" src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <link rel="stylesheet" href="/css/styles.css?v=20261011_1200">
+  <link rel="stylesheet" href="/css/yieno.css?v=20261011_1200">
+  <link rel="stylesheet" href="/css/yieno-pages.css?v=20261011_1200">
+  <link rel="stylesheet" href="/css/yieno-info.css?v=20261011_1200">
+  <link rel="stylesheet" href="/css/yieno-hubs.css?v=20261011_1200">
+  <link rel="stylesheet" href="/css/yieno-tools.css?v=20261011_1200">
+</head>
+<body style="">
+  <canvas id="nm-trail" aria-hidden="true"></canvas>
+  <div class="noise-overlay" aria-hidden="true"></div>
+
+  <div class="nm-field" id="nm-field" aria-hidden="true">
+    <div class="nm-field-fallback"></div>
+  <div class="nm-stars" aria-hidden="true"><span class="nm-star" style="left: 90.44%; top: 29.76%; width: 1.5px; height: 1.5px; animation-delay: 0.52s; animation-duration: 4.14s;"></span><span class="nm-star" style="left: 32.74%; top: 80.24%; width: 1.5px; height: 1.5px; animation-delay: 1.69s; animation-duration: 6.09s;"></span><span class="nm-star" style="left: 51.9%; top: 29.8%; width: 2.5px; height: 2.5px; animation-delay: 2.27s; animation-duration: 5.22s;"></span><span class="nm-star" style="left: 81.24%; top: 11.76%; width: 1.5px; height: 1.5px; animation-delay: 3.9s; animation-duration: 3.19s;"></span><span class="nm-star" style="left: 54.1%; top: 59.46%; width: 1.5px; height: 1.5px; animation-delay: 3.27s; animation-duration: 6.68s;"></span><span class="nm-star" style="left: 3.8%; top: 6.24%; width: 1.5px; height: 1.5px; animation-delay: 2.04s; animation-duration: 7.33s; background: rgb(242, 200, 121);"></span><span class="nm-star" style="left: 63.7%; top: 85.42%; width: 1.5px; height: 1.5px; animation-delay: 1.87s; animation-duration: 6.83s;"></span><span class="nm-star" style="left: 67.11%; top: 30.35%; width: 1.5px; height: 1.5px; animation-delay: 4.43s; animation-duration: 6.84s;"></span><span class="nm-star" style="left: 47.38%; top: 74.35%; width: 1.5px; height: 1.5px; animation-delay: 1.39s; animation-duration: 4.02s;"></span><span class="nm-star" style="left: 37.83%; top: 50.75%; width: 1.5px; height: 1.5px; animation-delay: 4.42s; animation-duration: 5.05s;"></span><span class="nm-star" style="left: 71.8%; top: 92.9%; width: 1.5px; height: 1.5px; animation-delay: 0.17s; animation-duration: 6.59s;"></span><span class="nm-star" style="left: 82.62%; top: 34.12%; width: 1.5px; height: 1.5px; animation-delay: 0.33s; animation-duration: 5.3s;"></span><span class="nm-star" style="left: 3.62%; top: 7.75%; width: 1.5px; height: 1.5px; animation-delay: 1.55s; animation-duration: 7.86s;"></span><span class="nm-star" style="left: 68.15%; top: 47.12%; width: 1.5px; height: 1.5px; animation-delay: 0.5s; animation-duration: 5.92s;"></span><span class="nm-star" style="left: 9.52%; top: 85.57%; width: 2.5px; height: 2.5px; animation-delay: 3.85s; animation-duration: 6.16s; background: rgb(242, 200, 121);"></span><span class="nm-star" style="left: 61.08%; top: 56.42%; width: 2.5px; height: 2.5px; animation-delay: 3.27s; animation-duration: 5.24s;"></span><span class="nm-star" style="left: 56.16%; top: 93.01%; width: 1.5px; height: 1.5px; animation-delay: 0.41s; animation-duration: 4.83s;"></span><span class="nm-star" style="left: 28.09%; top: 28.68%; width: 1.5px; height: 1.5px; animation-delay: 1.96s; animation-duration: 6.6s;"></span><span class="nm-star" style="left: 10.21%; top: 96.75%; width: 1.5px; height: 1.5px; animation-delay: 4.56s; animation-duration: 7.21s;"></span><span class="nm-star" style="left: 35.85%; top: 30.56%; width: 1.5px; height: 1.5px; animation-delay: 4.9s; animation-duration: 3.33s;"></span><span class="nm-star" style="left: 38.33%; top: 63.45%; width: 1.5px; height: 1.5px; animation-delay: 4.64s; animation-duration: 6.63s;"></span><span class="nm-star" style="left: 51.01%; top: 28.75%; width: 1.5px; height: 1.5px; animation-delay: 0.45s; animation-duration: 3.77s;"></span><span class="nm-star" style="left: 7.2%; top: 59.78%; width: 1.5px; height: 1.5px; animation-delay: 3.98s; animation-duration: 6.41s;"></span><span class="nm-star" style="left: 40.24%; top: 89.9%; width: 1.5px; height: 1.5px; animation-delay: 1.91s; animation-duration: 6.24s;"></span><span class="nm-star" style="left: 83.47%; top: 52.41%; width: 1.5px; height: 1.5px; animation-delay: 0.91s; animation-duration: 4.9s;"></span><span class="nm-star" style="left: 70.21%; top: 80.67%; width: 1.5px; height: 1.5px; animation-delay: 2.64s; animation-duration: 4.08s;"></span><span class="nm-star" style="left: 33.81%; top: 8%; width: 1.5px; height: 1.5px; animation-delay: 3.77s; animation-duration: 5.43s;"></span><span class="nm-star" style="left: 7.6%; top: 67.75%; width: 1.5px; height: 1.5px; animation-delay: 0.96s; animation-duration: 5.62s;"></span><span class="nm-star" style="left: 24.9%; top: 93.23%; width: 1.5px; height: 1.5px; animation-delay: 0.89s; animation-duration: 6.33s;"></span><span class="nm-star" style="left: 19.05%; top: 17.78%; width: 2.5px; height: 2.5px; animation-delay: 0.21s; animation-duration: 4.21s; background: rgb(242, 200, 121);"></span><span class="nm-star" style="left: 23.39%; top: 74.74%; width: 2.5px; height: 2.5px; animation-delay: 0.59s; animation-duration: 5.93s;"></span><span class="nm-star" style="left: 71.25%; top: 97.45%; width: 2.5px; height: 2.5px; animation-delay: 3.71s; animation-duration: 3.16s;"></span><span class="nm-star" style="left: 95.96%; top: 19.22%; width: 1.5px; height: 1.5px; animation-delay: 1.23s; animation-duration: 7.56s;"></span><span class="nm-star" style="left: 30.85%; top: 73.41%; width: 1.5px; height: 1.5px; animation-delay: 4.81s; animation-duration: 5.81s;"></span><span class="nm-star" style="left: 9.26%; top: 93.33%; width: 1.5px; height: 1.5px; animation-delay: 1.12s; animation-duration: 4.57s; background: rgb(242, 200, 121);"></span><span class="nm-star" style="left: 64.53%; top: 12.33%; width: 1.5px; height: 1.5px; animation-delay: 1.83s; animation-duration: 5.51s;"></span><span class="nm-star" style="left: 29.98%; top: 63.74%; width: 1.5px; height: 1.5px; animation-delay: 3.61s; animation-duration: 5.28s;"></span><span class="nm-star" style="left: 38.95%; top: 80.89%; width: 1.5px; height: 1.5px; animation-delay: 3.12s; animation-duration: 5.57s;"></span><span class="nm-star" style="left: 24.77%; top: 97.11%; width: 1.5px; height: 1.5px; animation-delay: 2.02s; animation-duration: 3.03s; background: rgb(242, 200, 121);"></span><span class="nm-star" style="left: 20.77%; top: 45.74%; width: 1.5px; height: 1.5px; animation-delay: 1.99s; animation-duration: 4.34s;"></span><span class="nm-star" style="left: 60.3%; top: 60.11%; width: 2.5px; height: 2.5px; animation-delay: 4.69s; animation-duration: 6.15s;"></span><span class="nm-star" style="left: 76.67%; top: 73.55%; width: 2.5px; height: 2.5px; animation-delay: 1.79s; animation-duration: 5.14s;"></span><span class="nm-star" style="left: 3.24%; top: 19.4%; width: 1.5px; height: 1.5px; animation-delay: 4.96s; animation-duration: 7.98s;"></span><span class="nm-star" style="left: 73.32%; top: 31%; width: 1.5px; height: 1.5px; animation-delay: 0.85s; animation-duration: 6.32s;"></span><span class="nm-star" style="left: 20.25%; top: 41.66%; width: 1.5px; height: 1.5px; animation-delay: 1.15s; animation-duration: 6.83s; background: rgb(242, 200, 121);"></span><span class="nm-star" style="left: 77.36%; top: 84.74%; width: 1.5px; height: 1.5px; animation-delay: 2.51s; animation-duration: 6.2s;"></span><span class="nm-star" style="left: 78%; top: 93.55%; width: 1.5px; height: 1.5px; animation-delay: 1.6s; animation-duration: 6.07s; background: rgb(242, 200, 121);"></span><span class="nm-star" style="left: 55.49%; top: 1.44%; width: 1.5px; height: 1.5px; animation-delay: 0.08s; animation-duration: 3.11s;"></span><span class="nm-star" style="left: 43.16%; top: 41.73%; width: 1.5px; height: 1.5px; animation-delay: 4.64s; animation-duration: 4s;"></span><span class="nm-star" style="left: 74.35%; top: 47.77%; width: 1.5px; height: 1.5px; animation-delay: 1.92s; animation-duration: 5.4s;"></span><span class="nm-star" style="left: 82.39%; top: 52.88%; width: 1.5px; height: 1.5px; animation-delay: 3.61s; animation-duration: 3.97s;"></span><span class="nm-star" style="left: 0.62%; top: 90.4%; width: 1.5px; height: 1.5px; animation-delay: 1.35s; animation-duration: 6.39s;"></span><span class="nm-star" style="left: 62.37%; top: 93.66%; width: 1.5px; height: 1.5px; animation-delay: 1.83s; animation-duration: 4.31s;"></span><span class="nm-star" style="left: 0.96%; top: 95.99%; width: 1.5px; height: 1.5px; animation-delay: 1.71s; animation-duration: 4.41s;"></span><span class="nm-star" style="left: 49.75%; top: 30.73%; width: 1.5px; height: 1.5px; animation-delay: 2.65s; animation-duration: 3.36s; background: rgb(242, 200, 121);"></span><span class="nm-star" style="left: 42.05%; top: 31.21%; width: 2.5px; height: 2.5px; animation-delay: 1.33s; animation-duration: 7.81s;"></span><span class="nm-star" style="left: 11.2%; top: 30.77%; width: 1.5px; height: 1.5px; animation-delay: 4.4s; animation-duration: 4.44s;"></span><span class="nm-star" style="left: 90.54%; top: 62.73%; width: 2.5px; height: 2.5px; animation-delay: 3.53s; animation-duration: 4.91s; background: rgb(242, 200, 121);"></span><span class="nm-star" style="left: 13.4%; top: 60.43%; width: 1.5px; height: 1.5px; animation-delay: 0.4s; animation-duration: 5.89s;"></span><span class="nm-star" style="left: 13.11%; top: 57.21%; width: 1.5px; height: 1.5px; animation-delay: 1.67s; animation-duration: 4.05s;"></span><span class="nm-star" style="left: 23%; top: 86.39%; width: 2.5px; height: 2.5px; animation-delay: 4s; animation-duration: 6.05s; background: rgb(242, 200, 121);"></span><span class="nm-star" style="left: 76.42%; top: 81.32%; width: 1.5px; height: 1.5px; animation-delay: 4.06s; animation-duration: 3.56s;"></span><span class="nm-star" style="left: 6.68%; top: 75.32%; width: 1.5px; height: 1.5px; animation-delay: 3.52s; animation-duration: 3.24s;"></span><span class="nm-star" style="left: 47.13%; top: 1.73%; width: 2.5px; height: 2.5px; animation-delay: 4.05s; animation-duration: 6.77s;"></span></div></div>
+
+  <div id="app">
+    <div id="auth-portal-root"></div>
+
+    <div id="main-app" style="display: block; opacity: 1;">
+      <div id="header-root" data-last-stars="100" class="nm-header-blur">
+    <nav class="nm-navbar" role="navigation" aria-label="Site">
+      <a class="nm-logo" id="nm-logo" href="/" data-view="discovery" aria-label="Yieno AI home">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" stroke="#EDEAF6" stroke-width="1.5" stroke-linejoin="round"></path><path d="M17 3.5l.6 1.4 1.4.6-1.4.6L17 7.5l-.6-1.4-1.4-.6 1.4-.6z" fill="#F2C879"></path></svg>
+        <span class="nm-serif">Yieno</span>
+      </a>
+
+      
+    <nav class="nm-navlinks nm-navbar-links" aria-label="Main">
+      <a class="nm-navbar-link" href="/" data-view="discovery">Home</a><a class="nm-navbar-link active" href="/studio" data-view="studio" aria-current="page">Studio</a><a class="nm-navbar-link" href="/templates" data-view="templates">Ideas</a><a class="nm-navbar-link" href="/library" data-view="library">Dream Journal</a><a class="nm-navbar-link" href="/pricing" data-view="pricing">Stars</a>
+    </nav>
+
+      <div class="nm-nav-right">
+        
+    <div class="nm-lang-switcher" id="nm-lang-wrap">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+      <div id="nm-lang-select-mount"><div class="nm-select nm-select--compact" role="listbox" aria-label="Select language" aria-expanded="false">
+    <button type="button" class="nm-select-trigger" aria-haspopup="listbox">
+      <span class="nm-select-trigger-label">EN</span>
+      <svg class="nm-select-trigger-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+    </button>
+    <div class="nm-select-listbox">
+      <div class="nm-select-option highlighted" role="option" data-value="en" aria-selected="true">
+        EN
+      </div>
+      <div class="nm-select-option" role="option" data-value="hi" aria-selected="false">
+        HI
+      </div>
+      <div class="nm-select-option" role="option" data-value="es" aria-selected="false">
+        ES
+      </div>
+      <div class="nm-select-option" role="option" data-value="fr" aria-selected="false">
+        FR
+      </div>
+      <div class="nm-select-option" role="option" data-value="de" aria-selected="false">
+        DE
+      </div>
+      <div class="nm-select-option" role="option" data-value="ja" aria-selected="false">
+        JA
+      </div></div></div></div>
+    </div>
+        
+    <div class="nm-credits-pill-wrap">
+      <button class="nm-credits-pill" id="nm-credits-pill" type="button" aria-haspopup="true" aria-expanded="false" aria-label="100 stars left. Get more stars">
+        <span class="nm-star-glyph" aria-hidden="true">✦</span>
+        <span id="nm-credits-text"><span id="nm-credits-num" data-nm-count="100">100</span></span>
+      </button>
+      <div class="nm-credits-popover" id="nm-credits-popover" role="dialog" aria-label="Stars balance and costs">
+    <div class="nm-credits-pop-plan"><span class="nm-star-glyph">✦</span> 100 stars left</div>
+    <div class="nm-credits-pop-divider"></div>
+    <div class="nm-credits-pop-row"><span>Create Image</span><strong>1 ✦</strong></div><div class="nm-credits-pop-row"><span>Change Background</span><strong>2 ✦</strong></div><div class="nm-credits-pop-row"><span>Upscale</span><strong>3 ✦</strong></div><div class="nm-credits-pop-row"><span>Face Swap</span><strong>3 ✦</strong></div><div class="nm-credits-pop-row"><span>Create Music</span><strong>2 ✦</strong></div><div class="nm-credits-pop-row"><span>Text to Speech</span><strong>2 ✦</strong></div><div class="nm-credits-pop-row"><span>Sound Effects</span><strong>1 ✦</strong></div><div class="nm-credits-pop-row"><span>Guide (chat)</span><strong>Free</strong></div>
+    <div class="nm-credits-pop-row"><span>Video</span><strong>by model</strong></div>
+    <div class="nm-credits-pop-reset">Your balance is topped up to 100 stars every day at 5:30 AM IST (midnight UTC). The exact cost is always shown before you create.</div>
+    <a class="nm-credits-pop-link" href="/pricing" data-view="pricing">Get more stars →</a></div>
+    </div>
+        <span class="nm-auth-slot" id="nm-auth-slot">
+    <button class="nm-login-btn" id="nm-login-btn" type="button">Sign in</button>
+    <button class="nm-d-btn nm-d-btn--gold nm-nav-start" id="nm-start-btn" type="button">Start dreaming</button></span>
+        <button class="nm-hamburger" id="nm-hamburger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nm-mobile-drawer">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </nav>
+    <div class="nm-drawer-backdrop" id="nm-drawer-backdrop" aria-hidden="true"></div>
+    
+    <div class="nm-mobile-drawer" id="nm-mobile-drawer" aria-label="Mobile navigation" aria-hidden="true">
+      <a class="nm-mobile-link" href="/" data-view="discovery">Home</a><a class="nm-mobile-link active" href="/studio" data-view="studio" aria-current="page">Studio</a><a class="nm-mobile-link" href="/templates" data-view="templates">Ideas</a><a class="nm-mobile-link" href="/library" data-view="library">Dream Journal</a><a class="nm-mobile-link" href="/pricing" data-view="pricing">Stars</a>
+      <div class="nm-mobile-sep" aria-hidden="true"></div>
+      <a class="nm-mobile-link active" href="/image" data-view="image" aria-current="page"><span class="nm-mobile-glyph" aria-hidden="true">◐</span>Pictures</a><a class="nm-mobile-link" href="/video" data-view="video"><span class="nm-mobile-glyph" aria-hidden="true">▷</span>Video</a><a class="nm-mobile-link" href="/sound" data-view="sound"><span class="nm-mobile-glyph" aria-hidden="true">♪</span>Sound</a><a class="nm-mobile-link" href="/chat" data-view="chat"><span class="nm-mobile-glyph" aria-hidden="true">✧</span>Guide</a><a class="nm-mobile-link" href="/account" data-view="settings"><span class="nm-mobile-glyph" aria-hidden="true">○</span>Account</a>
+      <div class="nm-drawer-bottom">
+        <div class="nm-drawer-credits-bar" aria-hidden="true">
+          <div class="nm-drawer-credits-fill" style="width:100%"></div>
+        </div>
+        <span class="nm-drawer-credits-text"><span class="nm-star-glyph">✦</span> 100 stars left</span>
+        <button class="nm-drawer-upgrade-btn" id="nm-drawer-upgrade" type="button">Get more stars →</button>
+      </div>
+    </div></div>
+      <div id="nm-app-shell" class="nm-layout-marketing">
+        <div id="sidebar-root">
+    <aside class="nm-rail" id="nm-rail" aria-label="Studio">
+      
+        <div class="nm-rail-group">
+          <span class="nm-rail-group-label">Create</span>
+          
+    <a class="nm-rail-item" href="/studio" data-view="studio">
+      <span class="nm-rail-icon" aria-hidden="true">◇</span>
+      <span class="nm-rail-label">Studio</span>
+    </a>
+    <a class="nm-rail-item active" href="/image" data-view="image" aria-current="page">
+      <span class="nm-rail-icon" aria-hidden="true">◐</span>
+      <span class="nm-rail-label">Pictures</span>
+    </a>
+    <a class="nm-rail-item" href="/video" data-view="video">
+      <span class="nm-rail-icon" aria-hidden="true">▷</span>
+      <span class="nm-rail-label">Video</span>
+    </a>
+    <a class="nm-rail-item" href="/sound" data-view="sound">
+      <span class="nm-rail-icon" aria-hidden="true">♪</span>
+      <span class="nm-rail-label">Sound</span>
+    </a>
+    <a class="nm-rail-item" href="/chat" data-view="chat">
+      <span class="nm-rail-icon" aria-hidden="true">✧</span>
+      <span class="nm-rail-label">Guide</span>
+    </a>
+        </div>
+        <div class="nm-rail-group">
+          <span class="nm-rail-group-label">Yours</span>
+          
+    <a class="nm-rail-item" href="/library" data-view="library">
+      <span class="nm-rail-icon" aria-hidden="true">☾</span>
+      <span class="nm-rail-label">Dream Journal</span>
+    </a>
+    <a class="nm-rail-item" href="/templates" data-view="templates">
+      <span class="nm-rail-icon" aria-hidden="true">❖</span>
+      <span class="nm-rail-label">Ideas</span>
+    </a>
+        </div>
+        <div class="nm-rail-group">
+          <span class="nm-rail-group-label">Account</span>
+          
+    <a class="nm-rail-item" href="/account" data-view="settings">
+      <span class="nm-rail-icon" aria-hidden="true">○</span>
+      <span class="nm-rail-label">Account</span>
+    </a>
+    <a class="nm-rail-item" href="/pricing" data-view="pricing">
+      <span class="nm-rail-icon" aria-hidden="true">✦</span>
+      <span class="nm-rail-label">Get stars</span>
+    </a>
+        </div>
+      <div class="nm-rail-card" id="nm-rail-card">
+    <span class="nm-rail-card-line"><span class="nm-star-glyph">✦</span> <span id="nm-rail-stars">100</span> stars left</span>
+    <span class="nm-rail-card-sub">Topped up to 100 every day at 5:30 AM IST (midnight UTC).</span>
+    <a class="nm-rail-card-link" href="/pricing" data-view="pricing">Get more stars →</a></div>
+    </aside></div>
+        <main id="content-area" style="">
+        <div id="view-discovery" style="display: none;"></div>
+        <div id="view-studio" style="display:none"></div>
+        <div id="view-image" style="display:none"></div>
+        <div id="view-video" style="display:none"></div>
+        <div id="view-templates" style="display:none"></div>
+        <div id="view-library" style="display:none"></div>
+        <div id="view-chat" style="display:none"></div>
+        <div id="view-pricing" style="display:none"></div>
+        <div id="view-settings" style="display:none"></div>
+        <div id="view-help" style="display:none"></div>
+        <!-- Footer nav — stub / legal / contact views -->
+        <div id="view-model-video-engine" style="display:none"></div>
+        <div id="view-model-image-generation" style="display:none"></div>
+        <div id="view-model-music-sync" style="display:none"></div>
+        <div id="view-docs" style="display:none"></div>
+        <div id="view-status" style="display:none"></div>
+        <div id="view-about" style="display:none"></div>
+        <div id="view-privacy" style="display:none"></div>
+        <div id="view-terms" style="display:none"></div>
+        <div id="view-refund" style="display:none"></div>
+        <div id="view-contact" style="display:none"></div>
+        <div id="view-not-found" style="display:none"></div>
+        <div id="view-image-edit" style="display: block;">
+    <div class="creator-wrap view-enter">
+      <div class="studio-header">
+        <div class="studio-header-text">
+          <span class="section-eyebrow">Image Studio</span>
+          <h1>Edit Image</h1>
+          <p>Modify elements, colors, and styling using targeted text prompts.</p>
+        </div>
+        <div class="studio-header-actions">
+          
+          <button class="studio-header-back" id="btn-back-discovery" type="button">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            <span>← Pictures</span>
+          </button>
+        </div>
+      </div>
+      <p class="studio-meta-line">AI image transformation · Instant rendering · PNG output</p>
+      <div id="mode-workspace">
+    <div class="image-mode-wrap studio-layout nm-tool-wrap">
+      <div class="image-mode-controls nm-panel studio-rail nm-tool-rail">
+        <div class="image-field-label-row">
+          <label class="image-field-label">1. Choose Source Image</label>
+          <span class="image-field-hint">PNG, JPG, WebP</span>
+        </div>
+
+        <div class="live-tool-upload-box" id="drop-zone">
+          <input type="file" id="source-file-input" accept="image/*" class="live-tool-file-input">
+          <div class="live-tool-upload-content" id="upload-content">
+            <div class="live-tool-upload-icon"></div>
+            <p class="live-tool-upload-title">Click to upload or drag &amp; drop</p>
+            <p class="live-tool-upload-sub">Max size 10MB · Best with high-res photos</p>
+          </div>
+          <div class="live-tool-preview-thumb" id="source-thumb" style="display:none">
+            <img id="source-thumb-img" src="" alt="Source preview">
+            <button type="button" class="live-tool-remove-btn" id="btn-remove-source" title="Remove image"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="5" x2="19" y2="19"></line><line x1="19" y1="5" x2="5" y2="19"></line></svg></button>
+          </div>
+        </div>
+
+        <p class="image-field-note" id="refine-note" style="display:none;margin-top:10px">Refining your picture: each new edit is applied to your original image together with your earlier changes, so quality doesn’t drop with every pass. Describe the next change below; each refinement is a new generation, charged like any Edit Image.</p>
+
+        <!-- Sample Presets Strip -->
+        <div class="live-tool-presets-section">
+          <div class="live-tool-presets-label">Or try with a sample preset:</div>
+          <div class="live-tool-presets-grid">
+            
+              <button type="button" class="live-tool-preset-btn" data-preset-src="/template-previews/product-perfume-bottle.jpg" data-preset-prompt="Gold rim lighting, dramatic black pedestal reflections">
+                <img src="/template-previews/product-perfume-bottle.jpg" alt="Luxury Perfume" class="live-tool-preset-thumb" loading="lazy">
+                <span class="live-tool-preset-title">Luxury Perfume</span>
+              </button>
+            
+              <button type="button" class="live-tool-preset-btn" data-preset-src="/template-previews/portrait-studio-headshot.jpg" data-preset-prompt="Cinematic 85mm portrait, warm golden hour tones">
+                <img src="/template-previews/portrait-studio-headshot.jpg" alt="Studio Portrait" class="live-tool-preset-thumb" loading="lazy">
+                <span class="live-tool-preset-title">Studio Portrait</span>
+              </button>
+            
+              <button type="button" class="live-tool-preset-btn" data-preset-src="/template-previews/product-sneaker-studio.jpg" data-preset-prompt="Pastel studio lighting, soft shadows, floating angle">
+                <img src="/template-previews/product-sneaker-studio.jpg" alt="Sneaker" class="live-tool-preset-thumb" loading="lazy">
+                <span class="live-tool-preset-title">Sneaker</span>
+              </button>
+            
+              <button type="button" class="live-tool-preset-btn" data-preset-src="/template-previews/product-watch-macro.jpg" data-preset-prompt="Brushed steel texture, high clarity macro view">
+                <img src="/template-previews/product-watch-macro.jpg" alt="Macro Watch" class="live-tool-preset-thumb" loading="lazy">
+                <span class="live-tool-preset-title">Macro Watch</span>
+              </button>
+            
+              <button type="button" class="live-tool-preset-btn" data-preset-src="/template-previews/interior-living-room.jpg" data-preset-prompt="Sunlit modern minimalist loft architecture">
+                <img src="/template-previews/interior-living-room.jpg" alt="Living Room" class="live-tool-preset-thumb" loading="lazy">
+                <span class="live-tool-preset-title">Living Room</span>
+              </button>
+            
+          </div>
+        </div>
+
+        
+        <div class="field-inline" style="margin-top: 14px;">
+          <div class="image-field-label-row">
+            <label class="image-field-label">Subject Preservation</label>
+            <span class="image-field-hint">Control edit intensity</span>
+          </div>
+          <div class="count-picker count-picker--full" id="strength-picker">
+            <button class="count-btn count-btn--wide active" data-strength="0.24" type="button">🔒 Lock Subject</button>
+            <button class="count-btn count-btn--wide" data-strength="0.36" type="button">Balanced</button>
+            <button class="count-btn count-btn--wide" data-strength="0.52" type="button">Creative</button>
+          </div>
+        </div>
+
+        <div class="field-inline" style="margin-top: 14px;">
+          <div class="image-field-label-row">
+            <label class="image-field-label">Quality</label>
+            <span class="image-field-hint">Pick a tier before generating</span>
+          </div>
+          <div class="aspect-picker-grid" id="quality-picker" role="radiogroup" aria-label="Quality tier">
+            
+              <button class="aspect-chip active" data-quality="standard" type="button" role="radio" aria-checked="true">
+                <span class="aspect-chip-ratio">Nano Banana 2</span>
+                <span class="aspect-chip-sub" data-quality-cost="standard">2 stars</span>
+              </button>
+              <button class="aspect-chip" data-quality="premium" type="button" role="radio" aria-checked="false">
+                <span class="aspect-chip-ratio">Nano Banana 2 Pro</span>
+                <span class="aspect-chip-sub" data-quality-cost="premium">2 stars</span>
+              </button>
+              <button class="aspect-chip" data-quality="sharp" type="button" role="radio" aria-checked="false">
+                <span class="aspect-chip-ratio">GPT Image 2</span>
+                <span class="aspect-chip-sub" data-quality-cost="sharp">6 stars</span>
+              </button>
+              <button class="aspect-chip" data-quality="creative" type="button" role="radio" aria-checked="false">
+                <span class="aspect-chip-ratio">Grok Imagine</span>
+                <span class="aspect-chip-sub" data-quality-cost="creative">1 star</span>
+              </button>
+              <button class="aspect-chip" data-quality="studio" type="button" role="radio" aria-checked="false">
+                <span class="aspect-chip-ratio">FLUX.2 Pro</span>
+                <span class="aspect-chip-sub" data-quality-cost="studio">1 star</span>
+              </button>
+          </div>
+        </div>
+
+        <div class="image-mode-divider"></div>
+
+          <div class="image-prompt-field">
+          <div class="image-field-label-row">
+            <label class="image-field-label">2. Transformation Instruction</label>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span class="image-keyboard-badge" title="Press Ctrl+Enter or Cmd+Enter to transform">⌘/Ctrl + ↵</span>
+              <span class="image-field-hint" id="transform-cost-hint">2 stars</span>
+            </div>
+          </div>
+          <textarea class="prompt-textarea" id="transform-prompt-input" placeholder="Describe your edit (e.g. " change="" the="" jacket="" color="" to="" emerald="" velvet,="" add="" golden="" sunset="" lighting")="" (press="" ctrl+enter="" transform)"="" rows="3"></textarea>
+          <div class="studio-count-row"><span class="studio-count" id="transform-char-count" aria-live="polite">0 characters</span></div>
+        </div>
+
+        <div class="image-mode-actions" style="margin-top: 16px;">
+          <button class="nm-generate" id="btn-transform-generate">
+            <span class="nm-surge" aria-hidden="true"></span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z"></path></svg> Transform Image — 2 stars
+          </button>
+          <a class="image-template-link" href="/image" data-view="image">← All Image tools</a>
+        </div>
+      </div>
+
+      <div class="image-results-area nm-panel studio-canvas" id="transform-results-area">
+        <div class="studio-empty" id="transform-empty-view">
+          <div class="studio-empty-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg></div>
+          <h3>Ready for Edit Image</h3>
+          <p>Add the image you want to change on the left, or start from one of these:</p>
+          <div class="studio-empty-starters">
+            
+              <button type="button" class="studio-starter" data-empty-sample="/template-previews/product-perfume-bottle.jpg" aria-label="Use sample: Luxury Perfume">
+                <img src="/template-previews/product-perfume-bottle.jpg" alt="" loading="lazy">
+                <span class="studio-starter-tag">Product</span>
+                <span class="studio-starter-name">Luxury Perfume</span>
+              </button>
+              <button type="button" class="studio-starter" data-empty-sample="/template-previews/portrait-studio-headshot.jpg" aria-label="Use sample: Studio Portrait">
+                <img src="/template-previews/portrait-studio-headshot.jpg" alt="" loading="lazy">
+                <span class="studio-starter-tag">Portrait</span>
+                <span class="studio-starter-name">Studio Portrait</span>
+              </button>
+              <button type="button" class="studio-starter" data-empty-sample="/template-previews/product-sneaker-studio.jpg" aria-label="Use sample: Sneaker">
+                <img src="/template-previews/product-sneaker-studio.jpg" alt="" loading="lazy">
+                <span class="studio-starter-tag">E-commerce</span>
+                <span class="studio-starter-name">Sneaker</span>
+              </button>
+          </div>
+        </div>
+        <div class="live-tool-result-display" id="transform-result-view" style="display:none"></div>
+      </div>
+    </div></div>
+    </div></div><footer id="footer-root">
+    <div class="nm-foot">
+      <div class="nm-foot-top">
+        <div class="nm-foot-brand">
+          <span class="nm-serif nm-foot-logo">Yieno</span>
+          <span class="nm-foot-tag">Where dreams wake up.</span>
+        </div>
+        <div class="nm-foot-cols">
+          
+    <div class="nm-foot-col">
+      <span class="nm-foot-title">Create</span>
+      <a class="footer-link" href="/image" data-view="image">Pictures</a><a class="footer-link" href="/video" data-view="video">Video</a><a class="footer-link" href="/sound" data-view="sound">Sound</a><a class="footer-link" href="/chat" data-view="chat">Guide</a>
+    </div>
+          
+    <div class="nm-foot-col">
+      <span class="nm-foot-title">Yours</span>
+      <a class="footer-link" href="/templates" data-view="templates">Ideas</a><a class="footer-link" href="/library" data-view="library">Dream Journal</a><a class="footer-link" href="/pricing" data-view="pricing">Stars</a>
+    </div>
+          
+    <div class="nm-foot-col">
+      <span class="nm-foot-title">Help</span>
+      <a class="footer-link" href="/help" data-view="help">How it works</a><a class="footer-link" href="/about" data-view="about">About</a><a class="footer-link" href="/contact" data-view="contact">Contact us</a><a class="footer-link" href="/docs" data-view="docs">Docs</a><a class="footer-link" href="/status" data-view="status">Status</a>
+    </div>
+          
+    <div class="nm-foot-col">
+      <span class="nm-foot-title">Small print</span>
+      <a class="footer-link" href="/privacy" data-view="privacy">Privacy</a><a class="footer-link" href="/terms" data-view="terms">Terms</a><a class="footer-link" href="/refund" data-view="refund">Refunds</a>
+    </div>
+        </div>
+      </div>
+      <p class="nm-foot-copy">© 2026 Yieno. What you make is yours.</p>
+    </div></footer>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-root" role="alert" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- Mobile bottom CTA (visible only on ≤768px) -->
+  <div class="nm-mob-cta is-hidden" id="nm-mob-cta" aria-hidden="true">
+    <div class="nm-mob-cta-copy">
+      <div class="nm-mob-cta-title">Start dreaming</div>
+      <div class="nm-mob-cta-sub">100 free stars every day, no card needed</div>
+    </div>
+    <button class="nm-mob-cta-btn" id="nm-mob-cta-btn" type="button">Start free</button>
+  </div>
+
+  <script type="module" src="/js/app.js?v=20261011_1200"></script>
+  <script type="module">
+    const btn = document.getElementById('nm-mob-cta-btn');
+    if (btn) {
+      let isAuthed = false;
+      document.addEventListener('auth:success', () => { isAuthed = true; });
+      btn.addEventListener('click', () => {
+        if (isAuthed) {
+          document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'image-create' }));
+        } else {
+          document.dispatchEvent(new CustomEvent('auth:open'));
+        }
+      });
+    }
+  </script>
+
+
+</body></html>

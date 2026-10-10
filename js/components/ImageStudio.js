@@ -134,6 +134,7 @@ const IMAGE_ASPECT_RATIOS = [
   { id: '21:9', label: '21:9', name: 'Cinematic',      platform: 'Ultrawide',     suffix: ', 21:9 ultra-widescreen cinematic panoramic ratio, anamorphic lens shot' },
 ];
 
+const starsLbl = (n) => `${n} ${n === 1 ? 'star' : 'stars'}`;
 let pageEl           = null;
 let imagePrompt      = '';
 let imageStyle       = '';
@@ -195,14 +196,14 @@ function imageResolutionExtra(tier) {
 function resolutionHintText() {
   if (!resolutionSupported()) return 'Fixed output size for this model';
   const extra = imageResolutionExtra(imageResolutionTier);
-  return extra === 0 ? `${imageResolutionTier} · Base cost` : `${imageResolutionTier} · +${extra} credit${extra > 1 ? 's' : ''}`;
+  return extra === 0 ? `${imageResolutionTier} · Base cost` : `${imageResolutionTier} · +${extra} star${extra > 1 ? 's' : ''}`;
 }
 
 function resolutionButtonsHTML() {
   const off = !resolutionSupported();
   return imageResolutionRules.tiers.map(tier => {
     const extra = imageResolutionExtra(tier);
-    const extraLabel = off ? '—' : (extra === 0 ? 'Base' : `+${extra} credit${extra > 1 ? 's' : ''}`);
+    const extraLabel = off ? '—' : (extra === 0 ? 'Base' : `+${extra} star${extra > 1 ? 's' : ''}`);
     const active = !off && tier === imageResolutionTier;
     return `
       <button type="button" class="yn-quality-tier-btn${active ? ' active' : ''}" data-res-tier="${tier}" role="radio" aria-checked="${active}"${off ? ' disabled' : ''}>
@@ -222,12 +223,12 @@ function imageCostPerUnit() {
 function imageCostLabel() {
   const total = imageCostPerUnit() * imageCount;
   return imageCount > 1
-    ? ` Generate ${imageCount} — ${total} credits`
-    : ` Generate — ${total} credit${total > 1 ? 's' : ''}`;
+    ? ` Create ${imageCount} · ${total} ✦`
+    : ` Create · ${total} ✦`;
 }
 
 const STYLE_MODIFIERS = [
-  { label: '📸 8K Photoreal', snippet: ', 8k resolution, ultra-detailed, photorealistic, cinematic lighting, sharp focus' },
+  { label: '📸 Photoreal', snippet: ', 8k resolution, ultra-detailed, photorealistic, cinematic lighting, sharp focus' },
   { label: '🎬 Cinematic 35mm', snippet: ', shot on 35mm film, anamorphic lens, shallow depth of field, color graded' },
   { label: '🌆 Cyberpunk', snippet: ', futuristic cyberpunk aesthetics, neon glow, reflective surfaces, atmospheric fog' },
   { label: '✨ Studio Portrait', snippet: ', professional studio portrait, 85mm portrait lens, soft rim lighting, natural skin texture' },
@@ -272,8 +273,8 @@ function openModelGalleryModal() {
         <div class="oa-model-modal-header-left">
           <div class="oa-model-modal-icon">${icon('sparkles', 18)}</div>
           <div>
-            <h3 class="oa-model-modal-title">Select Generation Model</h3>
-            <p class="oa-model-modal-sub">Choose neural architecture for resolution, fidelity &amp; speed</p>
+            <h3 class="oa-model-modal-title">Choose an artist</h3>
+            <p class="oa-model-modal-sub">Each one sees the world a little differently. The cost is shown on every card.</p>
           </div>
         </div>
         <button type="button" class="oa-model-modal-close" id="oa-model-modal-close-btn" aria-label="Close modal">
@@ -286,17 +287,13 @@ function openModelGalleryModal() {
             <div class="oa-model-grid-thumb">
               <img src="${m.thumb}" alt="${m.name}" loading="lazy" />
               <span class="oa-model-grid-badge">${m.badge}</span>
-              <span class="oa-model-grid-speed">${icon('zap', 10)} ${m.speed}</span>
             </div>
             <div class="oa-model-grid-body">
               <div class="oa-model-grid-name-row">
                 <span class="oa-model-grid-name">${m.name}</span>
-                <span class="oa-model-grid-cost">${imageTierCost(m.tierId)} credits</span>
+                <span class="oa-model-grid-cost">${starsLbl(imageTierCost(m.tierId))}</span>
               </div>
               <p class="oa-model-grid-desc">${m.desc}</p>
-              <div class="oa-model-grid-specs">
-                ${m.specs.map(s => `<span class="oa-model-grid-spec-tag">${s}</span>`).join('')}
-              </div>
             </div>
           </button>
         `).join('')}
@@ -316,7 +313,7 @@ function openModelGalleryModal() {
         refreshEngineUi();
         closeModelGalleryModal();
         document.dispatchEvent(new CustomEvent('toast:show', {
-          detail: { type: 'success', title: 'Model Selected', message: `Active: ${model.name} (${imageTierCost(model.tierId)} credits)` }
+          detail: { type: 'success', title: 'Model Selected', message: `Active: ${model.name} (${starsLbl(imageTierCost(model.tierId))})` }
         }));
       }
     });
@@ -380,7 +377,7 @@ function openImgToPromptModal() {
           <img id="oa-img2prompt-preview" src="" alt="Uploaded reference preview" style="width:72px;height:72px;border-radius:12px;object-fit:cover;border:1px solid rgba(255,255,255,0.15)" />
           <div style="flex:1">
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
-              <span class="oa-tool-badge-new" style="background:rgba(139,92,246,0.2);color:#DDD6FE;border-color:rgba(139,92,246,0.4)">DEEP VISION ANALYSIS</span>
+              <span class="oa-tool-badge-new" style="background:rgba(242,200,121,0.2);color:#F6E7C8;border-color:rgba(242,200,121,0.4)">DEEP VISION ANALYSIS</span>
               <span id="oa-img2prompt-status" style="font-size:11.5px;color:var(--text-muted);font-family:var(--font-mono)">Analyzing visual features...</span>
             </div>
             <div style="font-size:12px;color:var(--text-secondary);line-height:1.4" id="oa-img2prompt-meta">Extracted: Anamorphic optics · Chiaroscuro key · 8k micro-detail</div>
@@ -396,7 +393,7 @@ function openImgToPromptModal() {
           <button type="button" class="btn btn-secondary btn-sm" id="oa-img2prompt-append-btn">
             ${icon('plus', 13)} Append to Current Prompt
           </button>
-          <button type="button" class="btn btn-neon-lime btn-sm" id="oa-img2prompt-replace-btn" style="background:#8B5CF6;border-color:#7C3AED;color:#FFF">
+          <button type="button" class="btn btn-neon-lime btn-sm" id="oa-img2prompt-replace-btn" style="background:#F2C879;border-color:#F2C879;color:#1A1405">
             ${icon('zap', 13)} Use as Prompt
           </button>
         </div>
@@ -420,8 +417,8 @@ function openImgToPromptModal() {
 
   dropzone?.addEventListener('dragover', (e) => {
     e.preventDefault();
-    dropzone.style.borderColor = '#8B5CF6';
-    dropzone.style.background = 'rgba(139, 92, 246, 0.12)';
+    dropzone.style.borderColor = '#F2C879';
+    dropzone.style.background = 'rgba(242,200,121, 0.12)';
   });
   dropzone?.addEventListener('dragleave', () => {
     dropzone.style.borderColor = '';
@@ -590,7 +587,7 @@ function renderDropzoneInner() {
         <img src="${currentRef.url}" alt="${currentRef.name}" class="yn-drop-thumb" />
         <div class="yn-drop-info">
           <span class="yn-drop-name">${currentRef.name}</span>
-          <span style="font-size:10.5px;color:#A78BFA;font-family:var(--font-mono)">${imageMode === 'style-transfer' ? 'Style Matrix Linked' : 'Active Reference'}</span>
+          <span style="font-size:10.5px;color:#F6D690;font-family:var(--font-mono)">${imageMode === 'style-transfer' ? 'Style Matrix Linked' : 'Active Reference'}</span>
         </div>
         <button type="button" class="yn-drop-remove-btn" id="yn-drop-remove-btn" title="Remove reference image" aria-label="Remove image">
           ${icon('x', 14)}
@@ -600,7 +597,7 @@ function renderDropzoneInner() {
   }
   return `
     <div class="yn-dropzone-inner" id="yn-dropzone-trigger" role="button" tabindex="0">
-      <div style="width:36px;height:36px;border-radius:50%;background:rgba(139,92,246,0.15);color:#DDD6FE;display:grid;place-items:center">
+      <div style="width:36px;height:36px;border-radius:50%;background:rgba(242,200,121,0.15);color:#F6E7C8;display:grid;place-items:center">
         ${icon('upload-cloud', 18)}
       </div>
       <div>
@@ -691,7 +688,7 @@ function openLightboxModal(indexOrItem) {
         <div>
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
             <span style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em">Prompt Description</span>
-            <button type="button" id="yn-lightbox-copy-prompt" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#A78BFA;background:transparent;border:none;cursor:pointer;font-weight:700">
+            <button type="button" id="yn-lightbox-copy-prompt" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#F6D690;background:transparent;border:none;cursor:pointer;font-weight:700">
               ${icon('copy', 12)} Copy
             </button>
           </div>
@@ -699,7 +696,7 @@ function openLightboxModal(indexOrItem) {
         </div>
 
         <div class="yn-lightbox-actions">
-          <button type="button" class="nm-generate nm-generate--violet btn-primary" id="yn-lightbox-act-variations" style="width:100%;height:40px;font-size:13px;background:#8B5CF6;border-color:#7C3AED;color:#FFF">
+          <button type="button" class="nm-generate nm-generate--violet btn-primary" id="yn-lightbox-act-variations" style="width:100%;height:40px;font-size:13px;background:#F2C879;border-color:#F2C879;color:#1A1405">
             ${icon('zap', 14)} Generate Variations
           </button>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
@@ -935,7 +932,7 @@ function buildImageMode() {
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:6px;color:var(--text-muted);font-size:12px">
-            <span id="oa-model-cost-badge">${imageTierCost(currentModel.tierId)} credits</span>
+            <span id="oa-model-cost-badge">${starsLbl(imageTierCost(currentModel.tierId))}</span>
             ${icon('chevron-down', 14)}
           </div>
         </div>
@@ -958,9 +955,8 @@ function buildImageMode() {
               <button type="button" class="btn-magic-polish" id="btn-magic-polish" title="Enrich prompt with cinematic lighting, camera lenses &amp; 8k detail">
                 ${icon('sparkles', 12)} <span>Magic Polish</span>
               </button>
-              <button type="button" class="btn-prompt-magic" id="btn-img-to-prompt" title="Reverse-engineer prompt from an uploaded image">
-                ${icon('camera', 12)} <span>Image to Prompt</span>
-              </button>
+              <!-- "Image to Prompt" is hidden: it only matched the file name against canned prompts and did
+                   not analyse the picture, so it is not offered until a real analysis exists. -->
               <button type="button" class="btn-prompt-magic" id="btn-surprise-prompt" title="Randomize a creative prompt">
                 ${icon('wand', 12)} Surprise me
               </button>
@@ -985,7 +981,6 @@ function buildImageMode() {
               </div>
             </div>
           </div>
-        </div>
 
         <div class="studio-group">
           <div class="image-field-label-row">
@@ -1070,7 +1065,7 @@ function buildImageMode() {
         </div>
 
         <div class="studio-command">
-          <button class="nm-generate nm-generate--violet btn-primary" id="btn-image-generate" style="width:100%;height:48px;font-size:15px;background:#8B5CF6;border-color:#7C3AED;color:#FFF;box-shadow:0 0 24px rgba(139,92,246,0.35)">
+          <button class="nm-generate nm-generate--violet btn-primary" id="btn-image-generate" style="width:100%;height:48px;font-size:15px;background:#F2C879;border-color:#F2C879;color:#1A1405;box-shadow:0 12px 34px -14px rgba(242,200,121,0.55)">
             <span class="nm-surge" aria-hidden="true"></span>${icon('zap', 16)}${imageCostLabel()}
           </button>
         </div>
@@ -1249,7 +1244,7 @@ function renderImageResults(errorState = null) {
     area.innerHTML = `
       <div class="nm-error-recovery-box">
         <h4>Generation failed</h4>
-        <p>${errorState.message || 'The network connection was momentarily interrupted. Your credits were not deducted.'}</p>
+        <p>${errorState.message || 'The network connection was momentarily interrupted. Your stars were not deducted.'}</p>
         <button class="nm-retry-btn" type="button" id="btn-image-retry">
           ${icon('zap', 13)} Try again
         </button>
@@ -1412,12 +1407,12 @@ async function triggerImageGenerate() {
             ? `${results.length}/${imageCount} generated (${currentAspect}) — remaining refunded`
             : (() => {
                 const spent = results.reduce((n, r) => n + (r.credits || 0), 0);
-                return spent ? `${spent} credit${spent > 1 ? 's' : ''} used (${currentAspect})` : `Done (${currentAspect})`;
+                return spent ? `${spent} star${spent > 1 ? 's' : ''} used (${currentAspect})` : `Done (${currentAspect})`;
               })(),
         },
       }));
     } else {
-      throw new Error('Image generation failed. Credits were refunded.');
+      throw new Error('Image generation failed. Stars were refunded.');
     }
   } catch (err) {
     if (err?.needsAuth) {
@@ -1426,7 +1421,7 @@ async function triggerImageGenerate() {
       showOutOfCreditsModal();
     } else {
       document.dispatchEvent(new CustomEvent('toast:show', {
-        detail: { type: 'error', title: 'Generation failed', message: err?.error || err?.message || 'Something went wrong. Credits were refunded.' },
+        detail: { type: 'error', title: 'Generation failed', message: err?.error || err?.message || 'Something went wrong. Stars were refunded.' },
       }));
       imageGenerating = false;
       stopGenTimer();
@@ -1456,7 +1451,7 @@ function refreshEngineUi() {
   const modelSub = pageEl?.querySelector('#oa-model-sub');
   if (modelSub) modelSub.textContent = `${currentModel.badge} · Click to browse models`;
   const modelCost = pageEl?.querySelector('#oa-model-cost-badge');
-  if (modelCost) modelCost.textContent = `${imageTierCost(currentModel.tierId)} credits`;
+  if (modelCost) modelCost.textContent = `${starsLbl(imageTierCost(currentModel.tierId))}`;
   const batchHint = pageEl?.querySelector('#image-batch-hint');
   if (batchHint) batchHint.textContent = `${imageCount} render${imageCount > 1 ? 's' : ''}`;
 
@@ -1944,10 +1939,9 @@ export function mountImageStudio(container, options = {}) {
   pageEl = container;
 
   container.innerHTML = buildToolPageShell({
-    eyebrow: 'Precision Studio',
-    title: 'Image Studio',
-    sub: 'Multi-model neural image generation, volumetric prompt magic & precision refinement.',
-    metaLine: 'Next-Gen Neural Engines · FLUX.2 Pro · GPT Image 2 · Nano Banana 2 · Grok Imagine · FLUX',
+    eyebrow: 'Pictures',
+    title: 'Create Image',
+    sub: 'Describe it like you’d tell a friend.',
     bodyId: 'mode-workspace',
   });
   bindToolPageBack(container, 'image');

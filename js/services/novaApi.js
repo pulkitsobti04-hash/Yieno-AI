@@ -209,14 +209,14 @@ export async function pollMusic(generationId, { onStage, shouldContinue = () => 
 
   while (shouldContinue()) {
     if (Date.now() - started > timeoutMs) {
-      throw { timedOut: true, error: "This is taking longer than usual. Your track keeps generating — reopen this page in a few minutes to pick it up. If it fails, your credits are refunded automatically." };
+      throw { timedOut: true, error: "This is taking longer than usual. Your track keeps generating — reopen this page in a few minutes to pick it up. If it fails, your stars are refunded automatically." };
     }
     try {
       const s = await apiFetch(`/api/sound-status?generationId=${encodeURIComponent(generationId)}`, { method: 'GET' });
       consecutiveErrors = 0;
       if (s.status === 'complete' && s.audioUrl) return { audioUrl: s.audioUrl };
       if (s.status === 'failed') {
-        throw { jobFailed: true, error: s.error || 'Music generation failed. Your credits have been refunded.' };
+        throw { jobFailed: true, error: s.error || 'Music generation failed. Your stars have been refunded.' };
       }
       onStage?.(s.stage);
     } catch (err) {
@@ -343,7 +343,7 @@ async function runVideoJob(body, { onStage, shouldContinue, timeoutMs }) {
   let consecutiveErrors = 0;
   while (shouldContinue()) {
     if (Date.now() - started > timeoutMs) {
-      throw { timedOut: true, error: 'This is taking longer than usual. Your video keeps generating — reopen this page in a few minutes to pick it up. If it fails, your credits are refunded automatically.' };
+      throw { timedOut: true, error: 'This is taking longer than usual. Your video keeps generating — reopen this page in a few minutes to pick it up. If it fails, your stars are refunded automatically.' };
     }
     try {
       const s = await apiFetch(`/api/video-status?generationId=${encodeURIComponent(generationId)}`, { method: 'GET' });
@@ -352,7 +352,7 @@ async function runVideoJob(body, { onStage, shouldContinue, timeoutMs }) {
         return { videoUrl: s.videoUrl, audio: s.audio, muted: !!s.muted, audioError: s.audioError || null, credits_deducted: init.credits_deducted, seconds: s.seconds };
       }
       if (s.status === 'failed') {
-        throw { jobFailed: true, error: s.error || 'Video generation failed. Your credits have been refunded.' };
+        throw { jobFailed: true, error: s.error || 'Video generation failed. Your stars have been refunded.' };
       }
       onStage?.(s.stage);
     } catch (err) {

@@ -11,6 +11,7 @@
 // Generate button and the page's own content. Until the first auth check
 // resolves it stays hidden, so a signed-in user never sees it flash.
 import { onAuthChange } from './supabaseClient.js';
+import { loadFreeDaily } from './copy.js';
 
 let authKnown = false;
 let signedIn = false;
@@ -31,6 +32,11 @@ export function setMobileCtaView({ marketing }) {
 /** Call once at startup. Subscribes to sign-in / sign-out. */
 export function initMobileCta() {
   apply(); // hidden until auth is known
+  // the line under "Start dreaming" quotes the real daily allowance from the server
+  loadFreeDaily().then((n) => {
+    const sub = document.querySelector('.nm-mob-cta-sub');
+    if (sub) sub.textContent = `${n} free stars every day, no card needed`;
+  });
   onAuthChange((user) => {
     authKnown = true;
     signedIn = !!user;

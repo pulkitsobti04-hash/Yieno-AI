@@ -93,6 +93,7 @@ async function handleCredits(req, res, identity) {
       credits,
       max,
       plan,
+      daily_allowance: planAllowance, // what a free day tops the balance up to (shown as "stars every day")
       daily_reset_at: data?.daily_reset_at || nextUtcMidnightIso(),
     });
   } catch (err) {

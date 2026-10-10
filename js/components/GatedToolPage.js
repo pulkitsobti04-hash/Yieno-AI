@@ -221,8 +221,8 @@ function renderHowItWorks(tool) {
 export function mountGatedToolPage(container, tool) {
   container.innerHTML = buildToolPageShell({
     eyebrow: tool.section === 'video' ? 'Video' : 'Image',
-    title: tool.title + '.',
-    sub: tool.desc + '.',
+    title: tool.title,
+    sub: tool.desc,
     metaLine: SECTION_META_LINE[tool.section] || tool.desc,
     pill: 'Soon',
     bodyId: 'mode-workspace',
@@ -234,7 +234,7 @@ export function mountGatedToolPage(container, tool) {
       <div class="nm-gated-workspace">
         <div class="nm-gated-editor">
           ${controls(tool)}
-          <button class="nm-gated-primary" type="button" data-generate>${icon('zap', 16)} Generate · ${tool.credits || 1} ${(tool.credits || 1) === 1 ? 'Credit' : 'Credits'}</button>
+          <button class="nm-gated-primary" type="button" data-generate>${icon('zap', 16)} Generate · ${tool.credits || 1} ${(tool.credits || 1) === 1 ? 'Star' : 'Stars'}</button>
           ${quietNotifyBlock()}
         </div>
         <div class="nm-gated-preview">
