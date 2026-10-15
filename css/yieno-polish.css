@@ -1053,3 +1053,14 @@ html .vs-bottom > * { margin-top: 0; margin-bottom: 0; }
 html .vs-opt-err { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 12px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(237, 234, 246, .14); font-size: 13px; color: var(--y-muted, #9497aa); }
 html .vs-opt-err strong { color: var(--y-text, #EDEAF6); font-size: 14px; }
 html .vs-opts:has(.vs-opt-err) { background: none; border: 0; padding: 0; }
+
+/* The settings/options groups sit inside a glass panel that already blurs the
+   page. A second backdrop blur on the inner container drew a lighter square
+   behind the tiles (the "double box"), so inner groups never blur. */
+html .vs-panel .vs-opts,
+html .vs-panel .vs-settings,
+html .vs-panel .vs-opt-block,
+html .vs-panel .vs-segmented,
+html .vs-panel .vs-sound-control {
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
