@@ -90,7 +90,7 @@ function hero() {
           </div>
 
           <div class="nm-trust-pills">
-            <span>${icon('check', 14)} 100 free credits daily • No card required • Resets at 00:00 UTC</span>
+            <span>${icon('check', 14)} 100 free stars daily • No card required • Resets at 00:00 UTC</span>
           </div>
         </div>
       </div>
@@ -430,7 +430,7 @@ function deckCard(t, index = 0) {
         <img src="${t.preview}" alt="${t.title}" loading="lazy" />
         <div class="nm-deck-top-pills">
           <span class="nm-deck-cat-badge">${isHero ? '✨ FEATURED · ' + t.category : t.category}</span>
-          <span class="nm-deck-credit-tag">${icon('zap', 11)} 1 credit</span>
+          <span class="nm-deck-credit-tag">${icon('zap', 11)} 1 star</span>
         </div>
         <div class="nm-deck-glass-drawer">
           <div class="nm-deck-drawer-top">
@@ -970,7 +970,7 @@ function initPromptStageDemo(container) {
 // in mountDiscovery(); the glass surface + hover border are pure CSS.
 const GLASS_FACTS = [
   { icon: 'dollar-sign',      text: 'Real cost shown before you generate' },
-  { icon: 'gift',              text: '100 free credits daily' },
+  { icon: 'gift',              text: '100 free stars daily' },
   { icon: 'zap',                text: 'Fast AI image generation' },
   { icon: 'message-square',   text: 'Yieno AI Assistant' },
   { icon: 'video',              text: 'Yieno Video Studio' },
@@ -1002,7 +1002,7 @@ function productPreview() {
       <div class="nm-preview-copy">
         <p class="nm-features-eyebrow">THE ACTUAL TOOL</p>
         <h2 class="nm-features-h2">This is what /image looks like.</h2>
-        <p>No mockup dashboard, no simulated activity — describe what you want, pick an aspect ratio, see the credit cost, generate.</p>
+        <p>No mockup dashboard, no simulated activity — describe what you want, pick an aspect ratio, see the star cost, generate.</p>
         <a class="btn btn-primary nm-magnetic" href="/image" data-view="image">Try it ${icon('arrow-right', 14)}</a>
       </div>
       <a class="nm-preview-frame nm-reveal-3d" href="/image" data-view="image" aria-label="Open the real /image composer">
@@ -1018,7 +1018,7 @@ function productPreview() {
             </div>
             <div class="nm-preview-mini-generate">
               Generate
-              <span class="nm-preview-callout nm-preview-callout--credit">1 credit</span>
+              <span class="nm-preview-callout nm-preview-callout--credit">1 star</span>
             </div>
           </div>
         </div>
@@ -1252,8 +1252,8 @@ function faqSection() {
       a: 'You retain full ownership and commercial rights to all images, videos, and visual assets generated in your Yieno AI workspace — use them for social media, marketing, advertising, and commercial client projects, with no additional licensing required.',
     },
     {
-      q: 'How do credits and the free tier work?',
-      a: 'Every user gets 10 daily free credits that reset automatically every 24 hours at midnight UTC. You can also purchase lifetime credit packs with zero expiration dates.',
+      q: 'How do stars and the free tier work?',
+      a: 'Every user gets 10 daily free stars that reset automatically every 24 hours at midnight UTC. You can also purchase star packs that never expire.',
     },
     {
       q: 'Can I transform and edit my existing photos?',

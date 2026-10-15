@@ -20,6 +20,7 @@
 import { animate, stagger } from '../motion.js';
 import { t, setLang, getLang } from '../services/i18n.js';
 import { signInWithGoogle, signInWithEmail, signUpWithEmail } from '../services/supabaseClient.js';
+import { lockPageScroll } from '../services/pageScrollLock.js';
 
 const LANGUAGES = [
   { code: 'en', label: 'English'  },
@@ -34,7 +35,7 @@ let currentTab = 'google';
 let emailMode = 'signin'; // 'signin' | 'signup'
 let busy = false;
 let authOpener = null;
-let authBodyOverflow = '';
+let releaseAuthScroll = null;
 
 function buildOrbs() {
   const positions = [
@@ -283,7 +284,8 @@ function closePortal() {
   const finish = () => {
     portal.style.display = 'none';
     portal.innerHTML = '';
-    document.body.style.overflow = authBodyOverflow;
+    releaseAuthScroll?.();
+    releaseAuthScroll = null;
     if (authOpener?.isConnected) authOpener.focus({ preventScroll: true });
     authOpener = null;
   };
@@ -308,8 +310,8 @@ export function mountAuthPortal(container) {
   // and visually corrupts. Always start from empty.
   container.innerHTML = '';
   authOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  authBodyOverflow = document.body.style.overflow;
-  document.body.style.overflow = 'hidden';
+  releaseAuthScroll?.();
+  releaseAuthScroll = lockPageScroll();
 
   currentTab = 'google';
   emailMode = 'signin';
@@ -320,7 +322,7 @@ export function mountAuthPortal(container) {
   root.setAttribute('aria-modal', 'true');
   root.setAttribute('aria-labelledby', 'auth-dialog-title');
   root.setAttribute('tabindex', '-1');
-  root.style.cssText = 'position:fixed;inset:0;z-index:400;background:rgba(8,9,12,0.72);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;overflow:auto;padding:calc(16px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px))';
+  root.style.cssText = 'position:fixed;inset:0;z-index:var(--z-modal);background:rgba(8,9,12,0.72);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;overflow:auto;padding:calc(16px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px))';
   root.addEventListener('click', (e) => { if (e.target === root) closePortal(); });
   root.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { e.preventDefault(); closePortal(); return; }
@@ -362,3 +364,6 @@ export function mountAuthPortal(container) {
     orb.style.animationDelay = `${i * 4}s`;
   });
 }
+
+document.addEventListener('nav:navigate', closePortal);
+window.addEventListener('popstate', closePortal);

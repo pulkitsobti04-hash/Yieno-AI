@@ -17,7 +17,7 @@
 //   - tiles that leave the viewport are paused (IntersectionObserver)
 import { isCalm } from './yienoFx.js';
 
-const MAX_PLAYING = 2;
+const MAX_PLAYING = 3;
 const playing = new Set();
 
 const isTouch = () => window.matchMedia('(hover: none)').matches || 'ontouchstart' in window;
@@ -35,6 +35,8 @@ function play(tile) {
   video.muted = true;
   video.defaultMuted = true;
   video.playsInline = true;
+  video.setAttribute('muted', '');
+  video.setAttribute('playsinline', '');
   while (playing.size >= MAX_PLAYING) {
     const oldest = playing.values().next().value;
     stop(oldest);
@@ -50,7 +52,10 @@ function stop(tile) {
   tile.classList.remove('is-playing');
   const video = tile.querySelector('video');
   if (!video) return;
-  try { video.pause(); video.currentTime = 0; } catch { /* not loaded yet */ }
+  try {
+    video.pause();
+    video.currentTime = 0;
+  } catch { /* not loaded yet */ }
 }
 
 /**
@@ -62,17 +67,31 @@ export function bindClipTiles(root) {
   const cleanups = [];
 
   tiles.forEach((tile) => {
-    const onEnter = () => { if (!isCalm() && !isTouch()) play(tile); };
+    // Parent card or teaser container: hover anywhere on the card starts the video immediately
+    const host = tile.closest('.nm-teaser') || tile.closest('.nm-clipcard') || tile.closest('.nm-idea-card') || tile.closest('.nm-vtpl') || tile;
+
+    const onEnter = () => { if (!isTouch()) play(tile); };
     const onLeave = () => { if (!isTouch()) stop(tile); };
-    tile.addEventListener('mouseenter', onEnter);
-    tile.addEventListener('mouseleave', onLeave);
-    tile.addEventListener('focusin', onEnter);
-    tile.addEventListener('focusout', onLeave);
+
+    host.addEventListener('mouseenter', onEnter);
+    host.addEventListener('mouseleave', onLeave);
+    host.addEventListener('focusin', onEnter);
+    host.addEventListener('focusout', onLeave);
+
+    if (host !== tile) {
+      tile.addEventListener('mouseenter', onEnter);
+      tile.addEventListener('mouseleave', onLeave);
+    }
+
     cleanups.push(() => {
-      tile.removeEventListener('mouseenter', onEnter);
-      tile.removeEventListener('mouseleave', onLeave);
-      tile.removeEventListener('focusin', onEnter);
-      tile.removeEventListener('focusout', onLeave);
+      host.removeEventListener('mouseenter', onEnter);
+      host.removeEventListener('mouseleave', onLeave);
+      host.removeEventListener('focusin', onEnter);
+      host.removeEventListener('focusout', onLeave);
+      if (host !== tile) {
+        tile.removeEventListener('mouseenter', onEnter);
+        tile.removeEventListener('mouseleave', onLeave);
+      }
       stop(tile);
     });
   });
@@ -91,19 +110,6 @@ export function bindClipTiles(root) {
     cleanups.push(() => io.disconnect());
   }
 
-  // one explicit tap/click plays a tile even in calm mode (the visitor asked for it)
-  tiles.forEach((tile) => {
-    const btn = tile.querySelector('[data-clip-toggle]');
-    if (!btn) return;
-    const onClick = (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      if (tile.classList.contains('is-playing')) stop(tile); else play(tile);
-    };
-    btn.addEventListener('click', onClick);
-    cleanups.push(() => btn.removeEventListener('click', onClick));
-  });
-
   return () => cleanups.forEach((fn) => fn());
 }
 
@@ -114,7 +120,6 @@ export function clipTile({ poster, src, ratio = '16 / 9', alt = '', toggle = fal
   return `
     <div class="nm-clip nm-d-card-art" data-clip style="aspect-ratio:${esc(ratio)}">
       <img class="nm-clip-poster" src="${esc(poster)}" alt="${esc(alt)}" loading="lazy" decoding="async" />
-      <video class="nm-clip-video" data-src="${esc(src)}" poster="${esc(poster)}" preload="none" muted loop playsinline disablepictureinpicture tabindex="-1" aria-hidden="true"></video>
-      ${toggle ? '<button class="nm-clip-toggle" type="button" data-clip-toggle aria-label="Play or pause preview"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button>' : ''}
+      <video class="nm-clip-video" src="${esc(src)}" data-src="${esc(src)}" poster="${esc(poster)}" preload="metadata" muted loop playsinline disablepictureinpicture tabindex="-1" aria-hidden="true"></video>
     </div>`;
 }

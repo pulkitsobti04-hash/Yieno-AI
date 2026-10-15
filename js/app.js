@@ -37,6 +37,7 @@ import { mountVideoStudio, mountImageToVideoStudio, mountSmartShotStudio } from 
 import { mountTemplates }               from './components/TemplateLibrary.js';
 import { mountChat }                    from './components/ChatPanel.js';
 import { t }                            from './services/i18n.js';
+import { applyLiquidGlass }             from './services/liquidGlass.js';
 import { showToast, initToastListener } from './services/toastManager.js';
 import { icon }                         from './services/icons.js';
 import { getCurrentUser, signOut }      from './services/supabaseClient.js';
@@ -362,7 +363,7 @@ function buildSettingsPageLegacy(user) {
           Billing history
         </div>
         <div class="auto-section-body" style="padding-bottom:16px">
-          <p style="font-size:12px;color:var(--text-muted);margin:0 0 12px">Every credit-pack purchase, refund and its status. Purchased stars never expire.</p>
+          <p style="font-size:12px;color:var(--text-muted);margin:0 0 12px">Every star-pack purchase, refund and its status. Purchased stars never expire.</p>
           <div id="nm-settings-billing-list">${buildBillingHistoryBody('loading')}</div>
         </div>
       </div>
@@ -1190,11 +1191,11 @@ const HELP_STEPS = [
 
 const HELP_FAQS = [
   { q: 'What can Yieno AI generate today?', a: 'High-fidelity images, generative upscaling and style transformations, and short video clips made from a text prompt or from a picture.' },
-  { q: 'How do credits work?', a: 'Every signed-in account receives 10 free compute credits per day, resetting at midnight UTC. Standard images cost 1 credit, heavy transformations 2–3 credits, and video depends on the model you pick (the exact price is shown before you generate). Purchased credit packs never expire.' },
-  { q: 'Do unused daily credits roll over?', a: "No — the 10 free stars are a daily top-up, not a balance that grows. Purchased star packs are different: those never expire. Your balance is topped back up to 10 each day, so free stars never pile up and are not added on top of stars you have bought." },
+  { q: 'How do stars work?', a: 'Every signed-in account receives 10 free stars per day, resetting at midnight UTC. Standard images cost 1 star, heavy transformations 2–3 stars, and video depends on the model you pick (the exact price is shown before you generate). Purchased star packs never expire.' },
+  { q: 'Do unused daily stars roll over?', a: "No — the 10 free stars are a daily top-up, not a balance that grows. Purchased star packs are different: those never expire. Your balance is topped back up to 10 each day, so free stars never pile up and are not added on top of stars you have bought." },
   { q: 'Where do my generations go?', a: 'Every image and video you generate while signed in is saved to your personal Library, where you can download in full HD, remix, or manage at any time.' },
   { q: 'Is there a free trial?', a: "Yes — 10 compute stars every day, forever, no credit card required." },
-  { q: 'How do I get a refund?', a: 'See our Refund Policy for the full terms — in short, unused credit packs are refundable within 7 days of purchase.' },
+  { q: 'How do I get a refund?', a: 'See our Refund Policy for the full terms — in short, unused star packs are refundable within 7 days of purchase.' },
 ];
 
 function buildHelpPageLegacy() {
@@ -1248,7 +1249,7 @@ function buildStatusPageLegacy() {
     { name: 'Yieno AI Assistant (Chat & Prompt Refiner)', status: 'Operational', latency: '140ms', uptime: '100.0%', desc: 'Intelligent prompt guidance and scene ideation LLM endpoint' },
     { name: 'Cloud Asset Storage & Global Edge CDN', status: 'Operational', latency: '12ms', uptime: '99.98%', desc: 'Encrypted asset persistence and sub-second asset delivery in 120+ regions' },
     { name: 'User Authentication & OAuth Services', status: 'Operational', latency: '18ms', uptime: '100.0%', desc: 'Google OAuth, email sign-in, and RBAC token issuance' },
-    { name: 'Payment Webhooks & Balance Sync (Razorpay)', status: 'Operational', latency: '65ms', uptime: '100.0%', desc: 'Instant credit pack delivery and transaction verification' },
+    { name: 'Payment Webhooks & Balance Sync (Razorpay)', status: 'Operational', latency: '65ms', uptime: '100.0%', desc: 'Instant star pack delivery and transaction verification' },
     { name: 'Video Motion Engine Cluster', status: 'Standby / Fleet Ready', latency: 'Queued', uptime: '100.0%', desc: 'Dedicated GPU clusters ready for video synthesis rollout' },
   ];
 
@@ -1357,9 +1358,9 @@ function buildDocsPageLegacy() {
     {
       iconName: 'credit-card',
       tag: 'Economics & Limits',
-      title: 'Credit Allowance & Midnight UTC Resets',
-      desc: 'Understand the daily 20 complimentary image credits (automatically refreshed every midnight UTC) and non-expiring lifetime packs purchased via Razorpay.',
-      code: 'daily_allowance: 20 credits/day | purchased_packs: lifetime validity'
+      title: 'Star Allowance & Midnight UTC Resets',
+      desc: 'Understand the daily 20 complimentary image stars (automatically refreshed every midnight UTC) and non-expiring lifetime packs purchased via Razorpay.',
+      code: 'daily_allowance: 20 stars/day | purchased_packs: lifetime validity'
     },
     {
       iconName: 'shield-check',
@@ -1597,7 +1598,7 @@ const VIEWS = [
 // added later defaults to the app layout (rail shown) unless explicitly
 // opted out here.
 const MARKETING_VIEWS = [
-  'discovery', 'pricing', 'templates', 'help',
+  'discovery', 'pricing', 'templates', 'help', 'video',
   'privacy', 'terms', 'refund', 'contact', 'about', 'docs', 'status', 'not-found',
   'model-video-engine', 'model-image-generation', 'model-music-sync',
 ];
@@ -1605,7 +1606,7 @@ const MARKETING_VIEWS = [
 // Studio-area pages that carry the sidebar (design boards Studio, Pictures, Video,
 // Sound, Guide, Dream Journal, Account). Workspaces (Create Image, photo tools,
 // video create, sound composers) are full-width with the top nav only.
-const SIDEBAR_VIEWS = ['studio', 'image', 'video', 'sound', 'chat', 'library', 'settings'];
+const SIDEBAR_VIEWS = ['studio', 'image', 'sound', 'chat', 'library', 'settings'];
 
 const STUB_PAGES = {
   'model-video-engine':     { title: 'Video Engine',          desc: 'Our video generation model — cinematic quality, tuned for short-form and broadcast content.' },
@@ -1634,8 +1635,12 @@ function pageEnter3D(target) {
 // fast and non-distracting rather than carrying WebGL/render-loop cost.
 const LANDING_VIEWS = ['discovery', 'studio', 'templates', 'pricing', 'help'];
 
+let releaseGlass = () => {};
+
 function renderView(view, options = {}) {
   if (!VIEWS.includes(view)) view = 'not-found';
+  releaseGlass();
+  releaseGlass = () => {};
 
   // The home hero scene (pinned scroll + optional 3D canvas) only lives on Home.
   if (view !== 'discovery') unmountHome();
@@ -1854,6 +1859,9 @@ function renderView(view, options = {}) {
         break;
     }
   }
+
+  // Liquid-glass lenses on the header nav pill.
+  releaseGlass = applyLiquidGlass(document);
 
   if (window._nmLenis) {
     window._nmLenis.scrollTo(0, { immediate: true });

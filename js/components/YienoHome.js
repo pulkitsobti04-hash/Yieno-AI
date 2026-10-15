@@ -69,7 +69,7 @@ function ideasFor(category) {
 
 function buildPage() {
   const clips = VIDEO_TEMPLATES.slice(0, 3);
-  const hero = VIDEO_TEMPLATES[0];
+  const hero = VIDEO_TEMPLATES.find((v) => v.id === 'video_08_hypercar_drift') || VIDEO_TEMPLATES[7] || VIDEO_TEMPLATES[0];
   const beforeAfter = TEMPLATES.find((t) => t.id === 'cinematic-desert-hero') || TEMPLATES[0];
 
   return `
@@ -90,16 +90,18 @@ function buildPage() {
         <h1 class="nm-ho-title nm-rise" style="animation-delay:.15s"><span class="nm-ho-line">Every <span class="nm-serif-i">dream</span> deserves</span> <span class="nm-ho-line">to be seen.</span></h1>
         <p class="nm-ho-sub nm-rise" style="animation-delay:.3s">That picture in your head — describe it in your own words. Yieno turns it into a photo, a moving scene, or a song.</p>
 
-        <form class="nm-wish nm-rise" id="nm-wish-form" aria-label="Describe what you want to create" style="animation-delay:.45s">
-          <div class="nm-wish-row">
-            <label class="nm-sr" for="wish">What do you see?</label>
-            <input id="wish" type="text" maxlength="500" autocomplete="off" placeholder="${esc(PLACEHOLDERS[0])}" />
-            <button class="nm-d-btn nm-d-btn--gold nm-wish-go" type="submit">Create <span aria-hidden="true">→</span></button>
+        <form class="nm-wish nm-rise" id="nm-wish-form" data-liquid-glass aria-label="Describe what you want to create" style="animation-delay:.45s">
+          <div class="nm-wish-body">
+            <div class="nm-wish-row">
+              <label class="nm-sr" for="wish">What do you see?</label>
+              <input id="wish" type="text" maxlength="500" autocomplete="off" placeholder="${esc(PLACEHOLDERS[0])}" />
+            </div>
+            <div class="nm-wish-looks" role="group" aria-label="Look">
+              <span class="nm-wish-looks-label">Look:</span>
+              ${LOOKS.map((l, i) => `<button class="nm-d-chip nm-d-chip--gold nm-d-chip--sm${i === 0 ? ' is-on' : ''}" type="button" data-look="${i}" aria-pressed="${i === 0}">${l.label}</button>`).join('')}
+            </div>
           </div>
-          <div class="nm-wish-looks" role="group" aria-label="Look">
-            <span class="nm-wish-looks-label">Look:</span>
-            ${LOOKS.map((l, i) => `<button class="nm-d-chip nm-d-chip--gold nm-d-chip--sm${i === 0 ? ' is-on' : ''}" type="button" data-look="${i}" aria-pressed="${i === 0}">${l.label}</button>`).join('')}
-          </div>
+          <button class="nm-d-btn nm-d-btn--gold nm-wish-go" type="submit">Create <span aria-hidden="true">→</span></button>
         </form>
 
         <p class="nm-ho-foot nm-rise" style="animation-delay:.6s"><span class="nm-star-glyph">✦</span> ${freeDailySpan()} free stars every day · No card needed · Yours to keep</p>
@@ -118,7 +120,7 @@ function buildPage() {
           <button class="nm-d-card nm-artist nm-rv${i === 0 ? ' is-on' : ''}" type="button" role="listitem" data-artist="${a.tier}">
             <div class="nm-d-card-art nm-artist-art" style="aspect-ratio:4/5">
               <img src="/template-previews/${a.img}.jpg" alt="" loading="lazy" decoding="async" />
-              <span class="nm-d-badge" style="left:12px;bottom:12px">Sample image</span>
+              <span class="nm-d-badge" style="left:12px;bottom:12px">Featured</span>
             </div>
             <div class="nm-d-card-body">
               <div class="nm-d-card-row">
@@ -143,10 +145,10 @@ function buildPage() {
         <a class="nm-d-btn" href="${viewToPath('video')}" data-view="video">Make something move →</a>
       </div>
       <div class="nm-teaser nm-rv">
-        ${clipTile({ poster: hero.posterUrl, src: hero.clipUrl, ratio: '16 / 7', alt: hero.title, toggle: true })}
+        ${clipTile({ poster: hero.posterUrl, src: hero.clipUrl, ratio: '16 / 7', alt: hero.title })}
         <div class="nm-teaser-shade" aria-hidden="true"></div>
         <div class="nm-teaser-cap">
-          <span><span class="nm-d-badge nm-d-badge--static">Sample video</span> ${esc(hero.title)}</span>
+          <span><span class="nm-d-badge nm-d-badge--static">Featured</span> ${esc(hero.title)}</span>
           <span class="nm-teaser-meta">${esc(hero.category)} · ${esc(hero.ratio)}</span>
         </div>
       </div>
@@ -155,7 +157,7 @@ function buildPage() {
           <div class="nm-d-card nm-clipcard nm-rv">
             ${clipTile({ poster: c.posterUrl, src: c.clipUrl, ratio: '16 / 10', alt: c.title })}
             <div class="nm-clipcard-body">
-              <span class="nm-clipcard-title">Sample · ${esc(c.title)}</span>
+              <span class="nm-clipcard-title">${esc(c.title)}</span>
               <div class="nm-clipcard-actions">
                 <button class="nm-link-gold" type="button" data-use-clip="${esc(c.id)}">Use this idea</button>
                 <button class="nm-link-soft" type="button" data-copy="${esc(c.prompt)}">Copy the words</button>
@@ -180,7 +182,7 @@ function buildPage() {
       <p class="nm-d-lead nm-rv" style="max-width:520px;margin:12px auto 36px">Drag the line. Left: what someone typed. Right: what came back.</p>
       <div class="nm-bx nm-rv" id="nm-bx" style="--split:50%">
         <img class="nm-bx-img" src="${beforeAfter.preview}" alt="Result for the words on the left" loading="lazy" decoding="async" />
-        <span class="nm-d-badge" style="right:18px;top:18px">The result · sample</span>
+        <span class="nm-d-badge" style="right:18px;top:18px">The result</span>
         <div class="nm-bx-before">
           <div class="nm-bx-words">
             <span class="nm-bx-label">Their words</span>
@@ -248,9 +250,9 @@ function ideasMarkup(category) {
   if (!items.length) return '<p class="nm-d-sub">No ideas in this group yet.</p>';
   return items.map((t) => `
     <div class="nm-d-card nm-idea">
-      <p class="nm-serif-i nm-idea-text">“${esc(t.prompt)}”</p>
+      <p class="nm-idea-prompt">“${esc(t.prompt)}”</p>
       <div class="nm-idea-foot">
-        <span class="nm-idea-cost">${t.credits || 1} ✦</span>
+        <span class="nm-idea-cost"><span class="nm-star-glyph" style="color:var(--y-gold);margin-right:4px;" aria-hidden="true">✦</span>${t.credits || 1} stars</span>
         <button class="nm-d-btn nm-d-btn--sm nm-idea-use" type="button" data-use-idea="${esc(t.id)}">Use this idea</button>
       </div>
     </div>`).join('');
@@ -287,7 +289,7 @@ function initHeroScene(root) {
       const s = document.createElement('span');
       s.className = 'nm-star';
       const size = rnd() < 0.85 ? 1.5 : 2.5;
-      s.style.cssText = `left:${(rnd() * 100).toFixed(2)}%;top:${(rnd() * 78).toFixed(2)}%;width:${size}px;height:${size}px;`
+      s.style.cssText = `left:${(rnd() * 100).toFixed(2)}%;top:${(10 + rnd() * 68).toFixed(2)}%;width:${size}px;height:${size}px;`
         + `animation-delay:${(rnd() * 5).toFixed(2)}s;animation-duration:${(3 + rnd() * 5).toFixed(2)}s;`
         + (rnd() < 0.15 ? 'background:#F2C879;' : '');
       frag.appendChild(s);

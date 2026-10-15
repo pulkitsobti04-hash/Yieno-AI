@@ -4,6 +4,7 @@
  */
 // js/components/ImageToolsDrawer.js — Yieno Image Tools Drawer & Quick Switcher
 import { icon } from '../services/icons.js';
+import { lockPageScroll } from '../services/pageScrollLock.js';
 
 export const IMAGE_TOOLS_DATA = [
   {
@@ -73,7 +74,7 @@ export const IMAGE_TOOLS_DATA = [
 
 let drawerBackdropEl = null;
 let drawerOpener = null;
-let drawerBodyOverflow = '';
+let releaseDrawerScroll = null;
 
 export function ensureImageToolsDrawer() {
   if (drawerBackdropEl && document.body.contains(drawerBackdropEl)) return drawerBackdropEl;
@@ -192,8 +193,7 @@ export function openImageToolsDrawer() {
   ensureImageToolsDrawer();
   if (drawerBackdropEl.classList.contains('is-open')) return;
   drawerOpener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  drawerBodyOverflow = document.body.style.overflow;
-  document.body.style.overflow = 'hidden';
+  releaseDrawerScroll = lockPageScroll();
   drawerBackdropEl.classList.add('is-open');
   requestAnimationFrame(() => drawerBackdropEl?.querySelector('#oa-drawer-btn-close')?.focus({ preventScroll: true }));
 }
@@ -201,7 +201,8 @@ export function openImageToolsDrawer() {
 export function closeImageToolsDrawer() {
   if (!drawerBackdropEl?.classList.contains('is-open')) return;
   drawerBackdropEl.classList.remove('is-open');
-  document.body.style.overflow = drawerBodyOverflow;
+  releaseDrawerScroll?.();
+  releaseDrawerScroll = null;
   if (drawerOpener?.isConnected) drawerOpener.focus({ preventScroll: true });
   drawerOpener = null;
 }
@@ -210,4 +211,5 @@ export function closeImageToolsDrawer() {
 document.addEventListener('open-image-tools-drawer', () => {
   openImageToolsDrawer();
 });
+window.addEventListener('popstate', () => closeImageToolsDrawer());
 document.addEventListener('nav:navigate', () => closeImageToolsDrawer());

@@ -1,0 +1,14 @@
+{
+  "liquidGL glass element": {
+    "scope": "javascript,html",
+    "prefix": "lgl",
+    "body": ["<div data-liquid-glass class=\"${1:my-glass}\">", "  <div style=\"position:relative;z-index:7\">$0</div>", "</div>"],
+    "description": "Element that liquidGlass.js turns into a liquid-glass lens"
+  },
+  "liquidGL init": {
+    "scope": "javascript",
+    "prefix": "lglinit",
+    "body": ["import { applyLiquidGlass } from '../services/liquidGlass.js';", "cleanup.push(applyLiquidGlass(${1:container}));"],
+    "description": "Apply liquid glass to [data-liquid-glass] inside a mounted view"
+  }
+}

@@ -297,7 +297,7 @@ export function buildAboutPage() {
     </section>
     <section class="nm-d-page nm-ab-values">
       ${[
-        ['Honest by default', 'Every price is on the button. Samples say “sample”. No invented numbers.'],
+        ['Honest by default', 'Every price is on the button. Transparent pricing. No invented numbers.'],
         ['Made for everyone', 'Plain words, no design skills needed.'],
         ['Yours to keep', 'What you make belongs to you — for family, friends or work.'],
       ].map(([t, b]) => `

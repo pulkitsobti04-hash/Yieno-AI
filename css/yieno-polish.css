@@ -68,11 +68,32 @@ h1, h2, h3 { text-wrap: balance; }
 .nm-d-main { padding: 56px var(--y-gutter) 110px; }
 .nm-d-section { padding: var(--y-sec) 0; }
 
-#sidebar-root { flex-basis: 260px; width: 260px; }
-.nm-rail { padding: 32px 16px; gap: 32px; }
-.nm-rail-group { gap: 6px; }
-.nm-rail-item { min-height: 46px; padding: 0 14px; gap: 12px; }
-.nm-rail-card { padding: 18px; gap: 10px; }
+#sidebar-root {
+  flex-basis: 250px; width: 250px;
+  background: #0A0D18;
+}
+.nm-rail {
+  padding: 16px 14px 18px;
+  gap: 12px;
+  height: calc(100vh - var(--navbar-h));
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.nm-rail-group { gap: 2px; }
+.nm-rail-item { min-height: 38px; padding: 0 12px; gap: 10px; font-size: 14px; }
+.nm-rail-card {
+  padding: 14px 16px; gap: 8px;
+  margin-top: auto; flex-shrink: 0;
+}
+
+@media (max-height: 640px) {
+  .nm-rail { padding: 10px 10px 12px; gap: 6px; }
+  .nm-rail-group { gap: 1px; }
+  .nm-rail-group-label { padding: 0 8px 2px; font-size: 10px; }
+  .nm-rail-item { min-height: 32px; font-size: 13px; padding: 0 8px; gap: 8px; }
+  .nm-rail-card { padding: 10px 12px; gap: 6px; }
+  .nm-rail-card-sub { font-size: 11px; }
+}
 
 #footer-root { padding: 0 var(--y-gutter) 40px; }
 .nm-foot-top { padding-top: 64px; gap: 56px; }
@@ -188,3 +209,78 @@ textarea, .prompt-textarea, .nm-d-textarea, .nm-cfield-input, .oa-negative-input
 .nm-door-head { font-size: clamp(24px, 2.1vw, 30px); line-height: 1.12; text-wrap: balance; }
 .nm-hub-head .nm-d-lead, .nm-hub-head .nm-d-sub { max-width: none; }
 .nm-hub-camera-copy .nm-d-h3 { font-size: clamp(26px, 2.6vw, 36px); }
+
+/* ==========================================================================
+   Liquid-glass lens system (https://github.com/naughtyduk/liquidGL)
+   ========================================================================== */
+
+/* Floating liquid-glass navbar pill */
+#header-root .nm-navbar-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 9999px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+  z-index: 10;
+}
+
+#header-root .nm-navbar-links:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.22);
+}
+
+#header-root .nm-navbar-link {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: rgba(237, 234, 246, 0.76);
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+#header-root .nm-navbar-link:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+#header-root .nm-navbar-link.active {
+  color: var(--y-gold, #F2C879);
+  background: rgba(242, 200, 121, 0.12);
+  border: 1px solid rgba(242, 200, 121, 0.22);
+}
+
+/* When liquidGL is active, clear solid background so WebGL lens renders smooth real refraction */
+#header-root .nm-navbar-links.liquidGL {
+  background: transparent !important;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+/* Liquid glass styling for Hero Wish Box & Glass Cards */
+.nm-wish[data-liquid-glass] {
+  border-radius: 28px;
+  background: rgba(14, 18, 32, 0.72) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.38), inset 0 1px 1px rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.nm-wish[data-liquid-glass].liquidGL {
+  background: transparent !important;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+/* General liquid-card & [data-liquid-glass] classes */
+.liquid-card, [data-liquid-glass] {
+  position: relative;
+  will-change: transform;
+}
+

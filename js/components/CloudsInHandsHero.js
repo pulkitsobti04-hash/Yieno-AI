@@ -90,7 +90,7 @@ export function cloudsInHandsHero() {
         <span class="nm-status-dot" aria-hidden="true"></span>
         <span class="nm-status-brand">YIENO AI STUDIO SUITE</span>
         <span class="nm-status-divider">·</span>
-        <span class="nm-status-highlight">100 Free Testing Credits Available</span>
+        <span class="nm-status-highlight">100 Free Testing Stars Available</span>
       </div>
 
       <!-- Main Headline & Subhead -->
@@ -145,7 +145,7 @@ export function cloudsInHandsHero() {
       <div class="nm-studio-trust-bar">
         <div class="nm-trust-item">
           <span class="nm-trust-icon">${icon('check', 14)}</span>
-          <span>100 Free Daily Testing Credits</span>
+          <span>100 Free Daily Testing Stars</span>
         </div>
         <div class="nm-trust-item">
           <span class="nm-trust-icon">${icon('check', 14)}</span>

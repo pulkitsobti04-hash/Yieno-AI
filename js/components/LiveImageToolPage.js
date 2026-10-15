@@ -165,7 +165,7 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
 
         <!-- Sample Presets Strip -->
         <div class="live-tool-presets-section">
-          <div class="live-tool-presets-label">Or try with a sample preset:</div>
+          <div class="live-tool-presets-label">Or try with a preset:</div>
           <div class="live-tool-presets-grid">
             ${SAMPLE_PRESETS.map(p => `
               <button type="button" class="live-tool-preset-btn" data-preset-src="${p.src}" data-preset-prompt="${p.prompt}">
@@ -431,7 +431,7 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
         detail: {
           type: 'error',
           title: 'Source image required',
-          message: 'Please upload an image or click a sample preset to proceed.',
+          message: 'Please upload an image or click a preset to proceed.',
         },
       }));
       fileInput.click();

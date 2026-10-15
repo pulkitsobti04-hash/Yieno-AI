@@ -52,7 +52,7 @@ export default function handler(req, res) {
         // guard for any cache that does honour it.
         res.setHeader('Cache-Control', 'private, max-age=300');
         res.setHeader('Vary', 'User-Agent');
-        res.status(200).send(snapshot);
+        res.status(view === 'not-found' ? 404 : 200).send(snapshot);
         return;
       } catch (err) {
         // This snapshot doesn't exist yet — try the next fallback.
@@ -70,5 +70,5 @@ export default function handler(req, res) {
   // shared/CDN cache in front of it — that its output must never be cached.
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
   res.setHeader('Vary', 'User-Agent');
-  res.status(200).send(html);
+  res.status(view === 'not-found' ? 404 : 200).send(html);
 }

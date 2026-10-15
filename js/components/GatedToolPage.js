@@ -137,34 +137,34 @@ const SECTION_META_LINE = {
 
 const GATED_TOOL_EXAMPLES = {
   imageVariations: [
-    { title: 'Warm portrait variation', prompt: 'Sample variation with a softer expression and brighter highlights', preview: '/template-previews/portrait-cinematic-closeup.jpg' },
-    { title: 'Editorial crop variation', prompt: 'Sample variation with a closer crop and more dramatic lighting', preview: '/template-previews/portrait-golden-hour.jpg' },
-    { title: 'Moodier palette', prompt: 'Sample variation using a darker palette and stronger contrast', preview: '/template-previews/portrait-studio-headshot.jpg' },
+    { title: 'Warm portrait variation', prompt: 'Artistic variation with a softer expression and brighter highlights', preview: '/template-previews/portrait-cinematic-closeup.jpg' },
+    { title: 'Editorial crop variation', prompt: 'Editorial variation with a closer crop and more dramatic lighting', preview: '/template-previews/portrait-golden-hour.jpg' },
+    { title: 'Moodier palette', prompt: 'Moody variation using a darker palette and stronger contrast', preview: '/template-previews/portrait-studio-headshot.jpg' },
   ],
   upscale: [
-    { title: 'Low detail → crisp detail', prompt: 'Sample detail pass on a product close-up with sharper grain and micro texture', preview: '/template-previews/product-watch-macro.jpg' },
-    { title: 'Portrait cleanup', prompt: 'Sample upscale preserving skin texture while lifting definition', preview: '/template-previews/portrait-studio-headshot.jpg' },
-    { title: 'Interior detail pass', prompt: 'Sample upscale showing clearer texture on the materials and shadows', preview: '/template-previews/interior-living-room.jpg' },
+    { title: 'Low detail → crisp detail', prompt: 'High-definition detail pass on a product close-up with sharper grain and micro texture', preview: '/template-previews/product-watch-macro.jpg' },
+    { title: 'Portrait cleanup', prompt: 'Fine-detail upscale preserving skin texture while lifting definition', preview: '/template-previews/portrait-studio-headshot.jpg' },
+    { title: 'Interior detail pass', prompt: 'Clarity enhancement showing clearer texture on the materials and shadows', preview: '/template-previews/interior-living-room.jpg' },
   ],
   expand: [
-    { title: 'Living room extension', prompt: 'Sample wider composition adding new seating and extra breathing room', preview: '/template-previews/interior-living-room.jpg' },
-    { title: 'Café layout expansion', prompt: 'Sample canvas extension to reveal more of the room and natural light', preview: '/template-previews/interior-cozy-cafe.jpg' },
-    { title: 'Product scene extension', prompt: 'Sample extended frame adding negative space around the product composition', preview: '/template-previews/product-sneaker-studio.jpg' },
+    { title: 'Living room extension', prompt: 'Wider composition adding new seating and extra breathing room', preview: '/template-previews/interior-living-room.jpg' },
+    { title: 'Café layout expansion', prompt: 'Canvas extension to reveal more of the room and natural light', preview: '/template-previews/interior-cozy-cafe.jpg' },
+    { title: 'Product scene extension', prompt: 'Extended frame adding negative space around the product composition', preview: '/template-previews/product-sneaker-studio.jpg' },
   ],
   editImage: [
-    { title: 'Background replacement', prompt: 'Sample edit switching the scene to a cleaner editorial backdrop', preview: '/template-previews/fashion-editorial-pose.jpg' },
-    { title: 'Product retouch', prompt: 'Sample retouch adding lighting polish and contrast to the subject', preview: '/template-previews/product-perfume-bottle.jpg' },
-    { title: 'Pose refinement', prompt: 'Sample edit adjusting alignment, framing, and detail in the final composition', preview: '/template-previews/fashion-streetwear.jpg' },
+    { title: 'Background replacement', prompt: 'Clean edit switching the scene to an editorial backdrop', preview: '/template-previews/fashion-editorial-pose.jpg' },
+    { title: 'Product retouch', prompt: 'Polished retouch adding lighting polish and contrast to the subject', preview: '/template-previews/product-perfume-bottle.jpg' },
+    { title: 'Pose refinement', prompt: 'Refined edit adjusting alignment, framing, and detail in the final composition', preview: '/template-previews/fashion-streetwear.jpg' },
   ],
   changeBg: [
-    { title: 'Studio background swap', prompt: 'Sample background change to a soft studio backdrop with more separation', preview: '/template-previews/product-sneaker-studio.jpg' },
-    { title: 'Editorial interior background', prompt: 'Sample replacement with a warm, premium interior environment', preview: '/template-previews/interior-living-room.jpg' },
-    { title: 'Night city backdrop', prompt: 'Sample change to a cinematic urban background with neon reflections', preview: '/template-previews/art-cyberpunk-city.jpg' },
+    { title: 'Studio background swap', prompt: 'Clean background change to a soft studio backdrop with more separation', preview: '/template-previews/product-sneaker-studio.jpg' },
+    { title: 'Editorial interior background', prompt: 'Ambient replacement with a warm, premium interior environment', preview: '/template-previews/interior-living-room.jpg' },
+    { title: 'Night city backdrop', prompt: 'Atmospheric change to a cinematic urban background with neon reflections', preview: '/template-previews/art-cyberpunk-city.jpg' },
   ],
   faceSwap: [
-    { title: 'Headshot swap', prompt: 'Sample face swap preserving skin tone, expression, and lighting', preview: '/template-previews/portrait-studio-headshot.jpg' },
-    { title: 'Editorial face fit', prompt: 'Sample swap matching the head pose and crop to the original scene', preview: '/template-previews/portrait-cinematic-closeup.jpg' },
-    { title: 'Portrait cleanup', prompt: 'Sample face replacement with a more natural blend around the features', preview: '/template-previews/portrait-golden-hour.jpg' },
+    { title: 'Headshot swap', prompt: 'Natural face swap preserving skin tone, expression, and lighting', preview: '/template-previews/portrait-studio-headshot.jpg' },
+    { title: 'Editorial face fit', prompt: 'Precise swap matching the head pose and crop to the original scene', preview: '/template-previews/portrait-cinematic-closeup.jpg' },
+    { title: 'Portrait cleanup', prompt: 'Seamless face replacement with a more natural blend around the features', preview: '/template-previews/portrait-golden-hour.jpg' },
   ],
 };
 
@@ -179,7 +179,7 @@ const GATED_STEP_COPY = {
 
 function renderGatedExamples(tool) {
   const items = GATED_TOOL_EXAMPLES[tool.id] || [
-    { title: 'Sample result', prompt: 'Sample output preview for this tool', preview: EXAMPLE_MEDIA[tool.id] || '/template-previews/product-sneaker-studio.jpg' },
+    { title: 'Featured result', prompt: 'Curated output preview for this tool', preview: EXAMPLE_MEDIA[tool.id] || '/template-previews/product-sneaker-studio.jpg' },
   ];
 
   return `
@@ -190,7 +190,7 @@ function renderGatedExamples(tool) {
       <div class="nm-gated-showcase-grid">
         ${items.map(item => `
           <div class="nm-gated-example-card">
-            <span class="nm-example-badge nm-example-badge--inline">Sample</span>
+            <span class="nm-example-badge nm-example-badge--inline">Featured</span>
             <img src="${item.preview}" alt="${item.title}" loading="lazy">
             <div class="nm-gated-example-copy">
               <strong>${item.title}</strong>
@@ -239,7 +239,7 @@ export function mountGatedToolPage(container, tool) {
         </div>
         <div class="nm-gated-preview">
           ${previewMedia(tool)}
-          <span class="nm-example-tag">Sample</span>
+          <span class="nm-example-tag">Featured</span>
         </div>
       </div>
       ${renderHowItWorks(tool)}

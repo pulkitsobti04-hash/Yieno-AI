@@ -26,6 +26,7 @@ import { mountSelect } from '../services/uiComponents.js';
 import { getFreeDailyStars, loadFreeDaily, FREE_RESET_LABEL } from '../services/copy.js';
 import { countTo } from '../services/yienoFx.js';
 import { icon } from '../services/icons.js';
+import { lockPageScroll } from '../services/pageScrollLock.js';
 
 // Single source for the desktop links and the mobile drawer, so they can never
 // list different destinations. `views` = every view that should light the link.
@@ -167,7 +168,7 @@ function buildCreditsPopover() {
 
 function buildNavbarLinks(view) {
   return `
-    <nav class="nm-navlinks nm-navbar-links" aria-label="Main">
+    <nav class="nm-navlinks nm-navbar-links" id="nm-navbar-links" data-liquid-glass aria-label="Main">
       ${NAV_LINKS.map(l => `<a class="nm-navbar-link${isActive(l, view) ? ' active' : ''}" href="${viewToPath(l.view)}" data-view="${l.view}"${isActive(l, view) ? ' aria-current="page"' : ''}>${l.label}</a>`).join('')}
     </nav>`;
 }
@@ -282,7 +283,7 @@ function bindEvents(container) {
   const hamburger = container.querySelector('#nm-hamburger');
   const drawer = container.querySelector('#nm-mobile-drawer');
   const backdrop = container.querySelector('#nm-drawer-backdrop');
-  let previousBodyOverflow = '';
+  let releaseScroll = null;
 
   function closeDrawer() {
     if (!drawer?.classList.contains('open')) return;
@@ -292,20 +293,20 @@ function bindEvents(container) {
     hamburger?.setAttribute('aria-expanded', 'false');
     hamburger?.setAttribute('aria-label', 'Open menu');
     drawer?.setAttribute('aria-hidden', 'true');
-    document.body.style.overflow = previousBodyOverflow;
+    releaseScroll?.();
+    releaseScroll = null;
     hamburger?.focus({ preventScroll: true });
   }
 
   function openDrawer() {
     refreshCredits();
-    previousBodyOverflow = document.body.style.overflow;
+    releaseScroll = lockPageScroll();
     drawer?.classList.add('open');
     hamburger?.classList.add('open');
     backdrop?.classList.add('open');
     hamburger?.setAttribute('aria-expanded', 'true');
     hamburger?.setAttribute('aria-label', 'Close menu');
     drawer?.setAttribute('aria-hidden', 'false');
-    document.body.style.overflow = 'hidden'; // lock background scroll while open
     requestAnimationFrame(() => drawer?.querySelector('.nm-mobile-link')?.focus({ preventScroll: true }));
   }
 
@@ -346,6 +347,7 @@ function bindEvents(container) {
   });
 
   document.addEventListener('nav:navigate', () => closeDrawer());
+  window.addEventListener('popstate', closeDrawer);
 
   // The drawer/hamburger are hidden by CSS above 820px; reset the open state + scroll lock.
   window.addEventListener('resize', () => {

@@ -23,7 +23,6 @@ function cardImage(t) {
       <div class="nm-d-card-art" style="aspect-ratio:4/3">
         <img src="${esc(t.preview)}" alt="" loading="lazy" decoding="async" />
         <span class="nm-d-badge" style="left:12px;top:12px">${esc(t.category)}</span>
-        <span class="nm-d-badge" style="right:12px;top:12px">Sample</span>
       </div>
       <div class="nm-d-card-body nm-idea-card-body">
         <span class="nm-serif nm-idea-title">${esc(t.title)}</span>
@@ -44,7 +43,7 @@ function cardVideo(t) {
     <article class="nm-d-card nm-idea-card nm-rv" data-kind="video" data-id="${esc(t.id)}">
       ${clipTile({ poster: t.posterUrl, src: t.clipUrl, ratio: '4 / 3', alt: t.title })}
       <span class="nm-d-badge" style="left:12px;top:12px">${esc(t.category)}</span>
-      <span class="nm-d-badge" style="right:12px;top:12px">Sample · ${esc(t.ratio)}</span>
+      <span class="nm-d-badge" style="right:12px;top:12px">${esc(t.ratio)}</span>
       <div class="nm-d-card-body nm-idea-card-body">
         <span class="nm-serif nm-idea-title">${esc(t.title)}</span>
         <span class="nm-idea-words">${esc(t.prompt)}</span>
@@ -75,7 +74,7 @@ export function mountIdeas(container, options = {}) {
     <section class="nm-d-page nm-ideas-head">
       <span class="nm-d-eyebrow nm-rise">Ideas</span>
       <h1 class="nm-d-h1 nm-d-h1--xl nm-rise" style="animation-delay:.1s;margin:14px 0 16px">Never start from <span class="nm-d-i">an empty page.</span></h1>
-      <p class="nm-d-lead nm-rise" style="animation-delay:.2s;max-width:620px">Ready-made ideas, each with a sample. Pick one, change a few words, and it's yours.</p>
+      <p class="nm-d-lead nm-rise" style="animation-delay:.2s;max-width:620px">Ready-made ideas. Pick one, change a few words, and it's yours.</p>
       <div class="nm-ideas-controls">
         <div class="nm-d-seg" role="tablist" aria-label="Kind of idea" id="nm-ideas-mode">
           <button type="button" role="tab" data-mode="image" aria-selected="${mode === 'image'}">Pictures</button>

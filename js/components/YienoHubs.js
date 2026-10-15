@@ -116,7 +116,7 @@ export function mountStudioHubV2(container) {
           <div class="nm-d-card-art nm-door-art" style="aspect-ratio:16/9;${d.gradient ? `background:${d.gradient}` : ''}">
             ${d.img ? `<img src="${esc(d.img)}" alt="" loading="lazy" decoding="async" />` : ''}
             ${d.clip ? `<img src="${esc(d.clip.posterUrl)}" alt="" loading="lazy" decoding="async" />` : ''}
-            <span class="nm-d-badge" style="left:14px;bottom:14px">Sample</span>
+            <span class="nm-d-badge" style="left:14px;bottom:14px">Featured</span>
           </div>
           <div class="nm-door-body">
             <span class="nm-door-kicker">${d.name}</span>
@@ -152,11 +152,11 @@ export function mountStudioHubV2(container) {
 
     <section class="nm-hub-sec">
       <h2 class="nm-d-h3" style="font-size:36px;letter-spacing:-.02em;margin-bottom:8px">Ideas to borrow</h2>
-      <p class="nm-d-sub" style="font-size:17px;margin-bottom:24px">Like one? Tap it and make it yours. Every sample shows the words behind it.</p>
+      <p class="nm-d-sub" style="font-size:17px;margin-bottom:24px">Like one? Tap it and make it yours. Every idea shows the words behind it.</p>
       <div class="nm-borrow">
         ${BORROW.map((id) => tpl(id)).filter(Boolean).map((t) => `
           <div class="nm-d-card nm-rv">
-            <div class="nm-d-card-art" style="aspect-ratio:1/1"><img src="${esc(t.preview)}" alt="" loading="lazy" decoding="async" /><span class="nm-d-badge" style="right:10px;top:10px">Sample</span></div>
+            <div class="nm-d-card-art" style="aspect-ratio:1/1"><img src="${esc(t.preview)}" alt="" loading="lazy" decoding="async" /></div>
             <div class="nm-d-card-body" style="gap:10px;padding:14px 16px 16px">
               <span class="nm-borrow-words">“${esc(t.prompt)}”</span>
               <button class="nm-link-gold" type="button" data-use-idea="${esc(t.id)}" style="justify-content:flex-start">Use this idea →</button>
@@ -318,7 +318,7 @@ export function mountVideoHub(container) {
         ${calm ? '' : `<video src="${esc(hero.clipUrl)}" poster="${esc(hero.posterUrl)}" autoplay muted loop playsinline preload="metadata"></video>`}
         <div class="nm-ho-media-shade"></div>
       </div>
-      <span class="nm-d-badge" style="right:18px;top:18px">Sample video${calm ? '' : ' · plays on loop'}</span>
+      <span class="nm-d-badge" style="right:18px;top:18px">Featured${calm ? '' : ' · loop'}</span>
       <div class="nm-hub-hero-copy nm-rise" style="position:relative">
         <span class="nm-d-eyebrow">Video</span>
         <h1 class="nm-d-h1 nm-d-h1--xl">Let it <span class="nm-d-gold-i">breathe.</span></h1>

@@ -15,7 +15,7 @@ export const ROUTE_MAP = {
   discovery: {
     path: '/',
     title: 'Yieno AI — Type a prompt, get a finished image',
-    description: 'AI image and video generation built for creators — free daily credits, no card needed.',
+    description: 'AI image and video generation built for creators — free daily stars, no card needed.',
   },
   studio: {
     path: '/studio',
@@ -30,27 +30,27 @@ export const ROUTE_MAP = {
   'image-create': {
     path: '/image/create',
     title: 'Create Image' + SUFFIX,
-    description: 'Generate images from a text prompt with our fast AI image engine. The credit cost is shown before you generate.',
+    description: 'Generate images from a text prompt with our fast AI image engine. The star cost is shown before you generate.',
   },
   video: {
     path: '/video',
     title: 'Video' + SUFFIX,
-    description: 'Generate video from text or a picture, direct the camera, edit footage, match motion and lips, and re-light a clip. Seven video models, with the credit cost shown before you generate.',
+    description: 'Generate video from text or a picture, direct the camera, edit footage, match motion and lips, and re-light a clip. Seven video models, with the star cost shown before you generate.',
   },
   'video-text': {
     path: '/video/text',
     title: 'Text to Video' + SUFFIX,
-    description: 'Describe a scene and generate a video clip. Choose the model, length and sound; the credit cost is shown before you generate.',
+    description: 'Describe a scene and generate a video clip. Choose the model, length and sound; the star cost is shown before you generate.',
   },
   'video-image': {
     path: '/video/image',
     title: 'Image to Video' + SUFFIX,
-    description: 'Bring a picture to life as a video clip. Upload an image or pick one from your library; the credit cost is shown before you generate.',
+    description: 'Bring a picture to life as a video clip. Upload an image or pick one from your library; the star cost is shown before you generate.',
   },
   'video-smart-shot': {
     path: '/video/smart-shot',
     title: 'Smart Shot' + SUFFIX,
-    description: 'Pick the camera move, shot size and speed, then generate the shot. The credit cost is shown before you generate.',
+    description: 'Pick the camera move, shot size and speed, then generate the shot. The star cost is shown before you generate.',
   },
   'video-edit': {
     path: '/video/edit',
@@ -110,7 +110,7 @@ export const ROUTE_MAP = {
   'sound-create': {
     path: '/sound/create',
     title: 'Create Music' + SUFFIX,
-    description: 'Generate a song or instrumental from a prompt. The credit cost is shown before you generate.',
+    description: 'Generate a song or instrumental from a prompt. The star cost is shown before you generate.',
   },
   'sound-speech': {
     path: '/sound/speech',
@@ -145,17 +145,17 @@ export const ROUTE_MAP = {
   pricing: {
     path: '/pricing',
     title: 'Pricing' + SUFFIX,
-    description: 'Free daily credits, or one-time image-credit packs. No subscriptions, no hidden fees.',
+    description: 'Free daily stars, or one-time star packs. No subscriptions, no hidden fees.',
   },
   settings: {
     path: '/account',
     title: 'Account' + SUFFIX,
-    description: 'Your profile, credit balance and account preferences.',
+    description: 'Your profile, star balance and account preferences.',
   },
   help: {
     path: '/help',
     title: 'Help & FAQ' + SUFFIX,
-    description: 'How Yieno AI works, and answers to common questions about credits, generation and billing.',
+    description: 'How Yieno AI works, and answers to common questions about stars, generation and billing.',
   },
   privacy: {
     path: '/privacy',
@@ -170,7 +170,7 @@ export const ROUTE_MAP = {
   refund: {
     path: '/refund',
     title: 'Refund Policy' + SUFFIX,
-    description: 'Refund terms for Yieno AI credit-pack purchases.',
+    description: 'Refund terms for Yieno AI star-pack purchases.',
   },
   contact: {
     path: '/contact',

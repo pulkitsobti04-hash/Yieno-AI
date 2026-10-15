@@ -43,6 +43,10 @@ function isTouchDevice() {
   return typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
 }
 
+function supportsHoverPreview() {
+  return typeof window !== 'undefined' && window.matchMedia?.('(hover: hover)').matches;
+}
+
 // ── Hover & Scroll-Aware Video Player Controller (OpenArt Architecture) ───
 function createTemplatePlayerController() {
   let currentCard = null;
@@ -54,7 +58,7 @@ function createTemplatePlayerController() {
   const lastMousePos = { x: -1, y: -1 };
 
   const playCard = (card) => {
-    if (!card) return;
+    if (!card || prefersReducedMotion()) return;
     if (stopTimer) {
       clearTimeout(stopTimer);
       stopTimer = null;
@@ -122,7 +126,7 @@ function createTemplatePlayerController() {
   const bindCards = (container) => {
     const cards = container.querySelectorAll('.vl-card');
 
-    cards.forEach((card) => {
+    if (supportsHoverPreview()) cards.forEach((card) => {
       // 1. Desktop Hover: instant play on mouseenter
       card.addEventListener('mouseenter', () => {
         playCard(card);
@@ -301,7 +305,7 @@ function renderVideoToolCards() {
       ? `<span class="js-video-cost-label">${videoCreditsFromLabel()}</span>`
       : tool.creditsDynamic === 'video-tool'
         ? videoToolFromLabel(tool.videoTool)
-        : `${tool.credits || 1} credit${(tool.credits || 1) === 1 ? '' : 's'}`;
+        : `${tool.credits || 1} star${(tool.credits || 1) === 1 ? '' : 's'}`;
 
     return `
       <a class="nm-studio-tool-card" href="${esc(tool.route)}" data-view="${esc(tool.view)}" style="border-radius:18px;background:#131119;border:1px solid rgba(255,255,255,0.08);overflow:hidden;transition:all .2s ease">
@@ -542,7 +546,7 @@ export function mountVideoLanding(container) {
     recentStrip.querySelectorAll('.vl-recent-item').forEach((item) => {
       const v = item.querySelector('video');
       if (!v) return;
-      item.addEventListener('mouseenter', () => {
+      if (supportsHoverPreview() && !prefersReducedMotion()) item.addEventListener('mouseenter', () => {
         try { v.muted = true; v.play().catch(() => {}); } catch {}
       });
       item.addEventListener('mouseleave', () => {

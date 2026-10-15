@@ -228,7 +228,7 @@ function card(tool) {
           <span style="font-size:11px;font-weight:700;color:#DDD6FE;background:rgba(139,92,246,0.18);border:1px solid rgba(139,92,246,0.35);padding:2px 8px;border-radius:6px;display:inline-flex;align-items:center;gap:3px">
             ${icon('zap', 11)} ${tool.creditsDynamic === 'video'
               ? `<span class="js-video-cost-label">${videoCreditsFromLabel()}</span>`
-              : `${tool.credits || 1} credit${(tool.credits || 1) === 1 ? '' : 's'}`}
+              : `${tool.credits || 1} star${(tool.credits || 1) === 1 ? '' : 's'}`}
           </span>
         </div>
         <p style="margin:0 0 12px 0;font-size:12.5px;color:var(--text-muted);line-height:1.45">${tool.desc}</p>
@@ -401,7 +401,7 @@ export const CINEMA_CAMERA_PRESETS = [
     lens: 'Look: slow orbit',
     shutter: 'Prompt style',
     iso: 'Not a real camera',
-    fps: 'Sample',
+    fps: '60 fps',
     prompt: '360-degree slow orbit around futuristic cyberpunk neon holographic sneaker hovering over mirror dark glass, studio lighting, hyperrealistic 8k',
     desc: 'Slow 360-degree orbit around the subject.',
   },
@@ -414,7 +414,7 @@ export const CINEMA_CAMERA_PRESETS = [
     lens: 'Look: aerial sweep',
     shutter: 'Prompt style',
     iso: 'Not a real camera',
-    fps: 'Sample',
+    fps: '60 fps',
     prompt: 'Cinematic drone shot flying through neo-Tokyo streets at night, vibrant reflections on rain-slicked asphalt, 4k ultra-detailed volumetric lighting',
     desc: 'Forward aerial sweep through a city street.',
   },
@@ -427,7 +427,7 @@ export const CINEMA_CAMERA_PRESETS = [
     lens: 'Look: low chase camera',
     shutter: 'Prompt style',
     iso: 'Not a real camera',
-    fps: 'Sample',
+    fps: '60 fps',
     prompt: 'Dramatic slow motion drift of a matte black hypercar through a foggy rain-slicked mountain pass, glowing violet taillights trailing smoke',
     desc: 'Low-angle chase camera following a fast car.',
   },
@@ -440,7 +440,7 @@ export const CINEMA_CAMERA_PRESETS = [
     lens: 'Look: tracking shot',
     shutter: 'Prompt style',
     iso: 'Not a real camera',
-    fps: 'Sample',
+    fps: '60 fps',
     prompt: 'High fashion editorial runway walk in Paris haute couture, silk flowing garment, studio runway lighting, slow tracking shot',
     desc: 'Front-facing tracking shot of a runway walk.',
   },
@@ -453,7 +453,7 @@ export const CINEMA_CAMERA_PRESETS = [
     lens: 'Look: handheld close-up',
     shutter: 'Prompt style',
     iso: 'Not a real camera',
-    fps: 'Sample',
+    fps: '60 fps',
     prompt: 'Cinematic close-up portrait of a cyberpunk wanderer with glowing ocular implants, shallow depth of field, natural breathing micro-jitter',
     desc: 'Close-up with a gentle handheld feel.',
   },
@@ -466,7 +466,7 @@ export const CINEMA_CAMERA_PRESETS = [
     lens: 'Look: stylized action',
     shutter: 'Prompt style',
     iso: 'Not a real camera',
-    fps: 'Sample',
+    fps: '60 fps',
     prompt: 'Cinematic tracking shot following an armored samurai walking through glowing blossom petals in a neon-lit bamboo forest, 60fps 4k',
     desc: 'Stylized action shot following a character.',
   },
@@ -487,7 +487,7 @@ export const MOTION_PREVIEW_DATA = {
     badge: 'Example',
     clip: '/videos/showcase/video_03_cyberpunk_portrait.mp4',
     poster: '/template-previews/portrait-cinematic-closeup.jpg',
-    meta: 'Sample clip (illustration)',
+    meta: 'Featured clip',
   },
   metrics: [],
 };
@@ -550,7 +550,7 @@ const TRENDING_CREATIONS = [
     title: 'Neo Tokyo Rain',
     category: 'cinematic',
     categoryLabel: 'Cinematic Video',
-    model: 'Sample',
+    model: 'Cinematic',
     media: '/videos/showcase/video_01_tokyo_drone.mp4',
     poster: '/template-previews/cinematic-city-dusk.jpg',
     prompt: 'Cinematic drone shot flying through neo-Tokyo streets at night, vibrant reflections on rain-slicked asphalt, 4k ultra-detailed volumetric lighting',
@@ -596,7 +596,7 @@ const TRENDING_CREATIONS = [
     title: 'Cyberpunk Sneaker 360',
     category: 'product',
     categoryLabel: 'Product & Commercial',
-    model: 'Sample',
+    model: 'Video Pro',
     media: '/videos/showcase/video_02_sneaker_orbit.mp4',
     poster: '/template-previews/product-sneaker-studio.jpg',
     prompt: '360-degree slow orbit around futuristic cyberpunk neon holographic sneaker hovering over mirror dark glass, studio lighting, hyperrealistic 8k',
@@ -712,7 +712,7 @@ async function hydrateHubAccount(container) {
   if (!container.querySelector('.studio-hub-page')) return;
 
   if (!user) {
-    slot.innerHTML = `<button type="button" class="hub-signin" id="hub-signin">Sign in — 100 free credits daily</button>`;
+    slot.innerHTML = `<button type="button" class="hub-signin" id="hub-signin">Sign in — 100 free stars daily</button>`;
     slot.querySelector('#hub-signin')?.addEventListener('click', () => document.dispatchEvent(new CustomEvent('auth:open')));
     return;
   }
@@ -725,9 +725,9 @@ async function hydrateHubAccount(container) {
   if (!container.querySelector('.studio-hub-page')) return;
   if (typeof acct?.credits === 'number') {
     slot.innerHTML = `
-      <a class="hub-credits" href="/pricing" data-view="pricing" title="Credit balance — view plans">
+      <a class="hub-credits" href="/pricing" data-view="pricing" title="Star balance — view plans">
         <span class="hub-credits-dot" aria-hidden="true"></span>
-        <strong>${acct.credits}</strong><span>/ ${acct.max} credits</span>
+        <strong>${acct.credits}</strong><span>/ ${acct.max} stars</span>
       </a>`;
     bind(slot);
   }
@@ -787,7 +787,7 @@ export function mountStudioHub(container) {
             <span class="hg-pulse-dot"></span>
             <span>YIENO CREATIVE SUITE 2.0</span>
             <span class="hub-header-sep">·</span>
-            <span class="hub-header-credits">Free 100 Daily Credits</span>
+            <span class="hub-header-credits">Free 100 Daily Stars</span>
           </div>
           <h1 class="hub-header-title">Creative Studio Hub</h1>
           <p class="hub-header-sub">
@@ -837,7 +837,7 @@ export function mountStudioHub(container) {
               <a class="hub-card-cta-btn" href="/image/create" data-view="image-create">
                 <span>Launch Image Studio</span> ${icon('arrow-right', 14)}
               </a>
-              <span class="hub-card-info">Free 100 Daily Credits</span>
+              <span class="hub-card-info">Free 100 Daily Stars</span>
             </div>
           </div>
         </article>
@@ -975,7 +975,7 @@ export function mountStudioHub(container) {
           <div>
             <span class="section-eyebrow">CAMERA STYLES</span>
             <h2>Camera styles to try</h2>
-            <p class="hub-section-sub">Sample camera movements. Pick one to start a video whose prompt asks for that style.</p>
+            <p class="hub-section-sub">Curated camera movements. Pick one to start a video whose prompt asks for that style.</p>
           </div>
           <a class="hub-link" href="/video" data-view="video">Open Video ${icon('arrow-right', 13)}</a>
         </div>
@@ -1330,7 +1330,7 @@ export function mountStudioHub(container) {
       motionVideoEl.play().catch(() => {});
       if (motionPlayToggle) motionPlayToggle.innerHTML = icon('pause', 12);
       document.dispatchEvent(new CustomEvent('toast:show', {
-        detail: { type: 'info', title: 'Camera Orbit Playing', message: 'Sample camera style preview' }
+        detail: { type: 'info', title: 'Camera Orbit Playing', message: 'Camera style preview' }
       }));
     });
   }
