@@ -87,7 +87,7 @@ function buildPage() {
 
       <div class="nm-ho-inner">
         <span class="nm-ho-badge nm-rise">For everything you've ever imagined</span>
-        <h1 class="nm-ho-title nm-rise" style="animation-delay:.15s">Every <span class="nm-serif-i">dream</span> deserves<br>to be seen.</h1>
+        <h1 class="nm-ho-title nm-rise" style="animation-delay:.15s"><span class="nm-ho-line">Every <span class="nm-serif-i">dream</span> deserves</span> <span class="nm-ho-line">to be seen.</span></h1>
         <p class="nm-ho-sub nm-rise" style="animation-delay:.3s">That picture in your head — describe it in your own words. Yieno turns it into a photo, a moving scene, or a song.</p>
 
         <form class="nm-wish nm-rise" id="nm-wish-form" aria-label="Describe what you want to create" style="animation-delay:.45s">

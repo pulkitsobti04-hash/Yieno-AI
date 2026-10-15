@@ -1,0 +1,190 @@
+/**
+ * Yieno AI Platform — Proprietary Source Code
+ * Copyright © 2025 Yieno AI. All Rights Reserved.
+ */
+
+/* ============================================================
+   YIENO DESIGN LAYER — POLISH  (loaded last)
+   One spacing system for the whole site: more air between
+   sections, one container edge per page, even card gutters,
+   readable line lengths, and the home headline on two lines.
+   ============================================================ */
+
+:root {
+  --y-gutter: clamp(20px, 4vw, 48px);       /* page side padding */
+  --y-gap: 24px;                            /* card grid gap */
+  --y-sec: clamp(72px, 9vw, 120px);         /* vertical space between sections */
+  --y-card-pad: 24px;
+}
+
+/* ---------- reading widths ---------- */
+.nm-d-lead, .nm-d-sub { max-width: 64ch; }
+.nm-center .nm-d-lead, .nm-center .nm-d-sub { margin-left: auto; margin-right: auto; }
+p { text-wrap: pretty; }
+h1, h2, h3 { text-wrap: balance; }
+
+/* ============================================================
+   HOME
+   ============================================================ */
+.nm-ho { padding-bottom: 150px; }
+.nm-ho-inner { max-width: 1240px; gap: 32px; }
+.nm-ho-badge { margin-bottom: 4px; }
+.nm-ho-title {
+  /* two lines, side by side: sized so the longest line always fits the screen */
+  font-size: clamp(26px, calc((100vw - 56px) / 10.8), 96px);
+  line-height: 1.08;
+  letter-spacing: -.035em;
+  max-width: none;
+  text-wrap: nowrap;
+}
+.nm-ho-line { display: block; white-space: nowrap; }
+.nm-ho-sub { max-width: 640px; line-height: 1.7; }
+.nm-wish { margin-top: 12px; }
+.nm-ho-foot { margin-top: 4px; }
+
+.nm-home-sec { padding: var(--y-sec) var(--y-gutter) calc(var(--y-sec) * .6); }
+.nm-home-head { margin-bottom: 56px; gap: 16px; }
+.nm-home-split { margin-bottom: 44px; }
+.nm-artists, .nm-clips, .nm-ideas, .nm-doors, .nm-why-grid { gap: var(--y-gap); }
+.nm-why-grid { gap: 40px 48px; }
+.nm-clips { margin-top: var(--y-gap); }
+.nm-tabs { margin: 36px 0 48px; gap: 12px; }
+.nm-d-card-body { padding: 22px var(--y-card-pad) var(--y-card-pad); gap: 10px; }
+.nm-idea { padding: 30px; gap: 28px; }
+.nm-door { padding: 32px; }
+.nm-ba-sec .nm-d-lead { margin-bottom: 44px !important; }
+.nm-faq-sec { padding-top: var(--y-sec); }
+.nm-d-faq-q { padding: 22px 0; }
+.nm-dawn { padding: 180px 24px 160px; }
+
+/* ============================================================
+   SHELL + PAGE CONTAINERS
+   ============================================================ */
+#header-root .nm-navbar { padding: 16px var(--y-gutter); }
+.nm-navlinks, .nm-navbar-links { gap: 8px; }
+.nm-nav-right { gap: 12px; }
+
+.nm-d-page { padding-left: var(--y-gutter); padding-right: var(--y-gutter); }
+.nm-d-main { padding: 56px var(--y-gutter) 110px; }
+.nm-d-section { padding: var(--y-sec) 0; }
+
+#sidebar-root { flex-basis: 260px; width: 260px; }
+.nm-rail { padding: 32px 16px; gap: 32px; }
+.nm-rail-group { gap: 6px; }
+.nm-rail-item { min-height: 46px; padding: 0 14px; gap: 12px; }
+.nm-rail-card { padding: 18px; gap: 10px; }
+
+#footer-root { padding: 0 var(--y-gutter) 40px; }
+.nm-foot-top { padding-top: 64px; gap: 56px; }
+.nm-foot-cols { gap: 72px; }
+.nm-foot-col { gap: 8px; }
+.nm-foot-copy { margin-top: 56px; }
+
+/* ============================================================
+   HUBS (Studio / Pictures / Video / Sound)
+   ============================================================ */
+.nm-hub-head { margin-bottom: 52px; gap: 16px; }
+.nm-doors--hub { gap: var(--y-gap); }
+.nm-door-body { padding: 26px 28px 30px; gap: 12px; }
+.nm-hub-sec { margin-top: calc(var(--y-sec) * .9); }
+.nm-hub-h { margin: 80px 0 28px; }
+.nm-hub-row { margin: 80px 0 28px; }
+.nm-tools, .nm-borrow, .nm-vtpl-grid, .nm-sound-tabs { gap: var(--y-gap); }
+.nm-hub-hero { padding: clamp(32px, 5vw, 72px); gap: 36px; }
+.nm-hub-hero-copy { gap: 18px; }
+.nm-hub-camera { gap: 48px; }
+.nm-hub-camera-copy { gap: 18px; }
+.nm-recent-row { gap: 16px; }
+
+/* ============================================================
+   PAGES: Stars / Ideas / Help / About / Contact / Account / Journal
+   ============================================================ */
+.nm-packs, .nm-ideas-grid, .nm-steps, .nm-about-values, .nm-journal-grid, .nm-docs-d { gap: var(--y-gap); }
+.nm-stars-two { gap: var(--y-gap); padding-top: 80px; padding-bottom: 80px; }
+.nm-pack { padding: 30px; gap: 14px; }
+.nm-rate { padding: 16px 0; }
+.nm-help-hero, .nm-ideas-head { padding-top: 110px; }
+.nm-step { padding: 32px; gap: 16px; }
+.nm-about-copy { padding-top: 110px; gap: 36px; }
+.nm-contact { gap: 72px; padding-top: 110px; }
+.nm-account { gap: 28px; }
+.nm-d-panel { padding: 32px; gap: 16px; }
+.nm-acc-profile, .nm-acc-stars { padding: 30px; }
+.nm-journal-head { margin-bottom: 36px; }
+.nm-d-seg { margin-bottom: 32px; gap: 10px; }
+.nm-idea-card-body { padding: 22px 24px 24px; gap: 12px; }
+.nm-ideas-controls { margin-top: 40px; gap: 16px; }
+
+/* ============================================================
+   WORKSPACES (Create Image, photo tools, video, sound, Guide)
+   ============================================================ */
+.creator-wrap { padding: 32px var(--y-gutter) 80px; max-width: 1480px; }
+.creator-wrap .studio-header, .studio-header { max-width: none !important; margin: 0 0 32px; width: 100%; }
+.studio-layout { gap: 28px; }
+.studio-rail, .nm-panel, .nm-tool-rail { padding: 28px; }
+.studio-rail { gap: 26px; }
+.studio-group { margin: 0; }
+.image-field-label-row { margin-bottom: 12px; }
+.image-prompt-field { display: flex; flex-direction: column; gap: 12px; }
+.studio-prompt-tools { flex-wrap: wrap; gap: 10px !important; }
+.aspect-picker-grid, .count-picker, .yn-quality-tier-grid { gap: 10px; }
+.studio-library-strip { padding-top: 4px; }
+textarea, .prompt-textarea, .nm-d-textarea, .nm-cfield-input, .oa-negative-input { border-radius: 16px !important; }
+.prompt-textarea { padding: 16px 18px; min-height: 140px; }
+.nm-photo-tabs { margin: 0 0 28px; gap: 10px; }
+.oa-model-card { padding: 12px 16px; }
+.nm-chat-page { gap: 22px; padding: 40px 0 32px; }
+
+/* ---------- laptop widths: keep the shell from squeezing the content ---------- */
+@media (max-width: 1100px) {
+  #sidebar-root { flex-basis: 220px; width: 220px; }
+  .nm-d-main { padding-top: 44px; }
+  .nm-foot-cols { gap: 44px; }
+}
+
+/* ---------- tablets and phones ---------- */
+@media (max-width: 820px) {
+  :root { --y-gap: 18px; --y-card-pad: 20px; }
+  .nm-ho { padding-bottom: 130px; }
+  .nm-ho-inner { gap: 26px; }
+  .nm-home-sec { padding-top: 64px; padding-bottom: 36px; }
+  .nm-home-head { margin-bottom: 36px; }
+  .nm-hub-h, .nm-hub-row { margin-top: 56px; }
+  .nm-d-main { padding: 32px var(--y-gutter) 80px; }
+  .nm-d-panel { padding: 24px; }
+  .nm-foot-top { padding-top: 48px; gap: 36px; }
+  .nm-foot-cols { gap: 32px 40px; }
+  .nm-help-hero, .nm-ideas-head, .nm-about-copy, .nm-contact { padding-top: 56px; }
+  .nm-dawn { padding: 110px 16px 100px; }
+  .studio-rail, .nm-panel, .nm-tool-rail { padding: 20px; }
+  .creator-wrap { padding: 20px var(--y-gutter) 56px; }
+}
+@media (max-width: 480px) {
+  .nm-tabs { margin: 24px 0 32px; }
+  .nm-pack { padding: 24px; }
+  .nm-idea, .nm-door { padding: 24px; }
+}
+
+/* the moon sits in the corner, clear of the headline and the badge */
+.nm-ho-moon { top: 104px; right: 3.5%; width: 84px; height: 84px; }
+@media (max-width: 820px) {
+  .nm-ho-moon { top: calc(var(--navbar-h) + 8px); right: 16px; width: 44px; height: 44px; box-shadow: 0 0 30px 6px rgba(251, 246, 234, .08); }
+  .nm-ho-badge { max-width: calc(100% - 72px); text-align: center; }
+}
+
+/* the Create button stays reachable, on a soft panel-coloured fade instead of floating over the fields */
+.studio-rail .studio-command {
+  position: sticky; bottom: 0; z-index: 3;
+  margin: 4px -28px -28px; padding: 28px 28px 28px;
+  background: linear-gradient(0deg, var(--y-panel) 62%, rgba(11, 15, 28, 0));
+  border-radius: 0 0 24px 24px;
+}
+.oa-floating-tools-btn--inline { align-self: stretch; justify-content: center; width: 100%; min-height: 46px; border-radius: 14px; }
+@media (max-width: 820px) {
+  .studio-rail .studio-command { margin: 4px -20px -20px; padding: 24px 20px 20px; }
+}
+
+/* hub cards: titles stay on one line where they can, intro copy runs the full width */
+.nm-door-head { font-size: clamp(24px, 2.1vw, 30px); line-height: 1.12; text-wrap: balance; }
+.nm-hub-head .nm-d-lead, .nm-hub-head .nm-d-sub { max-width: none; }
+.nm-hub-camera-copy .nm-d-h3 { font-size: clamp(26px, 2.6vw, 36px); }
