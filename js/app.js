@@ -1861,7 +1861,11 @@ function renderView(view, options = {}) {
   }
 
   // Liquid-glass lenses on the header nav pill.
-  releaseGlass = applyLiquidGlass(document);
+  try {
+    releaseGlass = applyLiquidGlass(document);
+  } catch (err) {
+    console.warn('[Yieno AI] liquid glass error:', err);
+  }
 
   if (window._nmLenis) {
     window._nmLenis.scrollTo(0, { immediate: true });

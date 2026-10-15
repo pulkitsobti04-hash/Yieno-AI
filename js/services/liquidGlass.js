@@ -1,4 +1,4 @@
-import liquidGL from 'liquid-gl';
+import liquidGL from '../vendor/liquid-gl.js';
 
 /**
  * Yieno AI — Liquid Glass Refraction Service
