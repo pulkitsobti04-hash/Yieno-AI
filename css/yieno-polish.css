@@ -1064,3 +1064,9 @@ html .vs-panel .vs-segmented,
 html .vs-panel .vs-sound-control {
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
+
+/* nested blur: tab groups, empty-state wrap and audio cards inside an
+   already-blurred panel do not blur a second time */
+html .vs-panel .vs-tabs,
+html .image-results-area .nm-empty-dashboard-wrap,
+html .image-results-area .hg-audio-card { -webkit-backdrop-filter: none; backdrop-filter: none; }
