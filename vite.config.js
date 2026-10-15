@@ -5,6 +5,8 @@ export default defineConfig({
   server: {
     port: 5173,
     host: true,
+    // `npm run studio` serves the API (dry run) on 4173; forward /api there
+    proxy: { '/api': { target: 'http://127.0.0.1:4173', changeOrigin: true } },
     watch: {
       usePolling: true,
       interval: 100,

@@ -28,6 +28,7 @@
 //   sound-feature  Wan, MiniMax    — the clip is silent; "With sound" generates a
 //                  sound-effect track from the sound prompt and mixes it in.
 
+import { modelMark } from '../services/modelMark.js';
 import { generateVideo, uploadVideoInputImage } from '../services/novaApi.js';
 import { refreshCredits } from './HeaderPanel.js';
 import { showOutOfCreditsModal } from '../services/creditsModal.js';
@@ -381,31 +382,29 @@ function renderBar() {
   const modelEl = root.querySelector('#vs-model');
   if (modelEl) {
     const items = getCachedVideoPricing()?.models || [];
+    // One selector row + a drop-down list (name, brief, stars), as in Kling /
+    // OpenArt / Higgsfield, instead of a grid of seven big cards.
+    const row = (mm) => {
+      const info = items.find((x) => x.id === mm.id);
+      const on = !info || isOn(mm.id);
+      const curP = on ? currentModelPrice(mm.id) : null;
+      const cost = !on ? 'Unavailable' : (curP != null ? `${curP} stars` : '');
+      const sound = info ? SOUND_BADGE[info.audioMode] : '';
+      return { mm, info, on, cost, sound };
+    };
     modelEl.innerHTML = `
       <div class="vs-field-label vs-model-label">Model</div>
-      <div class="vs-mgrid" role="radiogroup" aria-label="Video model">
+      <div class="vs-mchips" role="radiogroup" aria-label="Video model">
         ${VIDEO_MODELS.map((mm) => {
-          const info = items.find((x) => x.id === mm.id);
-          const on = !info || isOn(mm.id);
+          const r = row(mm);
           const selected = mm.id === S.modelId;
-          const badge = info ? SOUND_BADGE[info.audioMode] : '';
-          let priceLabel = '';
-          if (!on) {
-            priceLabel = '<b class="is-warn">Unavailable</b>';
-          } else {
-            const curP = currentModelPrice(mm.id);
-            priceLabel = curP != null ? `${curP} stars` : '';
-          }
-          return `
-            <button type="button" role="radio" aria-checked="${selected}" class="vs-mcard${selected ? ' is-on' : ''}${on ? '' : ' is-off'}" data-action="pick-model" data-id="${mm.id}"${on ? '' : ' disabled aria-disabled="true"'} title="${esc(mm.blurb)}">
-              <span class="vs-swatch vs-swatch--sm" data-model="${mm.id}" aria-hidden="true">${icon('film', 14)}</span>
-              <span class="vs-mcard-name">${esc(mm.name)}${info?.tier ? `<em>${esc(info.tier)}</em>` : ''}</span>
-              <span class="vs-mcard-meta">${priceLabel}</span>
-              ${badge ? `<span class="vs-mcard-badge">${esc(badge)}</span>` : ''}
-            </button>`;
+          return `<button type="button" role="radio" aria-checked="${selected}" class="vs-mchip${selected ? ' is-on' : ''}${r.on ? '' : ' is-off'}" data-action="pick-model" data-id="${mm.id}"${r.on ? '' : ' disabled aria-disabled="true"'}>
+            <span class="vs-mchip-name">${esc(mm.name)}</span>
+            ${r.cost ? `<span class="vs-mchip-cost">${esc(r.cost)}</span>` : ''}
+          </button>`;
         }).join('')}
       </div>
-      <p class="vs-mcard-blurb" id="vs-mcard-blurb">${esc(meta?.blurb || '')}</p>`;
+      <p class="vs-mchip-note"><strong>${esc((VIDEO_MODEL_BY_ID[S.modelId] || VIDEO_MODELS[0]).name)}</strong> · ${esc(meta?.blurb || '')}</p>`;
   }
 
   // ── sound (left panel: prominent segmented switch)
@@ -506,7 +505,9 @@ function renderBar() {
           ${res ? `<div class="vs-opt-block"><div class="vs-opt-head"><span>Resolution</span><span>Sharpness</span></div>${res}</div>` : ''}
         </div>`;
     } else if (!html) {
-      html = '<div class="vs-opt-skel" aria-hidden="true"><span></span><span></span><span></span></div>';
+      html = S.pricing === 'error'
+        ? '<div class="vs-opt-err"><strong>Settings unavailable</strong><span>Prices and options could not be loaded.</span></div>'
+        : '<div class="vs-opt-skel" aria-hidden="true"><span></span><span></span><span></span></div>';
     }
     optsEl.innerHTML = html;
   }
@@ -1161,11 +1162,29 @@ async function generate() {
   }
 }
 
+let modelMenuOpen = false;
+
+function closeModelMenu() {
+  if (!modelMenuOpen) return;
+  modelMenuOpen = false;
+  renderSettings();
+}
+
 function onClick(e) {
+  // click anywhere outside the model selector closes its list
+  if (modelMenuOpen && !e.target.closest('#vs-model')) closeModelMenu();
   const t = e.target.closest('[data-action]');
   if (!t || !root.contains(t)) return;
   const a = t.dataset.action;
-  if (a === 'pick-model') selectModel(t.dataset.id);
+  if (a === 'toggle-models') {
+    modelMenuOpen = !modelMenuOpen;
+    renderSettings();
+    if (modelMenuOpen) {
+      const onKey = (ev) => { if (ev.key === 'Escape') { closeModelMenu(); document.removeEventListener('keydown', onKey); } };
+      document.addEventListener('keydown', onKey);
+    }
+  }
+  else if (a === 'pick-model') { modelMenuOpen = false; selectModel(t.dataset.id); }
   else if (a === 'back-templates') {
     e.preventDefault();
     document.dispatchEvent(new CustomEvent('nav:navigate', { detail: 'video' }));

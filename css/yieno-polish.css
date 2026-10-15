@@ -643,3 +643,413 @@ html .nm-ideas-controls { align-items: center; }
 html .nm-ideas-controls .nm-d-seg { margin: 0; }
 html .nm-ideas-head .nm-tabs { gap: 10px; flex-wrap: wrap; }
 html .nm-ideas-head .nm-tabs .nm-d-chip { padding: 0 15px; }
+
+/* ==========================================================================
+   STUDIO CONTROLS — alignment pass (video studio, image studio, hubs)
+   One rule set: 12px control radius, 20px panels, equal-height tiles, labels
+   left-aligned over what they describe, content centred in every tile.
+   ========================================================================== */
+
+/* -- option blocks: aspect / duration / resolution / camera ----------------- */
+html .vs-opts { gap: 22px; }
+html .vs-opt-block { gap: 10px; padding: 0; }
+html .vs-opt-head {
+  display: flex; align-items: baseline; justify-content: flex-start; gap: 10px;
+  font-size: 11px; letter-spacing: .1em; line-height: 1.2;
+}
+html .vs-opt-head span:last-child {
+  margin-left: auto; font-size: 11.5px; letter-spacing: 0; text-transform: none; font-weight: 500; opacity: .75;
+}
+html .vs-tiles { gap: 10px; align-items: stretch; }
+html .vs-otile {
+  min-height: 72px; padding: 10px 8px; gap: 4px; border-radius: 12px;
+  justify-content: center; align-items: center; text-align: center; box-sizing: border-box;
+}
+html .vs-otile--sm { min-height: 64px; }
+html .vs-otile b { font-size: 14px; line-height: 1.2; }
+html .vs-otile small { font-size: 11.5px; line-height: 1.2; }
+/* aspect-ratio glyph sits on its own fixed line so 16:9 / 9:16 / 1:1 tiles line up */
+html .vs-otile > :first-child:not(b):not(small) { display: grid; place-items: center; height: 22px; margin-bottom: 2px; }
+
+/* -- sound control: label row, equal halves, centred content ---------------- */
+html .vs-sound-control { gap: 10px; }
+html .vs-sound-head { align-items: baseline; }
+html .vs-segmented--sound { gap: 4px; padding: 4px; border-radius: 14px; }
+html .vs-seg-btn {
+  min-height: 46px; border-radius: 10px; padding: 0 10px; gap: 8px; flex-wrap: nowrap;
+  white-space: nowrap; font-size: 13.5px;
+}
+html .vs-seg-btn svg { flex: 0 0 auto; }
+html .vs-seg-tag { margin-left: 2px; line-height: 1.3; }
+html .vs-sound-explainer { align-items: center; padding: 0 2px; }
+
+/* -- model cards: tidy grid, monogram marks instead of a generic film icon -- */
+html .vs-mgrid { gap: 10px; }
+html .vs-mcard { padding: 12px; border-radius: 14px; column-gap: 12px; align-items: center; }
+html .vs-mcard-name { line-height: 1.25; }
+html .vs-swatch,
+html .oa-model-avatar {
+  display: grid; place-items: center; border-radius: 11px; color: var(--y-text, #EDEAF6);
+  background: linear-gradient(160deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .04)), #1A2036;
+  border: 1px solid rgba(237, 234, 246, .16); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18);
+}
+html .vs-swatch::after { display: none; }              /* no sweeping shine */
+html .vs-swatch--sm, html .oa-model-avatar { width: 34px; height: 34px; }
+html .nm-mono { font: 700 15px/1 var(--y-sans, 'Plus Jakarta Sans', system-ui, sans-serif); letter-spacing: -.01em; }
+/* a quiet per-model tone on the mark only, so models are still recognisable */
+html .vs-swatch[data-model="seedance-2"], html .vs-swatch[data-model="seedance-2-5"] { color: #C9B8FF; }
+html .vs-swatch[data-model="kling-3-standard"] { color: #F2C879; }
+html .vs-swatch[data-model="veo-3-1"] { color: #FFB86B; }
+html .vs-swatch[data-model="grok-imagine"] { color: #D5D7E0; }
+html .vs-swatch[data-model="wan-3"] { color: #7FE0B5; }
+html .vs-swatch[data-model="minimax-h3"] { color: #FF8FA6; }
+html .oa-model-avatar { color: var(--y-gold, #F2C879); }
+html .oa-model-modal-icon {
+  display: grid; place-items: center; border-radius: 12px; color: var(--y-gold, #F2C879);
+  background: rgba(242, 200, 121, .1); border: 1px solid rgba(242, 200, 121, .28);
+}
+
+/* -- image studio model row + params ---------------------------------------- */
+html .oa-model-card { align-items: center; gap: 12px; border-radius: 14px; }
+html .oa-model-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+html .image-field-label-row { align-items: baseline; }
+
+/* -- tab groups everywhere: equal heights, centred labels ------------------- */
+html .vs-tabs, html .oa-drawer-segmented, html .hg-tab-item { align-items: stretch; }
+html .vs-tab, html .oa-drawer-tab-btn, html .hg-tab-item { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
+html .aspect-chip, html .vs-chip { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; }
+html .vs-chips, html .nm-d-chips { align-items: center; }
+
+/* beat the per-model gradient rules in styles.css (attribute selectors) */
+html .vs-swatch.vs-swatch[data-model] {
+  background: linear-gradient(160deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .04)), #1A2036;
+  border: 1px solid rgba(237, 234, 246, .16);
+}
+html .vs-swatch.vs-swatch .nm-mono { font-size: 13px; }
+
+/* every option tile in a settings panel is the same height, and the Sound
+   header's right-hand note matches the other headers' right-hand notes */
+html .vs-otile, html .vs-otile--sm { min-height: 76px; }
+html .vs-sound-badge-mode {
+  font-family: var(--font-sans, inherit); font-size: 11.5px; font-weight: 500;
+  letter-spacing: 0; text-transform: none; opacity: .75; color: var(--text-faint, inherit);
+}
+html .vs-swatch.vs-swatch .nm-mono { font-size: 12px; letter-spacing: -.03em; }
+html .vs-otile > :first-child:not(b):not(small) { height: 18px; margin-bottom: 0; }
+html .vs-otile { padding-top: 8px; padding-bottom: 8px; }
+
+/* ==========================================================================
+   MODEL CARDS — no logo boxes. Name, price, and sound note as typography.
+   ========================================================================== */
+html .vs-mgrid { gap: 12px; }
+html .vs-mcard {
+  grid-template-columns: minmax(0, 1fr); row-gap: 6px; padding: 16px 18px; border-radius: 14px; align-items: start;
+  background: rgba(255, 255, 255, .035); border: 1px solid rgba(237, 234, 246, .12); box-shadow: none;
+}
+html .vs-mcard .vs-swatch { display: none; }
+html .vs-mcard-name { font-size: 15px; font-weight: 700; letter-spacing: -.005em; display: flex; align-items: baseline; gap: 8px; }
+html .vs-mcard-name em {
+  margin: 0; font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--y-gold, #F2C879); opacity: .9;
+}
+html .vs-mcard-meta { font-size: 13px; color: var(--y-text-soft, #C9C6DA); }
+html .vs-mcard-badge {
+  grid-column: 1; margin: 4px 0 0; padding: 0; background: none; border: 0;
+  font-size: 11.5px; font-weight: 500; color: var(--y-muted, #9497aa);
+}
+html .vs-mcard-badge::before { content: "♪ "; opacity: .7; }
+/* gold only on hover/focus (no permanent frame); selected = brighter surface + label */
+html .vs-mcard.is-on {
+  background: rgba(255, 255, 255, .075); border-color: rgba(237, 234, 246, .22); box-shadow: none;
+}
+html .vs-mcard.is-on .vs-mcard-name { color: var(--y-gold, #F2C879); }
+html .vs-mcard:is(:hover, :focus-visible):not(:disabled) {
+  transform: none; border-color: rgba(242, 200, 121, .85);
+  box-shadow: 0 0 0 1px rgba(242, 200, 121, .25), 0 8px 24px rgba(242, 200, 121, .12);
+}
+/* image studio: the model row mark is a quiet outlined letter, no fill */
+html .oa-model-avatar {
+  background: none; box-shadow: none; border: 1px solid rgba(237, 234, 246, .22);
+  color: var(--y-text, #EDEAF6); width: 34px; height: 34px; border-radius: 50%;
+}
+html .oa-model-avatar .nm-mono { font-size: 12px; }
+
+/* ==========================================================================
+   SETTINGS + SOUND PANELS — breathing room
+   ========================================================================== */
+html .vs-opts { padding: 24px; gap: 30px; }
+html .vs-opt-block { gap: 16px; }
+html .vs-opt-head { margin-bottom: 2px; }
+html .vs-tiles { gap: 14px; }
+html .vs-otile, html .vs-otile--sm { min-height: 84px; padding: 14px 10px; border-radius: 12px; gap: 6px; }
+html .vs-sound-control { gap: 16px; padding: 4px 2px; }
+html .vs-sound-head { margin-bottom: 2px; }
+html .vs-segmented--sound { padding: 6px; gap: 8px; border-radius: 16px; }
+html .vs-seg-btn { min-height: 54px; padding: 0 16px; border-radius: 12px; gap: 10px; }
+html .vs-sound-explainer { margin-top: 2px; line-height: 1.5; }
+html .vs-bottom .vs-genbar, html #vs-genbar { margin-top: 6px; }
+
+/* ==========================================================================
+   NO DOUBLE CAPSULES — one frame per control group
+   The group is the only frame; the selected option is a flat tint (no border,
+   no shadow, no second rounded box); small tags are plain text, not pills.
+   ========================================================================== */
+html .vs-segmented--sound {
+  background: rgba(255, 255, 255, .04); border: 1px solid rgba(237, 234, 246, .16);
+  border-radius: 14px; padding: 4px; gap: 0;
+}
+html .vs-seg-btn {
+  border: 0; border-radius: 10px; background: transparent; box-shadow: none; color: var(--y-text-soft, #C9C6DA);
+}
+html .vs-seg-btn:hover { background: rgba(255, 255, 255, .05); color: #fff; }
+html .vs-seg-btn.is-on, html .vs-seg-btn[aria-checked="true"] {
+  background: rgba(255, 255, 255, .1); border: 0; box-shadow: none; color: #fff;
+}
+html .vs-seg-tag {
+  background: none; border: 0; padding: 0; border-radius: 0;
+  font-size: 12px; font-weight: 600; color: var(--y-gold, #F2C879);
+}
+/* same rule for the mode tabs at the top of the studio (Text / Image to Video) */
+html .vs-tabs.vs-tabs { padding: 4px; gap: 0; border-radius: 14px; }
+html .vs-tab, html .vs-tab.is-on { border: 0; box-shadow: none; border-radius: 10px; }
+html .vs-tab.is-on { background: rgba(255, 255, 255, .1); color: var(--y-gold, #F2C879); }
+html .vs-tab.vs-tab.nm-glass--lite { border: 0; }
+
+/* Generate bar: the gold button is the control, no second frame around it.
+   Settings box: the panel is the frame, so the inner box is plain. */
+html #vs-genbar, html #vs-genbar.nm-glass--strong {
+  background: none; border: 0; box-shadow: none; padding: 0;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+html .vs-bottom .vs-opts, html .vs-panel .vs-opts {
+  background: none; border: 0; box-shadow: none; padding: 4px 0 0; border-radius: 0;
+}
+
+/* ==========================================================================
+   IMAGE STUDIO: layout, mode tabs, model drop-down
+   ========================================================================== */
+/* rail and canvas are only as tall as their content (no empty bottom block) */
+html .studio-layout { align-items: start; }
+html .studio-layout > .studio-rail { align-self: start; height: auto; min-height: 0; }
+html .studio-rail { gap: 22px; }
+
+/* mode switch: one frame, flat selected tint (no white pill, no second capsule) */
+html .yn-mode-bar {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; padding: 4px;
+  border-radius: 14px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(237, 234, 246, .16);
+}
+html .yn-mode-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px;
+  padding: 0 10px; border: 0; border-radius: 10px; background: transparent; box-shadow: none;
+  color: var(--y-text-soft, #C9C6DA); font: inherit; font-size: 13.5px; font-weight: 600; white-space: nowrap;
+}
+html .yn-mode-btn svg { width: 15px; height: 15px; flex: 0 0 auto; opacity: .85; }
+html .yn-mode-btn:hover { background: rgba(255, 255, 255, .05); color: #fff; }
+html .yn-mode-btn.active, html .yn-mode-btn[aria-selected="true"] {
+  background: rgba(255, 255, 255, .1); color: var(--y-gold, #F2C879); box-shadow: none;
+}
+
+/* model row: one frame, no gold ring at rest */
+html .oa-model-card {
+  background: rgba(255, 255, 255, .035); border: 1px solid rgba(237, 234, 246, .14); box-shadow: none;
+  border-radius: 14px; padding: 12px 14px; cursor: pointer;
+}
+html .oa-model-card:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  border-color: rgba(242, 200, 121, .85); box-shadow: 0 0 0 1px rgba(242, 200, 121, .22);
+}
+html .oa-model-card .oa-model-name { font-size: 15px; }
+html .oa-model-card .oa-model-badge { color: var(--y-muted, #9497aa); font-size: 12.5px; }
+html #oa-model-cost-badge { color: var(--y-gold, #F2C879); font-weight: 600; font-size: 13px; }
+
+/* the drop-down */
+.oa-model-menu {
+  display: flex; flex-direction: column; gap: 2px; padding: 6px; overflow-y: auto;
+  background: rgba(14, 18, 32, .96); border: 1px solid rgba(237, 234, 246, .18); border-radius: 14px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .5);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+}
+.oa-model-opt {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; text-align: left;
+  padding: 11px 12px; border: 1px solid transparent; border-radius: 10px; background: transparent;
+  color: var(--y-text, #EDEAF6); font: inherit; cursor: pointer;
+}
+.oa-model-opt:is(:hover, :focus-visible) { border-color: rgba(242, 200, 121, .7); background: rgba(255, 255, 255, .04); outline: none; }
+.oa-model-opt.is-on .oa-model-opt-name { color: var(--y-gold, #F2C879); }
+.oa-model-opt-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.oa-model-opt-name { font-size: 14.5px; font-weight: 700; }
+.oa-model-opt-brief {
+  font-size: 12.5px; color: var(--y-muted, #9497aa); line-height: 1.35;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.oa-model-opt-cost { flex: 0 0 auto; font-size: 13px; font-weight: 600; color: var(--y-gold, #F2C879); white-space: nowrap; }
+
+/* beat the component rule that stretches the rail to the canvas height */
+html .image-mode-wrap.studio-layout,
+html .nm-tool-wrap.studio-layout { align-items: start; }
+html .image-mode-wrap > .studio-rail,
+html .nm-tool-wrap > .studio-rail { align-self: start; height: auto; min-height: 0; }
+/* the three mode labels need the room: icons off, tighter padding */
+html .yn-mode-btn { padding: 0 6px; gap: 0; font-size: 13px; }
+html .yn-mode-btn svg { display: none; }
+
+/* Create Image rail: one spacing system. Each block is separated by the rail
+   gap only (no stacked margins), and the prompt box is a sensible height. */
+html .studio-rail { gap: 18px; padding-bottom: 24px; }
+html .studio-rail > :not(.studio-command) { margin-top: 0; margin-bottom: 0; }
+html .studio-rail .image-prompt-field textarea { min-height: 116px; }
+html .studio-rail .studio-group { gap: 10px; }
+
+/* ==========================================================================
+   IMAGE STUDIO CONTROLS — real corner radii (some rules resolved to a pill,
+   which turned the open Advanced panel into a circle), no frame at rest.
+   ========================================================================== */
+html .studio-rail .aspect-chip,
+html .studio-rail .count-btn,
+html .studio-rail .yn-quality-tier-btn { border-radius: 12px; }
+html .studio-rail .aspect-chip { min-height: 78px; padding: 12px 8px; gap: 4px; }
+html .studio-rail .count-picker { gap: 10px; }
+html .studio-rail .count-btn { min-height: 48px; }
+
+html .studio-rail .yn-advanced-params,
+html .studio-rail .yn-advanced-params.is-open { border-radius: 14px; overflow: hidden; }
+html .studio-rail .yn-params-toggle { border-radius: 0; min-height: 52px; padding: 12px 16px; gap: 12px; }
+html .studio-rail .yn-params-toggle-left { flex: 1 1 auto; min-width: 0; gap: 10px; }
+html .studio-rail .yn-params-toggle-left span { white-space: nowrap; }
+html .studio-rail .yn-params-badge {
+  flex: 0 0 auto; white-space: nowrap; border-radius: 8px; padding: 4px 8px; font-size: 11px;
+}
+html .studio-rail .yn-params-panel { padding: 16px; gap: 18px; border-top: 1px solid rgba(237, 234, 246, .1); }
+
+/* selected = tint + gold label, never a permanent gold frame; gold on hover */
+html .studio-rail :is(.aspect-chip.active, .count-btn.active, .yn-quality-tier-btn.active) {
+  border-color: rgba(237, 234, 246, .22); box-shadow: none;
+  background: rgba(255, 255, 255, .08);
+}
+html .studio-rail .count-btn.active, html .studio-rail .aspect-chip.active .aspect-chip-ratio { color: var(--y-gold, #F2C879); }
+html .studio-rail :is(.aspect-chip, .count-btn, .yn-quality-tier-btn):is(:hover, :focus-visible) {
+  border-color: rgba(242, 200, 121, .85); box-shadow: 0 0 0 1px rgba(242, 200, 121, .22);
+}
+html .studio-rail .yn-advanced-params.is-open { border-color: rgba(237, 234, 246, .16); }
+html .studio-rail .yn-advanced-params:hover { border-color: rgba(242, 200, 121, .6); }
+html .studio-rail .yn-params-toggle-left { flex: 1 1 0; min-width: 0; }
+html .studio-rail .yn-params-toggle-left span { white-space: normal; line-height: 1.25; text-align: left; }
+html .studio-rail .yn-params-badge { font-size: 10.5px; padding: 4px 7px; }
+
+/* ==========================================================================
+   VIDEO MODEL SELECTOR: one row + drop-down (name, brief, stars)
+   ========================================================================== */
+html .vs-msel-wrap { position: relative; }
+html .vs-msel {
+  width: 100%; display: flex; align-items: center; gap: 12px; text-align: left;
+  padding: 14px 16px; border-radius: 14px; font: inherit; color: var(--y-text, #EDEAF6); cursor: pointer;
+  background: rgba(255, 255, 255, .04); border: 1px solid rgba(237, 234, 246, .16); box-shadow: none;
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+html .vs-msel:is(:hover, :focus-visible, .is-open) { border-color: rgba(242, 200, 121, .85); box-shadow: 0 0 0 1px rgba(242, 200, 121, .22); outline: none; }
+html .vs-msel-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+html .vs-msel-name { font-size: 15px; font-weight: 700; display: flex; align-items: baseline; gap: 8px; }
+html .vs-msel-name em, html .vs-mopt-name em {
+  font-style: normal; font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--y-gold, #F2C879);
+}
+html .vs-msel-sub { font-size: 12.5px; line-height: 1.35; color: var(--y-muted, #9497aa); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html .vs-msel-cost { flex: 0 0 auto; font-size: 13px; font-weight: 600; color: var(--y-gold, #F2C879); white-space: nowrap; }
+html .vs-msel-chev { flex: 0 0 auto; display: grid; place-items: center; color: var(--y-muted, #9497aa); transition: transform .18s ease; }
+html .vs-msel.is-open .vs-msel-chev { transform: rotate(180deg); }
+
+html .vs-mmenu {
+  position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 40;
+  display: flex; flex-direction: column; gap: 2px; padding: 6px; max-height: 420px; overflow-y: auto;
+  background: rgba(14, 18, 32, .97); border: 1px solid rgba(237, 234, 246, .18); border-radius: 14px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .5);
+}
+html .vs-mopt {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; text-align: left;
+  padding: 11px 12px; border: 1px solid transparent; border-radius: 10px; background: transparent;
+  color: var(--y-text, #EDEAF6); font: inherit; cursor: pointer;
+}
+html .vs-mopt:is(:hover, :focus-visible):not(:disabled) { border-color: rgba(242, 200, 121, .7); background: rgba(255, 255, 255, .04); outline: none; }
+html .vs-mopt.is-on .vs-mopt-name { color: var(--y-gold, #F2C879); }
+html .vs-mopt.is-off { opacity: .5; cursor: not-allowed; }
+html .vs-mopt-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+html .vs-mopt-name { font-size: 14.5px; font-weight: 700; display: flex; align-items: baseline; gap: 8px; }
+html .vs-mopt-brief { font-size: 12.5px; line-height: 1.35; color: var(--y-muted, #9497aa); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html .vs-mopt-cost { flex: 0 0 auto; font-size: 13px; font-weight: 600; color: var(--y-gold, #F2C879); white-space: nowrap; }
+html .vs-mcard-blurb { display: none; }
+/* the open list must sit above the sticky panel below it and be fully opaque */
+html .vs-model, html #vs-model { position: relative; z-index: 30; }
+html .vs-mmenu { background: #0E1220; z-index: 31; isolation: isolate; }
+/* the panel that holds the selector sits above the sticky panel under it, so
+   the open list is never clipped by it */
+html .vs-panel:has(#vs-model), html :has(> #vs-model) { position: relative; z-index: 20; }
+html .vs-mmenu { max-height: none; overflow: visible; }
+
+/* ==========================================================================
+   QA PASS — real radii and tap targets
+   ========================================================================== */
+/* large cards must not use a pill radius */
+html .studio-starter, html .studio-prompt-card, html .oa-visual-ref-box,
+html .studio-inspiration-card, html .hg-audio-card { border-radius: 18px; }
+html .studio-prompt-card, html .studio-starter { padding: 16px 18px; }
+html .oa-visual-ref-box { padding: 14px 16px; min-height: 60px; }
+
+/* small targets: at least 32px tall, without changing how they look */
+html .sound-preview-btn { min-height: 32px; padding-top: 6px; padding-bottom: 6px; }
+html .nm-legal-link { display: inline-block; padding: 6px 0; line-height: 1.4; }
+html .vs-link { min-height: 28px; padding: 4px 6px; }
+
+/* aspect/tier chips everywhere (Sound, Pictures, tools), not only the image rail */
+html .aspect-chip { border-radius: 12px; }
+html .aspect-chip.active { border-color: rgba(237, 234, 246, .22); box-shadow: none; background: rgba(255, 255, 255, .08); }
+html .aspect-chip.active .aspect-chip-ratio { color: var(--y-gold, #F2C879); }
+html .aspect-chip:is(:hover, :focus-visible) { border-color: rgba(242, 200, 121, .85); box-shadow: 0 0 0 1px rgba(242, 200, 121, .22); }
+html .aspect-picker-grid { gap: 10px; }
+
+/* starter templates fill the row evenly instead of leaving an empty tail */
+html .studio-prompt-cards-grid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+
+/* footer link columns: comfortable, not stretched (44px rows read as gaps) */
+html #footer-root .footer-link { min-height: 34px; }
+
+/* tool pages without the library strip: the canvas takes the free column
+   instead of leaving a ~230px empty gutter on the right */
+html .studio-layout:not(:has(.studio-library-strip)) { grid-template-columns: 430px minmax(0, 1fr); }
+
+/* Contact: one frame (the glass card); the form inside is not a second box */
+html .nm-contact-card .nm-contact-form,
+html .nm-contact-card .nm-contact-form--d { background: none; border: 0; box-shadow: none; padding: 0; border-radius: 0; }
+html .nm-contact-form label { margin-bottom: 4px; }
+html .nm-contact-form { gap: 18px; }
+
+/* ==========================================================================
+   VIDEO MODEL CHIPS: always visible, name + stars, description below
+   ========================================================================== */
+html .vs-mchips { display: flex; flex-wrap: wrap; gap: 10px; }
+html .vs-mchip {
+  display: inline-flex; align-items: baseline; gap: 8px; padding: 10px 14px; min-height: 44px;
+  border-radius: 12px; font: inherit; color: var(--y-text-soft, #C9C6DA); cursor: pointer;
+  background: rgba(255, 255, 255, .04); border: 1px solid rgba(237, 234, 246, .14); box-shadow: none;
+  transition: border-color .16s ease, box-shadow .16s ease, color .16s ease;
+}
+html .vs-mchip-name { font-size: 14px; font-weight: 700; color: inherit; }
+html .vs-mchip-cost { font-size: 12px; font-weight: 600; color: var(--y-muted, #9497aa); font-variant-numeric: tabular-nums; }
+html .vs-mchip:is(:hover, :focus-visible):not(:disabled) {
+  border-color: rgba(242, 200, 121, .85); box-shadow: 0 0 0 1px rgba(242, 200, 121, .22); outline: none;
+}
+html .vs-mchip.is-on { background: rgba(255, 255, 255, .1); color: var(--y-gold, #F2C879); }
+html .vs-mchip.is-on .vs-mchip-cost { color: var(--y-gold, #F2C879); }
+html .vs-mchip.is-off { opacity: .5; cursor: not-allowed; }
+html .vs-mchip-note { margin: 12px 2px 0; font-size: 13px; line-height: 1.5; color: var(--y-muted, #9497aa); }
+html .vs-mchip-note strong { color: var(--y-text, #EDEAF6); font-weight: 600; }
+
+/* loading placeholders match the real controls (no square shimmer box behind
+   rounded skeletons), and the prices-error note sits with even spacing */
+html .vs-opts:has(.vs-opt-skel) { background: none; border: 0; padding: 0; }
+html .vs-opt-skel { gap: 12px; }
+html .vs-opt-skel span { height: 76px; border-radius: 12px; }
+html #vs-note { margin: 4px 2px 0; line-height: 1.5; }
+html .vs-bottom { display: flex; flex-direction: column; gap: 16px; }
+html .vs-bottom > * { margin-top: 0; margin-bottom: 0; }
+
+html .vs-opt-err { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 12px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(237, 234, 246, .14); font-size: 13px; color: var(--y-muted, #9497aa); }
+html .vs-opt-err strong { color: var(--y-text, #EDEAF6); font-size: 14px; }
+html .vs-opts:has(.vs-opt-err) { background: none; border: 0; padding: 0; }

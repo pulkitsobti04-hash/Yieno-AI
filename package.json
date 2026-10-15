@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "studio": "node scripts/dev-studio.mjs 4173"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.0",

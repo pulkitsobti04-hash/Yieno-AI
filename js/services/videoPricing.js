@@ -24,11 +24,18 @@ let inflight = null;
 export function loadVideoPricing() {
   if (cache) return Promise.resolve(cache);
   if (!inflight) {
-    inflight = fetch('/api/video')
-      .then((res) => {
-        if (!res.ok) throw new Error(`Could not load video pricing (${res.status})`);
-        return res.json();
-      })
+    const attempt = () => {
+      const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const t = ctl ? setTimeout(() => ctl.abort(), 5000) : 0;
+      return fetch('/api/video', ctl ? { signal: ctl.signal } : undefined)
+        .then((res) => {
+          if (!res.ok) throw new Error(`Could not load video pricing (${res.status})`);
+          return res.json();
+        })
+        .finally(() => clearTimeout(t));
+    };
+    // retry once, but only after a fast failure; a request that hung is not retried
+    inflight = attempt().catch((err) => (err && err.name === 'AbortError' ? Promise.reject(err) : new Promise((r) => setTimeout(r, 300)).then(attempt)))
       .then((data) => {
         cache = data;
         applyPricingLabels();

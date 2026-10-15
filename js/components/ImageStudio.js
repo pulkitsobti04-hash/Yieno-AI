@@ -6,6 +6,7 @@
 // aspect, count, Generate) + result area. Backed by /api/image server-side —
 // this file has no provider-specific logic, so switching AI providers never
 // requires a change here.
+import { modelMark } from '../services/modelMark.js';
 import { animate } from '../motion.js';
 import { generateImage, transformImage, getImageGenerationConfig, isRefinableImageUrl } from '../services/novaApi.js';
 import { refreshCredits } from './HeaderPanel.js';
@@ -271,7 +272,7 @@ function openModelGalleryModal() {
     <div class="oa-model-modal" role="document">
       <div class="oa-model-modal-header">
         <div class="oa-model-modal-header-left">
-          <div class="oa-model-modal-icon">${icon('sparkles', 18)}</div>
+          <div class="oa-model-modal-icon">${icon('image', 18)}</div>
           <div>
             <h3 class="oa-model-modal-title">Choose an artist</h3>
             <p class="oa-model-modal-sub">Each one sees the world a little differently. The cost is shown on every card.</p>
@@ -320,6 +321,59 @@ function openModelGalleryModal() {
   });
 
   modalEl.classList.add('is-open');
+}
+
+// Model picker: a compact drop-down under the model card (name, one-line
+// brief, star cost). No images; the full gallery modal is no longer used.
+let modelMenuCleanup = null;
+function closeModelMenu() { modelMenuCleanup?.(); modelMenuCleanup = null; }
+
+function openModelMenu(anchor) {
+  closeModelMenu();
+  if (!anchor) return;
+  const menu = document.createElement('div');
+  menu.className = 'oa-model-menu';
+  menu.setAttribute('role', 'listbox');
+  menu.setAttribute('aria-label', 'Choose a model');
+  menu.innerHTML = AI_MODELS.map((m) => `
+    <button type="button" role="option" class="oa-model-opt${m.id === selectedModelId ? ' is-on' : ''}" aria-selected="${m.id === selectedModelId}" data-model-id="${m.id}">
+      <span class="oa-model-opt-main">
+        <span class="oa-model-opt-name">${m.name}</span>
+        <span class="oa-model-opt-brief">${m.badge} · ${m.desc}</span>
+      </span>
+      <span class="oa-model-opt-cost">${starsLbl(imageTierCost(m.tierId))}</span>
+    </button>`).join('');
+  const r = anchor.getBoundingClientRect();
+  menu.style.cssText = `position:fixed;left:${Math.round(r.left)}px;top:${Math.round(r.bottom + 8)}px;width:${Math.round(r.width)}px;z-index:700;`;
+  document.body.appendChild(menu);
+  menu.style.maxHeight = Math.max(220, window.innerHeight - r.bottom - 24) + 'px';
+  anchor.setAttribute('aria-expanded', 'true');
+
+  const pick = (id) => {
+    const model = AI_MODELS.find((m) => m.id === id);
+    if (!model) return;
+    selectedModelId = model.id;
+    imageQuality = model.tierId;
+    refreshEngineUi();
+    closeModelMenu();
+  };
+  menu.addEventListener('click', (e) => { const b = e.target.closest('[data-model-id]'); if (b) pick(b.dataset.modelId); });
+  const onDoc = (e) => { if (!menu.contains(e.target) && !anchor.contains(e.target)) closeModelMenu(); };
+  const onKey = (e) => { if (e.key === 'Escape') { closeModelMenu(); anchor.focus?.(); } };
+  const onMove = () => closeModelMenu();
+  setTimeout(() => document.addEventListener('pointerdown', onDoc, true), 0);
+  document.addEventListener('keydown', onKey);
+  window.addEventListener('resize', onMove);
+  window.addEventListener('scroll', onMove, { passive: true, once: true });
+  menu.querySelector('.is-on, .oa-model-opt')?.focus({ preventScroll: true });
+  modelMenuCleanup = () => {
+    document.removeEventListener('pointerdown', onDoc, true);
+    document.removeEventListener('keydown', onKey);
+    window.removeEventListener('resize', onMove);
+    window.removeEventListener('scroll', onMove);
+    anchor.setAttribute('aria-expanded', 'false');
+    menu.remove();
+  };
 }
 
 function closeModelGalleryModal() {
@@ -928,12 +982,12 @@ function buildImageMode() {
         </div>
 
         <!-- Yieno Model Selection Card (Opens Visual Gallery Modal) -->
-        <div class="oa-model-card" id="btn-oa-model-select" role="button" tabindex="0" title="Click to choose generation model">
+        <div class="oa-model-card" id="btn-oa-model-select" role="button" tabindex="0" title="Choose a model" aria-haspopup="listbox" aria-expanded="false">
           <div class="oa-model-left">
-            <div class="oa-model-avatar">${icon('sparkles', 14)}</div>
+            <div class="oa-model-avatar" id="oa-model-avatar"><span class="nm-mono">${modelMark(currentModel.name)}</span></div>
             <div>
               <div class="oa-model-name" id="oa-model-title">${currentModel.name}</div>
-              <div class="oa-model-badge" id="oa-model-sub">${currentModel.badge} · Click to browse models</div>
+              <div class="oa-model-badge" id="oa-model-sub">${currentModel.badge} · Choose a model</div>
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:6px;color:var(--text-muted);font-size:12px">
@@ -1448,8 +1502,10 @@ function refreshEngineUi() {
   if (text) text.textContent = engineSummaryText();
   const modelTitle = pageEl?.querySelector('#oa-model-title');
   if (modelTitle) modelTitle.textContent = currentModel.name;
+  const modelMono = pageEl?.querySelector('#oa-model-avatar .nm-mono');
+  if (modelMono) modelMono.textContent = modelMark(currentModel.name);
   const modelSub = pageEl?.querySelector('#oa-model-sub');
-  if (modelSub) modelSub.textContent = `${currentModel.badge} · Click to browse models`;
+  if (modelSub) modelSub.textContent = `${currentModel.badge} · Choose a model`;
   const modelCost = pageEl?.querySelector('#oa-model-cost-badge');
   if (modelCost) modelCost.textContent = `${starsLbl(imageTierCost(currentModel.tierId))}`;
   const batchHint = pageEl?.querySelector('#image-batch-hint');
@@ -1612,8 +1668,12 @@ function bindImageModeEvents() {
   });
 
   // Yieno Model Selector card (Opens Visual Model Gallery Modal)
-  pageEl.querySelector('#btn-oa-model-select')?.addEventListener('click', () => {
-    openModelGalleryModal();
+  pageEl.querySelector('#btn-oa-model-select')?.addEventListener('click', (e) => {
+    if (modelMenuCleanup) { closeModelMenu(); return; }
+    openModelMenu(e.currentTarget);
+  });
+  pageEl.querySelector('#btn-oa-model-select')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click(); }
   });
 
   // Resolution (2K / 4K) buttons — delegated, because refreshEngineUi() rebuilds them.
