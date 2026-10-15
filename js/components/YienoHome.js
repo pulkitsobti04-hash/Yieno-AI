@@ -9,9 +9,9 @@
 // /videos/showcase, the free allowance from /api/site. Nothing on this page is a
 // made-up number.
 //
-// HERO: a pinned, full-width scene. GSAP ScrollTrigger drives window.__heroProgress
-// (0 → 1) while the clouds clear. #hero-3d is the canvas mount for a GLB model;
-// without a model (or WebGL) the CSS-only cloud/star layers are the whole hero.
+// HERO: a full-width scene that scrolls like any other section (no pin).
+// #hero-3d is the canvas mount for a GLB model; without a model (or WebGL) the
+// CSS-only cloud/star layers are the whole hero.
 import { TEMPLATES, TEMPLATE_CATEGORIES } from '../data/templates.js';
 import { VIDEO_TEMPLATES } from '../data/videoTemplates.js';
 import { getImageGenerationConfig } from '../services/novaApi.js';
@@ -21,6 +21,7 @@ import { isCalm } from '../services/yienoFx.js';
 import { loadFreeDaily, freeDailySpan, applyFreeDaily } from '../services/copy.js';
 import { viewToPath } from '../services/routes.js';
 import { icon } from '../services/icons.js';
+import { mountMoon3D } from '../services/moon3d.js';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -90,7 +91,7 @@ function buildPage() {
         <h1 class="nm-ho-title nm-rise" style="animation-delay:.15s"><span class="nm-ho-line">Every <span class="nm-serif-i">dream</span> deserves</span> <span class="nm-ho-line">to be seen.</span></h1>
         <p class="nm-ho-sub nm-rise" style="animation-delay:.3s">That picture in your head — describe it in your own words. Yieno turns it into a photo, a moving scene, or a song.</p>
 
-        <form class="nm-wish nm-rise" id="nm-wish-form" data-liquid-glass aria-label="Describe what you want to create" style="animation-delay:.45s">
+        <form class="nm-wish nm-rise" id="nm-wish-form" aria-label="Describe what you want to create" style="animation-delay:.45s">
           <div class="nm-wish-body">
             <div class="nm-wish-row">
               <label class="nm-sr" for="wish">What do you see?</label>
@@ -106,7 +107,6 @@ function buildPage() {
 
         <p class="nm-ho-foot nm-rise" style="animation-delay:.6s"><span class="nm-star-glyph">✦</span> ${freeDailySpan()} free stars every day · No card needed · Yours to keep</p>
       </div>
-      <p class="nm-ho-scrollhint" aria-hidden="true">Scroll to clear the clouds</p>
     </section>
 
     <!-- 2 · FIVE ARTISTS -->
@@ -273,67 +273,66 @@ function faqMarkup() {
     </div>`).join('');
 }
 
+// ── page-wide starfield ─────────────────────────────────────────────────
+// Three <i> layers, each a single element whose box-shadow list draws many
+// stars: one static, two twinkling by opacity only. A few hundred stars cost
+// three animated elements, not hundreds of spans.
+function mountPageStars(root) {
+  const home = root.querySelector('.nm-home');
+  if (!home) return () => {};
+  const layer = document.createElement('div');
+  layer.className = 'nm-home-stars';
+  layer.setAttribute('aria-hidden', 'true');
+  layer.setAttribute('data-liquid-ignore', '');
+  layer.innerHTML = '<i class="s1"></i><i class="s2"></i><i class="s3"></i>';
+  home.insertBefore(layer, home.firstChild);
+
+  // The sky is one viewport-sized fixed layer, not a 12,000px-tall one: the
+  // twinkling layers stay small (a few MB of GPU memory, not hundreds) and
+  // the page still reads as a single continuous night sky while it scrolls.
+  const build = () => {
+    const W = Math.max(320, window.innerWidth);
+    const H = Math.max(600, window.innerHeight);
+    let seed = 11;
+    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    const dots = (n, color, glow) => Array.from({ length: n }, () => {
+      const c = typeof color === 'function' ? color() : color;
+      return `${Math.round(rnd() * W)}px ${Math.round(rnd() * H)}px ${glow} 0 ${c}`;
+    }).join(',');
+    const area = (W * H) / 1e6;
+    const white = () => (rnd() < 0.2 ? 'rgba(242,200,121,.95)' : 'rgba(237,234,246,.9)');
+    const [s1, s2, s3] = layer.children;
+    s1.style.boxShadow = dots(Math.round(area * 70), 'rgba(237,234,246,.6)', '0');
+    s2.style.boxShadow = dots(Math.round(area * 30), white, '0');
+    s3.style.boxShadow = dots(Math.round(area * 10), white, '3px');
+  };
+  build();
+  let t = 0;
+  const onResize = () => { clearTimeout(t); t = setTimeout(build, 250); };
+  window.addEventListener('resize', onResize, { passive: true });
+  return () => {
+    clearTimeout(t);
+    window.removeEventListener('resize', onResize);
+    layer.remove();
+  };
+}
+
 // ── hero scroll scene ───────────────────────────────────────────────────
 function initHeroScene(root) {
   window.__heroProgress = 0;
   const hero = root.querySelector('.nm-ho');
   if (!hero) return;
 
-  // starfield for the hero (DOM spans, opacity-only animation)
-  const starsEl = root.querySelector('#nm-ho-stars');
-  if (starsEl) {
-    let seed = 7;
-    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
-    const frag = document.createDocumentFragment();
-    for (let i = 0; i < 90; i += 1) {
-      const s = document.createElement('span');
-      s.className = 'nm-star';
-      const size = rnd() < 0.85 ? 1.5 : 2.5;
-      s.style.cssText = `left:${(rnd() * 100).toFixed(2)}%;top:${(10 + rnd() * 68).toFixed(2)}%;width:${size}px;height:${size}px;`
-        + `animation-delay:${(rnd() * 5).toFixed(2)}s;animation-duration:${(3 + rnd() * 5).toFixed(2)}s;`
-        + (rnd() < 0.15 ? 'background:#F2C879;' : '');
-      frag.appendChild(s);
-    }
-    starsEl.appendChild(frag);
-  }
+  // One starfield behind the whole page, so the hero and every section below
+  // it read as a single continuous night sky instead of separate bands.
+  cleanup.push(mountPageStars(root));
 
   mountHero3D(root.querySelector('#hero-3d'));
 
-  const { gsap, ScrollTrigger } = window;
-  if (!gsap || !ScrollTrigger || isCalm()) return;
-  gsap.registerPlugin(ScrollTrigger);
-
-  const l = hero.querySelector('.nm-ho-cloud--l');
-  const r = hero.querySelector('.nm-ho-cloud--r');
-  const b = hero.querySelector('.nm-ho-cloud--b');
-  const moon = hero.querySelector('.nm-ho-moon');
-  const hint = hero.querySelector('.nm-ho-scrollhint');
-  const inner = hero.querySelector('.nm-ho-inner');
-
-  const tl = gsap.timeline({ defaults: { ease: 'none' } });
-  tl.to(l, { xPercent: -70, opacity: 0.1 }, 0)
-    .to(r, { xPercent: 70, opacity: 0.1 }, 0)
-    .to(b, { yPercent: 60, opacity: 0 }, 0)
-    .to(moon, { y: -40, scale: 1.15 }, 0)
-    .to(hint, { opacity: 0 }, 0)
-    .to(inner, { y: -24 }, 0);
-
-  heroTrigger = ScrollTrigger.create({
-    trigger: hero,
-    start: 'top top',
-    end: '+=65%',
-    pin: true,
-    pinSpacing: true,
-    scrub: 0.6,
-    animation: tl,
-    anticipatePin: 1,
-    onUpdate(self) {
-      // the single value a model (or anything else) can read to react to the scroll
-      window.__heroProgress = self.progress;
-      hero.style.setProperty('--hero-progress', self.progress.toFixed(3));
-    },
-    onLeaveBack() { window.__heroProgress = 0; },
-  });
+  // The hero used to pin and scrub on scroll (clouds sliding apart). That left
+  // a blank pinned stretch before the next section, so it now scrolls like any
+  // other section. window.__heroProgress stays 0 for the 3D hook below.
+  window.__heroProgress = 0;
 }
 
 // ── 3D hook ─────────────────────────────────────────────────────────────
@@ -565,4 +564,5 @@ export function mountHome(container) {
   applyFreeDaily(container);
   loadFreeDaily();
   initHeroScene(container);
+  cleanup.push(mountMoon3D(container.querySelector('.nm-ho-moon')));
 }

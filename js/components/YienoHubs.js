@@ -7,6 +7,7 @@
 // here. Prices come from toolsConfig.js (mirror of the server table) and the
 // server's video tables; samples are real renders from template-previews/ and
 // videos/ and are labelled "Sample".
+import { mountMoon3D } from '../services/moon3d.js';
 import { TEMPLATES } from '../data/templates.js';
 import { VIDEO_TEMPLATES, VIDEO_TEMPLATE_CATEGORIES } from '../data/videoTemplates.js';
 import { toolsForSection } from '../services/toolsConfig.js';
@@ -185,6 +186,8 @@ export function mountStudioHubV2(container) {
   };
   container.querySelectorAll('[data-move]').forEach((b) => b.addEventListener('click', () => setMove(Number(b.dataset.move))));
   setMove(0);
+  // The preview disc is the real moon model; each camera move animates it.
+  if (ball) disposers.push(mountMoon3D(ball, { drag: false, cls: 'nm-move-ball--3d' }));
   container.querySelector('#nm-use-move')?.addEventListener('click', () => {
     go({ view: 'video-smart-shot', initialCamera: MOVES[move].cam });
   });

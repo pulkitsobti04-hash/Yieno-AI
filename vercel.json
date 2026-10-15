@@ -67,6 +67,12 @@
       ]
     },
     {
+      "source": "/(videos|previews|template-previews|sound-previews|voice-previews|characters|assets|showcase)/(.*)",
+      "headers": [
+        { "key": "Access-Control-Allow-Origin", "value": "*" }
+      ]
+    },
+    {
       "source": "/js/(.*)\\.js",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }

@@ -168,7 +168,7 @@ function buildCreditsPopover() {
 
 function buildNavbarLinks(view) {
   return `
-    <nav class="nm-navlinks nm-navbar-links" id="nm-navbar-links" data-liquid-glass aria-label="Main">
+    <nav class="nm-navlinks nm-navbar-links" id="nm-navbar-links" aria-label="Main">
       ${NAV_LINKS.map(l => `<a class="nm-navbar-link${isActive(l, view) ? ' active' : ''}" href="${viewToPath(l.view)}" data-view="${l.view}"${isActive(l, view) ? ' aria-current="page"' : ''}>${l.label}</a>`).join('')}
     </nav>`;
 }

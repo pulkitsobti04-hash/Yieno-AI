@@ -142,6 +142,7 @@ export function buildPricingPage(account = {}) {
         </div>
         <p class="nm-d-sub" style="margin-top:18px;font-size:14px;color:var(--y-muted-2)">The exact number is always on the button before you press it.</p>
       </div>
+      <div class="nm-stars-side">
       <div class="nm-d-panel nm-d-panel--dawn nm-rv">
         <div style="display:flex;flex-direction:column;gap:14px">
           <span class="nm-d-eyebrow" style="color:var(--y-gold-soft)">Morning stars</span>
@@ -149,6 +150,16 @@ export function buildPricingPage(account = {}) {
           <p style="margin:0;font-size:16px;line-height:1.6;color:#E4DDF0">No card needed. Every day at 5:30 AM (India time) your balance tops back up to ${freeDailySpan()} if it has dropped below. Stars you buy are never taken away by the top-up.</p>
         </div>
         <button class="nm-d-btn nm-d-btn--gold" type="button" id="nm-stars-start" style="align-self:flex-start">Start dreaming — free</button>
+      </div>
+      <div class="nm-d-panel nm-stars-know nm-rv">
+        <span class="nm-d-eyebrow">Good to know</span>
+        <ul class="nm-stars-know-list">
+          <li><span class="nm-stars-know-ico" aria-hidden="true">✦</span><span><strong>Bought stars never expire.</strong> Use them next week or next year.</span></li>
+          <li><span class="nm-stars-know-ico" aria-hidden="true">✦</span><span><strong>You see the price first.</strong> The cost is on the button before you press it.</span></li>
+          <li><span class="nm-stars-know-ico" aria-hidden="true">✦</span><span><strong>Failed? Refunded.</strong> If a video or song doesn't finish, the stars come back.</span></li>
+          <li><span class="nm-stars-know-ico" aria-hidden="true">✦</span><span><strong>The Guide is free.</strong> Ask it for ideas as often as you like.</span></li>
+        </ul>
+      </div>
       </div>
     </section>
 

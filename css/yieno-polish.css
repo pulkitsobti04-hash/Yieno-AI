@@ -187,10 +187,11 @@ textarea, .prompt-textarea, .nm-d-textarea, .nm-cfield-input, .oa-negative-input
 }
 
 /* the moon sits in the corner, clear of the headline and the badge */
-.nm-ho-moon { top: 104px; right: 3.5%; width: 84px; height: 84px; }
+/* bigger, a little left and lower than the corner; the user can drag it */
+.nm-ho-moon { top: 168px; right: 6.5%; width: 136px; height: 136px; }
 @media (max-width: 820px) {
-  .nm-ho-moon { top: calc(var(--navbar-h) + 8px); right: 16px; width: 44px; height: 44px; box-shadow: 0 0 30px 6px rgba(251, 246, 234, .08); }
-  .nm-ho-badge { max-width: calc(100% - 72px); text-align: center; }
+  .nm-ho-moon { top: calc(var(--navbar-h) + 14px); right: 12px; width: 60px; height: 60px; box-shadow: 0 0 30px 6px rgba(251, 246, 234, .08); }
+  .nm-ho-badge { max-width: calc(100% - 128px); text-align: center; } /* clear of the 60px moon */
 }
 
 /* the Create button stays reachable, on a soft panel-coloured fade instead of floating over the fields */
@@ -257,30 +258,388 @@ textarea, .prompt-textarea, .nm-d-textarea, .nm-cfield-input, .oa-negative-input
   border: 1px solid rgba(242, 200, 121, 0.22);
 }
 
-/* When liquidGL is active, clear solid background so WebGL lens renders smooth real refraction */
-#header-root .nm-navbar-links.liquidGL {
-  background: transparent !important;
-  border-color: rgba(255, 255, 255, 0.18);
+/* ==========================================================================
+   GLASS FAMILY — one look for the CSS tier (B) and the WebGL lens (A)
+   .nm-glass          normal: blur + sheen + rim, specular follows the cursor
+   .nm-glass--strong  panels, bars, modals
+   .nm-glass--lite    big grids / small chips: same look, no backdrop blur
+   Classes are added by js/services/glassFx.js to existing elements.
+   Tier C (no backdrop-filter): solid #0B0F1C panel with the same border.
+   ========================================================================== */
+:root {
+  --glass-tint: rgba(255, 255, 255, .06);
+  --glass-sheen: linear-gradient(135deg, rgba(255, 255, 255, .10) 0%, rgba(255, 255, 255, 0) 55%);
+  --glass-border: rgba(237, 234, 246, .16);
+  --glass-blur: blur(18px) saturate(160%) brightness(1.05);
+  --glass-hi: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 -1px 0 rgba(255, 255, 255, .06);
+  /* site 3-level shadow: contact, lift, ambient */
+  --glass-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .28), 0 24px 56px rgba(0, 0, 0, .22);
+  --glass-solid: #0B0F1C;
 }
 
-/* Liquid glass styling for Hero Wish Box & Glass Cards */
-.nm-wish[data-liquid-glass] {
-  border-radius: 28px;
-  background: rgba(14, 18, 32, 0.72) !important;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.38), inset 0 1px 1px rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+/* specificity (0,2,1) so the family wins over single-class component rules */
+html .nm-glass.nm-glass,
+html .nm-glass--strong.nm-glass--strong,
+html .nm-glass--lite.nm-glass--lite {
+  --mx: 50%; --my: -20%;
+  background:
+    radial-gradient(260px circle at var(--mx) var(--my), rgba(255, 255, 255, var(--spec, 0)), rgba(255, 255, 255, 0) 65%),
+    var(--glass-sheen),
+    var(--glass-tint);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-hi), var(--glass-shadow);
+}
+html .nm-glass.nm-glass,
+html .nm-glass--strong.nm-glass--strong {
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+html .nm-glass--strong.nm-glass--strong {
+  --glass-tint: rgba(255, 255, 255, .08);
+  background:
+    radial-gradient(320px circle at var(--mx) var(--my), rgba(255, 255, 255, var(--spec, 0)), rgba(255, 255, 255, 0) 65%),
+    linear-gradient(135deg, rgba(255, 255, 255, .14) 0%, rgba(255, 255, 255, 0) 60%),
+    rgba(14, 18, 32, .5);
+  border-color: rgba(237, 234, 246, .2);
+}
+/* lite: no blur, a little more body so it still reads on busy grids */
+html .nm-glass--lite.nm-glass--lite {
+  background: var(--glass-sheen), var(--glass-tint), rgba(14, 18, 32, .55);
+  box-shadow: var(--glass-hi), 0 1px 2px rgba(0, 0, 0, .3), 0 8px 20px rgba(0, 0, 0, .2);
+}
+/* no permanent gold frame: the gold edge only appears under the pointer (see
+   INTERACTION below). Selected state is shown by label/tint on chips and tabs. */
+/* Chromium only (class set by glassFx.js after feature detection): edge
+   refraction for dialogs, which are rare and one-at-a-time. */
+html.nm-refract .nm-glass--strong.nm-glass--refract {
+  -webkit-backdrop-filter: url(#nm-refract) blur(18px) saturate(160%);
+  backdrop-filter: url(#nm-refract) blur(18px) saturate(160%);
+}
+/* Tier C */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html .nm-glass.nm-glass, html .nm-glass--strong.nm-glass--strong { background: var(--glass-solid); }
+}
+/* static: reduced motion or "Calmer screen" */
+html.nm-glass-static .nm-glass, html.nm-calm .nm-glass { --mx: 50%; --my: -20%; }
+
+/* A lens is painting this element: the canvas is the glass, the CSS tier
+   keeps only the rim, highlight and shadow so there is no visual jump. */
+html .nm-glass--lens.nm-glass--lens {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* Over the flat dark header there is nothing to refract, so keep the glass
+   sheen + blur while the lens is on; the lens adds refraction on top where
+   the backdrop has something in it. */
+#header-root .nm-navbar-links.nm-glass--lens {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .02)), rgba(14, 18, 32, .4) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
+  backdrop-filter: blur(14px) saturate(140%) !important;
+  border-color: rgba(237, 234, 246, .2);
+}
+.nm-wish-body.nm-glass--lens { border-radius: 20px; }
+
+/* The two bars that are CSS glass only (a lens here produced ghost fragments) */
+#nm-vid-cats { display: inline-flex; border-radius: 999px; padding: 4px; }
+#vs-genbar { padding: 6px; border-radius: 20px; }
+
+/* ==========================================================================
+   AMBIENT — big soft colour orbs behind hero/header sections so glass reads.
+   Added by glassFx.js; transform-only drift; static under reduced motion.
+   ========================================================================== */
+.nm-ambient-host { position: relative; isolation: isolate; }
+.nm-ambient { position: absolute; inset: -12% -6%; z-index: -1; pointer-events: none; overflow: hidden; }
+.nm-ambient i {
+  position: absolute; display: block; border-radius: 50%;
+  width: 46vw; height: 46vw; max-width: 760px; max-height: 760px;
+  opacity: .3;
+}
+.nm-ambient i:nth-child(1) { left: -8%; top: -14%; background: radial-gradient(circle, #8B7CF6 0%, rgba(139, 124, 246, 0) 66%); }
+.nm-ambient i:nth-child(2) { right: -6%; top: 6%; opacity: .24; background: radial-gradient(circle, #F2C879 0%, rgba(242, 200, 121, 0) 66%); }
+.nm-ambient i:nth-child(3) { left: 30%; bottom: -26%; opacity: .26; background: radial-gradient(circle, #F4A6B8 0%, rgba(244, 166, 184, 0) 66%); }
+.nm-ambient::after {
+  content: ""; position: absolute; inset: 0; opacity: .06;
+  background-image: radial-gradient(rgba(237, 234, 246, .9) 1px, transparent 1.2px);
+  background-size: 44px 44px;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 40%, #000 20%, transparent 75%);
+  mask-image: radial-gradient(ellipse at 50% 40%, #000 20%, transparent 75%);
+}
+@keyframes nm-orb-drift {
+  from { transform: translate3d(-3%, -2%, 0) scale(1); }
+  to   { transform: translate3d(5%, 4%, 0) scale(1.08); }
+}
+@media (prefers-reduced-motion: reduce) { .nm-ambient i { animation: none; } }
+html.nm-calm .nm-ambient i { animation: none; }
+@media (max-width: 820px) { .nm-ambient i { opacity: .2; width: 80vw; height: 80vw; } }
+
+/* Hero CTA: always solid gold, whether or not any lens is running. The tilt
+   is CSS-only (transform, hover, fine pointer, motion allowed). */
+.nm-wish-go {
+  background: var(--y-gold, #F2C879);
+  color: var(--y-gold-ink, #1A1405);
+  border-color: var(--y-gold, #F2C879);
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .nm-wish-go { transform-style: preserve-3d; will-change: transform; }
+  .nm-wish-go:hover {
+    transform: perspective(600px) rotateX(4deg) rotateY(-4deg);
+  }
+  .nm-calm .nm-wish-go:hover { transform: none; }
 }
 
-.nm-wish[data-liquid-glass].liquidGL {
-  background: transparent !important;
-  border-color: rgba(255, 255, 255, 0.22);
+/* hero prompt form: keep its focus ring on the glass family */
+html .nm-glass.nm-wish:focus-within { border-color: rgba(242, 200, 121, .48); }
+
+/* Home moon: the 3D model (js/services/moon3d.js) replaces the flat disc once
+   it has drawn; the disc remains the fallback. */
+.nm-ho-moon-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .5s ease; border-radius: 50%; }
+/* box-shadow is not painted under the element, so the glow moves to a
+   gradient that sits behind the canvas (no dark hole where the disc was). */
+.nm-ho-moon--3d { background: none !important; box-shadow: none !important; }
+.nm-ho-moon--3d::before {
+  content: ""; position: absolute; inset: -90%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(251, 246, 234, .17) 0%, rgba(251, 246, 234, .07) 26%, rgba(251, 246, 234, 0) 62%);
+}
+.nm-ho-moon--3d .nm-ho-moon-canvas { opacity: 1; }
+
+/* the moon can be dragged (js/services/moon3d.js); double-click puts it back */
+.nm-ho-moon--3d { z-index: 3; pointer-events: auto; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
+.nm-ho-moon--3d.is-dragging { cursor: grabbing; }
+
+/* Home hero: the soft whitish cloud blobs read as a smudge, not a feature.
+   Hidden (elements stay in the markup); the stars and moon carry the scene. */
+.nm-ho-cloud { display: none !important; }
+
+/* ==========================================================================
+   HOME: one continuous night sky (no band where the hero ends)
+   ========================================================================== */
+.nm-home { position: relative; isolation: isolate; }
+.nm-home-stars { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; contain: strict; }
+.nm-home-stars i { position: absolute; left: 0; top: 0; display: block; border-radius: 50%; background: transparent; }
+.nm-home-stars .s1 { width: 1px; height: 1px; opacity: .75; }
+.nm-home-stars .s2 { width: 2px; height: 2px; opacity: .8; }
+.nm-home-stars .s3 { width: 2px; height: 2px; animation: nm-twinkle 9s ease-in-out -3s infinite; }
+@keyframes nm-twinkle { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .nm-home-stars .s2, .nm-home-stars .s3 { animation: none; opacity: .7; } }
+html.nm-calm .nm-home-stars .s2, html.nm-calm .nm-home-stars .s3 { animation: none; opacity: .7; }
+html.nm-hidden-tab .nm-home-stars i { animation-play-state: paused; }
+
+/* The hero's own backdrop fades out instead of ending in an edge, and the
+   hero no longer clips its glow at the bottom, so it blends into the sections
+   below. (x is clipped so the soft orbs never create a horizontal scrollbar.) */
+.nm-ho { overflow-x: clip; overflow-y: visible; }
+.nm-ho-bg {
+  background: radial-gradient(1200px 700px at 50% 30%, rgba(24, 32, 58, .85) 0%, rgba(14, 20, 36, .5) 40%, rgba(7, 8, 15, 0) 78%);
+  -webkit-mask-image: linear-gradient(#000 0%, #000 55%, transparent 100%);
+  mask-image: linear-gradient(#000 0%, #000 55%, transparent 100%);
+}
+.nm-ho .nm-ambient {
+  -webkit-mask-image: linear-gradient(#000 0%, #000 60%, transparent 100%);
+  mask-image: linear-gradient(#000 0%, #000 60%, transparent 100%);
 }
 
-/* General liquid-card & [data-liquid-glass] classes */
-.liquid-card, [data-liquid-glass] {
-  position: relative;
-  will-change: transform;
+/* FAQ rows on glass: the glass family draws a full border, so each row is a
+   proper rounded card with its own padding instead of a flush divider list. */
+html .nm-d-faq-item.nm-glass--lite {
+  border-radius: 18px;
+  margin-bottom: 10px;
+  padding: 0 24px;
+}
+html .nm-d-faq-item.nm-glass--lite:last-child { margin-bottom: 0; }
+html .nm-d-faq-item.nm-glass--lite .nm-d-faq-q { padding: 20px 0; }
+
+
+/* Runtime: decorative animation pauses while the page is scrolling (class set
+   by glassFx.js), so scrolling never competes with orbs, stars or the moon. */
+html.nm-scrolling .nm-home-stars i,
+html.nm-scrolling .nm-ambient i,
+html.nm-scrolling .nm-breath { animation-play-state: paused; }
+
+/* ==========================================================================
+   INTERACTION: the gold frame follows the pointer
+   Any tab, chip, tile or card on glass goes gold under the mouse (and on
+   keyboard focus), including the selected one. Nothing keeps a gold frame
+   at rest.
+   ========================================================================== */
+html .nm-glass.nm-glass,
+html .nm-glass--lite.nm-glass--lite {
+  transition: border-color .16s ease, box-shadow .22s ease, background-color .16s ease, color .16s ease;
+}
+html :is(.nm-d-chip, .hub-chip, .vs-chip, .vs-tab, .vs-otile, .aspect-chip, .prompt-chip, .nm-d-card,
+  .nm-door, .nm-pack, .nm-tpl-card, .vl-card, .hub-card, .oa-tool-card, .oa-model-card,
+  .studio-prompt-card, .nm-d-faq-item).nm-glass--lite:is(:hover, :focus-visible),
+html :is(.nm-door, .nm-pack, .nm-d-card).nm-glass:is(:hover, :focus-visible),
+html .nm-tabs .nm-d-chip.nm-glass--lite:is(:hover, :focus-visible) {
+  border-color: rgba(242, 200, 121, .85);
+  box-shadow: var(--glass-hi), 0 0 0 1px rgba(242, 200, 121, .28), 0 8px 26px rgba(242, 200, 121, .16);
+}
+/* selected chips/tabs: gold label on a gold tint, readable on dark glass */
+html :is(.nm-d-chip, .hub-chip, .vs-chip, .vs-tab, .aspect-chip).nm-glass--lite:is(.is-on, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"]) {
+  color: var(--y-gold, #F2C879);
+  background: linear-gradient(180deg, rgba(242, 200, 121, .2), rgba(242, 200, 121, .08));
 }
 
+/* image-card badges ("FEATURED", "PRODUCT"…) sit on photos: solid dark fill so
+   the label never washes out over a bright picture */
+html .nm-d-badge.nm-glass--lite.nm-glass--lite {
+  background: rgba(7, 8, 15, .72);
+  border-color: rgba(237, 234, 246, .22);
+  color: #F6F3FF;
+  box-shadow: none;
+}
+
+/* category / filter bars: proper rounded container with a little padding */
+html .nm-tabs.nm-glass.nm-glass { border-radius: 18px; padding: 6px 8px; }
+
+/* video studio mode tabs: one frame (the group), tabs inside are flat until
+   selected or hovered, label stays readable and un-truncated */
+html .vs-tabs.nm-glass.nm-glass { padding: 4px; border-radius: 14px; }
+html .vs-tab.nm-glass--lite.nm-glass--lite {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  padding: 0 6px;
+  gap: 4px;
+  font-size: 12.5px;
+  white-space: nowrap;
+  color: var(--y-text-soft, #C9C6DA);
+}
+html .vs-tab.nm-glass--lite.nm-glass--lite:is(.is-on, :hover, :focus-visible) { color: var(--y-gold, #F2C879); }
+html .vs-tab.nm-glass--lite span { overflow: visible; text-overflow: clip; }
+
+/* Cards and tiles that were "selected" used to carry a permanent gold frame
+   and glow from their own component CSS. At rest they now look like their
+   neighbours; only hover/focus (above) paints the gold. */
+html :is(.nm-d-card, .nm-door, .nm-pack, .vs-otile, .oa-model-card, .nm-tpl-card).nm-glass--lite.is-on:not(:hover):not(:focus-visible),
+html :is(.nm-door, .nm-pack, .nm-d-card).nm-glass.is-on:not(:hover):not(:focus-visible),
+html .vs-otile.nm-glass--lite[aria-checked="true"]:not(:hover),
+html .vs-otile.nm-glass--lite[aria-pressed="true"]:not(:hover) {
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-hi), 0 1px 2px rgba(0, 0, 0, .3), 0 8px 20px rgba(0, 0, 0, .2);
+}
+
+/* ==========================================================================
+   SEPARATION LINES: no hard edges between bands
+   - the ambient orbs fade out in every direction (a radial mask), so the
+     host's rectangle never shows as a lighter band with straight edges
+   - hero backdrops end transparent instead of in a solid colour
+   - the header and sidebar hairlines are barely-there instead of a ruled line
+   ========================================================================== */
+.nm-ambient,
+.nm-ho .nm-ambient {
+  -webkit-mask-image: radial-gradient(ellipse 60% 62% at 50% 46%, #000 0%, #000 30%, rgba(0, 0, 0, 0) 100%);
+  mask-image: radial-gradient(ellipse 60% 62% at 50% 46%, #000 0%, #000 30%, rgba(0, 0, 0, 0) 100%);
+}
+.nm-d-hero--about {
+  background: linear-gradient(180deg, rgba(7, 8, 15, 0) 0%, rgba(14, 20, 36, .6) 50%, rgba(28, 27, 58, 0) 100%);
+}
+html #header-root,
+html #header-root.nm-header-blur { border-bottom-color: rgba(237, 234, 246, .035); }
+html #sidebar-root { border-right-color: rgba(237, 234, 246, .035); }
+
+/* Studio hub camera preview: the animated disc is the 3D moon (moon3d.js).
+   Same position and animations as before, a little larger; the flat disc and
+   its box-shadow go once the model has drawn. */
+.nm-move-ball { overflow: visible; }
+.nm-move-ball--3d {
+  left: -62px; top: -62px; width: 124px; height: 124px;
+  background: none !important; box-shadow: none !important;
+}
+.nm-move-ball--3d::before {
+  content: ""; position: absolute; inset: -70%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(251, 246, 234, .2) 0%, rgba(251, 246, 234, .08) 28%, rgba(251, 246, 234, 0) 62%);
+}
+.nm-move-ball--3d .nm-ho-moon-canvas { opacity: 1; }
+
+/* The ambient layer fades to nothing at its nearest edge in every direction
+   (closest-side), so its box never shows as a band with a straight top line. */
+.nm-ambient,
+.nm-ho .nm-ambient {
+  -webkit-mask-image: radial-gradient(ellipse closest-side at 50% 50%, #000 0%, #000 22%, rgba(0, 0, 0, 0) 100%);
+  mask-image: radial-gradient(ellipse closest-side at 50% 50%, #000 0%, #000 22%, rgba(0, 0, 0, 0) 100%);
+}
+.nm-ambient i { opacity: .22; }
+
+/* Filter / category bars: the chips are the frame. No second outer frame. */
+html .nm-tabs.nm-glass.nm-glass,
+html #nm-vid-cats {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  padding: 0;
+}
+
+/* Header: the dark overlay fades out toward its bottom edge instead of ending
+   in a straight step against the page, so there is no seam line under the nav.
+   (The overlay is the ::before; the element itself stays clear.) */
+html #header-root,
+html #header-root.nm-header-blur,
+html #header-root.nm-header-transparent { background: transparent !important; border-bottom-color: transparent; }
+html #header-root::before,
+html #header-root.nm-header-blur::before {
+  background: linear-gradient(180deg, rgba(7, 8, 15, .88) 0%, rgba(7, 8, 15, .66) 62%, rgba(7, 8, 15, 0) 100%);
+}
+html.nm-scrolled #header-root.nm-header-blur { box-shadow: none; }
+
+/* The cursor highlight only exists while the pointer is over the glass. It
+   used to be left behind as a grey smudge where the mouse last was. */
+html .nm-glass.nm-glass:hover { --spec: .13; }
+html .nm-glass--strong.nm-glass--strong:hover { --spec: .16; }
+
+/* Pictures / Video switch on Ideas: one frame, flat buttons, the same gold
+   hover and selected look as every other chip (no white pill, no double box). */
+html .nm-d-seg {
+  display: inline-flex; gap: 4px; padding: 4px; border-radius: 16px;
+  background: rgba(255, 255, 255, .04); border: 1px solid var(--glass-border, rgba(237, 234, 246, .16));
+}
+html .nm-d-seg button {
+  min-height: 44px; padding: 0 20px; border-radius: 12px; font: inherit;
+  background: transparent; border: 1px solid transparent; color: var(--y-text-soft, #C9C6DA);
+  transition: border-color .16s ease, color .16s ease, background-color .16s ease;
+}
+html .nm-d-seg button:is(:hover, :focus-visible) { border-color: rgba(242, 200, 121, .85); color: var(--y-text, #EDEAF6); }
+html .nm-d-seg button[aria-selected="true"] {
+  color: var(--y-gold, #F2C879);
+  background: linear-gradient(180deg, rgba(242, 200, 121, .2), rgba(242, 200, 121, .08));
+}
+html .nm-d-seg button[aria-selected="true"]:not(:hover):not(:focus-visible) { border-color: transparent; box-shadow: none; }
+
+/* Ideas controls: one row, one height, one baseline.
+   switch, search and every category chip share a 48px control height, are
+   centred on the same line, and the chip row starts on the same left edge. */
+html .nm-ideas-controls { align-items: center; gap: 16px; }
+html .nm-ideas-controls .nm-d-seg { height: 52px; box-sizing: border-box; align-items: stretch; }
+html .nm-ideas-controls .nm-d-seg button { min-height: 0; height: 100%; padding: 0 20px; display: inline-flex; align-items: center; }
+html .nm-ideas-controls .nm-ideas-search { height: 52px; box-sizing: border-box; margin: 0; align-self: center; }
+html .nm-ideas-head .nm-tabs { margin: 24px 0 0; padding: 0; gap: 10px; align-items: center; }
+html .nm-ideas-head .nm-tabs .nm-d-chip { height: 44px; min-height: 0; padding: 0 18px; display: inline-flex; align-items: center; box-sizing: border-box; }
+
+/* Stars: the "Morning stars" card is as tall as its content (button right
+   under the copy) instead of stretching to the list beside it and leaving a
+   big empty block. On wide screens it sits at the top of the row. */
+html .nm-stars-two { align-items: flex-start; }
+html .nm-stars-two > .nm-d-panel--dawn {
+  align-self: flex-start; display: flex; flex-direction: column; gap: 24px; justify-content: flex-start;
+}
+/* the cursor highlight is softer so it never reads as a grey blob */
+html .nm-glass.nm-glass:hover { --spec: .07; }
+html .nm-glass--strong.nm-glass--strong:hover { --spec: .09; }
+
+/* Stars: right column = Morning stars card + "Good to know" card */
+html .nm-stars-two > .nm-stars-side { flex: 1 1 360px; display: flex; flex-direction: column; gap: var(--y-gap, 24px); min-width: 0; }
+html .nm-stars-two > .nm-stars-side > .nm-d-panel { flex: 0 0 auto; }
+.nm-stars-know { padding: 28px 30px; display: flex; flex-direction: column; gap: 18px; }
+.nm-stars-know-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.nm-stars-know-list li { display: flex; gap: 14px; align-items: flex-start; font-size: 15px; line-height: 1.55; color: var(--y-text-soft, #C9C6DA); }
+.nm-stars-know-list strong { color: var(--y-text, #EDEAF6); font-weight: 600; }
+.nm-stars-know-ico { color: var(--y-gold, #F2C879); font-size: 14px; line-height: 1.7; flex: 0 0 auto; }
+
+/* Ideas row, final: no stray margin on the switch (it had 32px below it, which
+   pushed it off the search box's centre line) and chips sized to fit one row. */
+html .nm-ideas-controls { align-items: center; }
+html .nm-ideas-controls .nm-d-seg { margin: 0; }
+html .nm-ideas-head .nm-tabs { gap: 10px; flex-wrap: wrap; }
+html .nm-ideas-head .nm-tabs .nm-d-chip { padding: 0 15px; }
