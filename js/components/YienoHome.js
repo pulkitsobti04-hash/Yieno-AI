@@ -160,7 +160,7 @@ function buildPage() {
               <span class="nm-clipcard-title">${esc(c.title)}</span>
               <div class="nm-clipcard-actions">
                 <button class="nm-link-gold" type="button" data-use-clip="${esc(c.id)}">Use this idea</button>
-                <button class="nm-link-soft" type="button" data-copy="${esc(c.prompt)}">Copy the words</button>
+                <button class="nm-link-soft" type="button" data-copy="${esc(c.prompt)}">Copy prompt</button>
               </div>
             </div>
           </div>`).join('')}
@@ -189,10 +189,10 @@ function buildPage() {
             <p class="nm-bx-prompt">“${esc(beforeAfter.prompt)}”</p>
           </div>
         </div>
-        <div class="nm-bx-line" aria-hidden="true"></div>
+        <div class="nm-bx-line" aria-hidden="true"><span class="nm-bx-handle"></span></div>
+        <span class="nm-bx-hint">Drag to compare</span>
+        <input id="nm-slide" class="nm-bx-range" type="range" min="5" max="95" value="50" aria-label="Drag to compare" />
       </div>
-      <label class="nm-bx-hint" for="nm-slide">Drag to compare</label>
-      <input id="nm-slide" class="nm-bx-range" type="range" min="5" max="95" value="50" />
       <p class="nm-d-sub" style="margin-top:22px">No design skills. No special words. Describe it like you'd tell a friend.</p>
     </section>
 
@@ -499,9 +499,24 @@ function bindHome(root) {
 
   // before / after slider
   const ba = root.querySelector('#nm-bx');
-  root.querySelector('#nm-slide')?.addEventListener('input', (e) => {
-    ba.style.setProperty('--split', `${e.target.value}%`);
-  });
+  const slide = root.querySelector('#nm-slide');
+  const setSplit = (v) => { ba.style.setProperty('--split', `${v}%`); if (slide) slide.value = v; };
+  slide?.addEventListener('input', (e) => setSplit(e.target.value));
+  if (ba) {
+    const fromPointer = (e) => {
+      const r = ba.getBoundingClientRect();
+      setSplit(Math.min(95, Math.max(5, ((e.clientX - r.left) / r.width) * 100)));
+    };
+    let dragging = false;
+    ba.addEventListener('pointerdown', (e) => {
+      if (e.target === slide) return;
+      dragging = true; ba.setPointerCapture(e.pointerId); fromPointer(e);
+    });
+    ba.addEventListener('pointermove', (e) => { if (dragging) fromPointer(e); });
+    const end = () => { dragging = false; };
+    ba.addEventListener('pointerup', end);
+    ba.addEventListener('pointercancel', end);
+  }
 
   // FAQ accordion (smooth open/close via grid-rows transition)
   root.querySelector('#nm-home-faq')?.addEventListener('click', (e) => {

@@ -30,7 +30,7 @@ function cardImage(t) {
         <div class="nm-idea-foot">
           <span class="nm-idea-cost">${t.credits || 1} ✦</span>
           <span class="nm-idea-actions">
-            <button class="nm-link-soft" type="button" data-copy="${esc(t.prompt)}">Copy words</button>
+            <button class="nm-link-soft" type="button" data-copy="${esc(t.prompt)}">Copy prompt</button>
             <button class="nm-d-btn nm-d-btn--sm" type="button" data-use-image="${esc(t.id)}">Use this idea</button>
           </span>
         </div>
@@ -50,7 +50,7 @@ function cardVideo(t) {
         <div class="nm-idea-foot">
           <span class="nm-idea-cost js-v-stars">varies by model</span>
           <span class="nm-idea-actions">
-            <button class="nm-link-soft" type="button" data-copy="${esc(t.prompt)}">Copy words</button>
+            <button class="nm-link-soft" type="button" data-copy="${esc(t.prompt)}">Copy prompt</button>
             <button class="nm-d-btn nm-d-btn--sm" type="button" data-use-video="${esc(t.id)}">Use this idea</button>
           </span>
         </div>

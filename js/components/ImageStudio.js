@@ -146,6 +146,7 @@ let imageQualityPricing = null; // real server-fetched { standard, premium, shar
 let imageGenerating  = false;
 let imageResults     = []; // [{ url, prompt, aspect, batch }]
 let pastGenerations  = []; // [{ id, type, prompt, output_url, status, created_at }]
+let libraryOwnerId   = null; // user the in-memory library/results belong to; cleared when a different account (or none) mounts
 let activeViewedItem = null; // currently selected preview item on canvas
 let imageBatchCounter = 0;   // increments per finished generation run; results carry their batch id
 // Which batch the canvas shows (null = the newest). This declaration was deleted by accident when the
@@ -913,9 +914,20 @@ function updateLibraryStrip() {
 async function loadLibraryStripData() {
   try {
     const user = await getCurrentUser();
-    if (!user) return;
+    const uid = user?.id || null;
+    // Module state outlives sign-out/sign-in in the same tab: drop the previous
+    // account's creations before showing anything for this one.
+    if (uid !== libraryOwnerId) {
+      libraryOwnerId = uid;
+      pastGenerations = [];
+      imageResults = [];
+      activeViewedItem = null;
+      activeBatch = null;
+      if (pageEl) { renderImageResults(); updateLibraryStrip(); }
+    }
+    if (!uid) return;
     const rows = await getMyGenerations({ limit: 40 });
-    if (!pageEl) return;
+    if (!pageEl || libraryOwnerId !== uid) return;
     pastGenerations = rows || [];
     updateLibraryStrip();
   } catch (err) {

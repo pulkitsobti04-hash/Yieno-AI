@@ -2022,6 +2022,19 @@ function initLenis() {
   if (reduceMotion) return;
   const lenis = new Lenis({ duration: 1.0, smoothWheel: true, easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
   window._nmLenis = lenis;
+  // Lenis 1.0.x hijacks every wheel event unless the target sits inside a
+  // [data-lenis-prevent] element, so inner scroll boxes (library strip, panels,
+  // textareas, dropdown lists) ignored the mouse wheel. Tag any genuinely
+  // scrollable ancestor on the way down; this capture listener on document
+  // runs before Lenis' own wheel listener on window.
+  document.addEventListener('wheel', (e) => {
+    for (let el = e.target; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+      if (el.nodeType !== 1 || el.hasAttribute('data-lenis-prevent')) continue;
+      if (el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1) continue;
+      const cs = getComputedStyle(el);
+      if (/(auto|scroll)/.test(cs.overflowY + cs.overflowX)) { el.setAttribute('data-lenis-prevent', ''); break; }
+    }
+  }, { capture: true, passive: true });
 
   // When GSAP is around, drive Lenis off gsap.ticker instead of a separate
   // requestAnimationFrame loop, and feed its scroll position into
