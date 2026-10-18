@@ -19,6 +19,10 @@ import { getMyGenerations } from '../services/generations.js';
 import { synthesisHudHTML, startSynthesisTimer, stopSynthesisTimer } from '../services/synthesisHud.js';
 import { IMAGE_PROMPT_MAX, promptMaxlengthAttr, promptCounterHTML, bindPromptCounter, wouldExceedPromptLimit } from '../services/promptCounter.js';
 
+// Escapes text for HTML text AND attribute positions. Prompts, file names and error text can contain
+// anything the user (or a model) typed, so they never go into innerHTML raw.
+const escHtml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
 const MAX_CHARS = IMAGE_PROMPT_MAX;
 
 // Style presets are prompt-engineering suffixes, not provider-specific.
@@ -639,9 +643,9 @@ function renderDropzoneInner() {
   if (currentRef) {
     return `
       <div class="yn-drop-preview-wrap">
-        <img src="${currentRef.url}" alt="${currentRef.name}" class="yn-drop-thumb" />
+        <img src="${escHtml(currentRef.url)}" alt="${escHtml(currentRef.name)}" class="yn-drop-thumb" />
         <div class="yn-drop-info">
-          <span class="yn-drop-name">${currentRef.name}</span>
+          <span class="yn-drop-name">${escHtml(currentRef.name)}</span>
           <span style="font-size:10.5px;color:#F6D690;font-family:var(--font-mono)">${imageMode === 'style-transfer' ? 'Style Matrix Linked' : 'Active Reference'}</span>
         </div>
         <button type="button" class="yn-drop-remove-btn" id="yn-drop-remove-btn" title="Remove reference image" aria-label="Remove image">
@@ -698,12 +702,12 @@ function openLightboxModal(indexOrItem) {
   const cfgVal = item.cfg || guidanceScale;
   const stepsVal = item.steps || samplingSteps;
   const promptText = item.prompt || 'Generated Creation';
-  const safePrompt = promptText.replace(/"/g, '&quot;');
+  const safePrompt = escHtml(promptText);
 
   modalEl.innerHTML = `
     <div class="yn-lightbox-modal" role="document">
       <div class="yn-lightbox-preview">
-        <img src="${item.url}" alt="${safePrompt}" class="yn-lightbox-img" onload="var d=document.getElementById('yn-lb-dims'); if (d && this.naturalWidth) d.textContent = this.naturalWidth + ' × ' + this.naturalHeight + ' px';" />
+        <img src="${escHtml(item.url)}" alt="${safePrompt}" class="yn-lightbox-img" onload="var d=document.getElementById('yn-lb-dims'); if (d && this.naturalWidth) d.textContent = this.naturalWidth + ' × ' + this.naturalHeight + ' px';" />
       </div>
       <div class="yn-lightbox-sidebar">
         <div class="yn-lightbox-head">
@@ -747,7 +751,7 @@ function openLightboxModal(indexOrItem) {
               ${icon('copy', 12)} Copy
             </button>
           </div>
-          <p class="yn-lightbox-prompt">${promptText}</p>
+          <p class="yn-lightbox-prompt">${safePrompt}</p>
         </div>
 
         <div class="yn-lightbox-actions">
@@ -764,7 +768,7 @@ function openLightboxModal(indexOrItem) {
             <button type="button" class="aspect-chip" id="yn-lightbox-act-inpaint" style="height:38px;padding:0 8px;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px">
               ${icon('edit-3', 13)} Inpaint
             </button>
-            <a href="${item.url}" download="yieno-${aspect.replace(':', '-')}-${Date.now()}.png" target="_blank" rel="noopener noreferrer" class="aspect-chip" id="yn-lightbox-act-download" style="height:38px;padding:0 8px;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:#FFF">
+            <a href="${escHtml(item.url)}" download="yieno-${aspect.replace(':', '-')}-${Date.now()}.png" target="_blank" rel="noopener noreferrer" class="aspect-chip" id="yn-lightbox-act-download" style="height:38px;padding:0 8px;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:#FFF">
               ${icon('download', 13)} Download
             </a>
           </div>
@@ -872,7 +876,7 @@ function renderLibraryStripHTML() {
         const isActive = activeViewedItem ? activeViewedItem.url === item.url : (idx === 0 && imageResults.length > 0);
         return `
           <button type="button" class="studio-library-thumb-btn${isActive ? ' active' : ''}" data-lib-idx="${idx}" title="Preview image">
-            <img src="${item.url}" alt="" loading="lazy" />
+            <img src="${escHtml(item.url)}" alt="" loading="lazy" />
           </button>
         `;
       }).join('')}
@@ -1216,12 +1220,12 @@ function resultCardHTML(r, i) {
   const itemAspect = r.aspect || '1:1';
   const ratioCss = itemAspect.replace(':', ' / ');
   const promptText = r.prompt || '';
-  const safePrompt = promptText.replace(/"/g, '&quot;');
+  const safePrompt = escHtml(promptText);
 
   return `
     <div class="image-result-card image-result--${itemAspect.replace(':', '-')}" style="--item-aspect: ${ratioCss};">
       <div class="image-result-media-wrap" style="aspect-ratio: ${ratioCss};">
-        <img src="${r.url}" alt="${safePrompt}" loading="lazy" style="width: 100%; height: 100%; object-fit: contain; object-position: center; cursor: pointer;" onload="if(this.naturalWidth &amp;&amp; this.naturalHeight){const r=this.naturalWidth/this.naturalHeight;if(r&gt;0){this.parentElement.style.aspectRatio=r;}}" data-lightbox-index="${i}" title="Click to inspect in Studio Lightbox" />
+        <img src="${escHtml(r.url)}" alt="${safePrompt}" loading="lazy" style="width: 100%; height: 100%; object-fit: contain; object-position: center; cursor: pointer;" onload="if(this.naturalWidth &amp;&amp; this.naturalHeight){const r=this.naturalWidth/this.naturalHeight;if(r&gt;0){this.parentElement.style.aspectRatio=r;}}" data-lightbox-index="${i}" title="Click to inspect in Studio Lightbox" />
         
         <!-- Top Overlay Bar -->
         <div class="canvas-overlay-top">
@@ -1259,7 +1263,7 @@ function resultCardHTML(r, i) {
           ${isRefinableImageUrl(r.url) ? `<button type="button" class="canvas-action-btn" data-canvas-action="animate" data-index="${i}" title="Turn this image into a video">
             ${icon('film', 12)} <span>Animate</span>
           </button>` : ''}
-          <a href="${r.url}" download="yieno-${itemAspect.replace(':', '-')}-${Date.now()}.png" target="_blank" rel="noopener noreferrer" class="canvas-action-btn" title="Download Image">
+          <a href="${escHtml(r.url)}" download="yieno-${itemAspect.replace(':', '-')}-${Date.now()}.png" target="_blank" rel="noopener noreferrer" class="canvas-action-btn" title="Download Image">
             ${icon('download', 12)} <span>Download</span>
           </a>
         </div>
@@ -1267,14 +1271,14 @@ function resultCardHTML(r, i) {
 
       <!-- Action buttons row for non-hover / mobile accessibility -->
       <div class="image-result-actions">
-        <a href="${r.url}" download="yieno-${itemAspect.replace(':', '-')}-${Date.now()}.png" target="_blank" rel="noopener noreferrer" class="btn-icon" title="Download" aria-label="Download">${icon('download', 15)}</a>
+        <a href="${escHtml(r.url)}" download="yieno-${itemAspect.replace(':', '-')}-${Date.now()}.png" target="_blank" rel="noopener noreferrer" class="btn-icon" title="Download" aria-label="Download">${icon('download', 15)}</a>
         <button class="btn-icon" data-lightbox-index="${i}" title="Inspect Telemetry" aria-label="Inspect Telemetry">${icon('maximize-2', 15)}</button>
         <button class="btn-icon" data-regen-index="${i}" title="Regenerate" aria-label="Regenerate">${icon('refresh-cw', 15)}</button>
         <button class="btn-icon" data-copy-index="${i}" title="Copy prompt" aria-label="Copy prompt">${icon('copy', 15)}</button>
         ${isRefinableImageUrl(r.url) ? `<button class="btn-icon" data-animate-index="${i}" title="Animate this image as a video" aria-label="Animate this image">${icon('film', 15)}</button>` : ''}
         ${isRefinableImageUrl(r.url) ? `<button class="btn-icon image-refine-btn" data-refine-index="${i}" title="Refine this image — describe a change and edit it" aria-label="Refine this image">${icon('edit-3', 15)}<span>Refine</span></button>` : ''}
       </div>
-      ${promptText ? `<p class="image-result-prompt">${promptText}</p>` : ''}
+      ${promptText ? `<p class="image-result-prompt">${safePrompt}</p>` : ''}
     </div>`;
 }
 
@@ -1347,7 +1351,7 @@ function renderImageResults(errorState = null) {
 
         <div class="studio-empty-starters">
           ${CANVAS_STARTERS.map(s => `
-            <button type="button" class="studio-starter" data-starter-prompt="${s.prompt.replace(/"/g, '&quot;')}" style="border-radius:14px;overflow:hidden">
+            <button type="button" class="studio-starter" data-starter-prompt="${escHtml(s.prompt)}" style="border-radius:14px;overflow:hidden">
               <img src="${s.img}" alt="" loading="lazy">
               <span class="studio-starter-tag">${s.tag}</span>
               <span class="studio-starter-name">${s.title}</span>

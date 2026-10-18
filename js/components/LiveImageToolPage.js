@@ -11,6 +11,8 @@ import { showOutOfCreditsModal } from '../services/creditsModal.js';
 import { synthesisHudHTML, startSynthesisTimer, stopSynthesisTimer } from '../services/synthesisHud.js';
 import { IMAGE_PROMPT_MAX, promptMaxlengthAttr, promptCounterHTML, bindPromptCounter } from '../services/promptCounter.js';
 
+const escHtml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
 const SAMPLE_PRESETS = [
   { id: 'perfume', tag: 'Product', label: 'Luxury Perfume', src: '/template-previews/product-perfume-bottle.jpg', prompt: 'Gold rim lighting, dramatic black pedestal reflections' },
   { id: 'portrait', tag: 'Portrait', label: 'Studio Portrait', src: '/template-previews/portrait-studio-headshot.jpg', prompt: 'Cinematic 85mm portrait, warm golden hour tones' },
@@ -168,7 +170,7 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
           <div class="live-tool-presets-label">Or try with a preset:</div>
           <div class="live-tool-presets-grid">
             ${SAMPLE_PRESETS.map(p => `
-              <button type="button" class="live-tool-preset-btn" data-preset-src="${p.src}" data-preset-prompt="${p.prompt}">
+              <button type="button" class="live-tool-preset-btn" data-preset-src="${p.src}" data-preset-prompt="${escHtml(p.prompt)}">
                 <img src="${p.src}" alt="${p.label}" class="live-tool-preset-thumb" loading="lazy">
                 <span class="live-tool-preset-title">${p.label}</span>
               </button>
@@ -489,7 +491,7 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
             </div>` : ''}
 
           <div class="live-tool-result-meta-row">
-            <p class="live-tool-prompt-quote">&ldquo;${userPrompt}&rdquo;</p>
+            <p class="live-tool-prompt-quote">&ldquo;${escHtml(userPrompt)}&rdquo;</p>
             <div class="live-tool-result-actions">
               <a href="${imageUrl}" download="yieno-${tool.id}-${Date.now()}.png" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
                 ${icon('download', 14)} Download HD

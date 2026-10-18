@@ -17,6 +17,8 @@ import { synthesisHudHTML, startSynthesisTimer, stopSynthesisTimer } from '../se
 import { SPEECH_TEMPLATES, SOUND_EFFECT_TEMPLATES } from '../data/soundTemplates.js';
 import { previewButtonHTML, bindPreviewButtons, stopPreview } from '../services/audioPreview.js';
 
+const escHtml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
 // Pre-generated once per voice (static files, zero API cost per play) — see
 // voice-previews/. Filenames are the lowercased voice name.
 const voicePreviewSrc = (voice) => `/voice-previews/${voice.toLowerCase()}.mp3`;
@@ -359,7 +361,7 @@ export function mountLiveSoundToolPage(container, tool) {
     resultView.innerHTML = `
       <div class="nm-error-recovery-box">
         <h4>Generation Interrupted</h4>
-        <p>${message || 'Something went wrong. Your stars were not deducted.'}</p>
+        <p>${escHtml(message || 'Something went wrong. Your stars were not deducted.')}</p>
         <button class="nm-retry-btn" type="button" id="btn-sound-tool-retry">${icon('zap', 13)} Retry Generation</button>
       </div>`;
     resultView.querySelector('#btn-sound-tool-retry')?.addEventListener('click', triggerGenerate);

@@ -24,6 +24,10 @@ import { synthesisStepperHTML } from '../services/synthesisHud.js';
 import { MUSIC_TEMPLATES_STANDARD, MUSIC_TEMPLATES_PREMIUM } from '../data/soundTemplates.js';
 import { buildToolPageShell, bindToolPageBack } from './ToolPageShell.js';
 
+// Escapes text for HTML text AND attribute positions. Prompts, file names and error text can contain
+// anything the user (or a model) typed, so they never go into innerHTML raw.
+const escHtml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
 // `id` must match a key in api/sound.js's QUALITY_TIERS. `fallbackCost` is
 // only shown until the real, server-configured price loads (see
 // getSoundQualityPricing() below) — musicTierCost() always prefers the
@@ -267,7 +271,7 @@ function renderMusicResults() {
     area.innerHTML = `
       <div class="nm-error-recovery-box">
         <h4>${musicError.noRetry ? 'Still Generating' : 'Generation Failed'}</h4>
-        <p>${musicError.message}</p>
+        <p>${escHtml(musicError.message)}</p>
         ${musicError.noRetry ? '' : `
         <button class="nm-retry-btn" type="button" id="btn-music-retry">
           ${icon('zap', 13)} Try Again

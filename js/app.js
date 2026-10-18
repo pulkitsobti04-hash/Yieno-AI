@@ -47,6 +47,8 @@ import { loadVideoPricing, videoCreditsFromLabel } from './services/videoPricing
 import { showOutOfCreditsModal }        from './services/creditsModal.js';
 import { getMyGenerations, deleteGeneration } from './services/generations.js';
 import { ROUTE_MAP, VIEW_REDIRECTS, viewToPath, pathToView, canonicalUrl } from './services/routes.js';
+
+const escHtml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 import { toolByView } from './services/toolsConfig.js';
 import { FREE_TIER_CTA } from './services/copy.js';
 import { cloudDivider, initCloudDividers } from './components/CloudTransitions.js';
@@ -328,7 +330,7 @@ function buildSettingsPageLegacy(user) {
             <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px">
               <div style="width:56px;height:56px;border-radius:50%;background:var(--border-solid);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:var(--bg-base);flex-shrink:0">${initial}</div>
               <div>
-                <div style="font-size:16px;font-weight:700">${email}</div>
+                <div style="font-size:16px;font-weight:700">${escHtml(email)}</div>
                 <div style="font-size:13px;color:var(--text-muted)">Signed in</div>
               </div>
             </div>
@@ -520,10 +522,10 @@ function openLibraryDetailModal(item, target) {
         <div class="nm-lib-modal-visual">
           ${item.status === 'complete' && item.output_url
             ? (item.type === 'video'
-                ? `<video src="${item.output_url}" controls autoplay loop playsinline></video>`
+                ? `<video src="${escHtml(item.output_url)}" controls autoplay loop playsinline></video>`
                 : item.type === 'audio'
-                  ? `<div class="nm-lib-modal-empty-visual" style="gap:18px">${icon('music', 48)}<audio src="${item.output_url}" controls style="width:min(360px,100%)"></audio></div>`
-                  : `<img src="${item.output_url}" alt="${(item.prompt || '').replace(/"/g, '&quot;')}" />`)
+                  ? `<div class="nm-lib-modal-empty-visual" style="gap:18px">${icon('music', 48)}<audio src="${escHtml(item.output_url)}" controls style="width:min(360px,100%)"></audio></div>`
+                  : `<img src="${escHtml(item.output_url)}" alt="${escHtml(item.prompt || '')}" />`)
             : `<div class="nm-lib-modal-empty-visual">${icon(cfg.pulse ? 'zap' : 'alert-triangle', 48)}<p>Generation ${cfg.label}</p></div>`
           }
         </div>
@@ -542,7 +544,7 @@ function openLibraryDetailModal(item, target) {
           <div class="nm-lib-block">
             <span class="nm-lib-block-label">Prompt</span>
             <div class="nm-lib-prompt-panel">
-              <p class="nm-lib-prompt-content">${item.prompt || '(no words saved)'}</p>
+              <p class="nm-lib-prompt-content">${escHtml(item.prompt || '(no words saved)')}</p>
               ${item.prompt ? `
                 <button type="button" class="btn-icon nm-lib-prompt-copy-btn" id="btn-lib-copy-prompt" title="Copy prompt">
                   ${icon('copy', 13)} <span>Copy prompt</span>
@@ -571,7 +573,7 @@ function openLibraryDetailModal(item, target) {
 
           <div class="nm-lib-modal-bottom-actions">
             ${item.output_url ? `
-              <a href="${item.output_url}" download="yieno-${item.id}.${item.type === 'video' ? 'mp4' : item.type === 'audio' ? 'mp3' : 'png'}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="flex:1">
+              <a href="${escHtml(item.output_url)}" download="yieno-${item.id}.${item.type === 'video' ? 'mp4' : item.type === 'audio' ? 'mp3' : 'png'}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="flex:1">
                 ${icon('download', 15)} Download
               </a>
             ` : ''}
@@ -693,10 +695,10 @@ function buildLibraryPageLegacy(state) {
           const date = new Date(item.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
           const media = item.status === 'complete' && item.output_url
             ? (item.type === 'video'
-                ? `<video src="${item.output_url}" muted loop playsinline preload="metadata"></video>`
+                ? `<video src="${escHtml(item.output_url)}" muted loop playsinline preload="metadata"></video>`
                 : item.type === 'audio'
                   ? `<div class="nm-library-thumb-empty" aria-hidden="true">${icon('music', 28)}</div>`
-                  : `<img src="${item.output_url}" alt="${(item.prompt || '').slice(0, 80)}" loading="lazy" />`)
+                  : `<img src="${escHtml(item.output_url)}" alt="${(item.prompt || '').slice(0, 80)}" loading="lazy" />`)
             : `<div class="nm-library-thumb-empty" aria-hidden="true">${icon(cfg.pulse ? 'zap' : 'alert-triangle', 28)}</div>`;
           return `
             <div class="library-card glass" data-id="${item.id}" tabindex="0" role="button" aria-label="Open details for generation ${item.id}">
@@ -710,16 +712,16 @@ function buildLibraryPageLegacy(state) {
                   </span>
                 </div>
                 <div class="library-card-overlay">
-                  <p class="library-card-overlay-prompt">${item.prompt || '(no prompt)'}</p>
+                  <p class="library-card-overlay-prompt">${escHtml(item.prompt || '(no prompt)')}</p>
                   <div class="library-card-overlay-actions">
                     <span class="btn-icon library-overlay-btn" title="View details">${icon('maximize-2', 15)}</span>
-                    ${item.output_url ? `<a class="btn-icon library-overlay-btn" href="${item.output_url}" download="yieno-${item.id}.png" title="Download" onclick="event.stopPropagation()">${icon('download', 15)}</a>` : ''}
+                    ${item.output_url ? `<a class="btn-icon library-overlay-btn" href="${escHtml(item.output_url)}" download="yieno-${item.id}.png" title="Download" onclick="event.stopPropagation()">${icon('download', 15)}</a>` : ''}
                     <button class="btn-icon library-overlay-btn nm-lib-card-remix" data-id="${item.id}" title="Remix in Studio" onclick="event.stopPropagation()">${icon('zap', 15)}</button>
                   </div>
                 </div>
               </div>
               <div class="library-card-footer">
-                <h3 class="library-card-title" title="${(item.prompt || '').replace(/"/g, '&quot;')}">${item.prompt || '(no prompt)'}</h3>
+                <h3 class="library-card-title" title="${escHtml(item.prompt || '')}">${escHtml(item.prompt || '(no prompt)')}</h3>
                 <div class="library-card-meta">
                   <span>${item.credits_spent} cr</span>
                   <span>&middot;</span>
