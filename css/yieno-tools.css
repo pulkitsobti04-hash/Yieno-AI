@@ -285,3 +285,28 @@ button:active:not(:disabled), [role="button"]:active { transform: scale(.98); }
 .auth-error { color: var(--y-rose); font-size: 14px; }
 .lang-btn { min-height: 36px; border-radius: var(--radius-chip); }
 @media (max-width: 480px) { .auth-card { padding: var(--space-6) 20px; } }
+
+/* ---- Library strip: real thumbnails, not squashed rows ----
+   The old column let flex shrink every aspect-ratio thumb to a sliver once
+   there were more than a few. Fixed-size square cells in a 2-up grid; the
+   header stays put and only the grid scrolls. */
+@media (min-width: 961px) {
+  .studio-library-strip { gap: 14px; padding: 4px 0 0; }
+  .studio-library-head { padding: 0 2px 12px; border-bottom: 1px solid rgba(237, 234, 246, .08); }
+  .studio-library-items {
+    display: flex; flex-direction: row; flex-wrap: wrap; gap: 10px;
+    align-content: flex-start; flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 2px 4px 12px 0;
+  }
+  .studio-library-thumb-btn {
+    width: calc(50% - 5px); height: auto; aspect-ratio: 1 / 1; flex: 0 0 auto; border-radius: 14px;
+    border: 1px solid rgba(237, 234, 246, .1);
+  }
+  .studio-library-thumb-btn:hover { transform: translateY(-2px); border-color: rgba(242, 200, 121, .6); }
+  .studio-library-thumb-btn.active { border-color: var(--y-gold); box-shadow: 0 0 0 1px var(--y-gold), 0 8px 24px -10px rgba(242, 200, 121, .55); }
+  .studio-library-empty { flex: 1 1 100%; }
+}
+/* strip drops under the canvas (<=1200px): fixed-size cells, wrapping */
+@media (min-width: 961px) and (max-width: 1200px) {
+  .studio-library-thumb-btn { width: 104px; }
+}
+.studio-library-thumb-btn { flex-shrink: 0; }
