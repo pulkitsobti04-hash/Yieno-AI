@@ -17,7 +17,7 @@ const MAX_PROMPT_LEN = 2000;
 // Currently unlimited (was 4,500) to match the client. Note Grok Imagine still
 // rejects prompts over 8,000 characters upstream (the request fails and credits
 // are refunded).
-export const IMAGE_PROMPT_MAX_SERVER = Infinity;
+export const IMAGE_PROMPT_MAX_SERVER = 8000;
 
 // Deliberately narrow — real-world abuse (CSAM, non-consensual sexual content
 // of real people, etc.) needs a proper moderation API; this is a cheap first

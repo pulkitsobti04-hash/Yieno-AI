@@ -10,7 +10,11 @@
 // from one env var, without prod and local testing fighting over one value.
 
 export function applyCors(req, res) {
-  const allowedOrigins = (process.env.ALLOWED_ORIGIN || 'https://yieno-ai.vercel.app,http://localhost:5173,http://127.0.0.1:5173')
+  const isProd = process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production';
+  const defaults = isProd
+    ? 'https://yieno-ai.vercel.app'
+    : 'https://yieno-ai.vercel.app,http://localhost:5173,http://127.0.0.1:5173';
+  const allowedOrigins = (process.env.ALLOWED_ORIGIN || defaults)
     .split(',')
     .map(o => o.trim())
     .filter(Boolean);
@@ -21,7 +25,7 @@ export function applyCors(req, res) {
   }
   res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Anon-Id');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
   if (req.method === 'OPTIONS') {
     res.status(204).end();

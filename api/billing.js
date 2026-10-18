@@ -76,8 +76,10 @@ async function handleCredits(req, res, identity) {
         })
         .eq('id', identity.userId);
       data = { ...data, image_credits_daily: credits, daily_reset_at: nextReset };
-    } else if (credits < planAllowance) {
-      // Top up to testing allowance immediately
+    } else if (credits < planAllowance && process.env.TESTING_ALLOWANCE_TOPUP === '1') {
+      // Testing only (off by default): refills to the allowance on every balance check.
+      // In production this would let anyone spend down to zero and refill instantly, which
+      // defeats both the daily limit and paid credit packs — the refill belongs to the daily reset.
       credits = planAllowance;
       await supabase
         .from('users')
@@ -118,7 +120,7 @@ async function handleHistory(req, res, identity) {
 
 async function handleAdminUsage(req, res, identity) {
   const adminEmail = process.env.ADMIN_EMAIL;
-  if (!identity || !adminEmail || identity.email !== adminEmail) {
+  if (!identity || !adminEmail || !identity.emailVerified || identity.email?.toLowerCase() !== adminEmail.trim().toLowerCase()) {
     res.status(404).json({ error: 'Not found' }); // 404, not 401 — don't confirm this route exists to non-admins
     return;
   }
@@ -231,7 +233,8 @@ async function handleVerifyPayment(req, res, identity) {
   });
 
   if (!validSignature) {
-    await supabase.from('payments').update({ status: 'failed' }).eq('id', payment.id);
+    // Leave the order 'created': a bad/forged callback must not be able to poison a
+    // genuine payment that the webhook is about to confirm for this same order.
     res.status(400).json({ error: 'Payment could not be verified.' });
     return;
   }

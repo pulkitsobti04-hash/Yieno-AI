@@ -19,5 +19,10 @@ export async function resolveIdentity(req) {
   const { data, error } = await getSupabase().auth.getUser(token);
   if (error || !data?.user?.id) return null;
 
-  return { userId: data.user.id, email: data.user.email ?? null };
+  return {
+    userId: data.user.id,
+    email: data.user.email ?? null,
+    // Only a confirmed address may be trusted as who someone is (e.g. the admin check).
+    emailVerified: Boolean(data.user.email_confirmed_at || data.user.confirmed_at),
+  };
 }

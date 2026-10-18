@@ -100,6 +100,12 @@ export default async function handler(req, res) {
       res.status(200).json({ ok: true }); // already granted via the other path
       return;
     }
+    // The captured amount must be exactly what this order was created for.
+    if (Number(paymentEntity.amount) !== Number(payment.amount_paise) || (paymentEntity.currency && paymentEntity.currency !== 'INR')) {
+      console.error('[razorpay-webhook] amount mismatch for order', orderId);
+      res.status(200).json({ ok: true }); // ack so Razorpay stops retrying; needs manual review
+      return;
+    }
 
     // .select() is required here — without it, a zero-row update (lost the
     // race to api/billing.js (?action=verify-payment)) looks identical to a successful one
@@ -108,7 +114,7 @@ export default async function handler(req, res) {
       .from('payments')
       .update({ status: 'paid', razorpay_payment_id: paymentId })
       .eq('id', payment.id)
-      .eq('status', 'created')
+      .in('status', ['created', 'failed']) // a late capture after an earlier failed attempt still counts
       .select('id');
 
     if (!updateError && updatedRows?.length) {
