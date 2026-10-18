@@ -23,6 +23,7 @@
 // "failure" can now happen later, inside api/_lib/soundJobs.js, which owns
 // the pending → complete/failed transition (and its idempotent refund).
 import { applyCors } from './_lib/cors.js';
+import { limited, clientIp } from './_lib/rateLimit.js';
 import { resolveIdentity } from './_lib/identify.js';
 import { moderatePrompt } from './_lib/moderate.js';
 import { deductCredits, refundCredits, reserveAudioQuota, releaseAudioQuota, CREDIT_COSTS } from './_lib/credits.js';
@@ -61,6 +62,7 @@ export default async function handler(req, res) {
     return;
   }
   const { userId } = identity;
+  if (await limited(req, res, `gen:${identity.userId}`, { windowSeconds: 60, max: 20 })) return;
 
   const qualityKey = req.body?.quality || 'standard';
   const tier = QUALITY_TIERS[qualityKey];

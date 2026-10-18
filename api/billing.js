@@ -20,6 +20,7 @@
 //   POST ?action=verify-payment             — { razorpay_order_id, razorpay_payment_id, razorpay_signature }
 import crypto from 'node:crypto';
 import { applyCors } from './_lib/cors.js';
+import { limited, clientIp } from './_lib/rateLimit.js';
 import { resolveIdentity } from './_lib/identify.js';
 import { getSupabase } from './_lib/supabase.js';
 import { getPack } from './_lib/pricing.js';
@@ -119,6 +120,7 @@ async function handleHistory(req, res, identity) {
 }
 
 async function handleAdminUsage(req, res, identity) {
+  if (await limited(req, res, `admin:${clientIp(req)}`, { windowSeconds: 3600, max: 30 })) return;
   const adminEmail = process.env.ADMIN_EMAIL;
   if (!identity || !adminEmail || !identity.emailVerified || identity.email?.toLowerCase() !== adminEmail.trim().toLowerCase()) {
     res.status(404).json({ error: 'Not found' }); // 404, not 401 — don't confirm this route exists to non-admins
@@ -146,6 +148,7 @@ async function handleAdminUsage(req, res, identity) {
 
 async function handleCreateOrder(req, res, identity) {
   const { userId } = identity;
+  if (await limited(req, res, `order:${userId}`, { windowSeconds: 600, max: 10 })) return;
 
   // The pack is looked up server-side by id — the client never gets to send
   // an amount or a credit count. This is the only thing that stops someone
@@ -195,6 +198,7 @@ async function handleCreateOrder(req, res, identity) {
 
 async function handleVerifyPayment(req, res, identity) {
   const { userId } = identity;
+  if (await limited(req, res, `verify:${userId}`, { windowSeconds: 600, max: 20 })) return;
 
   const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body || {};
   if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {

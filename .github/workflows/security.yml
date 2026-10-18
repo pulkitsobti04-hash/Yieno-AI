@@ -1,0 +1,81 @@
+name: security-and-checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 3 * * 1'   # weekly: new advisories appear without any code change
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: build + repo checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node scripts/video-dryrun-test.mjs
+      - run: npx vite build
+      - name: syntax-check every serverless function
+        run: for f in api/*.js api/_lib/*.js; do node --check "$f"; done
+
+  dependencies:
+    name: dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm audit --omit=dev --audit-level=high
+      - run: cd yieno-ai-api && npm audit --omit=dev --audit-level=high
+
+  secrets:
+    name: secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0       # scan history, not just the tip
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  guardrails:
+    name: security guardrails
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: no server secrets or service-role usage in browser code
+        run: |
+          if grep -rnE "SUPABASE_SERVICE_KEY|service_role|RAZORPAY_KEY_SECRET|FAL_KEY|GROQ_API_KEY" js src index.html --include=*.js --include=*.jsx --include=*.html | grep -v "^js/vendor/"; then
+            echo "::error::server-only secret name referenced from browser code"; exit 1
+          fi
+      - name: every CDN script is pinned and has an integrity hash
+        run: |
+          if grep -nE '<script[^>]+src="https://(unpkg|cdn\.jsdelivr|cdnjs)[^>]*>' index.html | grep -v 'integrity="sha384-'; then
+            echo "::error::CDN script without SRI"; exit 1
+          fi
+          if grep -nE '@latest|supabase-js@2/' index.html; then
+            echo "::error::unpinned CDN version"; exit 1
+          fi
+      - name: API handlers never trust a client-sent user id
+        run: |
+          if grep -nE "req\.(body|query)\??\.(userId|user_id)" api/*.js; then
+            echo "::error::handler reads userId from the request; use resolveIdentity()"; exit 1
+          fi

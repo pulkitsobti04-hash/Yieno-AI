@@ -9,6 +9,7 @@
 //   GET  — public, safe-to-expose config for the browser's Supabase client
 //   POST { email, tool? } — joins a gated tool's "notify me" waitlist
 import { applyCors } from './_lib/cors.js';
+import { limited, clientIp } from './_lib/rateLimit.js';
 import { getSupabase } from './_lib/supabase.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -36,6 +37,7 @@ async function handleConfig(req, res) {
 }
 
 async function handleNotifyVideo(req, res) {
+  if (await limited(req, res, `waitlist:${clientIp(req)}`, { windowSeconds: 3600, max: 8 }, 'Too many sign-ups from this connection. Please try again later.')) return;
   const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
   if (!email || email.length > 254 || !EMAIL_RE.test(email)) {
     res.status(400).json({ error: 'A valid email is required' });

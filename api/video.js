@@ -28,6 +28,7 @@
 // never appears in any response. Job creation, billing order, the start-image
 // check and refunds live in api/_lib/videoJobs.js / videoImages.js.
 import { applyCors } from './_lib/cors.js';
+import { limited, clientIp } from './_lib/rateLimit.js';
 import { resolveIdentity } from './_lib/identify.js';
 import { moderatePrompt } from './_lib/moderate.js';
 import { VIDEO_MODELS, VIDEO_SOUND_CREDITS, isVideoMusicEnabled, isVideoModelEnabled } from './_lib/credits.js';
@@ -118,6 +119,7 @@ export default async function handler(req, res) {
     return;
   }
   const { userId } = identity;
+  if (await limited(req, res, `gen:${userId}`, { windowSeconds: 60, max: 20 })) return;
 
   const body = req.body || {};
   if (body.action === 'upload-url') {

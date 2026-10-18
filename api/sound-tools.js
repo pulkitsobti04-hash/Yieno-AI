@@ -15,6 +15,7 @@
 // never trusting a client-sent value, since they're what the flat price is
 // built on.
 import { applyCors } from './_lib/cors.js';
+import { limited, clientIp } from './_lib/rateLimit.js';
 import { resolveIdentity } from './_lib/identify.js';
 import { moderatePrompt } from './_lib/moderate.js';
 import { deductCredits, refundCredits, reserveAudioQuota, releaseAudioQuota, CREDIT_COSTS } from './_lib/credits.js';
@@ -81,6 +82,7 @@ export default async function handler(req, res) {
 
   const identity = await resolveIdentity(req);
   if (!identity) return res.status(401).json({ error: 'Sign in to generate audio.' });
+  if (await limited(req, res, `gen:${identity.userId}`, { windowSeconds: 60, max: 20 })) return;
 
   const { tool } = req.body || {};
   const cfg = TOOLS[tool];

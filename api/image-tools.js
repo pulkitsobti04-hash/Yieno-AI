@@ -24,6 +24,7 @@
 // ALLOWED_TIERS below excludes them for upscale specifically. Every other
 // tool keeps all five.
 import { applyCors } from './_lib/cors.js';
+import { limited, clientIp } from './_lib/rateLimit.js';
 import { resolveIdentity } from './_lib/identify.js';
 import { moderatePrompt, IMAGE_PROMPT_MAX_SERVER } from './_lib/moderate.js';
 import { deductCredits, refundCredits, reserveImageQuota, releaseImageQuota, CREDIT_COSTS } from './_lib/credits.js';
@@ -138,6 +139,7 @@ export default async function handler(req, res) {
 
   const identity = await resolveIdentity(req);
   if (!identity) return res.status(401).json({ error: 'Sign in to transform images.' });
+  if (await limited(req, res, `gen:${identity.userId}`, { windowSeconds: 60, max: 20 })) return;
 
   if (req.body?.action === 'upload-url') {
     const r = await createSignedImageUpload(identity.userId, req.body, { prefix: 'image-input' });

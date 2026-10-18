@@ -14,6 +14,7 @@
 // credits refunded, same as any other generation failure) so a user is
 // never silently charged for a tier they didn't get.
 import { applyCors } from './_lib/cors.js';
+import { limited, clientIp } from './_lib/rateLimit.js';
 import { resolveIdentity } from './_lib/identify.js';
 import { moderatePrompt, IMAGE_PROMPT_MAX_SERVER } from './_lib/moderate.js';
 import { deductCreditsAmount, refundCredits, reserveImageQuota, releaseImageQuota, CREDIT_COSTS } from './_lib/credits.js';
@@ -86,6 +87,7 @@ export default async function handler(req, res) {
     return;
   }
   const { userId } = identity;
+  if (await limited(req, res, `gen:${userId}`, { windowSeconds: 60, max: 20 })) return;
 
   const mod = moderatePrompt(req.body?.prompt, IMAGE_PROMPT_MAX_SERVER);
   if (!mod.ok) {

@@ -5,6 +5,7 @@
 // api/chat.js — POST { messages: [{role, content}, ...] } → streams a Groq
 // chat completion back to the client as SSE. Vercel serverless (Node).
 import { applyCors } from './_lib/cors.js';
+import { limited, clientIp } from './_lib/rateLimit.js';
 import { resolveIdentity } from './_lib/identify.js';
 import { streamChat } from './_lib/groq.js';
 import { reserveChatQuota, releaseChatQuota } from './_lib/credits.js';
@@ -25,6 +26,7 @@ export default async function handler(req, res) {
     return;
   }
   const { userId } = identity;
+  if (await limited(req, res, `chat:${userId}`, { windowSeconds: 60, max: 20 })) return;
 
   const messages = req.body?.messages;
   if (!Array.isArray(messages) || !messages.length) {
