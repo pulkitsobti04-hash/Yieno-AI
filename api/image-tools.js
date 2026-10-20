@@ -35,6 +35,7 @@ import { checkInputImage } from './_lib/videoImages.js';
 import { inspectImage } from './_lib/imageInfo.js';
 import { createSignedImageUpload } from './_lib/signedUploads.js';
 import { getSupabase } from './_lib/supabase.js';
+import { FLUX_EDIT_MAX_INPUT_PIXELS } from './_lib/falCosts.js';
 import { publicErrorMessage } from './_lib/publicError.js';
 
 const EDIT_TIERS = {
@@ -59,10 +60,10 @@ function allowedTiersFor(tool) {
 // api/_lib/credits.js — everything else is flat across all six tools.
 function creditTypeFor(tool, quality) {
   if (quality === 'standard') return tool;
-  if (quality === 'premium') return tool === 'upscale' ? 'imagePremium' : 'editPremium';
-  if (quality === 'sharp') return 'imageSharp';
-  if (quality === 'creative') return 'imageCreative';
-  if (quality === 'studio') return 'imageStudio';
+  if (quality === 'premium') return tool === 'upscale' ? 'upscalePremium' : 'editPremium';
+  if (quality === 'sharp') return 'editSharp';
+  if (quality === 'creative') return 'editCreative';
+  if (quality === 'studio') return 'editStudio';
   return null;
 }
 
@@ -160,6 +161,7 @@ export default async function handler(req, res) {
   // Checked before quota/credits so a rejected URL never costs anything. The
   // edit provider fetches this URL server-side, so it must be provably the
   // caller's own file — see isOwnedStorageUrl().
+  let checkedDims = null;
   if (hasUrl && !isOwnedStorageUrl(sourceImageUrl, identity.userId)) {
     return res.status(400).json({ error: "That image can't be used as a source." });
   }
@@ -168,11 +170,28 @@ export default async function handler(req, res) {
   if (hasUrl) {
     const checked = await checkInputImage(sourceImageUrl, identity.userId, {}, { maxBytes: EDIT_SOURCE_MAX_BYTES });
     if (!checked.ok) return res.status(checked.httpStatus).json({ error: checked.error });
+    checkedDims = { width: checked.width, height: checked.height };
   }
 
   // Checked before the prompt goes to Groq (expandEditPrompt) or costs anything.
   if (typeof prompt === 'string' && prompt.trim().length > IMAGE_PROMPT_MAX_SERVER) {
     return res.status(400).json({ error: `Prompt too long (max ${IMAGE_PROMPT_MAX_SERVER} characters).` });
+  }
+
+  // Studio Pro bills the INPUT megapixels too, and its price assumes a source of at most 4 MP
+  // (api/_lib/falCosts.js). Judge the real pixels, before quota or credits, so a refusal costs nothing.
+  if (req.body?.quality === 'studio') {
+    let px = null;
+    if (hasUrl) {
+      // checkInputImage() ran above and has the real size; re-read it here without a second download.
+      px = checkedDims ? checkedDims.width * checkedDims.height : null;
+    } else if (hasB64) {
+      const info = inspectImage(Buffer.from(imageB64.includes(',') ? imageB64.split(',')[1] : imageB64, 'base64'));
+      px = info ? info.width * info.height : null;
+    }
+    if (px != null && px > FLUX_EDIT_MAX_INPUT_PIXELS) {
+      return res.status(400).json({ error: 'That photo is too large for this quality (about 4 megapixels, e.g. 2048×2048, at most). Pick another quality or use a smaller photo.' });
+    }
   }
 
   const qualityKey = req.body?.quality || 'standard';

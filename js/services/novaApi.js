@@ -240,7 +240,8 @@ export async function getSoundToolPricing(tool) {
   const res = await fetch(`/api/sound-tools?tool=${encodeURIComponent(tool)}`);
   if (!res.ok) throw new Error(`Could not load pricing (${res.status})`);
   const data = await res.json();
-  return data.pricing || {};
+  // Text to Speech is priced per character: the server also sends its stars-per-1,000-characters rate.
+  return { ...(data.pricing || {}), ...(typeof data.perThousandChars === 'number' ? { perThousandChars: data.perThousandChars } : {}) };
 }
 
 /**

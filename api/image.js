@@ -18,6 +18,7 @@ import { limited, clientIp } from './_lib/rateLimit.js';
 import { resolveIdentity } from './_lib/identify.js';
 import { moderatePrompt, IMAGE_PROMPT_MAX_SERVER } from './_lib/moderate.js';
 import { deductCreditsAmount, refundCredits, reserveImageQuota, releaseImageQuota, CREDIT_COSTS } from './_lib/credits.js';
+import { imageGenerateStars } from './_lib/falCosts.js';
 import { generateNanoBananaImage, generateGptImage, generateGrokImage, generateFluxImage } from './_lib/falai.js';
 import { enhanceGenerationPrompt } from './_lib/groq.js';
 import { rehostFalResult } from './_lib/storage.js';
@@ -32,30 +33,58 @@ const QUALITY_TIERS = {
   studio:   { creditType: 'imageStudio', generate: (a) => generateFluxImage(a) },
 };
 
-// ── Output resolution ───────────────────────────────────────────────────
+// ── Output resolution ───────────────────────────────────────────────────────────────
 // The "2K / 4K" buttons. A resolution is only real for the models whose API takes one: the two
 // Nano Banana tiers. GPT Image, FLUX and Grok have fixed output sizes here, so for them the
-// request's resolution is ignored and costs nothing extra. Credits: 2K is the model's base price,
-// 4K is +1 on top of it. "8K" is NOT offered: no model wired here produces it (the old code
-// quietly sent it to the provider as 4K while the screen promised +2 credits for 8K).
-export const IMAGE_RESOLUTION_EXTRA = { '1K': 0, '2K': 0, '4K': 1 };
+// request's resolution is ignored and costs nothing extra. Each resolution is priced from that
+// model's REAL fal cost (api/_lib/falCosts.js) — there is no flat "+1 for 4K" any more.
+// "8K" is NOT offered: no model wired here produces it.
+export const IMAGE_RESOLUTIONS = ['1K', '2K', '4K'];
 export const IMAGE_RESOLUTION_QUALITIES = ['standard', 'premium'];
+const UI_RESOLUTIONS = ['2K', '4K']; // what the studio offers; 2K is its default
 
 /**
  * What a request costs and what the provider is asked for.
- * @returns {{ ok: true, creditType: string, extra: number, providerResolution: string|null } | { ok: false, error: string }}
+ * `stars` is the exact charge. `extra` = stars minus the tier's CREDIT_COSTS entry (kept so older callers
+ * that add `extra` to CREDIT_COSTS[creditType] still get the right total).
+ * @returns {{ ok: true, creditType: string, stars: number, extra: number, providerResolution: string|null } | { ok: false, error: string }}
  */
 export function resolveImageCharge(qualityKey, requestedResolution) {
   const tier = QUALITY_TIERS[qualityKey];
   if (!tier) return { ok: false, error: `Unknown quality "${qualityKey}".` };
   const supported = IMAGE_RESOLUTION_QUALITIES.includes(qualityKey);
   if (requestedResolution === '8K') return { ok: false, error: '8K is not available. Choose 2K or 4K.' };
-  if (requestedResolution != null && requestedResolution !== '' && !(requestedResolution in IMAGE_RESOLUTION_EXTRA)) {
+  if (requestedResolution != null && requestedResolution !== '' && !IMAGE_RESOLUTIONS.includes(requestedResolution)) {
     return { ok: false, error: 'Unknown resolution. Choose 2K or 4K.' };
   }
-  if (!supported) return { ok: true, creditType: tier.creditType, extra: 0, providerResolution: null };
-  const res = requestedResolution || '1K';
-  return { ok: true, creditType: tier.creditType, extra: IMAGE_RESOLUTION_EXTRA[res], providerResolution: res };
+  const res = supported ? (requestedResolution || '1K') : null;
+  const stars = imageGenerateStars(qualityKey, res || '1K');
+  return { ok: true, creditType: tier.creditType, stars, extra: stars - (CREDIT_COSTS[tier.creditType] ?? stars), providerResolution: res };
+}
+
+/** The finished image price table the studio reads (GET /api/image). */
+export function imagePricingTable() {
+  const pricing = {};
+  const byQuality = {};
+  for (const quality of Object.keys(QUALITY_TIERS)) {
+    if (IMAGE_RESOLUTION_QUALITIES.includes(quality)) {
+      byQuality[quality] = Object.fromEntries(UI_RESOLUTIONS.map((r) => [r, imageGenerateStars(quality, r)]));
+      pricing[quality] = byQuality[quality]['2K']; // the studio's default resolution
+    } else {
+      pricing[quality] = imageGenerateStars(quality);
+    }
+  }
+  const extraByQuality = Object.fromEntries(Object.entries(byQuality).map(([q, t]) => [q, Object.fromEntries(UI_RESOLUTIONS.map((r) => [r, t[r] - t['2K']]))]));
+  return {
+    pricing,
+    resolution: {
+      tiers: UI_RESOLUTIONS,
+      prices: byQuality,          // finished stars per quality per resolution
+      extraByQuality,             // relative to `pricing` (the 2K default)
+      extra: extraByQuality.standard, // older clients: the standard tier's extras
+      supportedQualities: IMAGE_RESOLUTION_QUALITIES,
+    },
+  };
 }
 
 export default async function handler(req, res) {
@@ -66,13 +95,7 @@ export default async function handler(req, res) {
   // so the Create Image selector UI can never drift from what's actually
   // charged. No auth needed: it's pricing, not user data.
   if (req.method === 'GET') {
-    const pricing = Object.fromEntries(
-      Object.entries(QUALITY_TIERS).map(([tier, { creditType }]) => [tier, CREDIT_COSTS[creditType]])
-    );
-    res.status(200).json({
-      pricing,
-      resolution: { tiers: ['2K', '4K'], extra: { '2K': 0, '4K': 1 }, supportedQualities: IMAGE_RESOLUTION_QUALITIES },
-    });
+    res.status(200).json(imagePricingTable());
     return;
   }
 
@@ -123,7 +146,7 @@ export default async function handler(req, res) {
 
   let deducted;
   try {
-    deducted = await deductCreditsAmount(userId, (CREDIT_COSTS[charge.creditType] ?? 1) + charge.extra, charge.creditType);
+    deducted = await deductCreditsAmount(userId, charge.stars, charge.creditType);
   } catch (err) {
     await releaseImageQuota(userId);
     res.status(503).json({ error: 'Credits system unavailable' });

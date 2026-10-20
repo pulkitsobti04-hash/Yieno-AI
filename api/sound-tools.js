@@ -18,14 +18,13 @@ import { applyCors } from './_lib/cors.js';
 import { limited, clientIp } from './_lib/rateLimit.js';
 import { resolveIdentity } from './_lib/identify.js';
 import { moderatePrompt } from './_lib/moderate.js';
-import { deductCredits, refundCredits, reserveAudioQuota, releaseAudioQuota, CREDIT_COSTS } from './_lib/credits.js';
+import { deductCreditsAmount, refundCredits, reserveAudioQuota, releaseAudioQuota, CREDIT_COSTS } from './_lib/credits.js';
+import { ttsStars, soundEffectsStars, TTS_CHAR_CAP, SFX_DURATION_CAP, starsForUsd, SOUND_COSTS } from './_lib/falCosts.js';
 import { generateElevenLabsTTS, generateElevenLabsSoundEffects } from './_lib/falai.js';
 import { rehostFalResult } from './_lib/storage.js';
 import { getSupabase } from './_lib/supabase.js';
 import { publicErrorMessage } from './_lib/publicError.js';
 
-const TTS_CHAR_CAP = 500;
-const SFX_DURATION_CAP = 10; // seconds
 
 // Confirmed preset voices on ElevenLabs Eleven v3's fal.ai OpenAPI spec.
 // "Rachel" is the model's own default.
@@ -38,6 +37,16 @@ const TTS_VOICES = [
 const TOOLS = {
   textToSpeech: {
     creditType: 'textToSpeech',
+    // Priced per character: stars per 1K characters, rounded up, minimum 1 (api/_lib/falCosts.js).
+    // Computed from the real text BEFORE anything is charged, so the charge is exactly what the page showed.
+    cost(body) {
+      const mod = moderatePrompt(body?.text);
+      if (!mod.ok) return { ok: false, status: 400, error: mod.error };
+      if (mod.prompt.length > TTS_CHAR_CAP) {
+        return { ok: false, status: 400, error: `Text is too long (max ${TTS_CHAR_CAP} characters per generation). Split it into multiple generations.` };
+      }
+      return { ok: true, amount: ttsStars(mod.prompt.length) };
+    },
     async generate(body) {
       const mod = moderatePrompt(body?.text);
       if (!mod.ok) throw { status: 400, error: mod.error };
@@ -51,6 +60,12 @@ const TOOLS = {
   },
   soundEffects: {
     creditType: 'soundEffects',
+    cost(body) {
+      const mod = moderatePrompt(body?.text);
+      if (!mod.ok) return { ok: false, status: 400, error: mod.error };
+      const seconds = Math.min(Math.max(Number(body?.durationSeconds) || SFX_DURATION_CAP, 0.5), SFX_DURATION_CAP);
+      return { ok: true, amount: soundEffectsStars(seconds) };
+    },
     async generate(body) {
       const mod = moderatePrompt(body?.text);
       if (!mod.ok) throw { status: 400, error: mod.error };
@@ -75,7 +90,13 @@ export default async function handler(req, res) {
     if (!tool || !TOOLS[tool]) {
       return res.status(400).json({ error: 'A valid ?tool= is required.' });
     }
-    return res.status(200).json({ pricing: { standard: CREDIT_COSTS[TOOLS[tool].creditType] } });
+    const body = { pricing: { standard: CREDIT_COSTS[TOOLS[tool].creditType] } };
+    if (tool === 'textToSpeech') {
+      // `standard` is the price at the character cap; the page shows the live price as the user types.
+      body.perThousandChars = starsForUsd(SOUND_COSTS.textToSpeech.usdPerThousandChars);
+      body.maxChars = TTS_CHAR_CAP;
+    }
+    return res.status(200).json(body);
   }
 
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
@@ -88,10 +109,13 @@ export default async function handler(req, res) {
   const cfg = TOOLS[tool];
   if (!cfg) return res.status(400).json({ error: 'A valid tool is required.' });
 
+  const priced = cfg.cost(req.body);
+  if (!priced.ok) return res.status(priced.status).json({ error: priced.error });
+
   const quota = await reserveAudioQuota(identity.userId);
   if (quota.result !== 'OK') return res.status(429).json({ error: 'Generation capacity is unavailable. Please try again later.' });
 
-  const charge = await deductCredits(identity.userId, cfg.creditType);
+  const charge = await deductCreditsAmount(identity.userId, priced.amount, cfg.creditType);
   if (!charge.success) {
     await releaseAudioQuota(identity.userId);
     return res.status(402).json({ error: `Not enough credits (${charge.amount || 1} required for ${tool})` });

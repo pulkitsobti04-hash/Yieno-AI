@@ -12,19 +12,18 @@
 // Nothing here is shown to a user: the browser gets publicVideoTool() — labels, options and a
 // finished price table — and never an endpoint.
 //
-// PRICING. Every tool is billed by the provider per second of video, so credits are too:
+// PRICING. Every tool is billed by the provider per second of video, so stars are too:
 //
-//     credits = ceil( providerUSDperSecond × seconds × 88 ₹/$  ÷  (₹4 per credit × (1 − 30%)) )
+//     stars = ceil(fal USD per second / 0.02) x clip seconds (rounded up)
 //
-// i.e. the price is set so that, at the lowest pack rate (₹4 per credit on the Mega pack), at least
-// 30% of what the user pays is margin. `seconds` is the clip's real length read from the uploaded
-// file on the server (api/_lib/videoMedia.js), rounded up, never a number the browser sends.
-// To change the policy change TOOL_PRICING below; to change one tool's cost change its usdPerSecond.
+// The per-second prices (and the page each came from) live in api/_lib/falCosts.js, the single source of
+// truth for every star price. `seconds` is the clip's real length read from the uploaded file on the
+// server (api/_lib/videoMedia.js), rounded up, never a number the browser sends.
 import { TOOL_MIN_SECONDS, TOOL_MAX_SECONDS } from './videoMedia.js';
+import { VIDEO_TOOL_COSTS, toolStars } from './falCosts.js';
 
-export const TOOL_PRICING = { usdToInr: 88, creditInr: 4, minMargin: 0.30 };
-
-const creditsFor = (usd) => Math.ceil((usd * TOOL_PRICING.usdToInr) / (TOOL_PRICING.creditInr * (1 - TOOL_PRICING.minMargin)) - 1e-9);
+// Money assumptions the margin checks use: ₹ per USD incl. forex fee, ₹ per star on the cheapest pack, minimum margin.
+export const TOOL_PRICING = { usdToInr: 100, creditInr: 4, minMargin: 0.30 };
 
 export const VIDEO_TOOLS = {
   // decart/lucy-edit/pro — "$0.15 per video second for 720p, $0.10 per video second for 480p".
@@ -37,7 +36,6 @@ export const VIDEO_TOOLS = {
     prompt: 'required',
     resolutions: ['480p', '720p'], defaultResolution: '720p',
     options: {},
-    usdPerSecond: ({ resolution }) => ({ '480p': 0.10, '720p': 0.15 })[resolution],
     input: ({ prompt, videoUrl, resolution }) => ({ prompt, video_url: videoUrl, resolution, enhance_prompt: true, sync_mode: false }),
   },
 
@@ -55,7 +53,6 @@ export const VIDEO_TOOLS = {
       keepSound: { values: [true, false], default: true },
     },
     maxSecondsFor: ({ orientation }) => (orientation === 'image' ? 10 : TOOL_MAX_SECONDS),
-    usdPerSecond: () => 0.07,
     input: ({ prompt, videoUrl, imageUrl, orientation, keepSound }) => ({
       ...(prompt ? { prompt } : {}),
       image_url: imageUrl, video_url: videoUrl,
@@ -75,7 +72,6 @@ export const VIDEO_TOOLS = {
       quality: { values: ['standard', 'pro'], default: 'standard' },
       syncMode: { values: ['cut_off', 'loop', 'bounce'], default: 'cut_off' },
     },
-    usdPerSecond: ({ quality }) => (quality === 'pro' ? 5 / 60 : 3 / 60),
     input: ({ videoUrl, audioUrl, quality, syncMode }) => ({
       model: quality === 'pro' ? 'lipsync-2-pro' : 'lipsync-2',
       video_url: videoUrl, audio_url: audioUrl, sync_mode: syncMode,
@@ -92,7 +88,6 @@ export const VIDEO_TOOLS = {
     prompt: 'none',
     resolutions: ['480P', '768P', '1080P'], defaultResolution: '768P',
     options: {},
-    usdPerSecond: ({ resolution }) => ({ '480P': 0.05, '768P': 0.08, '1080P': 0.16 })[resolution],
     input: ({ videoUrl, referenceImageUrl, resolution }) => ({
       video_url: videoUrl, reference_image_url: referenceImageUrl,
       resolution, aspect_ratio: 'adaptive', enable_safety_checker: true,
@@ -133,9 +128,7 @@ export function toolCredits(id, seconds, rawOptions = {}) {
   const t = VIDEO_TOOLS[id];
   const o = normalizeToolOptions(id, rawOptions);
   if (!t || !o || !Number.isFinite(seconds) || seconds < TOOL_MIN_SECONDS || seconds > TOOL_MAX_SECONDS) return null;
-  const rate = t.usdPerSecond(o);
-  if (!(rate > 0)) return null;
-  return creditsFor(rate * Math.ceil(seconds - 1e-6));
+  return toolStars(id, Math.ceil(seconds - 1e-6), o);
 }
 
 /** "<seconds>|<resolution or ->|<quality or ->" -> credits, for every option the tool offers. */

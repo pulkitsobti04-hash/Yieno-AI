@@ -17,7 +17,7 @@ import { makeDb } from './fake-generations-db.mjs';
 
 function makeDeps(over = {}) {
   const db = makeDb();
-  const ledger = { balance: 100, refunds: [], deductions: [] };
+  const ledger = { balance: 1000, refunds: [], deductions: [] }; // roomy: star prices follow the real fal cost now
   const calls = { video: 0, sound: 0, music: 0, merge: 0, lastEndpoint: null, lastInput: null };
   const files = new Map(); // storage path -> Buffer (stand-in for the `generations` bucket)
   const deps = {
@@ -74,7 +74,7 @@ console.log('\n=== 1. Kling (toggle) with audio ===');
   const { deps, ledger, calls } = makeDeps();
   const s = await startVideo({ ...base, model: 'kling-3-standard', withAudio: true }, deps);
   const r = await runToEnd(await fetchRow(deps, s.generationId), deps);
-  check('kling+audio: complete, audio=included, 18 credits, 1 fal call', s.ok && r.status === 'complete' && r.audio === 'included' && ledger.deductions[0].amount === 18 && calls.video === 1 && calls.sound === 0);
+  check('kling+audio: complete, audio=included, 35 credits (7 stars/s x 5 s), 1 fal call', s.ok && r.status === 'complete' && r.audio === 'included' && ledger.deductions[0].amount === 35 && calls.video === 1 && calls.sound === 0);
 }
 
 console.log('\n=== 2. Seedance 2.0 (always) without audio ===');
@@ -82,7 +82,7 @@ console.log('\n=== 2. Seedance 2.0 (always) without audio ===');
   const { deps, ledger } = makeDeps();
   const s = await startVideo({ ...base, model: 'seedance-2', withAudio: false }, deps);
   const r = await runToEnd(await fetchRow(deps, s.generationId), deps);
-  check('seedance no-audio: complete, muted player, same 40 credits', r.status === 'complete' && r.muted === true && r.audio === 'included' && ledger.deductions[0].amount === 40);
+  check('seedance no-audio: complete, muted player, same 64 credits', r.status === 'complete' && r.muted === true && r.audio === 'included' && ledger.deductions[0].amount === 64);
 }
 
 console.log('\n=== 3. Wan 3 (sound-feature) + Sound Effects ===');
@@ -90,7 +90,7 @@ console.log('\n=== 3. Wan 3 (sound-feature) + Sound Effects ===');
   const { deps, ledger, calls } = makeDeps();
   const s = await startVideo({ ...base, model: 'wan-3', withAudio: true, soundType: 'effects', soundPrompt: 'soft wind over mountains' }, deps);
   const r = await runToEnd(await fetchRow(deps, s.generationId), deps);
-  check('wan+effects: video→sound→merge→complete, audio=added, 8 credits', r.status === 'complete' && r.audio === 'added' && ledger.deductions[0].amount === 8 && calls.video === 1 && calls.sound === 1 && calls.merge === 1 && ledger.refunds.length === 0);
+  check('wan+effects: video→sound→merge→complete, audio=added, 17 credits (15 + 2 sound)', r.status === 'complete' && r.audio === 'added' && ledger.deductions[0].amount === 17 && calls.video === 1 && calls.sound === 1 && calls.merge === 1 && ledger.refunds.length === 0);
 }
 
 console.log('\n=== 4. MiniMax H3 + Music ===');
@@ -98,7 +98,7 @@ console.log('\n=== 4. MiniMax H3 + Music ===');
   const { deps, ledger, calls } = makeDeps();
   const s = await startVideo({ ...base, model: 'minimax-h3', withAudio: true, soundType: 'music', soundPrompt: 'calm ambient pads' }, deps);
   const r = await runToEnd(await fetchRow(deps, s.generationId), deps);
-  check('minimax+music: audio=added, 9 credits, music submitted not SFX', r.audio === 'added' && ledger.deductions[0].amount === 9 && calls.music === 1 && calls.sound === 0);
+  check('minimax+music: audio=added, 17 credits (15 + 2 music), music submitted not SFX', r.audio === 'added' && ledger.deductions[0].amount === 17 && calls.music === 1 && calls.sound === 0);
 }
 
 console.log('\n=== 5. Sound-feature model WITHOUT audio ===');
@@ -106,7 +106,7 @@ console.log('\n=== 5. Sound-feature model WITHOUT audio ===');
   const { deps, ledger, calls } = makeDeps();
   const s = await startVideo({ ...base, model: 'wan-3', withAudio: false }, deps);
   const r = await runToEnd(await fetchRow(deps, s.generationId), deps);
-  check('wan no-audio: 7 credits, no sound/merge calls, audio=none', r.audio === 'none' && ledger.deductions[0].amount === 7 && calls.sound === 0 && calls.merge === 0);
+  check('wan no-audio: 15 credits, no sound/merge calls, audio=none', r.audio === 'none' && ledger.deductions[0].amount === 15 && calls.sound === 0 && calls.merge === 0);
 }
 
 console.log('\n=== 6. Sound step fails → silent video delivered, only sound credits refunded ===');
@@ -114,7 +114,7 @@ console.log('\n=== 6. Sound step fails → silent video delivered, only sound cr
   const { deps, ledger } = makeDeps({ startSound: async () => { throw new Error('boom'); } });
   const s = await startVideo({ ...base, model: 'wan-3', withAudio: true, soundType: 'effects' }, deps);
   const r = await runToEnd(await fetchRow(deps, s.generationId), deps);
-  check('sound fail: complete, audio=failed + audioError, refund exactly 1', r.status === 'complete' && r.audio === 'failed' && !!r.audioError && ledger.refunds.length === 1 && ledger.refunds[0] === 1);
+  check('sound fail: complete, audio=failed + audioError, refund exactly 2 (the sound add-on)', r.status === 'complete' && r.audio === 'failed' && !!r.audioError && ledger.refunds.length === 1 && ledger.refunds[0] === 2);
 }
 
 console.log('\n=== 7. Merge step fails → silent video delivered, only sound credits refunded ===');
@@ -134,7 +134,7 @@ console.log('\n=== 8. Video step fails → failed + FULL refund ===');
   const { deps, ledger } = makeDeps({ checkVideo: async () => ({ state: 'failed', error: new Error('model crashed') }) });
   const s = await startVideo({ ...base, model: 'kling-3-standard', withAudio: true }, deps);
   const r = await runToEnd(await fetchRow(deps, s.generationId), deps);
-  check('video fail: status failed, full 18 refunded, balance restored', r.status === 'failed' && ledger.refunds[0] === 18 && ledger.balance === 100);
+  check('video fail: status failed, full 35 refunded, balance restored', r.status === 'failed' && ledger.refunds[0] === 35 && ledger.balance === 1000);
   const r2 = await settleVideo(await fetchRow(deps, s.generationId), deps);
   check('settling a failed job again does not refund twice', r2.status === 'failed' && ledger.refunds.length === 1);
 }
@@ -143,7 +143,7 @@ console.log('\n=== 9. fal submit fails on start → full refund, row failed ==='
 {
   const { deps, ledger, db } = makeDeps({ startVideo: async () => { throw new Error('fal 500'); } });
   const s = await startVideo({ ...base, model: 'seedance-2-5' }, deps);
-  check('submit fail: 502, 70 deducted then 70 refunded, row failed', !s.ok && s.httpStatus === 502 && ledger.refunds[0] === 70 && ledger.balance === 100 && db.rows[0].status === 'failed');
+  check('submit fail: 502, 120 deducted then 120 refunded, row failed', !s.ok && s.httpStatus === 502 && ledger.refunds[0] === 120 && ledger.balance === 1000 && db.rows[0].status === 'failed');
 }
 
 console.log('\n=== 10. Not enough credits → no fal call, row failed ===');
@@ -171,7 +171,7 @@ console.log('\n=== 12. Orphan: deduct ok but never reached fal; swept when stale
   const row = await fetchRow(deps, s.generationId);
   db.rows[0].provider_job.handle = null; db.rows[0].provider_job.stage = 'starting';
   const r = await settleVideo({ ...row, provider_job: db.rows[0].provider_job }, { ...deps, now: () => Date.now() + 25 * 60 * 1000 });
-  check('stale handle-less job: failed + full refund', r.status === 'failed' && ledger.refunds[0] === 12);
+  check('stale handle-less job: failed + full refund', r.status === 'failed' && ledger.refunds[0] === 25);
 }
 
 console.log('\n=== 13. Invalid input ===');
@@ -219,16 +219,16 @@ console.log('\n=== 17. Per-model kill switch (VIDEO_DISABLED_MODELS) ===');
 // ── Part A/E additions: options + pricing ───────────────────────────────
 console.log('\n=== 18. Default prices are exactly the approved ones; other options scale from them ===');
 {
-  const approved = { 'minimax-h3': [7, 8], 'wan-3': [7, 8], 'kling-3-standard': [12, 18], 'veo-3-1': [22, 40], 'seedance-2': [40, 40], 'seedance-2-5': [70, 70], 'grok-imagine': [9, 9] };
+  const approved = { 'minimax-h3': [15, 17], 'wan-3': [15, 17], 'kling-3-standard': [25, 35], 'veo-3-1': [40, 80], 'seedance-2': [64, 64], 'seedance-2-5': [120, 120], 'grok-imagine': [15, 15] };
   const ok = Object.entries(approved).every(([id, [n, w]]) => videoCreditBreakdown(id, { withAudio: false }).total === n && videoCreditBreakdown(id, { withAudio: true }).total === w);
-  check('7 models: default duration/resolution credits unchanged (7/8, 7/8, 12/18, 22/40, 40, 70, 9)', ok);
-  check('seedance-2 10s 1080p = 225 (cost ratio 5.625 x 40); kling 10s = 24/36; veo 8s = 44/80',
-    videoCreditBreakdown('seedance-2', { duration: 10, resolution: '1080p' }).total === 225
-    && videoCreditBreakdown('kling-3-standard', { duration: 10 }).total === 24 && videoCreditBreakdown('kling-3-standard', { duration: 10, withAudio: true }).total === 36
-    && videoCreditBreakdown('veo-3-1', { duration: 8 }).total === 44 && videoCreditBreakdown('veo-3-1', { duration: 8, withAudio: true }).total === 80);
-  check('sound-feature: audio adds exactly +1 on any option (wan 720p 14 -> 15; minimax 10s/768P 17 -> 18)',
-    videoCreditBreakdown('wan-3', { resolution: '720p' }).total === 14 && videoCreditBreakdown('wan-3', { resolution: '720p', withAudio: true }).total === 15
-    && videoCreditBreakdown('minimax-h3', { duration: 10, resolution: '768P' }).total === 17 && videoCreditBreakdown('minimax-h3', { duration: 10, resolution: '768P', withAudio: true }).total === 18);
+  check('7 models: default prices follow stars/s = ceil(fal $/s / 0.02) x seconds (15/17, 15/17, 25/35, 40/80, 64, 120, 15)', ok);
+  check('seedance-2 10s 1080p = 350 (35 stars/s x 10); kling 10s = 50/70; veo 8s = 80/160',
+    videoCreditBreakdown('seedance-2', { duration: 10, resolution: '1080p' }).total === 350
+    && videoCreditBreakdown('kling-3-standard', { duration: 10 }).total === 50 && videoCreditBreakdown('kling-3-standard', { duration: 10, withAudio: true }).total === 70
+    && videoCreditBreakdown('veo-3-1', { duration: 8 }).total === 80 && videoCreditBreakdown('veo-3-1', { duration: 8, withAudio: true }).total === 160);
+  check('sound-feature: audio adds exactly +2 on any option (wan 720p 25 -> 27; minimax 10s/768P 30 -> 32)',
+    videoCreditBreakdown('wan-3', { resolution: '720p' }).total === 25 && videoCreditBreakdown('wan-3', { resolution: '720p', withAudio: true }).total === 27
+    && videoCreditBreakdown('minimax-h3', { duration: 10, resolution: '768P' }).total === 30 && videoCreditBreakdown('minimax-h3', { duration: 10, resolution: '768P', withAudio: true }).total === 32);
   check('image mode prices equal text mode for every model (priceRatio 1.00)',
     Object.keys(VIDEO_MODELS).every((id) => JSON.stringify(videoPriceTable(id, 'text')) === JSON.stringify(videoPriceTable(id, 'image'))));
   check('invalid options have no price (null): veo 5s, kling with a resolution, grok 8s',
@@ -239,7 +239,7 @@ console.log('\n=== 19. Text mode honours the chosen duration + resolution ===');
 {
   const { deps, ledger, calls } = makeDeps();
   const s = await startVideo({ ...base, model: 'seedance-2-5', duration: 8, resolution: '480p' }, deps);
-  check('seedance-2-5 8s 480p: charged 53, payload carries duration "8" + resolution 480p', s.ok && ledger.deductions[0].amount === 53 && calls.lastInput.duration === '8' && calls.lastInput.resolution === '480p' && calls.lastEndpoint === 'bytedance/seedance-2.5/text-to-video');
+  check('seedance-2-5 8s 480p: charged 96, payload carries duration "8" + resolution 480p', s.ok && ledger.deductions[0].amount === 96 && calls.lastInput.duration === '8' && calls.lastInput.resolution === '480p' && calls.lastEndpoint === 'bytedance/seedance-2.5/text-to-video');
   const bad1 = await startVideo({ ...base, model: 'veo-3-1', duration: 5 }, deps);
   const bad2 = await startVideo({ ...base, model: 'kling-3-standard', resolution: '1080p' }, deps);
   const bad3 = await startVideo({ ...base, model: 'wan-3', aspectRatio: '1:1' }, deps);
@@ -268,8 +268,8 @@ console.log('\n=== 21. Image to video: uploaded image, happy path ===');
   const url = putFile(files, U, 'video-input-abc123-1760000000000.png', pngOf(1280, 720));
   const s = await startVideo({ userId: U, prompt: 'the clouds slowly move', mode: 'image', model: 'seedance-2', imageUrl: url, duration: 4 }, deps);
   const r = await runToEnd(await fetchRow(deps, s.generationId), deps);
-  check('upload: image endpoint + image_url in payload, 40 credits, completes, result reports mode=image',
-    s.ok && calls.lastEndpoint === 'bytedance/seedance-2.0/image-to-video' && calls.lastInput.image_url === url && ledger.deductions[0].amount === 40 && r.status === 'complete' && r.mode === 'image' && r.model === 'seedance-2');
+  check('upload: image endpoint + image_url in payload, 64 credits, completes, result reports mode=image',
+    s.ok && calls.lastEndpoint === 'bytedance/seedance-2.0/image-to-video' && calls.lastInput.image_url === url && ledger.deductions[0].amount === 64 && r.status === 'complete' && r.mode === 'image' && r.model === 'seedance-2');
   check('i2v row stores the mode and start image; no aspect ratio sent for image mode', db.rows[0].provider_job.mode === 'image' && db.rows[0].provider_job.imageUrl === url && calls.lastInput.aspect_ratio === 'auto');
 }
 
@@ -278,8 +278,8 @@ console.log('\n=== 22. Image to video: library image (own earlier result) ===');
   const { deps, ledger, calls, files } = makeDeps();
   const url = putFile(files, U, 'image-1759999999999.png', pngOf(1024, 1024));
   const s = await startVideo({ userId: U, prompt: 'zoom slowly in', mode: 'image', model: 'kling-3-standard', imageUrl: url, withAudio: true }, deps);
-  check('library image accepted; kling i2v with audio: start_image_url + generate_audio, 18 credits',
-    s.ok && calls.lastEndpoint === 'fal-ai/kling-video/v3/standard/image-to-video' && calls.lastInput.start_image_url === url && calls.lastInput.generate_audio === true && ledger.deductions[0].amount === 18);
+  check('library image accepted; kling i2v with audio: start_image_url + generate_audio, 35 credits',
+    s.ok && calls.lastEndpoint === 'fal-ai/kling-video/v3/standard/image-to-video' && calls.lastInput.start_image_url === url && calls.lastInput.generate_audio === true && ledger.deductions[0].amount === 35);
 }
 
 console.log('\n=== 23. Image to video: bad inputs stop before anything is created ===');
@@ -322,7 +322,7 @@ console.log('\n=== 24. Image to video: unavailable model, failure refund, double
   const f = makeDeps({ startVideo: async () => { throw new Error('fal 500'); } });
   const url2 = putFile(f.files, U, 'image-1759999999991.png', pngOf(1024, 1024));
   const failed = await startVideo({ userId: U, prompt: 'x', mode: 'image', model: 'grok-imagine', imageUrl: url2 }, f.deps);
-  check('fal failure on an image job: 502, charged 9 then refunded 9, row failed', !failed.ok && failed.httpStatus === 502 && f.ledger.refunds[0] === 9 && f.ledger.balance === 100 && f.db.rows[0].status === 'failed');
+  check('fal failure on an image job: 502, charged 15 then refunded 15, row failed', !failed.ok && failed.httpStatus === 502 && f.ledger.refunds[0] === 15 && f.ledger.balance === 1000 && f.db.rows[0].status === 'failed');
 
   const g = makeDeps();
   const url3 = putFile(g.files, U, 'image-1759999999992.png', pngOf(1024, 1024));
@@ -337,7 +337,7 @@ console.log('\n=== 25. Image to video: sound-feature model with sound effects (3
   const url = putFile(files, U, 'video-input-w1-5.webp', webpX(1200, 800));
   const s = await startVideo({ userId: U, prompt: 'waves roll in', mode: 'image', model: 'wan-3', imageUrl: url, withAudio: true, soundPrompt: 'gentle surf' }, deps);
   const r = await runToEnd(await fetchRow(deps, s.generationId), deps);
-  check('wan image mode + sound effects: video -> sound -> merge -> complete, 8 credits, i2v payload (start_image_url)', r.status === 'complete' && r.audio === 'added' && ledger.deductions[0].amount === 8 && calls.sound === 1 && calls.merge === 1);
+  check('wan image mode + sound effects: video -> sound -> merge -> complete, 17 credits, i2v payload (start_image_url)', r.status === 'complete' && r.audio === 'added' && ledger.deductions[0].amount === 17 && calls.sound === 1 && calls.merge === 1);
 }
 
 
@@ -363,12 +363,12 @@ console.log('\n=== 28. Create Image: resolution rules (what is charged vs. what 
 {
   const { resolveImageCharge } = await import('../api/image.js');
   const std2 = resolveImageCharge('standard', '2K'), std4 = resolveImageCharge('standard', '4K'), pro4 = resolveImageCharge('premium', '4K');
-  check('standard: 2K = base (+0), 4K = +1 credit and the provider is asked for 4K', std2.ok && std2.extra === 0 && std2.providerResolution === '2K' && std4.ok && std4.extra === 1 && std4.providerResolution === '4K');
-  check('premium (Nano Banana Pro) honours resolution the same way', pro4.ok && pro4.extra === 1 && pro4.providerResolution === '4K');
+  check('standard: 2K = 6 stars, 4K = 8 stars (real fal cost $0.12 / $0.16) and the provider is asked for that resolution', std2.ok && std2.stars === 6 && std2.providerResolution === '2K' && std4.ok && std4.stars === 8 && std4.providerResolution === '4K');
+  check('premium (Nano Banana Pro): 2K = 8 stars, 4K = 15 stars (real $0.30), no flat +1', pro4.ok && pro4.stars === 15 && resolveImageCharge('premium', '2K').stars === 8 && pro4.providerResolution === '4K');
   const gpt4 = resolveImageCharge('sharp', '4K'), flux4 = resolveImageCharge('studio', '4K'), grok4 = resolveImageCharge('creative', '4K');
-  check('models with a fixed output size (GPT Image, FLUX, Grok): no extra charge, no resolution sent', [gpt4, flux4, grok4].every((c) => c.ok && c.extra === 0 && c.providerResolution === null));
+  check('models with a fixed output size (GPT Image, FLUX, Grok): one price whatever the resolution, none sent (3 / 3 / 4)', [gpt4, flux4, grok4].every((c) => c.ok && c.extra === 0 && c.providerResolution === null) && gpt4.stars === 3 && flux4.stars === 3 && grok4.stars === 4);
   check('8K is refused (no model produces it); unknown resolutions are refused', resolveImageCharge('standard', '8K').ok === false && resolveImageCharge('standard', '16K').ok === false);
-  check('no resolution given -> legacy 1K, no extra; unknown quality refused', resolveImageCharge('standard', undefined).extra === 0 && resolveImageCharge('standard', undefined).providerResolution === '1K' && resolveImageCharge('nope', '2K').ok === false);
+  check('no resolution given -> 1K price (4 stars), provider asked for 1K; unknown quality refused', resolveImageCharge('standard', undefined).stars === 4 && resolveImageCharge('standard', undefined).providerResolution === '1K' && resolveImageCharge('nope', '2K').ok === false);
 }
 
 console.log('\n=== 29. Edit Image: the text sent to the edit model ===');
@@ -522,8 +522,8 @@ console.log('\n=== 33. Video tools: Edit Video, Motion Sync, Lip Sync, Relight =
     for (const [key, credits] of Object.entries(toolPriceTable(id))) { entries++; worst = Math.min(worst, margin(rates[id](key) * Number(key.split('|')[0]), credits)); }
   }
   check(`every price in every tool's table keeps at least 30% margin at ₹4 per credit (${entries} prices, worst ${(worst * 100).toFixed(1)}%)`, entries > 100 && worst >= 0.30 - 1e-9);
-  check('spot prices: Edit 5 s 720p = 24, Motion 10 s = 22, Lip Sync 10 s = 16 / Pro 10 s = 27, Relight 5 s 768p = 13',
-    toolCredits('edit-video', 5, { resolution: '720p' }) === 24 && toolCredits('motion-sync', 10) === 22 && toolCredits('lip-sync', 10, { quality: 'standard' }) === 16 && toolCredits('lip-sync', 10, { quality: 'pro' }) === 27 && toolCredits('relight', 5, { resolution: '768P' }) === 13);
+  check('spot prices (stars/s x s): Edit 5 s 720p = 40, Motion 10 s = 40, Lip Sync 10 s = 30 / Pro 10 s = 50, Relight 5 s 768p = 20',
+    toolCredits('edit-video', 5, { resolution: '720p' }) === 40 && toolCredits('motion-sync', 10) === 40 && toolCredits('lip-sync', 10, { quality: 'standard' }) === 30 && toolCredits('lip-sync', 10, { quality: 'pro' }) === 50 && toolCredits('relight', 5, { resolution: '768P' }) === 20);
   check('a price needs a valid length and valid options (null otherwise)', toolCredits('relight', 2) === null && toolCredits('relight', 16) === null && toolCredits('relight', 5, { resolution: '2K' }) === null && toolCredits('edit-video', 5, { resolution: '4k' }) === null && toolCredits('nope', 5) === null);
   const pub = JSON.stringify(Object.keys(VIDEO_TOOLS).map(publicVideoTool));
   check("the public tool list carries no endpoint, provider name or per-second rate", !/lucy|decart|kling|minimax|sync-lipsync|fal-ai|usdPerSecond|endpoint|fal\.ai/i.test(pub));
@@ -541,8 +541,8 @@ console.log('\n=== 33. Video tools: Edit Video, Motion Sync, Lip Sync, Relight =
     const t = fresh();
     const v = seed(t, 'tool-video-c-1.mp4', mp4(10)), a = seed(t, 'tool-audio-c-1.wav', wav);
     const r = await startToolJob({ userId: U, tool: 'lip-sync', videoUrl: v, audioUrl: a, options: { quality: 'standard' } }, t.deps);
-    check('Lip Sync: charges 16 credits for a 10 s clip, sends exactly the provider fields, and logs the submit',
-      r.ok && r.credits_deducted === 16 && t.ledger.deductions[0].amount === 16 && t.calls.lastEndpoint === 'fal-ai/sync-lipsync/v2'
+    check('Lip Sync: charges 30 credits for a 10 s clip, sends exactly the provider fields, and logs the submit',
+      r.ok && r.credits_deducted === 30 && t.ledger.deductions[0].amount === 30 && t.calls.lastEndpoint === 'fal-ai/sync-lipsync/v2'
       && t.calls.lastInput.model === 'lipsync-2' && t.calls.lastInput.video_url === v && t.calls.lastInput.audio_url === a && t.calls.lastInput.sync_mode === 'cut_off'
       && infoLines.some((l) => /model=lip-sync step=video/.test(l)));
     const row = t.db.rows[0];
@@ -556,24 +556,24 @@ console.log('\n=== 33. Video tools: Edit Video, Motion Sync, Lip Sync, Relight =
     check('Motion Sync with "match the image" is limited to 10 s of reference video (a 12 s clip is refused, nothing charged)', !bad.ok && bad.httpStatus === 400 && /too long/.test(bad.error) && t.ledger.deductions.length === 0 && t.db.rows.length === 0 && t.calls.video === 0);
     seed(t, 'tool-video-c-2.mp4', mp4(12)); // the refused upload was deleted, as it should be; upload it again
     const good = await startToolJob({ userId: U, tool: 'motion-sync', videoUrl: v, imageUrl: im, prompt: 'dancing', options: { orientation: 'video', keepSound: false } }, t.deps);
-    check('Motion Sync "match the video" takes the same 12 s clip: 27 credits; image + video + orientation + sound flag all sent',
-      good.ok && good.credits_deducted === 27 && t.calls.lastInput.image_url === im && t.calls.lastInput.video_url === v && t.calls.lastInput.character_orientation === 'video' && t.calls.lastInput.keep_original_sound === false && t.calls.lastInput.prompt === 'dancing');
+    check('Motion Sync "match the video" takes the same 12 s clip: 48 credits; image + video + orientation + sound flag all sent',
+      good.ok && good.credits_deducted === 48 && t.calls.lastInput.image_url === im && t.calls.lastInput.video_url === v && t.calls.lastInput.character_orientation === 'video' && t.calls.lastInput.keep_original_sound === false && t.calls.lastInput.prompt === 'dancing');
   }
   {
     const t = fresh();
     const v = seed(t, 'tool-video-c-3.mp4', mp4(5));
     const noPrompt = await startToolJob({ userId: U, tool: 'edit-video', videoUrl: v, options: {} }, t.deps);
     const ok = await startToolJob({ userId: U, tool: 'edit-video', prompt: 'make the jacket red', videoUrl: v, options: { resolution: '480p' } }, t.deps);
-    check('Edit Video needs a prompt; 5 s at 480p costs 16 credits; sync_mode is off so a file URL (not a data URI) comes back',
-      !noPrompt.ok && /Describe the change/.test(noPrompt.error) && ok.ok && ok.credits_deducted === 16 && t.calls.lastInput.sync_mode === false && t.calls.lastInput.resolution === '480p' && t.calls.lastEndpoint === 'decart/lucy-edit/pro');
+    check('Edit Video needs a prompt; 5 s at 480p costs 25 credits; sync_mode is off so a file URL (not a data URI) comes back',
+      !noPrompt.ok && /Describe the change/.test(noPrompt.error) && ok.ok && ok.credits_deducted === 25 && t.calls.lastInput.sync_mode === false && t.calls.lastInput.resolution === '480p' && t.calls.lastEndpoint === 'decart/lucy-edit/pro');
   }
   {
     const t = fresh();
     const v = seed(t, 'tool-video-c-4.mp4', mp4(6)), sphere = seed(t, 'video-input-c-4.png', png);
     const ok = await startToolJob({ userId: U, tool: 'relight', videoUrl: v, referenceImageUrl: sphere, options: { resolution: '1080P' } }, t.deps);
     const badRes = await startToolJob({ userId: U, tool: 'relight', videoUrl: v, referenceImageUrl: sphere, options: { resolution: '2K' } }, t.deps);
-    check('Relight: 6 s at 1080P costs 31 credits and sends video + sphere image; 2K is not offered',
-      ok.ok && ok.credits_deducted === 31 && t.calls.lastInput.reference_image_url === sphere && t.calls.lastInput.resolution === '1080P' && t.calls.lastInput.aspect_ratio === 'adaptive' && !badRes.ok);
+    check('Relight: 6 s at 1080P costs 48 credits and sends video + sphere image; 2K is not offered',
+      ok.ok && ok.credits_deducted === 48 && t.calls.lastInput.reference_image_url === sphere && t.calls.lastInput.resolution === '1080P' && t.calls.lastInput.aspect_ratio === 'adaptive' && !badRes.ok);
   }
   {
     const t = fresh();
@@ -581,9 +581,9 @@ console.log('\n=== 33. Video tools: Edit Video, Motion Sync, Lip Sync, Relight =
     t.deps.startVideo = async () => { t.calls.video++; throw new Error('fal.ai exploded: HTTP 500'); };
     const r = await startToolJob({ userId: U, tool: 'edit-video', prompt: 'x', videoUrl: v, options: {} }, t.deps);
     check('if the provider call fails to start, the whole price is refunded and the user sees a plain message',
-      !r.ok && r.httpStatus === 502 && t.ledger.refunds.join() === '38');
+      !r.ok && r.httpStatus === 502 && t.ledger.refunds.join() === '64');
     check('provider failure at start: credits back to the starting balance, row marked failed, no provider name shown',
-      t.ledger.balance === 100 && t.db.rows[0].status === 'failed' && !/fal|HTTP/.test(r.error || ''));
+      t.ledger.balance === 1000 && t.db.rows[0].status === 'failed' && !/fal|HTTP/.test(r.error || ''));
     const t2 = fresh(); t2.ledger.balance = 3;
     const v2 = seed(t2, 'tool-video-c-6.mp4', mp4(8));
     const poor = await startToolJob({ userId: U, tool: 'edit-video', prompt: 'x', videoUrl: v2, options: {} }, t2.deps);

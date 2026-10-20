@@ -16,7 +16,7 @@ import { icon } from '../services/icons.js';
 import { viewToPath } from '../services/routes.js';
 import { TOOLS } from '../services/toolsConfig.js';
 import { CREDIT_PACKS } from '../services/payments.js';
-import { videoFromStars, loadStarLabels } from '../services/stars.js';
+import { videoFromStars, loadStarLabels, loadPackLines, packLineText } from '../services/stars.js';
 import { freeDailySpan, FREE_RESET_LABEL, loadFreeDaily, applyFreeDaily } from '../services/copy.js';
 import { getCalmPreference, setCalmPreference } from '../services/yienoFx.js';
 
@@ -62,21 +62,23 @@ export function buildFooter() {
 
 // ── Stars (pricing) ─────────────────────────────────────────────────────
 const PACK_NAMES = {
-  starter: { name: 'A Handful', line: 'A good start: try pictures, edits and a short clip.' },
-  creator: { name: 'A Pocketful', line: 'For people who create every week.', badge: 'Most chosen' },
-  pro: { name: 'A Night Sky', line: 'Room for lots of videos and songs.' },
-  mega: { name: 'The Galaxy', line: 'The lowest price per star.', badge: 'Best value' },
+  // The description line of every card is generated from the live prices (see packLineText in stars.js).
+  starter: { name: 'A Handful' },
+  creator: { name: 'A Pocketful', badge: 'Most chosen' },
+  pro: { name: 'A Night Sky' },
+  mega: { name: 'The Galaxy', badge: 'Best value', lowest: true },
 };
 
 function rateRows() {
   const t = (id) => TOOLS[id]?.credits;
   return [
-    ['A picture', `from ${t('createImage')} ✦`],
+    ['A picture', '<span class="js-img-from">from 3 ✦</span>'],
     ['Edit a picture or change its background', `${t('editImage')} ✦`],
-    ['Sharpen a photo (upscale) or swap a face', `${t('upscale')} ✦`],
+    ['Sharpen a photo (upscale)', `${t('upscale')} ✦`],
+    ['Swap a face', `${t('faceSwap')} ✦`],
     ['A short video', `<span class="js-v-stars">${esc(videoFromStars())}</span>`],
     ['A song', `from ${t('createMusic')} ✦`],
-    ['A voice (text to speech)', `${t('textToSpeech')} ✦`],
+    ['A voice (text to speech)', 'from 1 ✦ · by length'],
     ['A sound effect', `${t('soundEffects')} ✦`],
     ['A chat with the Guide', 'free'],
   ];
@@ -124,7 +126,7 @@ export function buildPricingPage(account = {}) {
             <span class="nm-serif nm-pack-name">${meta.name}</span>
             <div class="nm-pack-cost"><span class="nm-pack-amount">${esc(p.label)}</span><span class="nm-pack-per">one time</span></div>
             <span class="nm-pack-stars">✦ ${p.credits.toLocaleString('en-IN')} stars <span class="nm-pack-sub">· ${esc(p.perCredit)} a star<span data-pack-credits="${p.credits}"></span></span></span>
-            <span class="nm-d-card-line">${meta.line}</span>
+            <span class="nm-d-card-line" data-pack-line="${p.credits}"${meta.lowest ? ' data-pack-lowest' : ''}>${packLineText(p.credits, { pictureStars: 6, clipStars: 35 }, !!meta.lowest)}</span>
             <button class="nm-d-btn nm-pack-btn pricing-cta-btn ${on ? 'nm-d-btn--gold' : ''}" type="button" data-pack="${p.id}">
               <span class="cta-label">Get ${p.credits.toLocaleString('en-IN')} stars</span>
             </button>
@@ -196,6 +198,7 @@ export function bindPricingExtras(root, { navigate, openAuth }) {
   bindFaq(root);
   loadFreeDaily().then(() => applyFreeDaily(root));
   loadStarLabels(root);
+  loadPackLines(root);
   // choosing a card only moves the highlight; the button inside buys
   root.querySelectorAll('.nm-pack').forEach((card) => {
     card.addEventListener('click', (e) => {

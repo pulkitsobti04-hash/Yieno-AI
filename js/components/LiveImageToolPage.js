@@ -119,11 +119,11 @@ export function mountLiveImageToolPage(container, tool, options = {}) {
   // actually deliver a higher-resolution result there — offering them
   // would be misleading (matches api/image-tools.js's allowedTiersFor()).
   const ALL_QUALITY_TIERS = [
-    { id: 'standard', label: 'Nano Banana 2',   fallbackCost: tool.credits || 2 },
-    { id: 'premium',  label: 'Nano Banana 2 Pro', fallbackCost: tool.id === 'upscale' ? 4 : 2 },
+    { id: 'standard', label: 'Nano Banana 2',   fallbackCost: tool.credits || 4 },
+    { id: 'premium',  label: 'Nano Banana 2 Pro', fallbackCost: tool.id === 'upscale' ? 15 : 8 },
     { id: 'sharp',    label: 'GPT Image 2',     fallbackCost: 6 },
-    { id: 'creative', label: 'Grok Imagine',    fallbackCost: 1 },
-    { id: 'studio',   label: 'FLUX.2 Pro',      fallbackCost: 1 },
+    { id: 'creative', label: 'Grok Imagine',    fallbackCost: 4 },
+    { id: 'studio',   label: 'FLUX.2 Pro',      fallbackCost: 7 },
   ];
   const QUALITY_TIERS = tool.id === 'upscale'
     ? ALL_QUALITY_TIERS.filter(t => t.id !== 'sharp' && t.id !== 'studio')

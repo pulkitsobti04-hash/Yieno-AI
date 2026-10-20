@@ -304,15 +304,14 @@ const GROK_ASPECT_MAP = {
  * Text-to-image via OpenAI's GPT Image 2 — the "Sharp Detail" preset (label
  * deliberate, real model name never shown to users). Confirmed schema is
  * NOT the Nano Banana shape: `image_size` (preset enum), not
- * `aspect_ratio`/`resolution`. Always requests quality:'high' to match the
- * "Sharp Detail" positioning — api/_lib/credits.js's imageSharp is priced
- * against that tier's worst case ($0.401/image at 3840x2160 high quality).
+ * `aspect_ratio`/`resolution`. Always requests quality:'medium' — pinned on purpose: 'high' is about 4x the
+ * cost ($0.211 vs $0.053 at 1024x1024) and api/_lib/falCosts.js prices medium.
  */
 export async function generateGptImage({ prompt, aspectRatio = 'auto', numImages = 1 }) {
   const submitted = await submitFalJob(MODEL_GENERATE_SHARP, {
     prompt,
     image_size: IMAGE_SIZE_PRESET_MAP[aspectRatio] || 'auto',
-    quality: 'high',
+    quality: 'medium', // pinned: 'high' costs 4x more (api/_lib/falCosts.js prices medium)
     num_images: Math.min(Math.max(Number(numImages) || 1, 1), 4),
     output_format: 'png',
   });
@@ -395,7 +394,7 @@ export async function editGptImage({ prompt, imageUrls }) {
     prompt,
     image_urls: urls,
     image_size: 'auto',
-    quality: 'high',
+    quality: 'medium', // pinned: 'high' costs 4x more (api/_lib/falCosts.js prices medium)
     num_images: 1,
     output_format: 'png',
   });

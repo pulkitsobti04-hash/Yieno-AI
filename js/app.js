@@ -83,7 +83,7 @@ function buildPricingPageLegacy(account = {}) {
     },
     {
       q: 'What can I generate with my stars?',
-      a: 'Images cost 1 star for a standard render (higher-quality models and 4K cost more). Background swap, edit and expand cost 2 stars; upscale and face swap cost 3. Video depends on the model, length and sound you pick, and the exact price is shown on the Generate button before you spend anything.',
+      a: 'Pictures start at 3 stars and depend on the model and size you pick (a 2K picture on Nano Banana 2 is 6 stars; 4K costs more). Background swap, edit, expand and face swap cost 4 stars on the standard model; upscale costs 8. Video and songs depend on the model, length and sound you pick. The exact price is always on the Generate button before you spend anything.',
     },
     {
       q: 'What happens if a generation fails?',
@@ -1193,7 +1193,7 @@ const HELP_STEPS = [
 
 const HELP_FAQS = [
   { q: 'What can Yieno AI generate today?', a: 'High-fidelity images, generative upscaling and style transformations, and short video clips made from a text prompt or from a picture.' },
-  { q: 'How do stars work?', a: 'Every signed-in account receives 10 free stars per day, resetting at midnight UTC. Standard images cost 1 star, heavy transformations 2–3 stars, and video depends on the model you pick (the exact price is shown before you generate). Purchased star packs never expire.' },
+  { q: 'How do stars work?', a: 'Every signed-in account receives 10 free stars per day, resetting at midnight UTC. Pictures start at 3 stars (a 2K picture on Nano Banana 2 is 6), editing tools cost 4–8 stars, and video and songs depend on the model, length and sound you pick (the exact price is shown before you generate). Purchased star packs never expire.' },
   { q: 'Do unused daily stars roll over?', a: "No — the 10 free stars are a daily top-up, not a balance that grows. Purchased star packs are different: those never expire. Your balance is topped back up to 10 each day, so free stars never pile up and are not added on top of stars you have bought." },
   { q: 'Where do my generations go?', a: 'Every image and video you generate while signed in is saved to your personal Library, where you can download in full HD, remix, or manage at any time.' },
   { q: 'Is there a free trial?', a: "Yes — 10 compute stars every day, forever, no credit card required." },

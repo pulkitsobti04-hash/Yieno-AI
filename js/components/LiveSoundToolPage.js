@@ -90,9 +90,25 @@ export function mountLiveSoundToolPage(container, tool) {
   let toolCost = tool.credits || 1;
   let selectedVoice = 'Rachel';
 
+  // Text to Speech is priced per character (stars per 1,000 characters, rounded up, minimum 1 — the same
+  // rule the server charges by, see ttsStars() in api/_lib/falCosts.js). Every other tool has one price.
+  let perThousandChars = 5; // replaced by the server's rate as soon as it loads
+  const liveCost = () => {
+    if (tool.id !== 'textToSpeech') return toolCost;
+    const el = root?.querySelector('#sound-tool-input');
+    const len = el ? el.value.trim().length : 0;
+    return Math.max(1, Math.ceil((len * perThousandChars) / 1000 - 1e-9));
+  };
   function creditButtonText() {
-    return `Generate — ${toolCost} star${toolCost > 1 ? 's' : ''}`;
+    const cost = liveCost();
+    return `Generate — ${cost} star${cost > 1 ? 's' : ''}`;
   }
+  const refreshCost = () => {
+    const cost = liveCost();
+    const hint = root.querySelector('#sound-tool-cost-hint');
+    if (hint) hint.textContent = `${cost} star${cost > 1 ? 's' : ''}`;
+    if (!isProcessing) generateBtn.innerHTML = `<span class="nm-surge" aria-hidden="true"></span>${icon('zap', 16)} ${creditButtonText()}`;
+  };
 
   root.innerHTML = `
     <div class="image-mode-wrap">
@@ -120,7 +136,7 @@ export function mountLiveSoundToolPage(container, tool) {
         <div class="image-prompt-field">
           <div class="image-field-label-row">
             <label class="image-field-label">${isSpeech ? 'Script to speak' : 'Describe the sound effect'}</label>
-            <span class="image-field-hint" id="sound-tool-cost-hint">${toolCost} star${toolCost > 1 ? 's' : ''}</span>
+            <span class="image-field-hint" id="sound-tool-cost-hint">${liveCost()} star${liveCost() > 1 ? 's' : ''}</span>
           </div>
           <textarea class="prompt-textarea" id="sound-tool-input" placeholder="${isSpeech ? 'Write exactly what the voice will read out loud. Type @ to reference attachments…' : escapeAttr(config.placeholder)}" maxlength="${config.cap}" rows="4"></textarea>
           ${isSpeech ? `<p class="image-field-note" id="sound-tool-char-count">0 / ${TTS_CHAR_CAP} characters</p>` : ''}
@@ -274,9 +290,8 @@ export function mountLiveSoundToolPage(container, tool) {
   // confirmed real number once fetched. Never fabricated as final truth.
   getSoundToolPricing(tool.id).then((pricing) => {
     if (typeof pricing?.standard === 'number') toolCost = pricing.standard;
-    const hint = root.querySelector('#sound-tool-cost-hint');
-    if (hint) hint.textContent = `${toolCost} star${toolCost > 1 ? 's' : ''}`;
-    if (!isProcessing) generateBtn.innerHTML = `<span class="nm-surge" aria-hidden="true"></span>${icon('zap', 16)} ${creditButtonText()}`;
+    if (typeof pricing?.perThousandChars === 'number') perThousandChars = pricing.perThousandChars;
+    refreshCost();
   }).catch((err) => {
     console.warn('Could not load real tool pricing, using fallback estimate:', err?.message || err);
   });
@@ -285,6 +300,7 @@ export function mountLiveSoundToolPage(container, tool) {
     textInput.addEventListener('input', () => {
       charCount.textContent = `${textInput.value.length} / ${TTS_CHAR_CAP} characters`;
       charCount.style.color = textInput.value.length > TTS_CHAR_CAP ? 'var(--danger, #e5484d)' : '';
+      refreshCost();
     });
   }
 

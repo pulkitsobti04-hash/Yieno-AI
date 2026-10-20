@@ -632,7 +632,9 @@ html.nm-scrolled #header-root.nm-header-blur { box-shadow: 0 10px 30px -18px rgb
   box-shadow: 0 24px 50px -30px rgba(242, 200, 121, .35);
   color: var(--y-text);
 }
-.nm-d-card.is-on { border-color: rgba(242, 200, 121, .6); box-shadow: 0 20px 60px -30px rgba(242, 200, 121, .5); }
+/* A selected card carries no gold frame at rest — gold is only for hover/focus (see .nm-d-card:hover above and
+   the pack cards in yieno-info.css). The old permanent frame + offset glow showed whenever the glass layer was off. */
+.nm-d-card.is-on { border-color: var(--glass-border, rgba(237, 234, 246, .12)); box-shadow: none; }
 button.nm-d-card { padding: 0; cursor: pointer; }
 .nm-d-card-body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: var(--space-2); }
 .nm-d-card-title { font-size: 19px; font-weight: 500; }

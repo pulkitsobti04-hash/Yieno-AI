@@ -6,142 +6,71 @@
 // Postgres RPCs in supabase/schema.sql. Never trust a client-sent credit
 // balance — every check here re-reads from the DB via the service-role client.
 import { getSupabase } from './supabase.js';
+import {
+  imageGenerateStars, imageEditStars, musicStars, ttsStars, soundEffectsStars, videoSoundStars, videoStars,
+  VIDEO_COSTS, TTS_CHAR_CAP, SFX_DURATION_CAP,
+} from './falCosts.js';
 
-// Granular tool credit costs designed to ensure platform profitability,
-// based on real compute-cost economics for each tool's generation model.
+// Star prices per tool. Every number here is DERIVED from the real fal.ai cost in api/_lib/falCosts.js
+// (1 star = USD 0.02, rounded up, minimum 1) — nothing in this table is typed by hand any more.
+// Video is priced per model in VIDEO_MODELS below (videoCreditBreakdown()).
+// Image prices shown are the default variant (generate: 1K for the API default; the studio sends 2K/4K and
+// api/image.js prices that exactly). Edit tiers: standard=Nano Banana 2 edit, premium=Pro edit; upscale is 4K.
 export const CREDIT_COSTS = {
-  // ---- Chat (Fair Use Free) ----
+  // ---- Chat (fair use, free) ----
   chat: 0,
   aiChat: 0,
 
-  // ---- Image Generation & Editing ----
-  image: 1,               // Standard text-to-image (1 credit) — fal-ai/nano-banana-2, $0.08/image at 1K
-  createImage: 1,         // Create Image studio (1 credit)
-  // "Premium Quality" preset (fal-ai/nano-banana-pro, not named in any
-  // user-facing text) — confirmed real cost $0.15/image at 1K/2K, $0.30 at
-  // 4K. 4 credits covers the worst case (4K) with margin; the base "image"
-  // tier doesn't vary cost by resolution either, so this follows the same
-  // flat-per-tier pattern rather than adding resolution-dependent pricing.
-  imagePremium: 4,
-  // "Sharp Detail" preset (openai/gpt-image-2, not named in any user-facing
-  // text) — confirmed real cost up to $0.401/image at high quality, 4K
-  // (3840x2160). 6 credits covers that worst case with ~20% margin.
-  imageSharp: 6,
-  // "Creative" preset (xai/grok-imagine-image, not named in any user-facing
-  // text) — confirmed real cost up to $0.07/image at its highest (2K) tier.
-  // 1 credit (the same nominal ~$0.08 unit as the base "image" tier) covers
-  // it with margin — this is a genuinely cheap model, not underpriced.
-  imageCreative: 1,
-  // "Studio Pro" preset (fal-ai/flux-2-pro, not named in any user-facing
-  // text) — confirmed megapixel-based pricing ($0.03 first MP + $0.015 per
-  // additional MP, rounded up) on its model page. Worst case against its
-  // documented 4-megapixel ceiling: $0.03 + 3*$0.015 = $0.075/image, which
-  // 1 credit (the same nominal ~$0.08 unit as the base "image" tier)
-  // covers with margin.
-  imageStudio: 1,
-  // Premium Quality (nano-banana-pro/edit) on the edit tools (Change
-  // Background, Expand, Edit Image, Face Swap, Image Variations) — these
-  // request the default 1K/2K resolution like their Standard tier already
-  // does, so real cost is $0.15/image (not the $0.30 4K rate) -> 2 credits.
-  // Upscale is the one exception: it forces 4K regardless of tier, so it
-  // reuses imagePremium (4 credits) above instead of this value — see
-  // api/image-tools.js's creditTypeFor().
-  editPremium: 2,
-  // Sharp Detail / Creative / Studio Pro don't expose a resolution knob on
-  // their edit endpoints the way Nano Banana does (GPT Image 2 and FLUX.2
-  // [pro] use fixed image_size presets, Grok Imagine tops out at 2K) — so
-  // their real per-image cost doesn't vary by which tool calls them, and
-  // imageSharp/imageCreative/imageStudio above are reused as-is for every
-  // edit tool too, upscale included (upscale won't get truly higher
-  // resolution from those three tiers specifically — a real limitation of
-  // those models' edit endpoints, not a pricing gap).
-  imageVariations: 1,     // Creative variations (1 credit)
-  changeBg: 2,            // AI Background Remover & Swap (2 credits)
-  editImage: 2,           // Targeted Inpaint & Draw/Edit (2 credits)
-  expand: 2,              // Canvas Outpainting (2 credits)
-  upscale: 3,             // 4K/8K Super-Resolution Upscaler (3 credits)
-  faceSwap: 3,            // AI Portrait & Face Swap (3 credits)
+  // ---- Image generation (see imageGenerateStars for resolution-aware prices) ----
+  image: imageGenerateStars('standard', '1K'),
+  createImage: imageGenerateStars('standard', '1K'),
+  imagePremium: imageGenerateStars('premium', '1K'),
+  imageSharp: imageGenerateStars('sharp'),
+  imageCreative: imageGenerateStars('creative'),
+  imageStudio: imageGenerateStars('studio'),
 
-  // ---- Video Generation & Editing ----
-  // The flat 25-credit video price is gone — Text to Video is priced per model
-  // in VIDEO_MODELS below (use videoCreditBreakdown()). The other video tools
-  // (frame/smart-shot/edit/...) are not wired to a provider yet; they keep a
-  // placeholder entry only so deductCredits() has something to read.
-  frameToVideo: 25,       // Frame to Video Animation (placeholder, not live)
-  smartShot: 25,          // Cinematic Smart Shot (placeholder, not live)
-  editVideo: 20,          // AI Video Clip Edit (20 credits)
-  motionSync: 20,         // Motion Synchronization (20 credits)
-  lipSync: 20,            // Neural Lip Sync (20 credits)
-  relight: 20,            // Cinematic Video Relighting (20 credits)
+  // ---- Image edit tools ----
+  imageVariations: imageEditStars('imageVariations', 'standard'),
+  changeBg: imageEditStars('changeBg', 'standard'),
+  editImage: imageEditStars('editImage', 'standard'),
+  expand: imageEditStars('expand', 'standard'),
+  faceSwap: imageEditStars('faceSwap', 'standard'),
+  upscale: imageEditStars('upscale', 'standard'),
+  editPremium: imageEditStars('editImage', 'premium'),
+  upscalePremium: imageEditStars('upscale', 'premium'),
+  editSharp: imageEditStars('editImage', 'sharp'),
+  editCreative: imageEditStars('editImage', 'creative'),
+  editStudio: imageEditStars('editImage', 'studio'),
 
-  // ---- Sound Generation ----
-  // "Standard" Create Music preset (fal-ai/minimax-music/v1.5, not named in
-  // any user-facing text) — confirmed real cost $0.03/generation on its
-  // fal.ai model page. 2 credits (₹10 at 1 credit = ₹5) against a real cost
-  // of ~₹2.87 (at ₹95.7/$1) is a ~71% margin.
-  createMusic: 2,
-  // "Premium Quality" Create Music preset (fal-ai/elevenlabs/music, not
-  // named in any user-facing text) — confirmed real cost $0.60/output-audio-
-  // minute, rounded up to the nearest minute, on its fal.ai model page. We
-  // always request a fixed music_length_ms of 60000 (60s, see
-  // api/_lib/falai.js's startElevenLabsMusic) specifically so this is a
-  // known, predictable ₹57.42/generation (1 billed minute) rather than a
-  // guess — the API has no fixed default duration otherwise. 30 credits
-  // (₹150) against that real cost is a ~62% margin, in the same 60-70% band
-  // as the Image section's Premium/Sharp tiers.
-  createMusicPremium: 30,
-  // Text to Speech (fal-ai/elevenlabs/tts/eleven-v3) — confirmed real cost
-  // $0.10 per 1,000 characters on its fal.ai model page. Capped server-side
-  // at 500 characters per generation (see api/sound-tools.js) rather than
-  // scaling price with length, matching the Image section's flat
-  // "Generate — X credits" pattern: worst case at the cap is $0.05 (₹4.79).
-  // 2 credits (₹10) against that is a ~52% margin.
-  textToSpeech: 2,
-  // Sound Effects (fal-ai/elevenlabs/sound-effects/v2) — confirmed real cost
-  // $0.002/second on its fal.ai model page. Capped server-side at 10 seconds
-  // per clip (see api/sound-tools.js), same flat-price reasoning as above:
-  // worst case at the cap is $0.02 (₹1.91). 1 credit (₹5) against that is a
-  // ~62% margin.
-  soundEffects: 1,
+  // ---- Video tools that are not wired to a provider yet (placeholders so deductCredits() has a value) ----
+  frameToVideo: 25,
+  smartShot: 25,
+  editVideo: 20,
+  motionSync: 20,
+  lipSync: 20,
+  relight: 20,
+
+  // ---- Sound ----
+  createMusic: musicStars('standard'),
+  createMusicPremium: musicStars('premium'),
+  textToSpeech: ttsStars(TTS_CHAR_CAP), // the price at the 500-character cap; shorter text costs less (ttsStars)
+  soundEffects: soundEffectsStars(SFX_DURATION_CAP),
 };
 
 // ---- Text to Video + Image to Video: one config map is the single source of truth ----
 //
 // audioMode:
-//   'toggle'        — the model has a real generate_audio switch (Kling, Veo).
-//                     baseCredits.noAudio / baseCredits.withAudio differ.
-//   'always'        — audio is generated inside the same pass at the same fal
-//                     price (Seedance, Grok). "Without audio" only mutes the
-//                     browser player; the delivered file still has the track.
-//                     Both base credit values are equal.
-//   'sound-feature' — the video is always generated silent (MiniMax H3, Wan 3).
-//                     "With audio" adds a second step: a Sound Effects clip is
-//                     generated and merged onto the video (+VIDEO_SOUND_CREDITS).
+//   'toggle'        — the model has a real generate_audio switch (Kling, Veo): price differs with audio.
+//   'always'        — audio is generated inside the same pass at the same fal price (Seedance, Grok).
+//                     "Without audio" only mutes the browser player; the file still has the track.
+//   'sound-feature' — the video is always generated silent (MiniMax H3, Wan 3). "With audio" adds a
+//                     second step: a Sound Effects clip is generated and merged on (+VIDEO_SOUND_CREDITS).
 //
-// PRICING. Every model has a default option (defaultDuration x defaultResolution)
-// whose credit price was set by hand (baseCredits — 1 credit ~ Rs 4 on the Mega
-// pack). Any other duration / resolution is priced at the SAME margin as that
-// default: credits = ceil(baseCredits x falCost(option) / falCost(default)),
-// where falCost = perSecond(...) x seconds, from each model's fal.ai page
-// (checked 2026-10-09). So the approved default prices never change, and a
-// longer or sharper clip costs in proportion to what it costs us. The client
-// only ever reads the finished price table from GET /api/video — no price
-// maths exists in the browser.
-//
-// IMAGE TO VIDEO. Same options and same prices as text to video: fal's image-to-
-// video price per second matches text-to-video for all seven models (differences
-// under 1%, Grok adds a flat $0.002 per input image). i2v.priceRatio records
-// (i2v $/s) / (t2v $/s); credits are only rescaled if it is outside 0.8–1.2.
-//
-//   model         t2v $/s                         i2v $/s                 ratio
-//   minimax-h3    480P .05  768P .06              same                    1.00
-//   wan-3         480p .05  720p .10              same                    1.00
-//   kling-3       .084 / .126 (audio off/on)      same                    1.00
-//   veo-3-1       .20 / .40                       .20 / .40               1.00  (i2v endpoint deprecates 2026-10-22 -> disabled)
-//   seedance-2    720p .3034  1080p .682          720p .3024  1080p .682  1.00
-//   seedance-2-5  480p .2205  720p .4730          same                    1.00
-//   grok-imagine  480p .05  720p .07              same (+$0.002 / image)  1.00
-export const VIDEO_SOUND_CREDITS = { effects: 1, music: 2 };
+// PRICING. Video stars = (stars per second) x (seconds), where stars per second = ceil(fal $/s / 0.02),
+// minimum 1 — see videoStars() in api/_lib/falCosts.js, which holds every per-second price and its fal.ai
+// source. Image to video costs the same per second (Grok adds a flat $0.002 per input image, spread over
+// the clip). The browser only ever reads the finished price table from GET /api/video.
+export const VIDEO_SOUND_CREDITS = { effects: videoSoundStars('effects'), music: videoSoundStars('music') };
 
 // The Music option for sound-feature models is built but OFF until it has been
 // tested by hand (placeholder lyrics, unknown trim-to-5s behaviour). Set
@@ -160,8 +89,6 @@ export const VIDEO_MODELS = {
     aspects: ASPECTS_16_9_AND_9_16,
     durations: [5, 10], defaultDuration: 5,
     resolutions: ['480P', '768P'], defaultResolution: '480P',
-    perSecond: ({ resolution }) => ({ '480P': 0.05, '768P': 0.06 })[resolution],
-    baseCredits: { noAudio: 7, withAudio: null },
     t2v: {
       endpoint: 'minimax/h3/text-to-video',
       input: ({ prompt, aspectRatio, duration, resolution }) => ({ prompt, duration, resolution, aspect_ratio: aspectRatio }),
@@ -178,8 +105,6 @@ export const VIDEO_MODELS = {
     aspects: ASPECTS_16_9_AND_9_16,
     durations: [5], defaultDuration: 5,
     resolutions: ['480p', '720p'], defaultResolution: '480p',
-    perSecond: ({ resolution }) => ({ '480p': 0.05, '720p': 0.10 })[resolution],
-    baseCredits: { noAudio: 7, withAudio: null },
     t2v: {
       endpoint: 'alibaba/wan-3.0/text-to-video',
       input: ({ prompt, aspectRatio, duration, resolution }) => ({ prompt, duration, resolution, aspect_ratio: aspectRatio, audio: false, enable_prompt_expansion: false }),
@@ -195,8 +120,6 @@ export const VIDEO_MODELS = {
     aspects: ASPECTS_16_9_AND_9_16,
     durations: [5, 10], defaultDuration: 5,
     resolutions: null, defaultResolution: null,
-    perSecond: ({ withAudio }) => (withAudio ? 0.126 : 0.084),
-    baseCredits: { noAudio: 12, withAudio: 18 },
     t2v: {
       endpoint: 'fal-ai/kling-video/v3/standard/text-to-video',
       input: ({ prompt, aspectRatio, withAudio, duration }) => ({ prompt, duration: String(duration), aspect_ratio: aspectRatio, generate_audio: !!withAudio }),
@@ -215,8 +138,6 @@ export const VIDEO_MODELS = {
     // Veo only accepts 4s / 6s / 8s — there is no 5s.
     durations: [4, 6, 8], defaultDuration: 4,
     resolutions: ['720p', '1080p'], defaultResolution: '720p',
-    perSecond: ({ withAudio }) => (withAudio ? 0.40 : 0.20),
-    baseCredits: { noAudio: 22, withAudio: 40 },
     t2v: {
       endpoint: 'fal-ai/veo3.1',
       input: ({ prompt, aspectRatio, withAudio, duration, resolution }) => ({ prompt, duration: `${duration}s`, resolution, aspect_ratio: aspectRatio, generate_audio: !!withAudio }),
@@ -235,8 +156,6 @@ export const VIDEO_MODELS = {
     aspects: ASPECTS_16_9_AND_9_16,
     durations: [4, 6, 8, 10], defaultDuration: 4,
     resolutions: ['720p', '1080p'], defaultResolution: '720p',
-    perSecond: ({ resolution }) => ({ '720p': 0.3034, '1080p': 0.682 })[resolution],
-    baseCredits: { noAudio: 40, withAudio: 40 },
     t2v: {
       endpoint: 'bytedance/seedance-2.0/text-to-video',
       input: ({ prompt, aspectRatio, duration, resolution }) => ({ prompt, duration: String(duration), resolution, aspect_ratio: aspectRatio, generate_audio: true }),
@@ -252,8 +171,6 @@ export const VIDEO_MODELS = {
     aspects: ASPECTS_16_9_AND_9_16,
     durations: [4, 5, 8, 10], defaultDuration: 5,
     resolutions: ['480p', '720p'], defaultResolution: '720p',
-    perSecond: ({ resolution }) => ({ '480p': 0.2205, '720p': 0.4730 })[resolution],
-    baseCredits: { noAudio: 70, withAudio: 70 },
     t2v: {
       endpoint: 'bytedance/seedance-2.5/text-to-video',
       input: ({ prompt, aspectRatio, duration, resolution }) => ({ prompt, duration: String(duration), resolution, aspect_ratio: aspectRatio, generate_audio: true }),
@@ -270,8 +187,6 @@ export const VIDEO_MODELS = {
     // fal's page does not state a duration range; only the length already in use is offered.
     durations: [5], defaultDuration: 5,
     resolutions: ['480p', '720p'], defaultResolution: '480p',
-    perSecond: ({ resolution }) => ({ '480p': 0.05, '720p': 0.07 })[resolution],
-    baseCredits: { noAudio: 9, withAudio: 9 },
     t2v: {
       endpoint: 'xai/grok-imagine-video/text-to-video',
       input: ({ prompt, aspectRatio, duration, resolution }) => ({ prompt, duration, resolution, aspect_ratio: aspectRatio }),
@@ -331,11 +246,6 @@ export function normalizeVideoOptions(modelId, { duration, resolution, aspectRat
 
 export const videoPriceKey = (duration, resolution, withAudio) => `${duration}|${resolution || '-'}|${withAudio ? 1 : 0}`;
 
-function falCost(m, { duration, resolution, withAudio }) {
-  const perSecond = m.perSecond({ resolution, withAudio: m.audioMode === 'toggle' ? !!withAudio : false });
-  return perSecond * duration;
-}
-
 /**
  * What one video job costs, split so a failed second step can refund only its
  * own part. `sound` is 0 unless a sound-feature model was asked for audio.
@@ -348,16 +258,14 @@ export function videoCreditBreakdown(modelId, { mode = 'text', withAudio = false
   const opts = normalizeVideoOptions(modelId, { duration, resolution });
   if (!opts) return null;
 
-  const audioKey = m.audioMode === 'toggle' && withAudio ? 'withAudio' : 'noAudio';
-  const base = m.baseCredits[audioKey];
-  const defaults = { duration: m.defaultDuration, resolution: m.defaultResolution, withAudio: !!withAudio };
-  const ratio = falCost(m, { ...opts, withAudio }) / falCost(m, defaults);
-  let video = Math.ceil(base * ratio - 1e-9);
-
-  if (mode === 'image') {
-    const pr = m.i2v.priceRatio ?? 1;
-    if (pr > 1.2 || pr < 0.8) video = Math.ceil(video * pr - 1e-9);
-  }
+  const priced = videoStars(modelId, {
+    resolution: opts.resolution,
+    withAudio: m.audioMode === 'toggle' ? !!withAudio : false,
+    duration: opts.duration,
+    mode,
+  });
+  if (!priced) return null;
+  const video = priced.total;
 
   if (m.audioMode === 'sound-feature' && withAudio) {
     const sound = VIDEO_SOUND_CREDITS[soundType];

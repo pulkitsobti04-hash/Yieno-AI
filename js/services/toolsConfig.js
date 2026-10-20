@@ -23,7 +23,7 @@ export const TOOLS = {
   createImage: {
     status: 'live', section: 'image', view: 'image-create', route: '/image/create',
     title: 'Create Image', desc: 'Generate images from a prompt',
-    icon: 'image', fields: ['prompt', 'aspectRatio'], credits: 1,
+    icon: 'image', fields: ['prompt', 'aspectRatio'], credits: 6,
   },
   aiChat: {
     status: 'live', section: 'chat', view: 'chat', route: '/chat',
@@ -77,32 +77,32 @@ export const TOOLS = {
   imageVariations: {
     status: 'live', section: 'image', view: 'image-variations', route: '/image/variations',
     title: 'Image Variations', desc: 'Explore variations',
-    icon: 'shuffle', fields: ['sourceImage'], credits: 1,
+    icon: 'shuffle', fields: ['sourceImage'], credits: 4,
   },
   upscale: {
     status: 'live', section: 'image', view: 'image-upscale', route: '/image/upscale',
     title: 'Image Upscale', desc: 'Enhance resolution & detail',
-    icon: 'maximize', fields: ['sourceImage', 'scale'], credits: 3,
+    icon: 'maximize', fields: ['sourceImage', 'scale'], credits: 8,
   },
   expand: {
     status: 'live', section: 'image', view: 'image-expand', route: '/image/expand',
     title: 'Expand Image', desc: 'Extend the canvas',
-    icon: 'expand', fields: ['sourceImage', 'aspectRatio'], credits: 2,
+    icon: 'expand', fields: ['sourceImage', 'aspectRatio'], credits: 4,
   },
   editImage: {
     status: 'live', section: 'image', view: 'image-edit', route: '/image/edit',
     title: 'Edit Image', desc: 'Edit with a prompt',
-    icon: 'edit-3', fields: ['sourceImage', 'prompt'], credits: 2,
+    icon: 'edit-3', fields: ['sourceImage', 'prompt'], credits: 4,
   },
   changeBg: {
     status: 'live', section: 'image', view: 'image-background', route: '/image/background',
     title: 'Change Background', desc: 'Swap the background',
-    icon: 'refresh-cw', fields: ['sourceImage', 'prompt'], credits: 2,
+    icon: 'refresh-cw', fields: ['sourceImage', 'prompt'], credits: 4,
   },
   faceSwap: {
     status: 'live', section: 'image', view: 'image-face-swap', route: '/image/face-swap',
     title: 'Face Swap', desc: 'Swap faces between images',
-    icon: 'users', fields: ['sourceImage', 'faceImage'], credits: 3,
+    icon: 'users', fields: ['sourceImage', 'faceImage'], credits: 4,
   },
 
   // ---- SOUND — LIVE now ----------------------------------------------
@@ -114,7 +114,7 @@ export const TOOLS = {
   textToSpeech: {
     status: 'live', section: 'sound', view: 'sound-speech', route: '/sound/speech',
     title: 'Text to Speech', desc: 'Turn text into natural spoken audio',
-    icon: 'mic', fields: ['text', 'voice'], credits: 2,
+    icon: 'mic', fields: ['text', 'voice'], credits: 3,
   },
   soundEffects: {
     status: 'live', section: 'sound', view: 'sound-effects', route: '/sound/effects',

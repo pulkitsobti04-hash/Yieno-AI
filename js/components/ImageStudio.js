@@ -58,10 +58,10 @@ const IMAGE_PROMPT_SUGGESTIONS = [
 // number once available, so a stale/wrong guess here can never be what a
 // user is actually charged.
 const QUALITY_TIERS = [
-  { id: 'standard', label: 'Nano Banana 2', fallbackCost: 1 },
-  { id: 'premium',  label: 'Nano Banana 2 Pro', fallbackCost: 2 },
-  { id: 'sharp',    label: 'GPT Image 2', fallbackCost: 2 },
-  { id: 'creative', label: 'Grok Imagine', fallbackCost: 3 },
+  { id: 'standard', label: 'Nano Banana 2', fallbackCost: 6 },
+  { id: 'premium',  label: 'Nano Banana 2 Pro', fallbackCost: 8 },
+  { id: 'sharp',    label: 'GPT Image 2', fallbackCost: 3 },
+  { id: 'creative', label: 'Grok Imagine', fallbackCost: 4 },
   { id: 'studio',   label: 'FLUX.2 Pro', fallbackCost: 3 },
 ];
 
@@ -186,7 +186,7 @@ let imageResolutionTier = '2K'; // '2K' | '4K'
 
 // What the server enforces (GET /api/image → `resolution`). These values only show until it answers;
 // the server is the one that charges. There is no 8K: no model offered here produces it.
-let imageResolutionRules = { tiers: ['2K', '4K'], extra: { '2K': 0, '4K': 1 }, supportedQualities: ['standard', 'premium'] };
+let imageResolutionRules = { tiers: ['2K', '4K'], extra: { '2K': 0, '4K': 2 }, extraByQuality: { standard: { '2K': 0, '4K': 2 }, premium: { '2K': 0, '4K': 7 } }, supportedQualities: ['standard', 'premium'] };
 
 // Only some models take a resolution (the Nano Banana pair). The others have a fixed output size,
 // so the buttons are off for them and nothing extra is charged or sent.
@@ -196,7 +196,9 @@ function resolutionSupported() {
 
 function imageResolutionExtra(tier) {
   if (!resolutionSupported()) return 0;
-  return imageResolutionRules.extra[tier] ?? 0; // 2K = base model credit (no extra)
+  // Each model has its own real 4K price, so the extra depends on the model. 2K = the base price shown.
+  const perQuality = imageResolutionRules.extraByQuality?.[getActiveModel().tierId];
+  return (perQuality ? perQuality[tier] : imageResolutionRules.extra[tier]) ?? 0;
 }
 
 function resolutionHintText() {

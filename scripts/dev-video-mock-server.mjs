@@ -40,6 +40,9 @@ const { makeDb } = await import('./fake-generations-db.mjs');
 const { default: videoHandler } = await import('../api/video.js');
 const { default: imageHandler, resolveImageCharge } = await import('../api/image.js');
 const { CREDIT_COSTS } = await import('../api/_lib/credits.js');
+const { default: imageToolsHandler } = await import('../api/image-tools.js');
+const { default: soundHandler } = await import('../api/sound.js');
+const { default: soundToolsHandler } = await import('../api/sound-tools.js');
 
 const db = makeDb();
 const ledger = { balance: 100 };
@@ -200,6 +203,11 @@ const server = http.createServer(async (req, res) => {
       const key = `${USER}/image-1759000000000.jpg`;
       return send(res, 200, { imageUrl: publicUrl(key), credits_deducted: 2 });
     }
+    // price tables are read-only GETs of the real handlers, so the studios show the server's real numbers
+    const getQuery = Object.fromEntries(url.searchParams);
+    if (p === '/api/image-tools' && req.method === 'GET') return imageToolsHandler({ method: 'GET', headers: {}, query: getQuery }, vercelRes(res));
+    if (p === '/api/sound' && req.method === 'GET') return soundHandler({ method: 'GET', headers: {}, query: getQuery }, vercelRes(res));
+    if (p === '/api/sound-tools' && req.method === 'GET') return soundToolsHandler({ method: 'GET', headers: {}, query: getQuery }, vercelRes(res));
     if (p === '/api/image' && req.method === 'GET') return imageHandler({ method: 'GET', headers: {}, query: {} }, vercelRes(res));
     if (p === '/api/image' && req.method === 'POST') {
       if (!req.headers.authorization) return send(res, 401, { error: 'Sign in to generate images.' });

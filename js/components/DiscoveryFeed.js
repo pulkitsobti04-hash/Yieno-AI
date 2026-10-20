@@ -430,7 +430,7 @@ function deckCard(t, index = 0) {
         <img src="${t.preview}" alt="${t.title}" loading="lazy" />
         <div class="nm-deck-top-pills">
           <span class="nm-deck-cat-badge">${isHero ? '✨ FEATURED · ' + t.category : t.category}</span>
-          <span class="nm-deck-credit-tag">${icon('zap', 11)} 1 star</span>
+          <span class="nm-deck-credit-tag">${icon('zap', 11)} from 3 stars</span>
         </div>
         <div class="nm-deck-glass-drawer">
           <div class="nm-deck-drawer-top">
@@ -1018,7 +1018,7 @@ function productPreview() {
             </div>
             <div class="nm-preview-mini-generate">
               Generate
-              <span class="nm-preview-callout nm-preview-callout--credit">1 star</span>
+              <span class="nm-preview-callout nm-preview-callout--credit">from 3 stars</span>
             </div>
           </div>
         </div>
