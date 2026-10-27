@@ -32,7 +32,7 @@ export function showOutOfCreditsModal() {
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
       <h3>You're out of stars</h3>
-      <p>Free stars reset daily at midnight UTC — or top up now. Stars never expire.</p>
+      <p>Your stars refill automatically when they reach 0 — or top up now. Bought stars never expire.</p>
       <div class="nm-pack-grid">${CREDIT_PACKS.map(packCard).join('')}</div>
       <button class="nm-credits-modal-chat" id="nm-credits-modal-chat" type="button">Or open chat — always free →</button>
     </div>`;

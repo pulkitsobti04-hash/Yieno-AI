@@ -1253,7 +1253,7 @@ function faqSection() {
     },
     {
       q: 'How do stars and the free tier work?',
-      a: 'Every user gets 10 daily free stars that reset automatically every 24 hours at midnight UTC. You can also purchase star packs that never expire.',
+      a: 'Your free stars refill automatically whenever they reach 0. You can also purchase star packs that never expire.',
     },
     {
       q: 'Can I transform and edit my existing photos?',

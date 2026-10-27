@@ -14,7 +14,8 @@
 // renders a `.js-free-daily` span which applyFreeDaily() fills in. The top-up
 // happens at 00:00 UTC (nextUtcMidnightIso in api/_lib/credits.js) = 5:30 AM IST.
 export const FREE_DAILY_STARS = 100000; // testing value; the live number comes from GET /api/site (FREE_DAILY_STARS)
-export const FREE_RESET_LABEL = '5:30 AM IST (midnight UTC)';
+export const FREE_RESET_LABEL = '5:30 AM IST (midnight UTC)'; // no longer shown: balances refill when they reach 0
+export const REFILL_TEXT = 'refills automatically when it reaches 0';
 export const STAR = '✦';
 
 let freeDaily = FREE_DAILY_STARS;

@@ -25,7 +25,7 @@ import { resolveIdentity } from './_lib/identify.js';
 import { getSupabase } from './_lib/supabase.js';
 import { getPack } from './_lib/pricing.js';
 import { createOrder, verifyPaymentSignature } from './_lib/razorpay.js';
-import { getGlobalImageUsageToday, nextUtcMidnightIso } from './_lib/credits.js';
+import { getGlobalImageUsageToday } from './_lib/credits.js';
 import { FREE_DAILY_STARS, PRO_DAILY_STARS } from './_lib/allowance.js';
 
 async function handleCredits(req, res, identity) {
@@ -35,12 +35,11 @@ async function handleCredits(req, res, identity) {
 
     let { data, error } = await supabase
       .from('users')
-      .select('image_credits_daily, plan, daily_reset_at')
+      .select('image_credits_daily, plan')
       .eq('id', identity.userId)
       .maybeSingle();
 
     if (!data && !error) {
-      const resetAt = nextUtcMidnightIso();
       const { data: newUser } = await supabase
         .from('users')
         .upsert({
@@ -48,9 +47,8 @@ async function handleCredits(req, res, identity) {
           email: identity.email || null,
           image_credits_daily: defaultDailyCredits,
           plan: 'free',
-          daily_reset_at: resetAt,
         }, { onConflict: 'id' })
-        .select('image_credits_daily, plan, daily_reset_at')
+        .select('image_credits_daily, plan')
         .maybeSingle();
 
       if (newUser) {
@@ -61,44 +59,21 @@ async function handleCredits(req, res, identity) {
     const plan = data?.plan || 'free';
     const planAllowance = plan === 'pro' ? PRO_DAILY_STARS : defaultDailyCredits;
     let credits = typeof data?.image_credits_daily === 'number' ? data.image_credits_daily : planAllowance;
-    const now = new Date();
-    const resetAt = data?.daily_reset_at ? new Date(data.daily_reset_at) : null;
 
-    // Refresh credits once the reset time (next 00:00 UTC) has passed, or if it is missing
-    if (!resetAt || now >= resetAt) {
-      const nextReset = nextUtcMidnightIso();
-      if (credits < planAllowance) {
-        credits = planAllowance;
-      }
-      await supabase
-        .from('users')
-        .update({
-          image_credits_daily: credits,
-          daily_reset_at: nextReset,
-        })
-        .eq('id', identity.userId);
-      data = { ...data, image_credits_daily: credits, daily_reset_at: nextReset };
-    } else if (credits < planAllowance && process.env.TESTING_ALLOWANCE_TOPUP === '1') {
-      // Testing only (off by default): refills to the allowance on every balance check.
-      // In production this would let anyone spend down to zero and refill instantly, which
-      // defeats both the daily limit and paid credit packs — the refill belongs to the daily reset.
+    // TESTING: there is no daily schedule. An account that has run out is refilled to the allowance right away
+    // (the same rule deduct_credits applies when a purchase costs more than the balance — see
+    // supabase/migrations/20261027_refill_at_zero.sql). Remove this branch, and that rule, before launch.
+    if (credits < 1) {
       credits = planAllowance;
-      await supabase
-        .from('users')
-        .update({
-          image_credits_daily: credits,
-        })
-        .eq('id', identity.userId);
-      data = { ...data, image_credits_daily: credits };
+      await supabase.from('users').update({ image_credits_daily: credits }).eq('id', identity.userId);
     }
 
-    const max = Math.max(credits, planAllowance);
     res.status(200).json({
       credits,
-      max,
+      max: Math.max(credits, planAllowance),
       plan,
-      daily_allowance: planAllowance, // what a free day tops the balance up to (shown as "stars every day")
-      daily_reset_at: data?.daily_reset_at || nextUtcMidnightIso(),
+      daily_allowance: planAllowance, // what an empty balance is refilled to
+      refills_at_zero: true,
     });
   } catch (err) {
     res.status(200).json({ credits: FREE_DAILY_STARS, max: FREE_DAILY_STARS, plan: 'free' });

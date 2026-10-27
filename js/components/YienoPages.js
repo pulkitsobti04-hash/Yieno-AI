@@ -86,7 +86,7 @@ function rateRows() {
 
 const STARS_FAQ = [
   ['Do my stars expire?', 'No. Stars you buy are one-time purchases, not a subscription. They stay in your balance until you use them.'],
-  ['How do the free daily stars work?', `Every signed-in account is topped back up to ${freeDailySpan()} stars once a day, at ${FREE_RESET_LABEL}. Free stars do not pile up from day to day, and the top-up never removes stars you have bought.`],
+  ['How do the free daily stars work?', `Every signed-in account is refilled to ${freeDailySpan()} stars automatically whenever it reaches 0. The refill never removes stars you have bought.`],
   ['What if something fails?', 'The stars for that creation are returned to your balance automatically.'],
   ['Is this a subscription?', 'No. You pay once, only when you want more stars.'],
   ['Can I use what I make for work?', 'Yes. Under our Terms you own what is created from your prompts.'],
@@ -148,8 +148,8 @@ export function buildPricingPage(account = {}) {
       <div class="nm-d-panel nm-d-panel--dawn nm-rv">
         <div style="display:flex;flex-direction:column;gap:14px">
           <span class="nm-d-eyebrow" style="color:var(--y-gold-soft)">Morning stars</span>
-          <h2 class="nm-d-h2" style="font-size:34px;line-height:1.15">${freeDailySpan()} free stars, <span class="nm-d-i">every day.</span></h2>
-          <p style="margin:0;font-size:16px;line-height:1.6;color:#E4DDF0">No card needed. Every day at 5:30 AM (India time) your balance tops back up to ${freeDailySpan()} if it has dropped below. Stars you buy are never taken away by the top-up.</p>
+          <h2 class="nm-d-h2" style="font-size:34px;line-height:1.15">${freeDailySpan()} free stars, <span class="nm-d-i">always topped up.</span></h2>
+          <p style="margin:0;font-size:16px;line-height:1.6;color:#E4DDF0">No card needed. When your balance reaches 0 it refills to ${freeDailySpan()} automatically. Stars you buy are never taken away by the refill.</p>
         </div>
         <button class="nm-d-btn nm-d-btn--gold" type="button" id="nm-stars-start" style="align-self:flex-start">Start dreaming — free</button>
       </div>
@@ -223,7 +223,7 @@ const HELP_FAQS = () => [
   ['What is Yieno?', 'A place to turn what you imagine into pictures, short videos and songs, by describing it in plain words.'],
   ['Do I need design skills?', 'No. If you can describe it, you can make it.'],
   ['What are stars?', 'How Yieno counts. Each creation uses a few, and you always see how many first.'],
-  ['How many free stars do I get?', `${freeDailySpan()} every day, topped up at ${FREE_RESET_LABEL}. No card needed.`],
+  ['How many free stars do I get?', `${freeDailySpan()}, refilled automatically when you reach 0. No card needed.`],
   ['Do bought stars expire?', 'No. They stay in your balance until you use them.'],
   ['What if a creation fails?', 'Your stars come back automatically.'],
   ['Can I use my own photos?', 'Yes. Sharpen them, change the background, edit them, or make them move.'],
@@ -470,7 +470,7 @@ export function buildDocsPage() {
     ['wand', 'Writing good prompts', 'Describe the subject, the place, the light and the mood in plain sentences. Short, concrete words work better than long lists. Add the shape you want (tall, wide, square) before you create.'],
     ['image', 'Pictures and photo tools', 'Create Image makes a picture from words. Variations, Upscale, Expand, Edit, Change Background and Face Swap start from a photo you upload. The star cost is shown on every button.'],
     ['video', 'Video', 'Text to Video and Image to Video make a short clip. Pick a model, length and shape; some models let you turn sound on or off. Prices come from the server and are shown before you create.'],
-    ['credit-card', 'Stars and billing', 'Stars you buy stay until used. Your balance is also topped back up once a day. If a creation fails, its stars are returned. Purchases and refunds appear in your Account.'],
+    ['credit-card', 'Stars and billing', 'Stars you buy stay until used. Your balance also refills automatically when it reaches 0. If a creation fails, its stars are returned. Purchases and refunds appear in your Account.'],
   ];
   return `
   <div class="nm-dsn">
@@ -529,7 +529,7 @@ export function buildSettingsPage(user) {
         <div class="nm-acc-star-num">
           <span class="nm-d-sub" style="font-size:13px;color:var(--y-text-soft)">Your stars</span>
           <span class="nm-acc-big"><span class="nm-star-glyph">✦</span> <span id="nm-settings-balance">…</span></span>
-          <span class="nm-d-sub" style="font-size:12px">Plan: <strong id="nm-settings-plan" style="font-weight:500">…</strong> · topped up to ${freeDailySpan()} at ${FREE_RESET_LABEL}</span>
+          <span class="nm-d-sub" style="font-size:12px">Plan: <strong id="nm-settings-plan" style="font-weight:500">…</strong> · refills to ${freeDailySpan()} when it reaches 0</span>
         </div>
         <button class="nm-d-btn nm-d-btn--gold" id="btn-settings-topup" type="button">Get stars</button>
       </section>

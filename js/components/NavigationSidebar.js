@@ -78,7 +78,7 @@ function starsCardInner() {
   const left = acct.credits ?? acct.max;
   return `
     <span class="nm-rail-card-line"><span class="nm-star-glyph">✦</span> <span id="nm-rail-stars">${left}</span> stars left</span>
-    <span class="nm-rail-card-sub">Topped up to ${getFreeDailyStars()} every day at ${FREE_RESET_LABEL}.</span>
+    <span class="nm-rail-card-sub">Refills to ${getFreeDailyStars().toLocaleString('en-IN')} when it reaches 0.</span>
     <a class="nm-rail-card-link" href="${viewToPath('pricing')}" data-view="pricing">Get more stars →</a>`;
 }
 

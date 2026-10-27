@@ -158,7 +158,7 @@ function buildCreditsPopoverInner() {
     <div class="nm-credits-pop-divider"></div>
     ${rateRows}
     <div class="nm-credits-pop-row"><span>Video</span><strong>by model</strong></div>
-    <div class="nm-credits-pop-reset">Your balance is topped up to ${getFreeDailyStars()} stars every day at ${FREE_RESET_LABEL}. The exact cost is always shown before you create.</div>
+    <div class="nm-credits-pop-reset">Your balance refills to ${getFreeDailyStars().toLocaleString('en-IN')} stars automatically when it reaches 0. The exact cost is always shown before you create.</div>
     <a class="nm-credits-pop-link" href="${viewToPath('pricing')}" data-view="pricing">Get more stars →</a>`;
 }
 
