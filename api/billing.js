@@ -26,11 +26,12 @@ import { getSupabase } from './_lib/supabase.js';
 import { getPack } from './_lib/pricing.js';
 import { createOrder, verifyPaymentSignature } from './_lib/razorpay.js';
 import { getGlobalImageUsageToday, nextUtcMidnightIso } from './_lib/credits.js';
+import { FREE_DAILY_STARS, PRO_DAILY_STARS } from './_lib/allowance.js';
 
 async function handleCredits(req, res, identity) {
   try {
     const supabase = getSupabase();
-    const defaultDailyCredits = parseInt(process.env.DAILY_FREE_GENERATIONS || '100');
+    const defaultDailyCredits = FREE_DAILY_STARS;
 
     let { data, error } = await supabase
       .from('users')
@@ -58,7 +59,7 @@ async function handleCredits(req, res, identity) {
     }
 
     const plan = data?.plan || 'free';
-    const planAllowance = plan === 'pro' ? 250 : defaultDailyCredits;
+    const planAllowance = plan === 'pro' ? PRO_DAILY_STARS : defaultDailyCredits;
     let credits = typeof data?.image_credits_daily === 'number' ? data.image_credits_daily : planAllowance;
     const now = new Date();
     const resetAt = data?.daily_reset_at ? new Date(data.daily_reset_at) : null;
@@ -100,7 +101,7 @@ async function handleCredits(req, res, identity) {
       daily_reset_at: data?.daily_reset_at || nextUtcMidnightIso(),
     });
   } catch (err) {
-    res.status(200).json({ credits: 100, max: 100, plan: 'free' });
+    res.status(200).json({ credits: FREE_DAILY_STARS, max: FREE_DAILY_STARS, plan: 'free' });
   }
 }
 

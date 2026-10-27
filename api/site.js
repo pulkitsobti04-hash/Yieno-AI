@@ -11,6 +11,7 @@
 import { applyCors } from './_lib/cors.js';
 import { limited, clientIp } from './_lib/rateLimit.js';
 import { getSupabase } from './_lib/supabase.js';
+import { FREE_DAILY_STARS } from './_lib/allowance.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Matches toolsConfig.js view ids (e.g. 'video-frame', 'image-upscale').
@@ -27,12 +28,12 @@ async function handleConfig(req, res) {
 
   // The daily free allowance is shown to visitors who are not signed in yet, so it
   // has to come from the same env value api/billing.js tops balances up to.
-  const freeDaily = parseInt(process.env.DAILY_FREE_GENERATIONS || '100', 10);
+  const freeDaily = FREE_DAILY_STARS;
   res.setHeader('Cache-Control', 'public, max-age=300');
   res.status(200).json({
     supabaseUrl,
     supabaseAnonKey,
-    freeDailyStars: Number.isFinite(freeDaily) && freeDaily > 0 ? freeDaily : 100,
+    freeDailyStars: freeDaily,
   });
 }
 

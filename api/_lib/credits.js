@@ -6,6 +6,7 @@
 // Postgres RPCs in supabase/schema.sql. Never trust a client-sent credit
 // balance — every check here re-reads from the DB via the service-role client.
 import { getSupabase } from './supabase.js';
+import { FREE_DAILY_STARS } from './allowance.js';
 import {
   imageGenerateStars, imageEditStars, musicStars, ttsStars, soundEffectsStars, videoSoundStars, videoStars,
   VIDEO_COSTS, TTS_CHAR_CAP, SFX_DURATION_CAP,
@@ -422,7 +423,7 @@ export async function reserveAudioQuota(userId) {
       .eq('id', userId)
       .maybeSingle();
     const hasPurchasedBalance = typeof userRow?.image_credits_daily === 'number'
-      && userRow.image_credits_daily > parseInt(process.env.DAILY_FREE_GENERATIONS || '100');
+      && userRow.image_credits_daily > FREE_DAILY_STARS; // above the free top-up = stars that were bought
     if (userRow?.plan === 'pro' || hasPurchasedBalance) {
       userCap = Math.max(userCap, globalCap);
     }

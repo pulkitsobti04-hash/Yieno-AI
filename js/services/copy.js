@@ -7,13 +7,13 @@
 // API fields stay "credits".
 //
 // The daily allowance is whatever the server tops balances up to
-// (DAILY_FREE_GENERATIONS in api/billing.js, default 100). GET /api/site
+// (FREE_DAILY_STARS in api/_lib/allowance.js). GET /api/site
 // exposes it as `freeDailyStars` so pages that anonymous visitors see can show
 // the real number. FREE_DAILY_STARS below is only the value used until that
 // answers (and if it cannot be reached); every place that prints the number
 // renders a `.js-free-daily` span which applyFreeDaily() fills in. The top-up
 // happens at 00:00 UTC (nextUtcMidnightIso in api/_lib/credits.js) = 5:30 AM IST.
-export const FREE_DAILY_STARS = 100;
+export const FREE_DAILY_STARS = 100000; // testing value; the live number comes from GET /api/site (FREE_DAILY_STARS)
 export const FREE_RESET_LABEL = '5:30 AM IST (midnight UTC)';
 export const STAR = '✦';
 
@@ -43,15 +43,15 @@ export function getFreeDailyStars() {
 /** Fills every `.js-free-daily` placeholder under `root` with the real number. */
 export function applyFreeDaily(root = document) {
   root.querySelectorAll('.js-free-daily').forEach((el) => {
-    el.textContent = String(freeDaily);
+    el.textContent = freeDaily.toLocaleString('en-IN');
     el.classList.remove('nm-pending');
   });
 }
 
 /** Markup for the number: invisible until the server's value has arrived. */
 export function freeDailySpan() {
-  return `<span class="js-free-daily nm-pending">${freeDaily}</span>`;
+  return `<span class="js-free-daily nm-pending">${freeDaily.toLocaleString('en-IN')}</span>`;
 }
 
-export const FREE_TIER_LINE = `${FREE_DAILY_STARS} free stars every day, no card needed`;
+export const FREE_TIER_LINE = `${FREE_DAILY_STARS.toLocaleString('en-IN')} free stars every day, no card needed`;
 export const FREE_TIER_CTA = `Start Free — ${FREE_TIER_LINE}`;
