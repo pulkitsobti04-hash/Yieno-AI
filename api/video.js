@@ -42,6 +42,7 @@ import {
 import { createSignedUpload } from './_lib/signedUploads.js';
 import { getSupabase } from './_lib/supabase.js';
 import { checkDailyVideoCaps } from './_lib/videoCaps.js';
+import { limitsEnforced } from './_lib/limits.js';
 
 // A user can have at most this many unfinished video jobs at once — stops a
 // double-click or a second tab from queueing duplicate paid generations.
@@ -61,7 +62,7 @@ async function passesGuards(userId, res) {
       .from('generations').select('id', { count: 'exact', head: true })
       .eq('user_id', userId).eq('type', 'video').eq('status', 'pending');
     if (error) throw error;
-    if ((count ?? 0) >= MAX_PENDING_PER_USER) {
+    if (limitsEnforced() && (count ?? 0) >= MAX_PENDING_PER_USER) {
       res.status(429).json({ error: 'You already have videos generating. Wait for them to finish before starting another.' });
       return false;
     }

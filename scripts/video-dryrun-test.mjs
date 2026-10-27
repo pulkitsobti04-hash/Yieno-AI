@@ -412,18 +412,18 @@ console.log('\n=== 31. Launch: daily video caps (per user + whole site) ===');
   const db = makeDb();
   const add = (user, status, n = 1) => Promise.all(Array.from({ length: n }, () => db.from('generations').insert({ user_id: user, type: 'video', status, prompt: 'x', credits_spent: 7 })));
   await add('u1', 'complete', 9); await add('u1', 'failed', 5);          // 9 started + 5 refunded failures
-  const underCap = await checkDailyVideoCaps(db, 'u1', new Date(), { MAX_DAILY_VIDEOS_PER_USER: '10' });
+  const underCap = await checkDailyVideoCaps(db, 'u1', new Date(), { ENFORCE_LIMITS: '1', MAX_DAILY_VIDEOS_PER_USER: '10' });
   await add('u1', 'pending', 1);                                          // the 10th start
-  const atCap = await checkDailyVideoCaps(db, 'u1', new Date(), { MAX_DAILY_VIDEOS_PER_USER: '10' });
-  const other = await checkDailyVideoCaps(db, 'u2', new Date(), { MAX_DAILY_VIDEOS_PER_USER: '10' });
+  const atCap = await checkDailyVideoCaps(db, 'u1', new Date(), { ENFORCE_LIMITS: '1', MAX_DAILY_VIDEOS_PER_USER: '10' });
+  const other = await checkDailyVideoCaps(db, 'u2', new Date(), { ENFORCE_LIMITS: '1', MAX_DAILY_VIDEOS_PER_USER: '10' });
   check('per-user cap (when MAX_DAILY_VIDEOS_PER_USER=10): 9 started + 5 failed (refunded) is still allowed; the 10th start closes it with a 429', underCap.ok && !atCap.ok && atCap.httpStatus === 429 && other.ok);
-  check('TESTING default: no per-user video limit unless MAX_DAILY_VIDEOS_PER_USER is set', (await checkDailyVideoCaps(db, 'u1', new Date(), {})).ok);
+  check('TESTING default: with ENFORCE_LIMITS unset nothing is limited, even for an account over both caps', (await checkDailyVideoCaps(db, 'u1', new Date(), {})).ok && (await checkDailyVideoCaps(db, 'u1', new Date(), { MAX_DAILY_VIDEOS_PER_USER: '1', MAX_DAILY_VIDEO_GENERATIONS: '1' })).ok);
   await add('u3', 'complete', 5);
-  const siteCap = await checkDailyVideoCaps(db, 'u9', new Date(), { MAX_DAILY_VIDEO_GENERATIONS: '12' });
+  const siteCap = await checkDailyVideoCaps(db, 'u9', new Date(), { ENFORCE_LIMITS: '1', MAX_DAILY_VIDEO_GENERATIONS: '12' });
   check('site-wide cap: once the whole site has started the limit, everyone gets a 503 (env-tunable)', !siteCap.ok && siteCap.httpStatus === 503);
-  const tomorrow = await checkDailyVideoCaps(db, 'u1', new Date(Date.now() + 36 * 3600 * 1000), {});
+  const tomorrow = await checkDailyVideoCaps(db, 'u1', new Date(Date.now() + 36 * 3600 * 1000), { ENFORCE_LIMITS: '1' });
   check("the count is per UTC day: today's videos do not count tomorrow", tomorrow.ok);
-  const raised = await checkDailyVideoCaps(db, 'u1', new Date(), { MAX_DAILY_VIDEOS_PER_USER: '50' });
+  const raised = await checkDailyVideoCaps(db, 'u1', new Date(), { ENFORCE_LIMITS: '1', MAX_DAILY_VIDEOS_PER_USER: '50' });
   check('MAX_DAILY_VIDEOS_PER_USER raises the per-user limit without a code change', raised.ok);
 }
 

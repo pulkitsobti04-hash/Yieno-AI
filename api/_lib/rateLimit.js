@@ -10,6 +10,7 @@
 // Fails OPEN on a database error: a limiter outage must not take payments or sign-in
 // flows down with it (the spend caps still apply).
 import { getSupabase } from './supabase.js';
+import { limitsEnforced } from './limits.js';
 
 /** Best-effort client IP behind Vercel's proxy. */
 export function clientIp(req) {
@@ -24,6 +25,7 @@ export function clientIp(req) {
  * @returns {Promise<boolean>} true = allowed, false = over the limit
  */
 export async function allow(key, { windowSeconds, max }) {
+  if (!limitsEnforced()) return true; // testing: no request limits (api/_lib/limits.js)
   try {
     const { data, error } = await getSupabase().rpc('rate_limit_hit', {
       p_key: String(key).slice(0, 200),

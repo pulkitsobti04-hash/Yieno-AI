@@ -7,6 +7,7 @@
 // balance — every check here re-reads from the DB via the service-role client.
 import { getSupabase } from './supabase.js';
 import { FREE_DAILY_STARS } from './allowance.js';
+import { limitsEnforced } from './limits.js';
 import {
   imageGenerateStars, imageEditStars, musicStars, ttsStars, soundEffectsStars, videoSoundStars, videoStars,
   VIDEO_COSTS, TTS_CHAR_CAP, SFX_DURATION_CAP,
@@ -328,6 +329,7 @@ const HIGH_DEMAND_THRESHOLD = 0.85;
 
 // Image generation quota — a per-user daily cap AND a site-wide daily cap
 export async function reserveImageQuota(userId) {
+  if (!limitsEnforced()) return { result: 'OK', nearCapacity: false }; // testing: no daily caps (api/_lib/limits.js)
   const perUserCap = parseInt(process.env.DAILY_FREE_GENERATIONS || '100');
   const globalCap  = parseInt(process.env.MAX_DAILY_IMAGE_GENERATIONS || '500');
   const supabase = getSupabase();
@@ -411,6 +413,7 @@ export async function releaseImageQuota(userId) {
 // since that's a platform-wide fact about the account, not an image-specific
 // one.
 export async function reserveAudioQuota(userId) {
+  if (!limitsEnforced()) return { result: 'OK' }; // testing: no daily caps (api/_lib/limits.js)
   const perUserCap = parseInt(process.env.DAILY_FREE_AUDIO_GENERATIONS || '15');
   const globalCap  = parseInt(process.env.MAX_DAILY_AUDIO_GENERATIONS || '500');
   const supabase = getSupabase();
@@ -460,6 +463,7 @@ export async function releaseAudioQuota(userId) {
 
 // Chat quota — independent of image budget, per-user daily cap.
 export async function reserveChatQuota(userId) {
+  if (!limitsEnforced()) return 'OK'; // testing: no daily cap (api/_lib/limits.js)
   const cap = parseInt(process.env.DAILY_FREE_CHAT_MESSAGES || '200');
   const { data, error } = await getSupabase().rpc('reserve_daily_quota', {
     p_identity: userId, p_kind: 'chat', p_cap: cap,
