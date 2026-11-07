@@ -20,7 +20,7 @@ import crypto from 'node:crypto';
 import { allow, clientIp } from './rateLimit.js';
 import { getSupabase } from './supabase.js';
 import { agentChat } from './groq.js';
-import { invokeHandler } from './agentInvoke.js';
+import { invokeHandler, failureReason } from './agentInvoke.js';
 import { buildPrices, estimateStars, IMAGE_MODELS, IMAGE_RESOLUTIONS, IMAGE_ASPECTS } from './agentPrices.js';
 import { beginIdempotent, finishIdempotent, releaseIdempotent, logCall, updateJobCall } from './agentStore.js';
 import imageHandler from '../image.js';
@@ -281,7 +281,8 @@ async function runGeneration(req, res, userId, endpoint) {
     result = { status: 500, body: { error: GENERIC_FAIL } };
   }
   const ok = result.status >= 200 && result.status < 300;
-  const answer = ok ? plan.shape(result) : { error: result.body?.error || GENERIC_FAIL };
+  const reason = !ok && result.status >= 500 ? failureReason(result.logged) : null;
+  const answer = ok ? plan.shape(result) : { error: result.body?.error || GENERIC_FAIL, ...(reason ? { reason } : {}) };
   const stars = ok ? (answer.stars_charged ?? 0) : 0;
 
   // 4) remember the answer. Anything that may have touched fal or the ledger (2xx, 5xx) is kept for good; a refusal that

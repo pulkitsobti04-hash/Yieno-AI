@@ -31,7 +31,37 @@ export async function invokeHandler(handler, { method = 'POST', body, query = {}
     write(chunk) { cap.chunks.push(String(chunk)); return true; },
     end(chunk) { if (chunk) cap.chunks.push(String(chunk)); cap.sent = true; return res; },
   };
-  await handler(req, res);
+  // The site's handlers hide the real provider error from the person who clicked Generate (api/_lib/publicError.js) but
+  // log it with console.error. Keep a copy of what they logged during THIS call so the Agent API can give its one private
+  // caller a plain reason label (see failureReason) without ever returning raw provider text.
+  const logged = [];
+  const original = console.error;
+  console.error = (...args) => {
+    try { logged.push(args.map((a) => (a && a.message) || String(a)).join(' ').slice(0, 400)); } catch { /* ignore */ }
+    original.apply(console, args);
+  };
+  try {
+    await handler(req, res);
+  } finally {
+    console.error = original;
+  }
   if (!cap.sent) throw new Error('handler finished without answering');
-  return { status: cap.status, body: cap.body };
+  return { status: cap.status, body: cap.body, logged };
+}
+
+/**
+ * A short, provider-neutral label for WHY a generation failed, from what the handler logged. Never raw text, never names.
+ * @param {string[]} logged
+ * @returns {string|null}
+ */
+export function failureReason(logged = []) {
+  const text = logged.join(' \n ').toLowerCase();
+  if (!text) return null;
+  if (/exhausted|balance|locked|insufficient|payment|quota exceeded|billing/.test(text)) return 'provider_balance';
+  if (/\b401\b|\b403\b|unauthori[sz]ed|forbidden|invalid.{0,12}(key|credential)|not configured|key missing/.test(text)) return 'provider_auth';
+  if (/timed? ?out|timeout|etimedout|abort/.test(text)) return 'provider_timeout';
+  if (/\b429\b|rate.?limit|too many|busy|overloaded|capacity|queue/.test(text)) return 'provider_busy';
+  if (/safety|policy|nsfw|content/.test(text)) return 'content_policy';
+  if (/\b5\d\d\b|unavailable|bad gateway|internal/.test(text)) return 'provider_down';
+  return 'provider_error';
 }
