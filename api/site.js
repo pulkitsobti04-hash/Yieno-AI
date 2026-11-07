@@ -12,6 +12,7 @@ import { applyCors } from './_lib/cors.js';
 import { limited, clientIp } from './_lib/rateLimit.js';
 import { getSupabase } from './_lib/supabase.js';
 import { FREE_DAILY_STARS } from './_lib/allowance.js';
+import handleAgent from './_lib/agentApi.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Matches toolsConfig.js view ids (e.g. 'video-frame', 'image-upscale').
@@ -59,6 +60,11 @@ async function handleNotifyVideo(req, res) {
 }
 
 export default async function handler(req, res) {
+  // The private Agent API (server to server, see api/_lib/agentApi.js). vercel.json rewrites /api/agent/* to this file
+  // because the project is at Vercel Hobby's 12-function cap. Answered before CORS on purpose: it sends no CORS headers,
+  // so a browser can never call it cross-origin, and it needs the shared secret either way.
+  if (req.query?.agent !== undefined) return handleAgent(req, res);
+
   if (applyCors(req, res)) return;
 
   if (req.method === 'GET') return handleConfig(req, res);

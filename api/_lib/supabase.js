@@ -8,6 +8,11 @@ import { createClient } from '@supabase/supabase-js';
 
 let _client = null;
 
+/** Tests only: swap in an in-memory client. Never called by application code. */
+export function setSupabaseForTests(client) {
+  _client = client;
+}
+
 export function getSupabase() {
   if (_client) return _client;
   const url = process.env.SUPABASE_URL;

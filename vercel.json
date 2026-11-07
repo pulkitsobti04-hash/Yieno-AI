@@ -6,6 +6,9 @@
     "api/render-page.js": {
       "includeFiles": "{prerendered/**,index.html}"
     },
+    "api/site.js": {
+      "maxDuration": 60
+    },
     "api/image.js": {
       "maxDuration": 30
     },
@@ -29,6 +32,7 @@
     }
   },
   "rewrites": [
+    { "source": "/api/agent/:path*", "destination": "/api/site?agent=:path*" },
     { "source": "/", "destination": "/api/render-page?path=/" },
     {
       "source": "/((?!api/|css/|js/|videos/|template-previews/|previews/|voice-previews/|sound-previews/|favicon|apple-touch-icon\\.png|icon-192\\.png|icon-512\\.png|manifest\\.json|og-image[^/]*|robots\\.txt|sitemap\\.xml).*)",

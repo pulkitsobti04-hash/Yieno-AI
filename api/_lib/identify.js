@@ -10,6 +10,12 @@
 import { getSupabase } from './supabase.js';
 
 export async function resolveIdentity(req) {
+  // Agent API (private, server to server): api/_lib/agentApi.js authenticates the shared secret and then runs the
+  // existing handlers in-process with this JS property set. A property on the request OBJECT cannot be set by an
+  // HTTP client (headers and body never become properties), so it can only come from that code.
+  if (req && req.__agentUser && typeof req.__agentUser.userId === 'string') {
+    return { userId: req.__agentUser.userId, email: null, emailVerified: false, via: 'agent' };
+  }
   const authHeader = req.headers.authorization;
   if (!authHeader?.startsWith('Bearer ')) return null;
 

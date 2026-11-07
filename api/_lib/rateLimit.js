@@ -24,8 +24,8 @@ export function clientIp(req) {
  * @param {{ windowSeconds: number, max: number }} rule
  * @returns {Promise<boolean>} true = allowed, false = over the limit
  */
-export async function allow(key, { windowSeconds, max }) {
-  if (!limitsEnforced()) return true; // testing: no request limits (api/_lib/limits.js)
+export async function allow(key, { windowSeconds, max }, { always = false } = {}) {
+  if (!always && !limitsEnforced()) return true; // testing: no request limits (api/_lib/limits.js); `always` is for limits that must hold regardless
   try {
     const { data, error } = await getSupabase().rpc('rate_limit_hit', {
       p_key: String(key).slice(0, 200),

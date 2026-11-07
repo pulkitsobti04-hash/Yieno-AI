@@ -227,3 +227,37 @@ Rules:
   }
   return withGuardrailFallback(userPrompt);
 }
+
+
+/**
+ * One non-streaming completion for the Agent API: the caller supplies the system prompt (may be long) and can ask for
+ * JSON output. Same key, same model and same failure logging as the chat above. Returns the text.
+ */
+export async function agentChat({ messages, system, jsonMode = false, maxTokens = 2048, temperature = 0.7 }) {
+  const key = process.env.GROQ_API_KEY;
+  if (!key) throw new Error('Groq is not configured (GROQ_API_KEY missing)');
+  const body = {
+    model: CHAT_MODEL,
+    max_tokens: maxTokens,
+    temperature,
+    messages: [{ role: 'system', content: system || SYSTEM_PROMPT }, ...messages],
+  };
+  if (jsonMode) body.response_format = { type: 'json_object' };
+  const res = await fetch(GROQ_URL, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(55000),
+  });
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => ({}));
+    logGroqFailure('agentChat', `HTTP ${res.status}`, { code: errBody.error?.code, message: errBody.error?.message });
+    const err = new Error(errBody.error?.message || `Groq chat API error ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+  const data = await res.json();
+  const text = data.choices?.[0]?.message?.content;
+  if (typeof text !== 'string') throw new Error('Groq returned no text');
+  return text;
+}

@@ -195,6 +195,23 @@ export default async function handler(req, res) {
   }
 
   const qualityKey = req.body?.quality || 'standard';
+  // Extra references (optional): further images of the same character/scene, each one of the caller's OWN files.
+  let extraRefs = [];
+  if (req.body?.referenceImageUrls !== undefined) {
+    const list = req.body.referenceImageUrls;
+    if (!Array.isArray(list) || list.length > 2 || !list.every((u) => typeof u === 'string')) {
+      return res.status(400).json({ error: 'referenceImageUrls must be a list of at most 2 image URLs.' });
+    }
+    if (list.length && !['standard', 'premium'].includes(qualityKey)) {
+      return res.status(400).json({ error: 'Multiple reference images are only available on the standard and premium qualities.' });
+    }
+    for (const u of list) {
+      if (!isOwnedStorageUrl(u, identity.userId)) return res.status(400).json({ error: "That reference image can't be used." });
+      const c = await checkInputImage(u, identity.userId, {}, { maxBytes: EDIT_SOURCE_MAX_BYTES });
+      if (!c.ok) return res.status(c.httpStatus).json({ error: c.error });
+    }
+    extraRefs = list;
+  }
   const edit = EDIT_TIERS[qualityKey];
   if (!edit || !allowedTiersFor(tool).includes(qualityKey)) {
     return res.status(400).json({ error: `"${qualityKey}" isn't available for this tool.` });
@@ -244,7 +261,7 @@ export default async function handler(req, res) {
 
     const images = await edit({
       prompt: checked.prompt,
-      imageUrls: [sourceUrl],
+      imageUrls: [sourceUrl, ...extraRefs],
       resolution: tool === 'upscale' ? UPSCALE_RESOLUTION : undefined,
       maxPollMs: tool === 'upscale' ? MAX_POLL_MS_UPSCALE : undefined,
     });
