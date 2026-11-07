@@ -1070,3 +1070,12 @@ html .vs-panel .vs-sound-control {
 html .vs-panel .vs-tabs,
 html .image-results-area .nm-empty-dashboard-wrap,
 html .image-results-area .hg-audio-card { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* Phone header: logo + star pill + Sign in + menu must fit. The star pill can now read "1,00,000", so the language
+   chip (already hidden by the 820px rule for the nav links, but kept visible by a later rule) steps aside on phones
+   and the pill is tightened. Nothing is clipped past the right edge. */
+@media (max-width: 480px) {
+  html body #header-root .nm-nav-right .nm-lang-switcher { display: none !important; }
+  html #header-root .nm-credits-pill { padding-inline: 10px; gap: 6px; }
+  html #header-root .nm-nav-right { gap: 6px; min-width: 0; }
+}

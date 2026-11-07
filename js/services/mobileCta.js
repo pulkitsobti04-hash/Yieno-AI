@@ -35,7 +35,7 @@ export function initMobileCta() {
   // the line under "Start dreaming" quotes the real daily allowance from the server
   loadFreeDaily().then((n) => {
     const sub = document.querySelector('.nm-mob-cta-sub');
-    if (sub) sub.textContent = `${n} free stars every day, no card needed`;
+    if (sub) sub.textContent = `${Number(n).toLocaleString('en-IN')} free stars every day, no card needed`;
   });
   onAuthChange((user) => {
     authKnown = true;

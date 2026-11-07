@@ -188,6 +188,12 @@
 .nm-foot-brand { display: flex; flex-direction: column; gap: var(--space-2); max-width: 320px; }
 .nm-foot-logo { font-size: 30px; line-height: 1; }
 .nm-foot-tag { font-size: 15px; line-height: 1.5; color: var(--y-muted-2); }
+/* "Watch us on YouTube": the official icon at its native 1.43:1 shape (28x20), never stretched or recoloured */
+.nm-foot-yt { display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; min-height: 44px; margin-top: 4px; font-size: 15px; color: var(--y-text-soft, #C9C6DA); text-decoration: none; }
+.nm-foot-yt:hover, .nm-foot-yt:focus-visible { color: var(--y-text, #EDEAF6); text-decoration: underline; }
+.nm-foot-yt-icon { flex: none; width: 28px; height: 20px; display: block; }
+#footer-root.nm-footer--dawn .nm-foot-yt { color: #3A2C14; }
+#footer-root.nm-footer--dawn .nm-foot-yt:hover { color: #000; }
 .nm-foot-cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-5) var(--space-6); font-size: 15px; }
 .nm-foot-col { display: flex; flex-direction: column; gap: var(--space-1); }
 .nm-foot-title { font-weight: 600; color: var(--y-text); margin-bottom: 6px; }

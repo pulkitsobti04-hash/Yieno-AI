@@ -848,7 +848,7 @@ function buildPrivacyPage() {
     <div class="nm-legal-page view-enter">
       <span class="nm-stub-pill">Legal</span>
       <h1>Privacy Policy</h1>
-      <p class="nm-legal-updated">Last updated: June 28, 2026</p>
+      <p class="nm-legal-updated">Last updated: November 6, 2026</p>
       <div class="nm-legal-body">
         <section class="nm-legal-section">
           <h2>1. Introduction</h2>
@@ -870,21 +870,30 @@ function buildPrivacyPage() {
           <h2>5. Third-Party Services</h2>
           <p>Yieno AI integrates with third-party services including our payment processor (Razorpay) for star-pack purchases, and cloud infrastructure and AI service providers for hosting, image generation and chat. These services have their own privacy policies and we encourage you to review them. We share only the minimum data necessary for these integrations to function — Razorpay never shares your card details with us, and we do not allow third-party advertising networks to track users on our platform.</p>
         </section>
-        <section class="nm-legal-section">
-          <h2>6. Your Rights</h2>
-          <p>Depending on your jurisdiction, you may have the right to access, correct or delete your personal data; to restrict or object to certain processing; and to data portability. To exercise any of these rights, please contact us at <a href="mailto:privacy@yieno.ai" class="nm-legal-link">privacy@yieno.ai</a>. We will respond within 30 days of receiving your request.</p>
+        <section class="nm-legal-section" id="youtube-api-services">
+          <h2>6. YouTube API Services</h2>
+          <p>We use YouTube API Services in an internal tool to upload and manage videos on our own YouTube channel only. Our use of YouTube API Services is subject to the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer" class="nm-legal-link">YouTube Terms of Service</a> (https://www.youtube.com/t/terms) and the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" class="nm-legal-link">Google Privacy Policy</a> (https://policies.google.com/privacy).</p>
+          <p><strong>Data accessed.</strong> Only our own channel&rsquo;s video IDs, upload status and basic statistics. We do not access data from other channels or from viewers.</p>
+          <p><strong>How we use it.</strong> To publish and schedule our own videos and to understand how they perform.</p>
+          <p><strong>Sharing.</strong> This data is never sold, shared or transferred.</p>
+          <p><strong>Storage and deletion.</strong> OAuth tokens are stored securely and are never published. Stored YouTube API data is deleted within 30 days once it is no longer needed, or on request by emailing our support address, <a href="mailto:yieno.ai@gmail.com" class="nm-legal-link">yieno.ai@gmail.com</a>.</p>
+          <p><strong>Revoking access.</strong> You can revoke this application&rsquo;s access to your Google account at any time through the Google security settings page: <a href="https://security.google.com/settings/security/permissions" target="_blank" rel="noopener noreferrer" class="nm-legal-link">https://security.google.com/settings/security/permissions</a>.</p>
         </section>
         <section class="nm-legal-section">
-          <h2>7. Cookies</h2>
+          <h2>7. Your Rights</h2>
+          <p>Depending on your jurisdiction, you may have the right to access, correct or delete your personal data; to restrict or object to certain processing; and to data portability. To exercise any of these rights, please contact us at <a href="mailto:yieno.ai@gmail.com" class="nm-legal-link">yieno.ai@gmail.com</a>. We will respond within 30 days of receiving your request.</p>
+        </section>
+        <section class="nm-legal-section">
+          <h2>8. Cookies</h2>
           <p>We use essential cookies to keep you signed in and remember your preferences. Analytics cookies are used to understand platform usage in anonymised form. You can control non-essential cookies through your browser settings, though disabling essential cookies may impair core functionality.</p>
         </section>
         <section class="nm-legal-section">
-          <h2>8. Changes to This Policy</h2>
+          <h2>9. Changes to This Policy</h2>
           <p>We may update this Privacy Policy periodically. Material changes will be communicated via email or a prominent notice on the platform at least 14 days before they take effect. Continued use of Yieno AI after changes take effect constitutes acceptance of the revised policy.</p>
         </section>
         <section class="nm-legal-section">
-          <h2>9. Contact Us</h2>
-          <p>For questions or concerns about this Privacy Policy, please email <a href="mailto:privacy@yieno.ai" class="nm-legal-link">privacy@yieno.ai</a>. For general enquiries, email <a href="mailto:hello@yieno.ai" class="nm-legal-link">hello@yieno.ai</a>.</p>
+          <h2>10. Contact Us</h2>
+          <p>For questions or concerns about this Privacy Policy, please email <a href="mailto:yieno.ai@gmail.com" class="nm-legal-link">yieno.ai@gmail.com</a>. The same address handles general enquiries.</p>
         </section>
       </div>
       <button class="nm-stub-back" data-view="discovery" type="button">&#8592; Back to home</button>
@@ -898,7 +907,7 @@ function buildTermsPage() {
     <div class="nm-legal-page view-enter">
       <span class="nm-stub-pill">Legal</span>
       <h1>Terms &amp; Conditions</h1>
-      <p class="nm-legal-updated">Last updated: August 31, 2026</p>
+      <p class="nm-legal-updated">Last updated: November 6, 2026</p>
       <div class="nm-legal-body">
         <section class="nm-legal-section">
           <h2>1. Acceptance of Terms</h2>
@@ -940,17 +949,21 @@ function buildTermsPage() {
           <h2>10. Termination</h2>
           <p>We may suspend or terminate your account at any time if you violate these terms or if we determine, in our sole discretion, that continued access would be harmful to the platform or other users. You may terminate your account at any time through your account settings. Upon termination, your right to use the service ceases immediately and we may delete your data in accordance with our data retention policy.</p>
         </section>
+        <section class="nm-legal-section" id="youtube">
+          <h2>11. YouTube</h2>
+          <p>Content that we publish on YouTube is subject to the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer" class="nm-legal-link">YouTube Terms of Service</a> (https://www.youtube.com/t/terms) and the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" class="nm-legal-link">Google Privacy Policy</a> (https://policies.google.com/privacy). How we use YouTube API Services is described in the YouTube API Services section of our <a href="/privacy" class="nm-legal-link" data-view="privacy">Privacy Policy</a>.</p>
+        </section>
         <section class="nm-legal-section">
-          <h2>11. Changes to Terms</h2>
+          <h2>12. Changes to Terms</h2>
           <p>We may revise these Terms &amp; Conditions at any time. When we make material changes, we will provide at least 14 days&rsquo; notice via email or a prominent in-platform notification before the new terms take effect. Your continued use of the platform after the effective date constitutes your acceptance of the revised terms.</p>
         </section>
         <section class="nm-legal-section">
-          <h2>12. Governing Law</h2>
+          <h2>13. Governing Law</h2>
           <p>These Terms &amp; Conditions and any disputes arising out of or related to them shall be governed by and construed in accordance with the laws of India. Any legal action or proceeding arising under these terms shall be brought exclusively in the courts of New Delhi, India, and you consent to the personal jurisdiction and venue of such courts.</p>
         </section>
         <section class="nm-legal-section">
-          <h2>13. Contact</h2>
-          <p>For questions about these Terms &amp; Conditions, please email <a href="mailto:legal@yieno.ai" class="nm-legal-link">legal@yieno.ai</a> or contact us at <a href="mailto:hello@yieno.ai" class="nm-legal-link">hello@yieno.ai</a>.</p>
+          <h2>14. Contact</h2>
+          <p>For questions about these Terms &amp; Conditions, please email <a href="mailto:yieno.ai@gmail.com" class="nm-legal-link">yieno.ai@gmail.com</a>.</p>
         </section>
       </div>
       <button class="nm-stub-back" data-view="discovery" type="button">&#8592; Back to home</button>
@@ -972,7 +985,7 @@ function buildRefundPolicyPage() {
         </section>
         <section class="nm-legal-section">
           <h2>2. Unused Star Packs</h2>
-          <p>If you have not used any stars from a pack, you may request a full refund within 7 days of purchase. Email <a href="mailto:refunds@yieno.ai" class="nm-legal-link">refunds@yieno.ai</a> with your account email and the approximate purchase date. We aim to process approved refunds within 5–7 business days back to your original payment method via Razorpay.</p>
+          <p>If you have not used any stars from a pack, you may request a full refund within 7 days of purchase. Email <a href="mailto:yieno.ai@gmail.com" class="nm-legal-link">yieno.ai@gmail.com</a> with your account email and the approximate purchase date. We aim to process approved refunds within 5–7 business days back to your original payment method via Razorpay.</p>
         </section>
         <section class="nm-legal-section">
           <h2>3. Partially or Fully Used Packs</h2>
@@ -980,11 +993,11 @@ function buildRefundPolicyPage() {
         </section>
         <section class="nm-legal-section">
           <h2>4. Failed or Duplicate Payments</h2>
-          <p>If Razorpay charged you but stars were not added to your account, this is almost always a timing issue that resolves automatically within a few minutes (our system verifies every payment server-side before granting stars, and retries automatically). If your balance still hasn't updated after 30 minutes, email <a href="mailto:refunds@yieno.ai" class="nm-legal-link">refunds@yieno.ai</a> with your payment ID and we will investigate and either star your account or refund you in full — you will never lose a payment that we cannot deliver stars for.</p>
+          <p>If Razorpay charged you but stars were not added to your account, this is almost always a timing issue that resolves automatically within a few minutes (our system verifies every payment server-side before granting stars, and retries automatically). If your balance still hasn't updated after 30 minutes, email <a href="mailto:yieno.ai@gmail.com" class="nm-legal-link">yieno.ai@gmail.com</a> with your payment ID and we will investigate and either star your account or refund you in full — you will never lose a payment that we cannot deliver stars for.</p>
         </section>
         <section class="nm-legal-section">
           <h2>5. How to Request a Refund</h2>
-          <p>Email <a href="mailto:refunds@yieno.ai" class="nm-legal-link">refunds@yieno.ai</a> from the email address on your Yieno AI account. Include the pack purchased and, if you have it, the Razorpay payment ID (visible in your <a href="#" class="nm-legal-link" data-view="settings">billing history</a>). We respond to all refund requests within 2 business days.</p>
+          <p>Email <a href="mailto:yieno.ai@gmail.com" class="nm-legal-link">yieno.ai@gmail.com</a> from the email address on your Yieno AI account. Include the pack purchased and, if you have it, the Razorpay payment ID (visible in your <a href="#" class="nm-legal-link" data-view="settings">billing history</a>). We respond to all refund requests within 2 business days.</p>
         </section>
         <section class="nm-legal-section">
           <h2>6. Video & Heavy Tool Compute</h2>
@@ -1092,7 +1105,7 @@ function buildContactPageLegacy() {
       <span class="nm-stub-pill">Contact</span>
       <h1>Get in Touch</h1>
       <p class="nm-contact-intro">Have a question, feedback or partnership enquiry? Our team responds within 24 hours.</p>
-      <p class="nm-contact-mailto">Or email us directly: <a href="mailto:hello@yieno.ai" class="nm-legal-link">hello@yieno.ai</a></p>
+      <p class="nm-contact-mailto">Or email us directly: <a href="mailto:yieno.ai@gmail.com" class="nm-legal-link">yieno.ai@gmail.com</a></p>
 
       <div id="nm-contact-form-wrap">
         <div class="nm-contact-form">

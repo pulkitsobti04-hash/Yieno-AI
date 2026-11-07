@@ -22,8 +22,8 @@ import { getCalmPreference, setCalmPreference } from '../services/yienoFx.js';
 
 export const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-const SUPPORT_EMAIL = 'hello@yieno.ai'; // the address already used across the site (Privacy / Terms / Contact)
-const PRIVACY_EMAIL = 'privacy@yieno.ai';
+const SUPPORT_EMAIL = 'yieno.ai@gmail.com'; // the address already used across the site (Privacy / Terms / Contact)
+const PRIVACY_EMAIL = 'yieno.ai@gmail.com';
 
 function starfield(count, seed0 = 3, maxTop = 90) {
   let seed = seed0;
@@ -48,12 +48,13 @@ export function buildFooter() {
         <div class="nm-foot-brand">
           <span class="nm-serif nm-foot-logo">Yieno</span>
           <span class="nm-foot-tag">Where dreams wake up.</span>
+          <a class="nm-foot-yt" href="https://www.youtube.com/@Yieno-AI" target="_blank" rel="noopener noreferrer"><svg class="nm-foot-yt-icon" width="28" height="20" viewBox="0 0 28.57 20" aria-hidden="true" focusable="false"><path d="M27.9727 3.12324C27.6435 1.89323 26.6768 0.926623 25.4468 0.597366C23.2197 2.24288e-07 14.285 0 14.285 0C14.285 0 5.35042 2.24288e-07 3.12323 0.597366C1.89323 0.926623 0.926623 1.89323 0.597366 3.12324C2.24288e-07 5.35042 0 10 0 10C0 10 2.24288e-07 14.6496 0.597366 16.8768C0.926623 18.1068 1.89323 19.0734 3.12323 19.4026C5.35042 20 14.285 20 14.285 20C14.285 20 23.2197 20 25.4468 19.4026C26.6768 19.0734 27.6435 18.1068 27.9727 16.8768C28.5701 14.6496 28.5701 10 28.5701 10C28.5701 10 28.5677 5.35042 27.9727 3.12324Z" fill="#FF0000"/><path d="M11.4253 14.2854L18.8477 10.0004L11.4253 5.71533V14.2854Z" fill="#FFFFFF"/></svg><span>Watch us on YouTube</span></a>
         </div>
         <div class="nm-foot-cols">
           ${col('Create', [['Pictures', 'image'], ['Video', 'video'], ['Sound', 'sound'], ['Guide', 'chat']])}
           ${col('Yours', [['Ideas', 'templates'], ['Dream Journal', 'library'], ['Stars', 'pricing']])}
           ${col('Help', [['How it works', 'help'], ['About', 'about'], ['Contact us', 'contact'], ['Docs', 'docs'], ['Status', 'status']])}
-          ${col('Small print', [['Privacy', 'privacy'], ['Terms', 'terms'], ['Refunds', 'refund']])}
+          ${col('Small print', [['Privacy Policy', 'privacy'], ['Terms', 'terms'], ['Refunds', 'refund']])}
         </div>
       </div>
       <p class="nm-foot-copy">© 2026 Yieno. What you make is yours.</p>
