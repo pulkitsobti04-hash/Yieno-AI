@@ -42,6 +42,9 @@ export async function appUpdate({ current = '', db = null } = {}) {
   const base = { version: row.version, changelog: row.changelog || '', sha256: row.sha256, size: row.size_bytes ?? null, file_name: row.file_name || null, min_version: row.min_version || null };
   if (current && !isNewer(row.version, current)) return { status: 200, body: { ...base, update_available: false } };
 
+  // Large installers live in a public GitHub release (Supabase free plan caps uploads at 50 MB): file_path is then a full https URL. The app still verifies the SHA-256.
+  if (/^https:\/\//i.test(row.file_path || '')) return { status: 200, body: { ...base, update_available: true, url: row.file_path, expires_in: null } };
+
   const { data: signed, error: signError } = await supabase.storage.from(RELEASE_BUCKET).createSignedUrl(row.file_path, SIGN_SECONDS);
   if (signError || !signed?.signedUrl) {
     console.error('[agent] app-update could not sign the installer URL —', signError?.message || 'no url');
