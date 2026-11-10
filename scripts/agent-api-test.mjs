@@ -1,0 +1,366 @@
+// End-to-end tests for the private Agent API (api/_lib/agentApi.js), through the real entry point (api/site.js) and the
+// real existing handlers, against an in-memory database. Run:   node scripts/agent-api-test.mjs
+//
+// NOTHING real is contacted. Video and music run under FAL_DRY_RUN=1 (the repo's own mock). The older blocking helpers
+// (images, text to speech, sound effects) refuse a dry handle by design, so for those the test turns the flag off and
+// replaces global fetch with a stub that plays a tiny fal queue + Groq + file host; any request to anywhere else FAILS the test.
+import { createHash, randomBytes } from 'node:crypto';
+import sharp from 'sharp';
+import { makeFakeSupabase } from './fake-supabase.mjs';
+
+// The site names stored files `<type>-<Date.now()>.<ext>` and never overwrites. Against an in-memory store two uploads can land in
+// the same millisecond and collide ("The resource already exists"), which made this test flaky. A clock that never repeats removes that.
+{
+  const realNow = Date.now.bind(Date);
+  let last = 0;
+  Date.now = () => (last = Math.max(realNow(), last + 1));
+}
+
+const KEY = randomBytes(32).toString('hex');
+const USER = '11111111-1111-4111-8111-111111111111';
+Object.assign(process.env, {
+  SUPABASE_URL: 'https://fake.supabase.test', SUPABASE_SERVICE_KEY: 'fake', SUPABASE_ANON_KEY: 'fake-anon', FAL_KEY: 'test-not-real', GROQ_API_KEY: 'test-not-real',
+  AGENT_API_KEY: KEY, AGENT_USER_ID: USER, FAL_DRY_RUN: '1',
+});
+delete process.env.ENFORCE_LIMITS;                      // testing mode, as in the repo's default
+
+const { setSupabaseForTests } = await import('../api/_lib/supabase.js');
+const fake = makeFakeSupabase();
+setSupabaseForTests(fake);
+fake.seedUser(USER, 100000);
+
+const site = (await import('../api/site.js')).default;
+const imageHandler = (await import('../api/image.js')).default;
+const videoHandler = (await import('../api/video.js')).default;
+const soundHandler = (await import('../api/sound.js')).default;
+const soundToolsHandler = (await import('../api/sound-tools.js')).default;
+const { checkAgentKey } = await import('../api/_lib/agentApi.js');
+
+// ---------------------------------------------------------------- the stubbed network
+const net = { unexpected: [], falSubmits: [], groq: [], failNextFal: false, lockedBalance: false, jobs: new Map(), n: 0 };
+const realFetch = globalThis.fetch;
+const png = await sharp({ create: { width: 512, height: 512, channels: 3, background: '#446688' } }).png().toBuffer();
+const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } });
+globalThis.fetch = async (url, init = {}) => {
+  const u = String(url);
+  if (u.startsWith('https://queue.fal.run/status/')) return json(net.failNextFal ? { status: 'COMPLETED', error: 'safety content_policy rejected' } : { status: 'COMPLETED' });
+  if (u.startsWith('https://queue.fal.run/resp/')) {
+    const model = net.jobs.get(u.split('/').pop());
+    return json(/elevenlabs/.test(model) ? { audio: { url: `https://files.example.test/${++net.n}.mp3` } } : { images: [{ url: `https://files.example.test/${++net.n}.png` }] });
+  }
+  if (u.startsWith('https://queue.fal.run/')) {
+    const model = u.replace('https://queue.fal.run/', '');
+    if (net.lockedBalance) return json({ detail: 'Exhausted balance. User is locked. Top up your balance at fal.ai/dashboard/billing.' }, 403);
+    const id = `job${++net.n}`;
+    net.jobs.set(id, model);
+    net.falSubmits.push({ model, input: JSON.parse(init.body) });
+    return json({ request_id: id, status_url: `https://queue.fal.run/status/${id}`, response_url: `https://queue.fal.run/resp/${id}`, cancel_url: null });
+  }
+  if (u.startsWith('https://files.example.test/') || u.startsWith('https://dry-run.invalid/')) {
+    return new Response(u.endsWith('.png') ? png : Buffer.from('ID3-fake-audio-bytes'), { headers: { 'content-type': u.endsWith('.png') ? 'image/png' : 'audio/mpeg' } });
+  }
+  if (u === 'https://api.groq.com/openai/v1/chat/completions') {
+    const body = JSON.parse(init.body);
+    net.groq.push(body);
+    const text = body.response_format ? '{"title":"A test","scenes":[1,2,3]}' : 'Hello from the assistant.';
+    return json({ choices: [{ message: { content: text } }] });
+  }
+  net.unexpected.push(u);
+  throw new Error(`UNEXPECTED NETWORK CALL: ${u}`);
+};
+const dry = (on) => { process.env.FAL_DRY_RUN = on ? '1' : ''; };
+
+// ---------------------------------------------------------------- tiny harness
+const results = [];
+function check(name, ok, detail = '') { results.push({ name, ok: !!ok }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '  -- ' + detail : ''}`); }
+
+async function call(method, path, { key = KEY, body, idem, headers = {} } = {}) {
+  const h = { ...headers };
+  if (key !== null) h.authorization = `Bearer ${key}`;
+  if (idem) h['idempotency-key'] = idem;
+  const req = { method, query: { agent: path }, headers: h, body, socket: { remoteAddress: '203.0.113.9' } };
+  const out = { status: 200, body: undefined, headers: {} };
+  const res = {
+    setHeader(k, v) { out.headers[k.toLowerCase()] = v; return res; },
+    status(c) { out.status = c; return res; },
+    json(o) { out.body = o; return res; },
+  };
+  await site(req, res);
+  return out;
+}
+const id = () => `t-${randomBytes(6).toString('hex')}`;
+const noProviderNames = (o) => !/fal\.ai|fal-ai|queue\.fal|groq|FAL_KEY|dry-run|endpoint/i.test(JSON.stringify(o));
+const calls = () => fake.tables.agent_calls || [];
+const gens = () => fake.tables.generations || [];
+const uiGet = async (handler, query = {}) => {
+  let out; await handler({ method: 'GET', query, headers: {} }, { setHeader() {}, status() { return this; }, json(o) { out = o; return this; } }); return out;
+};
+
+// ================================================================ 1. AUTH
+console.log('\n=== 1. authentication ===');
+{
+  const none = await call('GET', 'balance', { key: null });
+  const bad = await call('GET', 'balance', { key: 'wrong-key' });
+  const prefix = await call('GET', 'balance', { key: KEY.slice(0, -1) });
+  const longer = await call('GET', 'balance', { key: KEY + 'x' });
+  const basic = await call('GET', 'balance', { key: null, headers: { authorization: `Basic ${KEY}` } });
+  const good = await call('GET', 'balance');
+  check('missing key -> 401', none.status === 401 && none.headers['www-authenticate'] === 'Bearer');
+  check('wrong key / one char short / one char long / wrong scheme -> 401', [bad, prefix, longer, basic].every((r) => r.status === 401));
+  check('valid key -> 200', good.status === 200 && good.body.balance_stars === 100000, JSON.stringify(good.body));
+  check('the key never appears in any answer', ![none, bad, good].some((r) => JSON.stringify(r.body).includes(KEY)));
+  check('nothing is logged or charged for a rejected request', calls().length === 0 && fake.balance(USER) === 100000);
+  const saved = process.env.AGENT_API_KEY;
+  process.env.AGENT_API_KEY = 'short';
+  const weak = await call('GET', 'balance');
+  delete process.env.AGENT_API_KEY;
+  const unset = await call('GET', 'balance');
+  process.env.AGENT_API_KEY = saved;
+  check('key unset or shorter than 32 characters -> 503, never accepted', weak.status === 503 && unset.status === 503);
+  check('comparison goes through timingSafeEqual on equal-length digests', checkAgentKey({ headers: { authorization: `Bearer ${KEY}` } }).ok === true
+    && checkAgentKey({ headers: { authorization: 'Bearer ' } }).ok === false);
+}
+
+// ================================================================ 2. ROUTING
+console.log('\n=== 2. routing ===');
+{
+  const nf = await call('GET', 'nope');
+  const wrong = await call('GET', 'image');
+  const wrong2 = await call('POST', 'balance', { body: {} });
+  check('unknown path -> 404, wrong method -> 405', nf.status === 404 && wrong.status === 405 && wrong2.status === 405);
+  check('a normal /api/site request is untouched by the agent routing', await (async () => {
+    let out; await site({ method: 'GET', query: {}, headers: {} }, { setHeader() {}, status(c) { out = { c }; return this; }, json(o) { out.b = o; return this; } });
+    return out.c === 200 && 'freeDailyStars' in out.b;
+  })());
+}
+
+// ================================================================ 3. PRICES
+console.log('\n=== 3. /prices matches the prices the UI shows ===');
+const prices = (await call('GET', 'prices')).body;
+{
+  const ui = { img: await uiGet(imageHandler), vid: await uiGet(videoHandler), music: await uiGet(soundHandler),
+    tts: await uiGet(soundToolsHandler, { tool: 'textToSpeech' }), sfx: await uiGet(soundToolsHandler, { tool: 'soundEffects' }) };
+  const kling = ui.vid.models.find((m) => m.id === 'kling-3-standard');
+  const seed = ui.vid.models.find((m) => m.id === 'seedance-2');
+  const wan = ui.vid.models.find((m) => m.id === 'wan-3');
+  const variants = [
+    ['image standard 2K', prices.image.text_to_image.standard.by_resolution['2K'], ui.img.resolution.prices.standard['2K']],
+    ['image premium 4K', prices.image.text_to_image.premium.by_resolution['4K'], ui.img.resolution.prices.premium['4K']],
+    ['image studio (fixed)', prices.image.text_to_image.studio.stars, ui.img.pricing.studio],
+    ['image sharp (fixed)', prices.image.text_to_image.sharp.stars, ui.img.pricing.sharp],
+    ['video kling 5s no audio', prices.video.models['kling-3-standard'].stars.text_to_video['5|-|0'], kling.prices.text['5|-|0']],
+    ['video kling 10s with audio', prices.video.models['kling-3-standard'].stars.text_to_video['10|-|1'], kling.prices.text['10|-|1']],
+    ['video seedance-2 4s 720p', prices.video.models['seedance-2'].stars.text_to_video['4|720p|1'], seed.prices.text['4|720p|1']],
+    ['video wan-3 5s 480p + sound', prices.video.models['wan-3'].stars.text_to_video['5|480p|1'], wan.prices.text['5|480p|1']],
+    ['text to speech per 1000 chars', prices.audio.tts.stars_per_1000_characters, ui.tts.perThousandChars],
+    ['sound effect', prices.audio.sfx.stars, ui.sfx.pricing.standard],
+    ['music premium', prices.audio.music.stars.premium, ui.music.pricing.premium],
+  ];
+  for (const [name, got, want] of variants) check(`${name}: /prices ${got} = UI ${want}`, got === want && Number.isFinite(got));
+  check(`checked ${variants.length} variants (at least 5 required)`, variants.length >= 5);
+  check('price table has image / video / audio sections and no provider names', prices.unit === 'stars' && prices.image && prices.video && prices.audio && noProviderNames(prices));
+}
+
+// ================================================================ 4. VIDEO + JOBS + MUSIC (FAL_DRY_RUN=1)
+console.log('\n=== 4. video, music and jobs (FAL_DRY_RUN=1) ===');
+let videoJob;
+{
+  dry(true);
+  const before = fake.balance(USER);
+  const no = await call('POST', 'video', { body: { model: 'kling-3-standard', prompt: 'a cloud' } });
+  check('generation without Idempotency-Key -> 400', no.status === 400 && /Idempotency-Key/.test(no.body.error));
+
+  const r = await call('POST', 'video', { idem: id(), body: { model: 'kling-3-standard', prompt: 'a cloud over mountains', duration: 5, audio: true, aspect_ratio: '16:9' } });
+  const price = prices.video.models['kling-3-standard'].stars.text_to_video['5|-|1'];
+  check('POST /video -> 200/202 with job_id and the price', r.status === 202 && UUID(r.body.job_id) && r.body.status === 'pending' && r.body.stars_charged === price, JSON.stringify(r.body));
+  check('stars were charged once, exactly the table price', before - fake.balance(USER) === price, `${before} -> ${fake.balance(USER)}`);
+  videoJob = r.body.job_id;
+
+  const j = await call('GET', `job/${videoJob}`);
+  check('GET /job/:id completes (dry-run mock) with a result URL and the charge', j.status === 200 && j.body.status === 'complete' && !!j.body.result_url && j.body.stars_charged === price && j.body.stars_final === true && j.body.error === null, JSON.stringify(j.body));
+  const j404 = await call('GET', `job/${'22222222-2222-4222-8222-222222222222'}`);
+  const jbad = await call('GET', 'job/not-a-uuid');
+  check('unknown job -> 404, malformed id -> 400', j404.status === 404 && jbad.status === 400);
+
+  // image-to-video from a picture the agent user owns
+  fake.seedFile('generations', `${USER}/frame.png`, png);
+  const frame = `${process.env.SUPABASE_URL}/storage/v1/object/public/generations/${USER}/frame.png`;
+  const ir = await call('POST', 'video', { idem: id(), body: { model: 'kling-3-standard', prompt: 'slow push in', image_url: frame, duration: 5, audio: false } });
+  check('POST /video with image_url (image-to-video) -> job', ir.status === 202 && ir.body.mode === 'image' && ir.body.stars_charged === prices.video.models['kling-3-standard'].stars.image_to_video['5|-|0'], JSON.stringify(ir.body));
+  const foreign = await call('POST', 'video', { idem: id(), body: { model: 'kling-3-standard', prompt: 'x', image_url: 'https://evil.example.test/a.png' } });
+  check('an image that is not the agent user\'s own file is refused (400), nothing charged', foreign.status === 400);
+
+  const bal = fake.balance(USER);
+  const m = await call('POST', 'music', { idem: id(), body: { prompt: 'calm ambient pad, soft piano', duration: 60 } });
+  check('POST /music -> job, charged the premium music price', m.status === 202 && UUID(m.body.job_id) && m.body.type === 'audio' && m.body.stars_charged === prices.audio.music.stars.premium && bal - fake.balance(USER) === m.body.stars_charged, JSON.stringify(m.body));
+  const mj = await call('GET', `job/${m.body.job_id}`);
+  check('music job completes with an audio URL', mj.status === 200 && mj.body.status === 'complete' && !!mj.body.result_url, JSON.stringify(mj.body));
+  const mstd = await call('POST', 'music', { idem: id(), body: { model: 'standard', prompt: 'x' } });
+  check('standard music without lyrics + style -> 400', mstd.status === 400);
+}
+
+// ================================================================ 5. IMAGE / TTS / SFX / CHAT (stubbed network, flag off)
+console.log('\n=== 5. image, text to speech, sound effects, chat (stubbed network) ===');
+{
+  dry(false);
+  const t0 = fake.balance(USER);
+  const r = await call('POST', 'image', { idem: id(), body: { model: 'standard', prompt: 'a lighthouse at dusk', aspect_ratio: '16:9', resolution: '2K' } });
+  const want = prices.image.text_to_image.standard.by_resolution['2K'];
+  check('POST /image -> image_url + stars_charged = table price (2K)', r.status === 200 && /^https:\/\/fake\.supabase\.test\/storage\/v1\/object\/public\/generations\//.test(r.body.image_url) && r.body.stars_charged === want && t0 - fake.balance(USER) === want, JSON.stringify(r.body));
+  check('the image request carried the model, aspect ratio and resolution to the provider call', net.falSubmits.some((s) => /nano-banana-2$/.test(s.model) && s.input.aspect_ratio === '16:9' && s.input.resolution === '2K'));
+
+  const p4 = await call('POST', 'image', { idem: id(), body: { model: 'premium', prompt: 'portrait', aspect_ratio: '9:16', resolution: '4K' } });
+  check('image premium 4K is charged the 4K table price', p4.status === 200 && p4.body.stars_charged === prices.image.text_to_image.premium.by_resolution['4K']);
+  const st = await call('POST', 'image', { idem: id(), body: { model: 'studio', prompt: 'product shot', aspect_ratio: '1:1' } });
+  check('image studio is charged its fixed price', st.status === 200 && st.body.stars_charged === prices.image.text_to_image.studio.stars);
+
+  // character consistency: reference images must be the agent user's own files (e.g. earlier results)
+  const ref = r.body.image_url;
+  const sub = net.falSubmits.length;
+  const e = await call('POST', 'image', { idem: id(), body: { model: 'standard', prompt: 'same character, now smiling', reference_image_urls: [ref] } });
+  check('POST /image with reference_image_urls -> edit, charged the edit price', e.status === 200 && e.body.mode === 'edit' && e.body.stars_charged === prices.image.edit_with_references.stars.standard, JSON.stringify(e.body));
+  check('the edit model got the reference image URL', net.falSubmits.slice(sub).some((s) => /nano-banana-2\/edit$/.test(s.model) && s.input.image_urls?.[0] === ref));
+  const two = await call('POST', 'image', { idem: id(), body: { model: 'premium', prompt: 'same character, walking', reference_image_urls: [ref, e.body.image_url] } });
+  check('two references on a Nano Banana tier are passed through', two.status === 200 && net.falSubmits.at(-1).input.image_urls.length === 2, JSON.stringify(two.body));
+  const tooMany = await call('POST', 'image', { idem: id(), body: { model: 'studio', prompt: 'x', reference_image_urls: [ref, ref] } });
+  const outsider = await call('POST', 'image', { idem: id(), body: { model: 'standard', prompt: 'x', reference_image_urls: ['https://evil.example.test/a.png'] } });
+  check('too many references for that model / a reference that is not ours -> 400', tooMany.status === 400 && outsider.status === 400, `${tooMany.status} ${outsider.status}`);
+  const badModel = await call('POST', 'image', { idem: id(), body: { model: 'nope', prompt: 'x' } });
+  const badAspect = await call('POST', 'image', { idem: id(), body: { model: 'standard', prompt: 'x', aspect_ratio: '7:3' } });
+  check('invalid model / aspect ratio -> 400', badModel.status === 400 && badAspect.status === 400);
+
+  const tb = fake.balance(USER);
+  const text = 'This is a short narration line for the test voice.';
+  const t = await call('POST', 'tts', { idem: id(), body: { text, voice: 'Rachel', language: 'en' } });
+  const ttsWant = Math.max(1, Math.ceil(text.length * prices.audio.tts.stars_per_1000_characters / 1000));
+  check('POST /tts -> audio_url, charged per character exactly like the table says', t.status === 200 && !!t.body.audio_url && t.body.stars_charged === ttsWant && tb - fake.balance(USER) === ttsWant, JSON.stringify(t.body));
+  const long = await call('POST', 'tts', { idem: id(), body: { text: 'x'.repeat(501) } });
+  check('text over the 500-character limit -> 400, nothing charged', long.status === 400 && fake.balance(USER) === tb - ttsWant);
+
+  const sb = fake.balance(USER);
+  const s = await call('POST', 'sfx', { idem: id(), body: { prompt: 'door creak', duration: 4 } });
+  check('POST /sfx -> audio_url, charged the table price', s.status === 200 && !!s.body.audio_url && s.body.stars_charged === prices.audio.sfx.stars && sb - fake.balance(USER) === prices.audio.sfx.stars, JSON.stringify(s.body));
+
+  const bef = fake.balance(USER);
+  const longSystem = 'You write video scripts. '.repeat(400);
+  const c = await call('POST', 'chat', { body: { system: longSystem, messages: [{ role: 'user', content: 'Give me a script outline as JSON.' }], json_mode: true } });
+  check('POST /chat json_mode -> text + parsed json, 0 stars', c.status === 200 && c.body.stars_charged === 0 && c.body.json_valid === true && c.body.json.title === 'A test' && fake.balance(USER) === bef, JSON.stringify(c.body));
+  const sent = net.groq.at(-1);
+  check('the long system prompt and the JSON flag reached the model call', sent.messages[0].role === 'system' && sent.messages[0].content === longSystem && sent.response_format?.type === 'json_object');
+  const c2 = await call('POST', 'chat', { body: { prompt: 'Say hello' } });
+  check('POST /chat plain text (prompt shorthand) works without an Idempotency-Key', c2.status === 200 && c2.body.text === 'Hello from the assistant.' && !('json' in c2.body));
+  const c3 = await call('POST', 'chat', { body: { messages: [{ role: 'system', content: 'x' }] } });
+  check('chat with an invalid message -> 400', c3.status === 400);
+
+  // --- Vision tests ---
+  const vNoPrompt = await call('POST', 'vision', { body: { images: ['https://example.com/test.png'] } });
+  check('POST /vision without prompt -> 400', vNoPrompt.status === 400);
+
+  const vNoImages = await call('POST', 'vision', { body: { prompt: 'describe this' } });
+  check('POST /vision without images -> 400', vNoImages.status === 400);
+
+  const vTooMany = await call('POST', 'vision', { body: { prompt: 'describe', images: Array(9).fill('https://example.com/1.png') } });
+  check('POST /vision with >8 images -> 400', vTooMany.status === 400);
+
+  const vBadUrl = await call('POST', 'vision', { body: { prompt: 'describe', images: ['not-a-valid-url'] } });
+  check('POST /vision with invalid image URL -> 400', vBadUrl.status === 400);
+
+  const vOk = await call('POST', 'vision', { body: { prompt: 'What is in this image?', images: ['https://example.com/frame.png'] } });
+  check('POST /vision valid image URL -> 200, 0 stars', vOk.status === 200 && vOk.body.stars_charged === 0 && typeof vOk.body.text === 'string');
+
+  const vJson = await call('POST', 'vision', { body: { prompt: 'Output scene analysis as JSON', images: ['data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='], json_mode: true } });
+  check('POST /vision json_mode with base64 data URI -> 200, parsed json, 0 stars', vJson.status === 200 && vJson.body.stars_charged === 0 && vJson.body.json_valid === true && vJson.body.json.title === 'A test');
+
+}
+
+// ================================================================ 6. SAFETY: balance, idempotency, refunds
+console.log('\n=== 6. insufficient balance, idempotency, failure + refund ===');
+{
+  dry(false);
+  // -- insufficient balance
+  const cheap = fake.balance(USER);
+  fake.tables.users[0].image_credits_daily = 3;                         // an image costs more than 3
+  const subs = net.falSubmits.length, genCount = gens().length, rpcN = fake.rpcCalls.filter((x) => x.name === 'deduct_credits').length;
+  const k = id();
+  const no = await call('POST', 'image', { idem: k, body: { model: 'standard', prompt: 'too expensive', resolution: '4K' } });
+  check('not enough stars -> 402 with required + balance', no.status === 402 && no.body.required_stars === 8 && no.body.balance_stars === 3, JSON.stringify(no.body));
+  check('402: no provider call, no generation row, no deduction attempt, balance untouched', net.falSubmits.length === subs && gens().length === genCount
+    && fake.rpcCalls.filter((x) => x.name === 'deduct_credits').length === rpcN && fake.balance(USER) === 3);
+  check('402 is logged as blocked and the key is freed', calls().at(-1).status === 'blocked' && !(fake.tables.agent_idempotency || []).some((r) => r.idempotency_key === k));
+  const noVideo = await call('POST', 'video', { idem: id(), body: { model: 'seedance-2', prompt: 'x', duration: 4, resolution: '720p' } });
+  check('same for video: 402 before any call', noVideo.status === 402 && gens().length === genCount);
+  fake.tables.users[0].image_credits_daily = cheap;
+
+  // -- the same key never runs twice
+  const idem = id();
+  const body = { model: 'standard', prompt: 'a red door in a white wall', aspect_ratio: '16:9', resolution: '2K' };
+  const bal0 = fake.balance(USER), sub0 = net.falSubmits.length, gen0 = gens().length;
+  const first = await call('POST', 'image', { idem, body });
+  const again = await call('POST', 'image', { idem, body });
+  const third = await call('POST', 'image', { idem, body: { ...body } });
+  const price = prices.image.text_to_image.standard.by_resolution['2K'];
+  check('repeat with the same key returns the stored result (same URL), flagged as a replay', first.status === 200 && again.status === 200 && again.body.image_url === first.body.image_url && again.headers['idempotent-replay'] === 'true' && third.body.image_url === first.body.image_url);
+  check('exactly ONE charge, ONE provider call, ONE generation row for three requests', bal0 - fake.balance(USER) === price && net.falSubmits.length === sub0 + 1 && gens().length === gen0 + 1, `charged ${bal0 - fake.balance(USER)}, submits ${net.falSubmits.length - sub0}, rows ${gens().length - gen0}`);
+  const other = await call('POST', 'image', { idem, body: { ...body, prompt: 'something else' } });
+  check('same key with a different request -> 422, nothing generated', other.status === 422 && net.falSubmits.length === sub0 + 1);
+  const badKey = await call('POST', 'image', { idem: 'x', body });
+  check('malformed Idempotency-Key -> 400', badKey.status === 400);
+  // two at once with one key: only one may run
+  const race = id(); const b2 = fake.balance(USER), s2 = net.falSubmits.length;
+  const [a, b] = await Promise.all([call('POST', 'image', { idem: race, body }), call('POST', 'image', { idem: race, body })]);
+  check('two simultaneous requests with one key: one runs, the other waits (409) or replays', net.falSubmits.length === s2 + 1 && b2 - fake.balance(USER) === price && [a.status, b.status].filter((x) => x === 200).length >= 1 && [a.status, b.status].every((x) => x === 200 || x === 409), `${a.status}/${b.status}`);
+
+  // -- a failed generation is refunded, charged only on success
+  net.failNextFal = true;
+  const fb = fake.balance(USER), fk = id();
+  const bad = await call('POST', 'image', { idem: fk, body: { model: 'standard', prompt: 'this will fail', resolution: '2K' } });
+  net.failNextFal = false;
+  check('provider failure -> 502 and the stars come back (net charge 0)', bad.status === 502 && !!bad.body.error && fake.balance(USER) === fb, `${bad.status} ${fb} -> ${fake.balance(USER)}`);
+  check('the failure answer has no provider details', noProviderNames(bad.body));
+  const replayFail = await call('POST', 'image', { idem: fk, body: { model: 'standard', prompt: 'this will fail', resolution: '2K' } });
+  check('the same key replays that stored failure (it does not retry); a new key is a fresh attempt', replayFail.status === 502 && replayFail.headers['idempotent-replay'] === 'true');
+  // the 502 carries a provider-neutral reason so the owner can see WHY (here: the provider account has no balance left)
+  net.lockedBalance = true;
+  const lb = fake.balance(USER), lk = id();
+  const locked = await call('POST', 'image', { idem: lk, body: { model: 'standard', prompt: 'balance test', resolution: '2K' } });
+  net.lockedBalance = false;
+  check('provider failure carries reason=provider_balance, no provider names, stars refunded', locked.status === 502 && locked.body.reason === 'provider_balance' && noProviderNames(locked.body) && fake.balance(USER) === lb, JSON.stringify(locked.body));
+  const refunds = (fake.tables.transactions || []).filter((t) => t.kind === 'refund').length;
+  check('the refund is recorded in the ledger', refunds >= 1);
+}
+
+// ================================================================ 7. LOGGING + RATE LIMIT
+console.log('\n=== 7. logging and rate limit ===');
+{
+  const rows = calls();
+  const statuses = new Set(rows.map((r) => r.status));
+  check('agent_calls has a row for every call with endpoint, model, stars, status', rows.length > 15 && rows.every((r) => r.endpoint && r.status && typeof r.stars === 'number'));
+  check('statuses cover ok, pending, blocked, rejected, replayed, error', ['ok', 'pending', 'blocked', 'rejected', 'replayed', 'error'].every((s) => statuses.has(s)), [...statuses].join(','));
+  const vrow = rows.find((r) => r.job_id === videoJob);
+  check('the video job row was updated to ok with its stars when the job completed', vrow && vrow.status === 'ok' && vrow.stars > 0, JSON.stringify(vrow));
+  check('rows keep the idempotency key and the variant', rows.some((r) => r.idempotency_key && r.variant && typeof r.variant === 'object'));
+  const idemRows = fake.tables.agent_idempotency || [];
+  check('agent_idempotency stores key, request hash, status and the response', idemRows.length > 5 && idemRows.every((r) => r.request_hash && r.status));
+
+  fake.resetRate();
+  let ok = 0, limited = 0, retry;
+  for (let i = 0; i < 65; i++) {
+    const r = await call('GET', 'balance');
+    if (r.status === 200) ok++; else if (r.status === 429) { limited++; retry = r.headers['retry-after']; }
+  }
+  check('rate limit: 60 requests per minute, then 429 with Retry-After', ok === 60 && limited === 5 && retry === '60', `ok ${ok}, limited ${limited}, retry ${retry}`);
+  fake.resetRate();
+  let blocked = 0;
+  for (let i = 0; i < 25; i++) if ((await call('GET', 'balance', { key: 'guess-' + i })).status === 429) blocked++;
+  check('repeated wrong keys from one address are throttled', blocked >= 4, `blocked ${blocked}`);
+  fake.resetRate();
+}
+
+// ================================================================ end
+check('no network call outside the stubs was ever attempted', net.unexpected.length === 0, net.unexpected.join(', '));
+globalThis.fetch = realFetch;
+const failed = results.filter((r) => !r.ok);
+console.log(`\n${results.length - failed.length}/${results.length} checks passed${failed.length ? ` — ${failed.length} FAILED` : ''}`);
+process.exit(failed.length ? 1 : 0);
+
+function UUID(x) { return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x || ''); }

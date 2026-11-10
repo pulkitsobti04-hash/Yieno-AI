@@ -19,7 +19,7 @@
 import crypto from 'node:crypto';
 import { allow, clientIp } from './rateLimit.js';
 import { getSupabase } from './supabase.js';
-import { agentChat } from './groq.js';
+import { agentChat, agentVision } from './groq.js';
 import { invokeHandler, failureReason } from './agentInvoke.js';
 import { buildPrices, estimateStars, IMAGE_MODELS, IMAGE_RESOLUTIONS, IMAGE_ASPECTS } from './agentPrices.js';
 import { beginIdempotent, finishIdempotent, releaseIdempotent, logCall, updateJobCall } from './agentStore.js';
@@ -208,10 +208,65 @@ function prepareChat(body) {
   };
 }
 
+
+function prepareVision(body) {
+  const prompt = str(body.prompt);
+  if (!prompt) return fail('prompt is required.');
+  if (prompt.length > 8000) return fail('prompt is too long (max 8000 characters).');
+
+  let images = body.images;
+  if (images === undefined && body.image_urls !== undefined) images = body.image_urls;
+  if (typeof images === 'string') images = [images];
+  if (!Array.isArray(images) || !images.length || images.length > 8) {
+    return fail('images must be a list of 1-8 image URLs or data URIs.');
+  }
+
+  for (const img of images) {
+    if (typeof img !== 'string' || !img.trim()) return fail('each image must be a non-empty string URL or data URI.');
+    const trimmed = img.trim();
+    if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://') && !trimmed.startsWith('data:image/')) {
+      return fail('each image must be an http(s) URL or data:image/ data URI.');
+    }
+  }
+
+  if (body.system !== undefined && (typeof body.system !== 'string' || body.system.length > 30000)) {
+    return fail('system must be text of at most 30000 characters.');
+  }
+
+  const jsonMode = body.json_mode === true;
+  const maxTokens = Math.min(Math.max(parseInt(body.max_tokens, 10) || 2048, 1), 8000);
+
+  return {
+    ok: true, model: 'vision', variant: { images_count: images.length, json_mode: jsonMode },
+    call: async () => {
+      try {
+        const text = await agentVision({
+          images: images.map((i) => i.trim()),
+          prompt,
+          system: body.system,
+          jsonMode,
+          maxTokens,
+          temperature: body.temperature,
+        });
+        return { status: 200, body: { text } };
+      } catch (err) {
+        console.error('[agent] vision failed —', err?.message || err);
+        return { status: err?.status === 429 ? 503 : 502, body: { error: 'The vision model is temporarily unavailable. Please try again.' } };
+      }
+    },
+    shape: (r) => {
+      let json = null;
+      if (jsonMode) { try { json = JSON.parse(r.body.text); } catch { json = null; } }
+      return { text: r.body.text, stars_charged: 0, ...(jsonMode ? { json, json_valid: json !== null } : {}) };
+    },
+  };
+}
+
 const GENERATION = {
   image: { prepare: prepareImage }, video: { prepare: prepareVideo }, tts: { prepare: prepareTts },
   music: { prepare: prepareMusic }, sfx: { prepare: prepareSfx },
-  chat: { prepare: prepareChat, keyOptional: true },     // chat costs no stars: an Idempotency-Key is honoured but not required
+  chat: { prepare: prepareChat, keyOptional: true },
+  vision: { prepare: prepareVision, keyOptional: true },     // chat costs no stars: an Idempotency-Key is honoured but not required
 };
 
 // ------------------------------------------------------------------------------------------------ the shared pipeline
@@ -383,7 +438,7 @@ export default async function handleAgent(req, res) {
 
   const [name, arg] = routeOf(req);
   const method = req.method;
-  const known = { balance: 'GET', prices: 'GET', job: 'GET', chat: 'POST', image: 'POST', video: 'POST', tts: 'POST', music: 'POST', sfx: 'POST' };
+  const known = { balance: 'GET', prices: 'GET', job: 'GET', chat: 'POST', vision: 'POST', image: 'POST', video: 'POST', tts: 'POST', music: 'POST', sfx: 'POST' };
   if (!name || !known[name]) return send(res, 404, { error: 'Not found' });
   if (method !== known[name]) return send(res, 405, { error: `Use ${known[name]} for /${name}.` }, { Allow: known[name] });
 

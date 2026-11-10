@@ -74,6 +74,7 @@ export async function buildPrices(userId) {
       music: { stars: music.pricing, note: 'The model decides the track length; premium is about 60 seconds.' },
     },
     chat: { stars: 0 },
+    vision: { stars: 0 },
   };
 }
 
@@ -84,6 +85,7 @@ export async function buildPrices(userId) {
 export async function estimateStars(endpoint, body, userId) {
   switch (endpoint) {
     case 'chat':
+    case 'vision':
       return 0;
     case 'image': {
       const model = body.model || 'standard';

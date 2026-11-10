@@ -261,3 +261,50 @@ export async function agentChat({ messages, system, jsonMode = false, maxTokens 
   if (typeof text !== 'string') throw new Error('Groq returned no text');
   return text;
 }
+
+
+/**
+ * Vision completion for the Agent API using Groq's vision-capable model (qwen/qwen3.8-27b).
+ * Takes up to 8 image URLs or base64 data URIs and a text prompt.
+ * Returns text (and parses JSON if jsonMode is requested).
+ */
+export async function agentVision({ images, prompt, system, jsonMode = false, maxTokens = 2048, temperature = 0.2 }) {
+  const key = process.env.GROQ_API_KEY;
+  if (!key) throw new Error('Groq is not configured (GROQ_API_KEY missing)');
+  if (!Array.isArray(images) || !images.length || images.length > 8) {
+    throw new Error('images must be a list of 1-8 image URLs or data URIs');
+  }
+  const content = [
+    { type: 'text', text: prompt },
+    ...images.map((u) => ({ type: 'image_url', image_url: { url: u } })),
+  ];
+  const messages = [];
+  if (system) messages.push({ role: 'system', content: String(system) });
+  messages.push({ role: 'user', content });
+
+  const body = {
+    model: process.env.GROQ_VISION_MODEL || 'qwen/qwen3.8-27b',
+    max_tokens: maxTokens,
+    temperature,
+    messages,
+  };
+  if (jsonMode) body.response_format = { type: 'json_object' };
+
+  const res = await fetch(GROQ_URL, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(55000),
+  });
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => ({}));
+    logGroqFailure('agentVision', `HTTP ${res.status}`, { code: errBody.error?.code, message: errBody.error?.message });
+    const err = new Error(errBody.error?.message || `Groq vision API error ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+  const data = await res.json();
+  const text = data.choices?.[0]?.message?.content;
+  if (typeof text !== 'string') throw new Error('Groq returned no text');
+  return text;
+}
