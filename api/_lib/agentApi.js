@@ -6,7 +6,7 @@
 // with ONE account's stars (AGENT_USER_ID). Server to server only: a shared secret, no cookies, no CORS, no UI, no link
 // from anywhere on the site.
 //
-//   GET  /api/agent/balance        GET /api/agent/prices        GET /api/agent/job/:id
+//   GET  /api/agent/balance        GET /api/agent/prices        GET /api/agent/job/:id        GET /api/agent/app-update[?current=x.y.z]
 //   POST /api/agent/chat | image | video | tts | music | sfx
 //
 // It reuses the site's EXISTING code end to end: each generation endpoint runs the existing handler (api/image.js,
@@ -22,6 +22,7 @@ import { getSupabase } from './supabase.js';
 import { agentChat, agentVision } from './groq.js';
 import { invokeHandler, failureReason } from './agentInvoke.js';
 import { buildPrices, estimateStars, IMAGE_MODELS, IMAGE_RESOLUTIONS, IMAGE_ASPECTS } from './agentPrices.js';
+import { appUpdate } from './appUpdate.js';
 import { beginIdempotent, finishIdempotent, releaseIdempotent, logCall, updateJobCall } from './agentStore.js';
 import imageHandler from '../image.js';
 import imageToolsHandler from '../image-tools.js';
@@ -186,7 +187,7 @@ function prepareChat(body) {
       return fail('each message needs role "user" or "assistant" and a text content of at most 20000 characters.');
     }
   }
-  if (body.system !== undefined && (typeof body.system !== 'string' || body.system.length > 30000)) return fail('system must be text of at most 30000 characters.');
+  if (body.system !== undefined && body.system !== null && (typeof body.system !== 'string' || body.system.length > 30000)) return fail('system must be text of at most 30000 characters.');
   const jsonMode = body.json_mode === true;
   const maxTokens = Math.min(Math.max(parseInt(body.max_tokens, 10) || 2048, 1), 8000);
   return {
@@ -229,7 +230,7 @@ function prepareVision(body) {
     }
   }
 
-  if (body.system !== undefined && (typeof body.system !== 'string' || body.system.length > 30000)) {
+  if (body.system !== undefined && body.system !== null && (typeof body.system !== 'string' || body.system.length > 30000)) {
     return fail('system must be text of at most 30000 characters.');
   }
 
@@ -438,12 +439,17 @@ export default async function handleAgent(req, res) {
 
   const [name, arg] = routeOf(req);
   const method = req.method;
-  const known = { balance: 'GET', prices: 'GET', job: 'GET', chat: 'POST', vision: 'POST', image: 'POST', video: 'POST', tts: 'POST', music: 'POST', sfx: 'POST' };
+  const known = { balance: 'GET', prices: 'GET', 'app-update': 'GET', job: 'GET', chat: 'POST', vision: 'POST', image: 'POST', video: 'POST', tts: 'POST', music: 'POST', sfx: 'POST' };
   if (!name || !known[name]) return send(res, 404, { error: 'Not found' });
   if (method !== known[name]) return send(res, 405, { error: `Use ${known[name]} for /${name}.` }, { Allow: known[name] });
 
   if (name === 'balance') return balanceEndpoint(res, userId);
   if (name === 'prices') return pricesEndpoint(res, userId);
   if (name === 'job') return jobEndpoint(res, userId, arg);
+  if (name === 'app-update') {
+    const cur = typeof req.query?.current === 'string' ? req.query.current.slice(0, 32) : '';
+    const r = await appUpdate({ current: cur });
+    return send(res, r.status, r.body);
+  }
   return runGeneration(req, res, userId, name);
 }

@@ -147,3 +147,11 @@ scratch/
 
 # Paid fal test log (local only)
 video-test-log.md
+
+# the desktop automation tool lives in its own repository (YIENO_AUTOMATION_TOOL); keep its files out of the website repo if they ever reappear
+/studio/
+/screenshots/
+/test_voice.wav
+/check_server_now.py
+/inspect_*.py
+/update_desktop_shortcut.py
