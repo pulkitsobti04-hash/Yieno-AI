@@ -7,7 +7,8 @@
 // from anywhere on the site.
 //
 //   GET  /api/agent/balance        GET /api/agent/prices        GET /api/agent/job/:id        GET /api/agent/app-update[?current=x.y.z]
-//   POST /api/agent/chat | image | video | tts | music | sfx
+//   POST /api/agent/write (Claude: the ONLY script writer) | image | video | tts | music | sfx | vision (Claude, pictures)
+//   POST /api/agent/chat is kept for old callers only; the tool no longer uses it.
 //
 // It reuses the site's EXISTING code end to end: each generation endpoint runs the existing handler (api/image.js,
 // api/video.js, api/sound.js, api/sound-tools.js, api/image-tools.js) in-process as the agent user, so prices, star
@@ -19,7 +20,9 @@
 import crypto from 'node:crypto';
 import { allow, clientIp } from './rateLimit.js';
 import { getSupabase } from './supabase.js';
-import { agentChat, agentVision } from './groq.js';
+import { agentChat } from './groq.js';
+import { claudeWrite, WriterError } from './claudeWriter.js';
+import { claudeVision, imageBlock, MAX_IMAGES } from './claudeVision.js';
 import { invokeHandler, failureReason } from './agentInvoke.js';
 import { buildPrices, estimateStars, IMAGE_MODELS, IMAGE_RESOLUTIONS, IMAGE_ASPECTS } from './agentPrices.js';
 import { appUpdate } from './appUpdate.js';
@@ -210,6 +213,42 @@ function prepareChat(body) {
 }
 
 
+function prepareWrite(body) {
+  let messages = body.messages;
+  if (messages === undefined && str(body.prompt)) messages = [{ role: 'user', content: str(body.prompt) }];
+  if (!Array.isArray(messages) || !messages.length || messages.length > 40) return fail('messages must be a list of 1-40 { role, content } items.');
+  for (const m of messages) {
+    if (!isObj(m) || !['user', 'assistant'].includes(m.role) || typeof m.content !== 'string' || !m.content.trim() || m.content.length > 400000) {
+      return fail('each message needs role "user" or "assistant" and a text content of at most 400000 characters.');
+    }
+  }
+  if (messages[0].role !== 'user' || messages[messages.length - 1].role !== 'user') return fail('the first and the last message must have role "user".');
+  if (body.system !== undefined && body.system !== null && (typeof body.system !== 'string' || body.system.length > 100000)) return fail('system must be text of at most 100000 characters.');
+  const jsonMode = body.json_mode === true;
+  const maxTokens = Math.min(Math.max(parseInt(body.max_tokens, 10) || 4096, 1), 8000);
+  return {
+    ok: true, model: 'write', variant: { json_mode: jsonMode, max_tokens: maxTokens },
+    call: async () => {
+      try {
+        const r = await claudeWrite({ system: body.system || '', messages: messages.map((m) => ({ role: m.role, content: m.content })), jsonMode, maxTokens });
+        return { status: 200, body: r, usage: { input_tokens: r.inputTokens, output_tokens: r.outputTokens, cost_usd: r.costUsd } };
+      } catch (err) {
+        const e = err instanceof WriterError ? err : new WriterError('provider_down', 502, 'The writer is temporarily unavailable.');
+        if (!(err instanceof WriterError)) console.error('[agent] write failed —', err?.message || err);
+        else console.error(`[agent] write failed — ${e.reason}`);
+        return { status: e.status, transient: ['rate_limited', 'overloaded', 'provider_timeout', 'provider_down'].includes(e.reason),
+          headers: e.retryAfter ? { 'Retry-After': String(e.retryAfter) } : {},
+          body: { error: e.message, reason: e.reason, ...(e.retryAfter ? { retry_after_s: e.retryAfter } : {}) } };
+      }
+    },
+    shape: (r) => ({
+      text: r.body.text, stars_charged: 0, model: r.body.model, input_tokens: r.body.inputTokens, output_tokens: r.body.outputTokens,
+      cost_usd: r.body.costUsd, stop_reason: r.body.stopReason, truncated: r.body.truncated,
+      ...(jsonMode ? { json: r.body.json, json_valid: r.body.jsonValid } : {}),
+    }),
+  };
+}
+
 function prepareVision(body) {
   const prompt = str(body.prompt);
   if (!prompt) return fail('prompt is required.');
@@ -218,16 +257,13 @@ function prepareVision(body) {
   let images = body.images;
   if (images === undefined && body.image_urls !== undefined) images = body.image_urls;
   if (typeof images === 'string') images = [images];
-  if (!Array.isArray(images) || !images.length || images.length > 8) {
-    return fail('images must be a list of 1-8 image URLs or data URIs.');
+  if (!Array.isArray(images) || !images.length || images.length > MAX_IMAGES) {
+    return fail(`images must be a list of 1-${MAX_IMAGES} https URLs or data:image/ URIs (jpeg, png, gif or webp, at most 5 MB each).`);
   }
 
   for (const img of images) {
     if (typeof img !== 'string' || !img.trim()) return fail('each image must be a non-empty string URL or data URI.');
-    const trimmed = img.trim();
-    if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://') && !trimmed.startsWith('data:image/')) {
-      return fail('each image must be an http(s) URL or data:image/ data URI.');
-    }
+    try { imageBlock(img); } catch (e) { return fail(e.message); }      // Anthropic's picture limits, checked before any call
   }
 
   if (body.system !== undefined && body.system !== null && (typeof body.system !== 'string' || body.system.length > 30000)) {
@@ -241,25 +277,22 @@ function prepareVision(body) {
     ok: true, model: 'vision', variant: { images_count: images.length, json_mode: jsonMode },
     call: async () => {
       try {
-        const text = await agentVision({
-          images: images.map((i) => i.trim()),
-          prompt,
-          system: body.system,
-          jsonMode,
-          maxTokens,
-          temperature: body.temperature,
-        });
-        return { status: 200, body: { text } };
+        const r = await claudeVision({ images: images.map((i) => i.trim()), prompt, system: body.system, jsonMode, maxTokens });
+        return { status: 200, body: r, usage: { input_tokens: r.inputTokens, output_tokens: r.outputTokens, cost_usd: r.costUsd } };
       } catch (err) {
-        console.error('[agent] vision failed —', err?.message || err);
-        return { status: err?.status === 429 ? 503 : 502, body: { error: 'The vision model is temporarily unavailable. Please try again.' } };
+        const e = err instanceof WriterError ? err : new WriterError('provider_down', 502, 'The vision model is temporarily unavailable.');
+        if (!(err instanceof WriterError)) console.error('[agent] vision failed —', err?.message || err);
+        else console.error(`[agent] vision failed — ${e.reason}`);
+        return { status: e.status, transient: ['rate_limited', 'overloaded', 'provider_timeout', 'provider_down'].includes(e.reason),
+          headers: e.retryAfter ? { 'Retry-After': String(e.retryAfter) } : {},
+          body: { error: e.message, reason: e.reason, ...(e.retryAfter ? { retry_after_s: e.retryAfter } : {}) } };
       }
     },
-    shape: (r) => {
-      let json = null;
-      if (jsonMode) { try { json = JSON.parse(r.body.text); } catch { json = null; } }
-      return { text: r.body.text, stars_charged: 0, ...(jsonMode ? { json, json_valid: json !== null } : {}) };
-    },
+    shape: (r) => ({
+      text: r.body.text, stars_charged: 0, model: r.body.model, input_tokens: r.body.inputTokens, output_tokens: r.body.outputTokens,
+      cost_usd: r.body.costUsd, stop_reason: r.body.stopReason, truncated: r.body.truncated,
+      ...(jsonMode ? { json: r.body.json, json_valid: r.body.jsonValid } : {}),
+    }),
   };
 }
 
@@ -267,6 +300,7 @@ const GENERATION = {
   image: { prepare: prepareImage }, video: { prepare: prepareVideo }, tts: { prepare: prepareTts },
   music: { prepare: prepareMusic }, sfx: { prepare: prepareSfx },
   chat: { prepare: prepareChat, keyOptional: true },
+  write: { prepare: prepareWrite, keyOptional: true },      // Claude; costs USD (reported per call), no stars
   vision: { prepare: prepareVision, keyOptional: true },     // chat costs no stars: an Idempotency-Key is honoured but not required
 };
 
@@ -338,24 +372,25 @@ async function runGeneration(req, res, userId, endpoint) {
   }
   const ok = result.status >= 200 && result.status < 300;
   const reason = !ok && result.status >= 500 ? failureReason(result.logged) : null;
-  const answer = ok ? plan.shape(result) : { error: result.body?.error || GENERIC_FAIL, ...(reason ? { reason } : {}) };
+  const answer = ok ? plan.shape(result) : { error: result.body?.error || GENERIC_FAIL, ...(reason ? { reason } : {}),
+    ...(result.body?.reason ? { reason: result.body.reason } : {}), ...(result.body?.retry_after_s ? { retry_after_s: result.body.retry_after_s } : {}) };
   const stars = ok ? (answer.stars_charged ?? 0) : 0;
 
   // 4) remember the answer. Anything that may have touched fal or the ledger (2xx, 5xx) is kept for good; a refusal that
   //    happened before any work (400/402/404/429) frees the key so the caller can fix the request and reuse it.
   if (key) {
     try {
-      if (ok || result.status >= 500) await finishIdempotent({ key, httpStatus: result.status, response: answer });
+      if (ok || (result.status >= 500 && !result.transient)) await finishIdempotent({ key, httpStatus: result.status, response: answer });
       else await releaseIdempotent({ key });
     } catch (err) {
       console.error('[agent] could not store the idempotent result —', err?.message || err);
     }
   }
   await logCall({
-    ...meta, status: ok ? (plan.job ? 'pending' : 'ok') : 'error', stars, error: ok ? null : answer.error,
+    ...meta, ...(result.usage ? { variant: { ...meta.variant, ...result.usage } } : {}), status: ok ? (plan.job ? 'pending' : 'ok') : 'error', stars, error: ok ? null : answer.error,
     jobId: ok && plan.job ? plan.job(result) : null, httpStatus: result.status, durationMs: Date.now() - t0,
   });
-  return send(res, result.status, answer);
+  return send(res, result.status, answer, result.headers || {});
 }
 
 // ------------------------------------------------------------------------------------------------ GET endpoints
@@ -439,7 +474,7 @@ export default async function handleAgent(req, res) {
 
   const [name, arg] = routeOf(req);
   const method = req.method;
-  const known = { balance: 'GET', prices: 'GET', 'app-update': 'GET', job: 'GET', chat: 'POST', vision: 'POST', image: 'POST', video: 'POST', tts: 'POST', music: 'POST', sfx: 'POST' };
+  const known = { balance: 'GET', prices: 'GET', 'app-update': 'GET', job: 'GET', chat: 'POST', write: 'POST', vision: 'POST', image: 'POST', video: 'POST', tts: 'POST', music: 'POST', sfx: 'POST' };
   if (!name || !known[name]) return send(res, 404, { error: 'Not found' });
   if (method !== known[name]) return send(res, 405, { error: `Use ${known[name]} for /${name}.` }, { Allow: known[name] });
 
