@@ -29,6 +29,7 @@ import { publicErrorMessage } from './_lib/publicError.js';
 // Confirmed preset voices on ElevenLabs Eleven v3's fal.ai OpenAPI spec.
 // "Rachel" is the model's own default.
 const TTS_VOICES = [
+  'Aditi', 'Ananya', 'Kabir', 'Arjun', 'Priya', 'Neerja', 'Nikhil', 'Dev',
   'Rachel', 'Aria', 'Roger', 'Sarah', 'Laura', 'Charlie', 'George', 'Callum',
   'River', 'Liam', 'Charlotte', 'Alice', 'Matilda', 'Will', 'Jessica', 'Eric',
   'Chris', 'Brian', 'Daniel', 'Lily', 'Bill',
@@ -53,7 +54,7 @@ const TOOLS = {
       if (mod.prompt.length > TTS_CHAR_CAP) {
         throw { status: 400, error: `Text is too long (max ${TTS_CHAR_CAP} characters per generation). Split it into multiple generations.` };
       }
-      const voice = TTS_VOICES.includes(body?.voice) ? body.voice : 'Rachel';
+      const voice = (body?.voice && typeof body.voice === 'string' && body.voice.trim()) ? body.voice.trim() : (TTS_VOICES.includes(body?.voice) ? body.voice : 'Rachel');
       const audio = await generateElevenLabsTTS({ text: mod.prompt, voice });
       return { audio, promptForRecord: mod.prompt };
     },
