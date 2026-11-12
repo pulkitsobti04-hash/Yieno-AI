@@ -19,7 +19,7 @@ import { makeFakeSupabase } from './fake-supabase.mjs';
 const KEY = randomBytes(32).toString('hex');
 const USER = '11111111-1111-4111-8111-111111111111';
 Object.assign(process.env, {
-  SUPABASE_URL: 'https://fake.supabase.test', SUPABASE_SERVICE_KEY: 'fake', SUPABASE_ANON_KEY: 'fake-anon', FAL_KEY: 'test-not-real', GROQ_API_KEY: 'test-not-real',
+  SUPABASE_URL: 'https://fake.supabase.test', SUPABASE_SERVICE_KEY: 'fake', SUPABASE_ANON_KEY: 'fake-anon', FAL_KEY: 'test-not-real', GROQ_API_KEY: 'test-not-real', ANTHROPIC_API_KEY: 'sk-ant-test-not-real',
   AGENT_API_KEY: KEY, AGENT_USER_ID: USER, FAL_DRY_RUN: '1',
 });
 delete process.env.ENFORCE_LIMITS;                      // testing mode, as in the repo's default
@@ -37,7 +37,7 @@ const soundToolsHandler = (await import('../api/sound-tools.js')).default;
 const { checkAgentKey } = await import('../api/_lib/agentApi.js');
 
 // ---------------------------------------------------------------- the stubbed network
-const net = { unexpected: [], falSubmits: [], groq: [], failNextFal: false, lockedBalance: false, jobs: new Map(), n: 0 };
+const net = { unexpected: [], falSubmits: [], groq: [], groqRate: { n: 0, after: 1 }, claude: [], claudeMode: 'ok', failNextFal: false, lockedBalance: false, jobs: new Map(), n: 0 };
 const realFetch = globalThis.fetch;
 const png = await sharp({ create: { width: 512, height: 512, channels: 3, background: '#446688' } }).png().toBuffer();
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } });
@@ -59,9 +59,26 @@ globalThis.fetch = async (url, init = {}) => {
   if (u.startsWith('https://files.example.test/') || u.startsWith('https://dry-run.invalid/')) {
     return new Response(u.endsWith('.png') ? png : Buffer.from('ID3-fake-audio-bytes'), { headers: { 'content-type': u.endsWith('.png') ? 'image/png' : 'audio/mpeg' } });
   }
+  if (u === 'https://api.anthropic.com/v1/messages') {                  // Claude (the script writer): mocked, nothing real is contacted
+    const body = JSON.parse(init.body);
+    net.claude.push({ body, headers: init.headers });
+    const err = (status, type, message, extra = {}) => new Response(JSON.stringify({ type: 'error', error: { type, message } }), { status, headers: { 'content-type': 'application/json', ...extra } });
+    if (net.claudeMode === '429') return err(429, 'rate_limit_error', 'rate limited', { 'retry-after': '12' });
+    if (net.claudeMode === '529') return err(529, 'overloaded_error', 'Overloaded');
+    if (net.claudeMode === '401') return err(401, 'authentication_error', 'invalid x-api-key');
+    if (net.claudeMode === '400balance') return err(400, 'invalid_request_error', 'Your credit balance is too low to access the Anthropic API.');
+    if (net.claudeMode === '500') return err(500, 'api_error', 'Internal server error');
+    if (net.claudeMode === 'fence') return json({ model: body.model, stop_reason: 'end_turn', content: [{ type: 'text', text: 'Here you go:\n```json\n{"title":"Fenced","beats":[1,2]}\n```' }], usage: { input_tokens: 100, output_tokens: 50 } });
+    const text = /ONE valid JSON value/.test(body.system || '') ? '{"title":"Kagaz","beats":[1,2,3]}' : 'A girl found a paper bridge.';
+    return json({ id: 'msg_test', model: body.model, stop_reason: 'end_turn', content: [{ type: 'text', text }], usage: { input_tokens: 1000, output_tokens: 500 } });
+  }
   if (u === 'https://api.groq.com/openai/v1/chat/completions') {
     const body = JSON.parse(init.body);
     net.groq.push(body);
+    if (net.groqRate.n > 0) {                       // Groq's free-tier limit: 429 + Retry-After
+      net.groqRate.n -= 1;
+      return new Response(JSON.stringify({ error: { message: 'Rate limit reached for model on input tokens per minute (ITPM): Limit 7000', type: 'tokens', code: 'rate_limit_exceeded' } }), { status: 429, headers: { 'content-type': 'application/json', 'retry-after': String(net.groqRate.after) } });
+    }
     const text = body.response_format ? '{"title":"A test","scenes":[1,2,3]}' : 'Hello from the assistant.';
     return json({ choices: [{ message: { content: text } }] });
   }
@@ -252,7 +269,47 @@ console.log('\n=== 5. image, text to speech, sound effects, chat (stubbed networ
   const c3 = await call('POST', 'chat', { body: { messages: [{ role: 'system', content: 'x' }] } });
   check('chat with an invalid message -> 400', c3.status === 400);
 
-  // --- Vision tests ---
+  fake.resetRate();                                                         // the writer tests add a dozen calls: start a fresh minute
+  // --- Claude writer: POST /write ---
+  const wBefore = fake.balance(USER);
+  const w1 = await call('POST', 'write', { body: { system: 'You are a screenwriter.', messages: [{ role: 'user', content: 'Write one line.' }] } });
+  check('POST /write -> text + tokens + USD cost (1000 in / 500 out on Sonnet = $0.007), 0 stars', w1.status === 200 && w1.body.text === 'A girl found a paper bridge.' && w1.body.input_tokens === 1000 && w1.body.output_tokens === 500 && w1.body.cost_usd === 0.007 && w1.body.stars_charged === 0 && fake.balance(USER) === wBefore, JSON.stringify(w1.body));
+  const sentW = net.claude.at(-1);
+  check('write went to Claude with the key header, the default model id, no temperature and the system prompt', sentW.headers['x-api-key'] === 'sk-ant-test-not-real' && sentW.body.model === 'claude-sonnet-5-5' && !('temperature' in sentW.body) && sentW.body.system === 'You are a screenwriter.' && sentW.body.messages[0].content === 'Write one line.');
+  const w2 = await call('POST', 'write', { body: { prompt: 'Outline as JSON', json_mode: true } });
+  check('POST /write json_mode -> parsed json, json_valid', w2.status === 200 && w2.body.json_valid === true && w2.body.json.title === 'Kagaz');
+  net.claudeMode = 'fence';
+  const w3 = await call('POST', 'write', { body: { prompt: 'Outline as JSON', json_mode: true } });
+  check('a ```json fence around the answer is tolerated', w3.status === 200 && w3.body.json_valid === true && w3.body.json.title === 'Fenced');
+  net.claudeMode = '429';
+  const w4 = await call('POST', 'write', { body: { prompt: 'x' }, idem: id() });
+  check('Claude 429 -> 429 + Retry-After + reason rate_limited', w4.status === 429 && w4.headers['retry-after'] === '12' && w4.body.reason === 'rate_limited' && w4.body.retry_after_s === 12, JSON.stringify(w4.body));
+  net.claudeMode = '529';
+  const w5 = await call('POST', 'write', { body: { prompt: 'x' } });
+  check('Claude 529 -> 503 reason overloaded', w5.status === 503 && w5.body.reason === 'overloaded');
+  net.claudeMode = '401';
+  const w6 = await call('POST', 'write', { body: { prompt: 'x' } });
+  check('Claude 401 -> reason auth (no provider text leaked)', w6.status === 502 && w6.body.reason === 'auth' && noProviderNames(w6.body));
+  net.claudeMode = '400balance';
+  const w7 = await call('POST', 'write', { body: { prompt: 'x' } });
+  check('Claude "credit balance too low" -> reason provider_balance', w7.status === 502 && w7.body.reason === 'provider_balance');
+  net.claudeMode = '500';
+  const keyW = id();
+  const w8 = await call('POST', 'write', { body: { prompt: 'x' }, idem: keyW });
+  net.claudeMode = 'ok';
+  const w9 = await call('POST', 'write', { body: { prompt: 'x' }, idem: keyW });
+  check('Claude 500 -> reason provider_down, and the SAME Idempotency-Key works again afterwards (transient failures do not burn it)', w8.status === 502 && w8.body.reason === 'provider_down' && w9.status === 200, `${w8.status} ${w9.status}`);
+  const wBad = await call('POST', 'write', { body: { messages: [{ role: 'assistant', content: 'x' }] } });
+  check('write needs the first and last message from the user -> 400', wBad.status === 400);
+  const wBig = await call('POST', 'write', { body: { system: 'S'.repeat(60000), messages: [{ role: 'user', content: 'U'.repeat(150000) }] } });
+  check('long context (60k system + 150k user characters) is accepted', wBig.status === 200);
+  const pw = (await call('GET', 'prices')).body.write;
+  check('GET /prices lists write (model, USD per million tokens, 0 stars)', pw && pw.stars === 0 && pw.model === 'claude-sonnet-5-5' && pw.usd_per_million_input_tokens === 2 && pw.usd_per_million_output_tokens === 10, JSON.stringify(pw));
+  check('writing never touched Groq', !net.groq.some((g) => JSON.stringify(g).includes('Write one line')));
+
+  // --- Vision tests: Claude only (Groq is not used for pictures any more) ---
+  const png64 = 'data:image/png;base64,' + png.toString('base64');
+  const groqBefore = net.groq.length;
   const vNoPrompt = await call('POST', 'vision', { body: { images: ['https://example.com/test.png'] } });
   check('POST /vision without prompt -> 400', vNoPrompt.status === 400);
 
@@ -263,13 +320,60 @@ console.log('\n=== 5. image, text to speech, sound effects, chat (stubbed networ
   check('POST /vision with >8 images -> 400', vTooMany.status === 400);
 
   const vBadUrl = await call('POST', 'vision', { body: { prompt: 'describe', images: ['not-a-valid-url'] } });
-  check('POST /vision with invalid image URL -> 400', vBadUrl.status === 400);
+  check('POST /vision with an invalid image URL -> 400', vBadUrl.status === 400);
+  const vHttp = await call('POST', 'vision', { body: { prompt: 'describe', images: ['http://example.com/x.png'] } });
+  check('POST /vision with a plain http URL -> 400 (Claude needs https)', vHttp.status === 400);
+  const vBmp = await call('POST', 'vision', { body: { prompt: 'describe', images: ['data:image/bmp;base64,AAAA'] } });
+  check('POST /vision with a bmp picture -> 400 (Claude reads jpeg, png, gif, webp)', vBmp.status === 400 && /jpeg, png, gif or webp/.test(vBmp.body.error));
+  const vBig = await call('POST', 'vision', { body: { prompt: 'describe', images: ['data:image/png;base64,' + 'A'.repeat(7 * 1024 * 1024)] } });
+  check('POST /vision with a picture over 5 MB -> 400', vBig.status === 400 && /5 MB/.test(vBig.body.error));
+  check('a refused picture never reached Claude', !net.claude.some((c) => JSON.stringify(c.body).includes('AAAA')));
 
+  const claudeBefore = net.claude.length;
   const vOk = await call('POST', 'vision', { body: { prompt: 'What is in this image?', images: ['https://example.com/frame.png'] } });
-  check('POST /vision valid image URL -> 200, 0 stars', vOk.status === 200 && vOk.body.stars_charged === 0 && typeof vOk.body.text === 'string');
+  check('POST /vision valid https URL -> 200, 0 stars, text', vOk.status === 200 && vOk.body.stars_charged === 0 && typeof vOk.body.text === 'string');
+  check('vision reports tokens and the real USD (1000 in x $2 + 500 out x $10 per 1M = $0.007)', vOk.body.input_tokens === 1000 && vOk.body.output_tokens === 500 && Math.abs(vOk.body.cost_usd - 0.007) < 1e-9, JSON.stringify(vOk.body));
+  const sentV = net.claude.at(-1);
+  check('vision went to Claude: key header, default model id, no temperature, picture BEFORE the question, URL source',
+    net.claude.length === claudeBefore + 1 && sentV.headers['x-api-key'] === 'sk-ant-test-not-real' && sentV.body.model === 'claude-sonnet-5-5' && !('temperature' in sentV.body)
+    && sentV.body.messages[0].content[0].type === 'image' && sentV.body.messages[0].content[0].source.type === 'url' && sentV.body.messages[0].content.at(-1).text === 'What is in this image?');
+  check('vision did not touch Groq', net.groq.length === groqBefore);
 
-  const vJson = await call('POST', 'vision', { body: { prompt: 'Output scene analysis as JSON', images: ['data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='], json_mode: true } });
-  check('POST /vision json_mode with base64 data URI -> 200, parsed json, 0 stars', vJson.status === 200 && vJson.body.stars_charged === 0 && vJson.body.json_valid === true && vJson.body.json.title === 'A test');
+  const vJson = await call('POST', 'vision', { body: { prompt: 'Output scene analysis as JSON', images: [png64], json_mode: true } });
+  const sentJ = net.claude.at(-1);
+  check('POST /vision json_mode with a base64 picture -> 200, parsed json, 0 stars', vJson.status === 200 && vJson.body.stars_charged === 0 && vJson.body.json_valid === true && vJson.body.json.title === 'Kagaz');
+  check('a base64 picture is sent as an Anthropic base64 block with its media type', sentJ.body.messages[0].content[0].source.type === 'base64' && sentJ.body.messages[0].content[0].source.media_type === 'image/png' && /ONE valid JSON value/.test(sentJ.body.system));
+
+  const vGrid = await call('POST', 'vision', { body: { prompt: 'Describe the 4 frames of this 2x2 grid', images: [png64, png64, png64], json_mode: true, system: 'You are a strict picture checker.' } });
+  check('several pictures in one request are all passed on, the system prompt is kept', vGrid.status === 200 && net.claude.at(-1).body.messages[0].content.filter((c) => c.type === 'image').length === 3 && net.claude.at(-1).body.system.startsWith('You are a strict picture checker.'));
+
+  // Claude's failures: a real status + Retry-After + a short reason; a refusal that is only temporary does NOT burn the Idempotency-Key
+  net.claudeMode = '429';
+  const keyV = id();
+  const vRate = await call('POST', 'vision', { body: { prompt: 'describe', images: ['https://example.com/frame.png'] }, idem: keyV });
+  check('vision: Claude 429 -> 429 + Retry-After 12 + reason rate_limited + retry_after_s, 0 stars', vRate.status === 429 && vRate.headers['retry-after'] === '12' && vRate.body.reason === 'rate_limited' && vRate.body.retry_after_s === 12 && !/anthropic|claude/i.test(JSON.stringify(vRate.body)), JSON.stringify(vRate));
+  net.claudeMode = '529';
+  const vOver = await call('POST', 'vision', { body: { prompt: 'describe', images: ['https://example.com/frame.png'] }, idem: keyV });
+  check('vision: Claude 529 overloaded -> 503 + Retry-After + reason overloaded', vOver.status === 503 && vOver.body.reason === 'overloaded' && Number(vOver.headers['retry-after']) > 0);
+  net.claudeMode = 'ok';
+  const vAgain = await call('POST', 'vision', { body: { prompt: 'describe', images: ['https://example.com/frame.png'] }, idem: keyV });
+  check('the SAME Idempotency-Key works again after those temporary failures', vAgain.status === 200 && vAgain.body.stars_charged === 0);
+  net.claudeMode = '401';
+  const vAuth = await call('POST', 'vision', { body: { prompt: 'describe', images: ['https://example.com/frame.png'] } });
+  check('vision: a rejected key -> 502 reason auth (a human must fix it), key never shown', vAuth.status === 502 && vAuth.body.reason === 'auth' && !JSON.stringify(vAuth.body).includes('sk-ant'));
+  net.claudeMode = '400balance';
+  const vBal = await call('POST', 'vision', { body: { prompt: 'describe', images: ['https://example.com/frame.png'] } });
+  check('vision: no balance at the provider -> reason provider_balance', vBal.body.reason === 'provider_balance');
+  net.claudeMode = 'ok';
+
+  process.env.CLAUDE_VISION_MODEL = 'claude-haiku-5-5';
+  await call('POST', 'vision', { body: { prompt: 'describe', images: ['https://example.com/frame.png'] } });
+  check('CLAUDE_VISION_MODEL picks the model, and the price follows the model', net.claude.at(-1).body.model === 'claude-haiku-5-5');
+  delete process.env.CLAUDE_VISION_MODEL;
+  const delKey = process.env.ANTHROPIC_API_KEY; process.env.ANTHROPIC_API_KEY = '';
+  const vNoKey = await call('POST', 'vision', { body: { prompt: 'describe', images: ['https://example.com/frame.png'] } });
+  check('vision without a configured key -> a clear reason (auth), nothing sent to Groq', vNoKey.body.reason === 'auth' && net.groq.length === groqBefore);
+  process.env.ANTHROPIC_API_KEY = delKey;
 
 }
 

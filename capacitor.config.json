@@ -1,0 +1,9 @@
+{
+  "appId": "com.yieno.ai",
+  "appName": "Yieno AI",
+  "webDir": "dist",
+  "server": {
+    "url": "https://yieno-ai.vercel.app",
+    "cleartext": false
+  }
+}

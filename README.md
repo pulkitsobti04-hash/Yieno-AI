@@ -92,3 +92,19 @@ Think of it as your entire creative studio, run by AI.
 ---
 
 ## 📁 Project Structure
+
+## Android APK
+
+The Android app is a WebView wrapper for the live site at `https://yieno-ai.vercel.app/`. It requires an internet connection and does not work offline; API requests, sign-in, and payments continue to use the hosted services.
+
+With Node.js, JDK 17, and Android SDK platform 35 installed, build a shareable debug APK from Windows PowerShell:
+
+```powershell
+npm install
+npm run cap:sync
+Push-Location android
+.\gradlew.bat assembleDebug
+Pop-Location
+```
+
+The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. Send that file to an Android user, who may need to allow installs from their file-sharing app. This debug build is suitable for direct testing and sharing; Play Store distribution requires a separately signed release build.
