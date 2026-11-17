@@ -16,7 +16,7 @@ import soundToolsHandler from '../sound-tools.js';
 import { videoCreditBreakdown, VIDEO_MODELS } from './credits.js';
 import { ttsStars, soundEffectsStars, musicStars, SFX_DURATION_CAP } from './falCosts.js';
 import { invokeHandler } from './agentInvoke.js';
-import { writerModel, priceFor } from './claudeWriter.js';
+import { writerModel, priceFor, allowedModels } from './claudeWriter.js';
 import { visionModel, visionCostUsd } from './claudeVision.js';
 
 export const IMAGE_MODELS = ['standard', 'premium', 'sharp', 'creative', 'studio'];
@@ -77,6 +77,8 @@ export async function buildPrices(userId) {
     },
     chat: { stars: 0, note: 'Legacy. Scripts are written by /write.' },
     write: { stars: 0, billing: 'usd', model: writerModel(), usd_per_million_input_tokens: priceFor(writerModel()).in, usd_per_million_output_tokens: priceFor(writerModel()).out,
+      models: Object.fromEntries(Object.entries(allowedModels()).map(([alias, id]) => [alias, { model: id, usd_per_million_input_tokens: priceFor(id).in, usd_per_million_output_tokens: priceFor(id).out }])),
+      max_output_tokens: 8000, structured_output: true,
       note: 'Claude writes every script. The cost is reported in USD on each answer (cost_usd), not in stars.' },
     vision: { stars: 0, billing: 'usd', model: visionModel(), usd_per_million_input_tokens: visionCostUsd(visionModel(), 1e6, 0), usd_per_million_output_tokens: visionCostUsd(visionModel(), 0, 1e6),
       note: 'Claude reads the pictures. The cost is reported in USD on each answer (cost_usd), not in stars. About 1,230 input tokens for a 2x2 grid of four 640x360 frames.' },

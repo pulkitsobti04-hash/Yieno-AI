@@ -69,6 +69,10 @@ globalThis.fetch = async (url, init = {}) => {
     if (net.claudeMode === '400balance') return err(400, 'invalid_request_error', 'Your credit balance is too low to access the Anthropic API.');
     if (net.claudeMode === '500') return err(500, 'api_error', 'Internal server error');
     if (net.claudeMode === 'fence') return json({ model: body.model, stop_reason: 'end_turn', content: [{ type: 'text', text: 'Here you go:\n```json\n{"title":"Fenced","beats":[1,2]}\n```' }], usage: { input_tokens: 100, output_tokens: 50 } });
+    if (body.tools) {                                                     // structured output: Claude answers with the forced tool's input (an object, never text)
+      if (net.claudeMode === 'schematrunc') return json({ model: body.model, stop_reason: 'max_tokens', content: [{ type: 'tool_use', id: 'tu_1', name: body.tool_choice?.name, input: { title: 'cut off' } }], usage: { input_tokens: 1000, output_tokens: 8000 } });
+      return json({ id: 'msg_test', model: body.model, stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'tu_1', name: body.tool_choice?.name, input: { title: 'Schema', beats: [1, 2, 3] } }], usage: { input_tokens: 1000, output_tokens: 500 } });
+    }
     const text = /ONE valid JSON value/.test(body.system || '') ? '{"title":"Kagaz","beats":[1,2,3]}' : 'A girl found a paper bridge.';
     return json({ id: 'msg_test', model: body.model, stop_reason: 'end_turn', content: [{ type: 'text', text }], usage: { input_tokens: 1000, output_tokens: 500 } });
   }
@@ -91,11 +95,11 @@ const dry = (on) => { process.env.FAL_DRY_RUN = on ? '1' : ''; };
 const results = [];
 function check(name, ok, detail = '') { results.push({ name, ok: !!ok }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '  -- ' + detail : ''}`); }
 
-async function call(method, path, { key = KEY, body, idem, headers = {} } = {}) {
+async function call(method, path, { key = KEY, body, idem, headers = {}, query = {} } = {}) {
   const h = { ...headers };
   if (key !== null) h.authorization = `Bearer ${key}`;
   if (idem) h['idempotency-key'] = idem;
-  const req = { method, query: { agent: path }, headers: h, body, socket: { remoteAddress: '203.0.113.9' } };
+  const req = { method, query: { agent: path, ...query }, headers: h, body, socket: { remoteAddress: '203.0.113.9' } };
   const out = { status: 200, body: undefined, headers: {} };
   const res = {
     setHeader(k, v) { out.headers[k.toLowerCase()] = v; return res; },
@@ -198,6 +202,14 @@ let videoJob;
   const j404 = await call('GET', `job/${'22222222-2222-4222-8222-222222222222'}`);
   const jbad = await call('GET', 'job/not-a-uuid');
   check('unknown job -> 404, malformed id -> 400', j404.status === 404 && jbad.status === 400);
+  // GET /jobs?ids= : the same answers for several jobs in ONE request
+  const jbatch = await call('GET', 'jobs', { query: { ids: `${videoJob},22222222-2222-4222-8222-222222222222,not-a-uuid` } });
+  check('GET /jobs?ids= answers every id in one request (complete / unknown / malformed)', jbatch.status === 200 && jbatch.body.jobs[videoJob]?.status === 'complete' && !!jbatch.body.jobs[videoJob]?.result_url
+    && jbatch.body.jobs['22222222-2222-4222-8222-222222222222']?.status === 'unknown' && jbatch.body.jobs['not-a-uuid']?.http_status === 400, JSON.stringify(jbatch.body));
+  const jnone = await call('GET', 'jobs', { query: { ids: '' } });
+  const jmany = await call('GET', 'jobs', { query: { ids: Array.from({ length: 13 }, () => videoJob).join(',') } });
+  check('GET /jobs with no ids or more than 12 -> 400', jnone.status === 400 && jmany.status === 400);
+  check('GET /jobs needs the key', (await call('GET', 'jobs', { key: null, query: { ids: videoJob } })).status === 401);
 
   // image-to-video from a picture the agent user owns
   fake.seedFile('generations', `${USER}/frame.png`, png);
@@ -306,6 +318,57 @@ console.log('\n=== 5. image, text to speech, sound effects, chat (stubbed networ
   const pw = (await call('GET', 'prices')).body.write;
   check('GET /prices lists write (model, USD per million tokens, 0 stars)', pw && pw.stars === 0 && pw.model === 'claude-sonnet-5-5' && pw.usd_per_million_input_tokens === 2 && pw.usd_per_million_output_tokens === 10, JSON.stringify(pw));
   check('writing never touched Groq', !net.groq.some((g) => JSON.stringify(g).includes('Write one line')));
+
+  // --- /write: optional "model" (allowlist: sonnet + opus) and "schema" (structured output through Claude tool use) ---
+  const nBefore = net.claude.length;
+  const m1 = await call('POST', 'write', { body: { prompt: 'Write one line.', model: 'opus' } });
+  const sentO = net.claude.at(-1);
+  check('model "opus" -> the Opus id is sent and the cost uses the OPUS price (1000 in / 500 out = $0.014)', m1.status === 200 && sentO.body.model === 'claude-opus-5-5' && m1.body.model === 'claude-opus-5-5' && m1.body.cost_usd === 0.014 && m1.body.stars_charged === 0, JSON.stringify(m1.body));
+  check('Opus never gets the Sonnet-only thinking switch', !('thinking' in sentO.body));
+  const m2 = await call('POST', 'write', { body: { prompt: 'Write one line.', model: 'sonnet' } });
+  check('model "sonnet" -> the Sonnet id and the Sonnet price ($0.007)', m2.status === 200 && net.claude.at(-1).body.model === 'claude-sonnet-5-5' && m2.body.cost_usd === 0.007, JSON.stringify(m2.body));
+  const m3 = await call('POST', 'write', { body: { prompt: 'Write one line.', model: 'claude-opus-5-5' } });
+  check('the exact id of an allowed model is accepted too', m3.status === 200 && net.claude.at(-1).body.model === 'claude-opus-5-5');
+  const claudeN = net.claude.length;
+  for (const bad of ['haiku', 'gpt-5', 'claude-opus-4', 'claude-3-opus', '', 'OPUS ', 5, {}, ['opus']]) {
+    if (bad === '' || bad === 'OPUS ') continue;                         // '' = not chosen (default); 'OPUS ' = trimmed + lower-cased -> allowed
+    const r = await call('POST', 'write', { body: { prompt: 'x', model: bad } });
+    check(`model ${JSON.stringify(bad)} is refused with 400 and nothing is sent to Claude`, r.status === 400 && /sonnet" or "opus/.test(r.body.error) && net.claude.length === claudeN, `${r.status} ${JSON.stringify(r.body)}`);
+  }
+  const m4 = await call('POST', 'write', { body: { prompt: 'x', model: 'OPUS ' } });
+  check('the alias is trimmed and case-insensitive', m4.status === 200 && net.claude.at(-1).body.model === 'claude-opus-5-5');
+
+  fake.resetRate();                                                         // this block adds ~25 calls: a fresh minute
+  const SCHEMA = { type: 'object', required: ['title', 'beats'], properties: { title: { type: 'string' }, beats: { type: 'array', items: { type: 'number' } } } };
+  const s1 = await call('POST', 'write', { body: { system: 'You are an editor.', prompt: 'Outline it', schema: SCHEMA } });
+  const sentS = net.claude.at(-1);
+  check('schema -> ONE forced tool whose input_schema is the schema (structured output)', s1.status === 200 && sentS.body.tools?.length === 1 && sentS.body.tools[0].name === 'respond' && sentS.body.tools[0].input_schema.required.join() === 'title,beats'
+    && sentS.body.tool_choice?.type === 'tool' && sentS.body.tool_choice?.name === 'respond', JSON.stringify(sentS.body.tool_choice));
+  check('structured answer: json is the tool input, json_valid true, no prose parsing involved', s1.body.json_valid === true && s1.body.json.title === 'Schema' && s1.body.json.beats.length === 3 && s1.body.cost_usd === 0.007, JSON.stringify(s1.body));
+  check('structured output sends no thinking switch (forced tool use cannot combine with it) and no JSON-text rule', !('thinking' in sentS.body) && !/ONE valid JSON value/.test(sentS.body.system || ''));
+  const s2 = await call('POST', 'write', { body: { prompt: 'Outline it', schema: SCHEMA, model: 'opus' } });
+  check('schema + opus together', s2.status === 200 && net.claude.at(-1).body.model === 'claude-opus-5-5' && s2.body.json_valid === true && s2.body.cost_usd === 0.014);
+  net.claudeMode = 'schematrunc';
+  const s3 = await call('POST', 'write', { body: { prompt: 'Outline it', schema: SCHEMA } });
+  net.claudeMode = 'ok';
+  check('a structured answer cut off by max_tokens is reported honestly (truncated, json_valid false), never as valid', s3.status === 200 && s3.body.truncated === true && s3.body.json_valid === false && s3.body.json === null, JSON.stringify(s3.body));
+  const claudeM = net.claude.length;
+  for (const [label, badSchema] of [['a string', 'type object'], ['an array', [1]], ['a non-object type', { type: 'array' }], ['a huge schema', { type: 'object', properties: { a: { description: 'x'.repeat(31000) } } }]]) {
+    const r = await call('POST', 'write', { body: { prompt: 'x', schema: badSchema } });
+    check(`schema as ${label} -> 400, nothing sent to Claude`, r.status === 400 && /schema/.test(r.body.error) && net.claude.length === claudeM, `${r.status} ${JSON.stringify(r.body)}`);
+  }
+  const k1 = id(); const k2 = id();
+  const i1 = await call('POST', 'write', { body: { prompt: 'Same prompt', model: 'sonnet' }, idem: k1 });
+  const i2 = await call('POST', 'write', { body: { prompt: 'Same prompt', model: 'opus' }, idem: k1 });
+  check('the Idempotency-Key covers the model: the same key with another model is refused (422), not a replay of the other model\'s answer', i1.status === 200 && i2.status === 422, `${i1.status} ${i2.status}`);
+  const priceMod = await import('../api/_lib/claudeWriter.js');
+  check('the env price override only applies to the default model: Opus keeps its own price', priceMod.priceFor('claude-opus-5-5', { CLAUDE_WRITER_PRICE_IN: '9', CLAUDE_WRITER_PRICE_OUT: '9' }).in === 4 && priceMod.priceFor('claude-sonnet-5-5', { CLAUDE_WRITER_PRICE_IN: '9' }).in === 9);
+  check('resolveModel: default sonnet, opus alias, nothing else', priceMod.resolveModel(undefined).alias === 'sonnet' && priceMod.resolveModel('opus').model === 'claude-opus-5-5' && priceMod.resolveModel('haiku') === null);
+  const pw2 = (await call('GET', 'prices')).body.write;
+  check('GET /prices lists BOTH writer models with their own USD prices and the output cap', pw2.models?.sonnet?.usd_per_million_input_tokens === 2 && pw2.models?.sonnet?.usd_per_million_output_tokens === 10
+    && pw2.models?.opus?.model === 'claude-opus-5-5' && pw2.models?.opus?.usd_per_million_input_tokens === 4 && pw2.models?.opus?.usd_per_million_output_tokens === 20 && pw2.max_output_tokens === 8000 && pw2.structured_output === true, JSON.stringify(pw2));
+  check('the old /prices fields are unchanged (model, in, out)', pw2.model === 'claude-sonnet-5-5' && pw2.usd_per_million_input_tokens === 2);
+  check('the model + schema tests sent only what was valid to Claude', net.claude.length > nBefore);
 
   // --- Vision tests: Claude only (Groq is not used for pictures any more) ---
   const png64 = 'data:image/png;base64,' + png.toString('base64');

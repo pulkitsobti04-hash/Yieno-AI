@@ -6,8 +6,10 @@
 // Groq stays only for /vision. Plain fetch (no SDK dependency, so the function bundle and the test stub stay simple).
 //
 // Env:  ANTHROPIC_API_KEY (required)   CLAUDE_WRITER_MODEL (default below)   CLAUDE_WRITER_PRICE_IN / _OUT (USD per 1M tokens, optional override)
+//       CLAUDE_WRITER_OPUS_MODEL (the id the request alias "opus" maps to, default below)
 //       CLAUDE_WRITER_EFFORT (low|medium|high, default medium)   CLAUDE_WRITER_THINKING ("on" to leave Claude's own thinking on; default off)
 export const DEFAULT_WRITER_MODEL = 'claude-sonnet-5-5';
+export const DEFAULT_OPUS_MODEL = 'claude-opus-5-5';
 const API_URL = 'https://api.anthropic.com/v1/messages';
 const API_VERSION = '2023-06-01';
 const TIMEOUT_MS = 55_000;                           // the function limit is 60 s: answer with a clear reason instead of being cut off
@@ -18,9 +20,36 @@ const PRICES = {                                      // USD per 1M tokens (inpu
 
 export const writerModel = (env = process.env) => (env.CLAUDE_WRITER_MODEL || '').trim() || DEFAULT_WRITER_MODEL;
 
+/** The models a REQUEST may choose (POST /write "model"): an allowlist of exactly two. Nothing else is ever sent to the provider. */
+export const allowedModels = (env = process.env) => ({ sonnet: writerModel(env), opus: (env.CLAUDE_WRITER_OPUS_MODEL || '').trim() || DEFAULT_OPUS_MODEL });
+
+/** "sonnet" | "opus" (or exactly one of those two model ids) -> the model id to call; undefined/null -> the default (sonnet); anything else -> null (refuse). */
+export function resolveModel(requested, env = process.env) {
+  const al = allowedModels(env);
+  if (requested === undefined || requested === null || requested === '') return { alias: 'sonnet', model: al.sonnet };
+  if (typeof requested !== 'string') return null;                        // an array / object / number is never coerced into an alias
+  const r = requested.trim().toLowerCase();
+  if (r === 'sonnet' || r === al.sonnet.toLowerCase()) return { alias: 'sonnet', model: al.sonnet };
+  if (r === 'opus' || r === al.opus.toLowerCase()) return { alias: 'opus', model: al.opus };
+  return null;
+}
+
+const SCHEMA_MAX_CHARS = 30000;
+/** A JSON schema for structured output (Claude tool use): an object at the root, at most 30000 characters. Returns an error text, or null if fine. */
+export function schemaProblem(schema) {
+  if (schema === undefined || schema === null) return null;
+  if (typeof schema !== 'object' || Array.isArray(schema)) return 'schema must be a JSON schema object.';
+  if (schema.type !== undefined && schema.type !== 'object') return 'schema must describe an object (type "object") at the root.';
+  let text;
+  try { text = JSON.stringify(schema); } catch { return 'schema must be valid JSON.'; }
+  if (text.length > SCHEMA_MAX_CHARS) return `schema is too large (max ${SCHEMA_MAX_CHARS} characters).`;
+  return null;
+}
+
 export function priceFor(model, env = process.env) {
-  const inEnv = parseFloat(env.CLAUDE_WRITER_PRICE_IN); const outEnv = parseFloat(env.CLAUDE_WRITER_PRICE_OUT);
   const [i, o] = PRICES[model] || PRICES[DEFAULT_WRITER_MODEL];
+  if (model !== writerModel(env)) return { in: i, out: o };            // the env price override belongs to the DEFAULT model only: it must never misprice Opus
+  const inEnv = parseFloat(env.CLAUDE_WRITER_PRICE_IN); const outEnv = parseFloat(env.CLAUDE_WRITER_PRICE_OUT);
   return { in: Number.isFinite(inEnv) ? inEnv : i, out: Number.isFinite(outEnv) ? outEnv : o };
 }
 
@@ -67,17 +96,26 @@ function mapError(status, payload, headers) {
 /**
  * One Claude call. Returns { text, json?, jsonValid?, model, inputTokens, outputTokens, costUsd, stopReason, truncated }.
  * Throws WriterError. temperature is never sent (the current Sonnet refuses non-default sampling values).
+ * `model`: "sonnet" | "opus" (see resolveModel; default sonnet). `schema`: a JSON schema -> STRUCTURED OUTPUT through Claude tool use (one forced tool whose
+ * input_schema is the schema): the answer is the tool's input, an already-parsed object, so a reply that is not valid JSON cannot come back.
  */
-export async function claudeWrite({ system, messages, jsonMode = false, maxTokens = 4096 }, { env = process.env, fetchImpl = globalThis.fetch } = {}) {
+export async function claudeWrite({ system, messages, jsonMode = false, maxTokens = 4096, model: requestedModel, schema }, { env = process.env, fetchImpl = globalThis.fetch } = {}) {
   const apiKey = (env.ANTHROPIC_API_KEY || '').trim();
   if (!apiKey) throw new WriterError('auth', 503, 'The writer is not configured on the server.');
-  const model = writerModel(env);
+  const picked = resolveModel(requestedModel, env);
+  if (!picked) throw new WriterError('bad_request', 400, 'model must be "sonnet" or "opus".');
+  const { model } = picked;
+  const structured = schema !== undefined && schema !== null;
+  if (structured && schemaProblem(schema)) throw new WriterError('bad_request', 400, schemaProblem(schema));
   const body = {
     model, max_tokens: maxTokens, messages,
-    system: `${system || ''}${jsonMode ? JSON_RULE : ''}`.trim() || undefined,
+    system: `${system || ''}${jsonMode && !structured ? JSON_RULE : ''}`.trim() || undefined,
     output_config: { effort: ['low', 'medium', 'high'].includes(env.CLAUDE_WRITER_EFFORT) ? env.CLAUDE_WRITER_EFFORT : 'medium' },
   };
-  if (/sonnet-5-5/.test(model) && env.CLAUDE_WRITER_THINKING !== 'on') body.thinking = { type: 'between_tools' };   // writing needs no hidden reasoning: faster, cheaper
+  if (structured) {
+    body.tools = [{ name: 'respond', description: 'Return the answer as structured data that matches the schema.', input_schema: { type: 'object', ...schema } }];
+    body.tool_choice = { type: 'tool', name: 'respond' };                  // forced tool use: no free text, and (by the API's rule) no extended thinking
+  } else if (/sonnet-5-5/.test(model) && env.CLAUDE_WRITER_THINKING !== 'on') body.thinking = { type: 'between_tools' };   // writing needs no hidden reasoning: faster, cheaper
 
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
@@ -99,13 +137,15 @@ export async function claudeWrite({ system, messages, jsonMode = false, maxToken
   if (!res.ok) throw mapError(res.status, payload, res.headers);
 
   if (payload?.stop_reason === 'refusal') throw new WriterError('refused', 422, 'The writer declined this request.');
-  const text = (payload?.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('').trim();
+  const toolUse = structured ? (payload?.content || []).find((b) => b.type === 'tool_use') : null;
+  const text = structured ? (toolUse ? JSON.stringify(toolUse.input ?? {}) : '') : (payload?.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('').trim();
   const inputTokens = payload?.usage?.input_tokens || 0;
   const outputTokens = payload?.usage?.output_tokens || 0;
   const out = {
     text, model: payload?.model || model, inputTokens, outputTokens, costUsd: costUsd(model, inputTokens, outputTokens, env),
     stopReason: payload?.stop_reason || null, truncated: payload?.stop_reason === 'max_tokens',
   };
-  if (jsonMode) { const j = extractJson(text); out.json = j; out.jsonValid = j !== null && !out.truncated; }
+  if (structured) { out.json = toolUse && !out.truncated ? (toolUse.input ?? null) : null; out.jsonValid = out.json !== null; out.structured = true; }
+  else if (jsonMode) { const j = extractJson(text); out.json = j; out.jsonValid = j !== null && !out.truncated; }
   return out;
 }

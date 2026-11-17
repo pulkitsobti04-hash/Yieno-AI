@@ -6,7 +6,7 @@
 // with ONE account's stars (AGENT_USER_ID). Server to server only: a shared secret, no cookies, no CORS, no UI, no link
 // from anywhere on the site.
 //
-//   GET  /api/agent/balance        GET /api/agent/prices        GET /api/agent/job/:id        GET /api/agent/app-update[?current=x.y.z]
+//   GET  /api/agent/balance        GET /api/agent/prices        GET /api/agent/job/:id        GET /api/agent/jobs?ids=a,b,c (up to 12)        GET /api/agent/app-update[?current=x.y.z]
 //   POST /api/agent/write (Claude: the ONLY script writer) | image | video | tts | music | sfx | vision (Claude, pictures)
 //   POST /api/agent/chat is kept for old callers only; the tool no longer uses it.
 //
@@ -21,7 +21,7 @@ import crypto from 'node:crypto';
 import { allow, clientIp } from './rateLimit.js';
 import { getSupabase } from './supabase.js';
 import { agentChat } from './groq.js';
-import { claudeWrite, WriterError } from './claudeWriter.js';
+import { claudeWrite, WriterError, resolveModel, schemaProblem } from './claudeWriter.js';
 import { claudeVision, imageBlock, MAX_IMAGES } from './claudeVision.js';
 import { invokeHandler, failureReason } from './agentInvoke.js';
 import { buildPrices, estimateStars, IMAGE_MODELS, IMAGE_RESOLUTIONS, IMAGE_ASPECTS } from './agentPrices.js';
@@ -224,13 +224,19 @@ function prepareWrite(body) {
   }
   if (messages[0].role !== 'user' || messages[messages.length - 1].role !== 'user') return fail('the first and the last message must have role "user".');
   if (body.system !== undefined && body.system !== null && (typeof body.system !== 'string' || body.system.length > 100000)) return fail('system must be text of at most 100000 characters.');
-  const jsonMode = body.json_mode === true;
+  // optional "model": "sonnet" (default) | "opus" - an allowlist of exactly two; optional "schema": a JSON schema -> structured output (Claude tool use)
+  const picked = resolveModel(body.model);
+  if (!picked) return fail('model must be "sonnet" or "opus".');
+  const schema = body.schema === undefined || body.schema === null ? undefined : body.schema;
+  const sp = schemaProblem(schema);
+  if (sp) return fail(sp);
+  const jsonMode = body.json_mode === true || schema !== undefined;
   const maxTokens = Math.min(Math.max(parseInt(body.max_tokens, 10) || 4096, 1), 8000);
   return {
-    ok: true, model: 'write', variant: { json_mode: jsonMode, max_tokens: maxTokens },
+    ok: true, model: 'write', variant: { json_mode: jsonMode, max_tokens: maxTokens, writer: picked.alias, schema: schema !== undefined },
     call: async () => {
       try {
-        const r = await claudeWrite({ system: body.system || '', messages: messages.map((m) => ({ role: m.role, content: m.content })), jsonMode, maxTokens });
+        const r = await claudeWrite({ system: body.system || '', messages: messages.map((m) => ({ role: m.role, content: m.content })), jsonMode, maxTokens, model: picked.alias, schema });
         return { status: 200, body: r, usage: { input_tokens: r.inputTokens, output_tokens: r.outputTokens, cost_usd: r.costUsd } };
       } catch (err) {
         const e = err instanceof WriterError ? err : new WriterError('provider_down', 502, 'The writer is temporarily unavailable.');
@@ -414,13 +420,31 @@ async function pricesEndpoint(res, userId) {
 }
 
 async function jobEndpoint(res, userId, id) {
-  if (!UUID.test(id || '')) return send(res, 400, { error: 'job id must be the job_id returned by /video or /music.' });
+  const r = await lookupJob(userId, id);
+  return send(res, r.status, r.body);
+}
+
+// GET /api/agent/jobs?ids=a,b,c — the same answer as GET /job/:id for up to 12 jobs in ONE request (a worker with many clips in flight
+// polls them together instead of one request per clip). Read-only: it moves nothing forward that GET /job/:id would not.
+async function jobsEndpoint(req, res, userId) {
+  const ids = String(req.query?.ids || '').split(',').map((s) => s.trim()).filter(Boolean);
+  if (!ids.length || ids.length > 12) return send(res, 400, { error: 'ids must hold 1 to 12 comma-separated job ids.' });
+  const jobs = {};
+  for (const id of ids) {
+    const r = await lookupJob(userId, id);
+    jobs[id] = r.status === 200 ? r.body : { job_id: id, status: 'unknown', error: r.body?.error || 'lookup failed', http_status: r.status };
+  }
+  return send(res, 200, { jobs });
+}
+
+async function lookupJob(userId, id) {
+  if (!UUID.test(id || '')) return { status: 400, body: { error: 'job id must be the job_id returned by /video or /music.' } };
   const db = getSupabase();
   const cols = 'id, type, status, output_url, credits_spent, provider_job';
   try {
     const { data: row, error } = await db.from('generations').select(cols).eq('id', id).eq('user_id', userId).maybeSingle();
     if (error) throw error;
-    if (!row) return send(res, 404, { error: 'Job not found.' });
+    if (!row) return { status: 404, body: { error: 'Job not found.' } };
 
     let settled = null;                                   // polling is what moves a job forward (and settles refunds)
     if (row.status === 'pending' && (row.type === 'video' || row.type === 'audio')) {
@@ -443,10 +467,10 @@ async function jobEndpoint(res, userId, id) {
     };
     if (cur.status === 'failed') out.error = settled?.error || 'Generation failed. The stars were refunded.';
     if (cur.status !== 'pending') await updateJobCall(cur.id, { status: cur.status === 'complete' ? 'ok' : 'failed', stars, error: out.error });
-    return send(res, 200, out);
+    return { status: 200, body: out };
   } catch (err) {
     console.error('[agent] job lookup failed —', err?.message || err);
-    return send(res, 503, { error: 'Could not read the job right now. Try again.' });
+    return { status: 503, body: { error: 'Could not read the job right now. Try again.' } };
   }
 }
 
@@ -474,13 +498,14 @@ export default async function handleAgent(req, res) {
 
   const [name, arg] = routeOf(req);
   const method = req.method;
-  const known = { balance: 'GET', prices: 'GET', 'app-update': 'GET', job: 'GET', chat: 'POST', write: 'POST', vision: 'POST', image: 'POST', video: 'POST', tts: 'POST', music: 'POST', sfx: 'POST' };
+  const known = { balance: 'GET', prices: 'GET', 'app-update': 'GET', job: 'GET', jobs: 'GET', chat: 'POST', write: 'POST', vision: 'POST', image: 'POST', video: 'POST', tts: 'POST', music: 'POST', sfx: 'POST' };
   if (!name || !known[name]) return send(res, 404, { error: 'Not found' });
   if (method !== known[name]) return send(res, 405, { error: `Use ${known[name]} for /${name}.` }, { Allow: known[name] });
 
   if (name === 'balance') return balanceEndpoint(res, userId);
   if (name === 'prices') return pricesEndpoint(res, userId);
   if (name === 'job') return jobEndpoint(res, userId, arg);
+  if (name === 'jobs') return jobsEndpoint(req, res, userId);
   if (name === 'app-update') {
     const cur = typeof req.query?.current === 'string' ? req.query.current.slice(0, 32) : '';
     const r = await appUpdate({ current: cur });
