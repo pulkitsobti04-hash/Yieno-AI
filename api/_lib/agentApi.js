@@ -250,7 +250,7 @@ function prepareWrite(body) {
     shape: (r) => ({
       text: r.body.text, stars_charged: 0, model: r.body.model, input_tokens: r.body.inputTokens, output_tokens: r.body.outputTokens,
       cost_usd: r.body.costUsd, stop_reason: r.body.stopReason, truncated: r.body.truncated,
-      ...(jsonMode ? { json: r.body.json, json_valid: r.body.jsonValid } : {}),
+      ...(jsonMode ? { json: r.body.json, json_valid: r.body.jsonValid } : {}), ...(r.body.structuredVia ? { structured_via: r.body.structuredVia } : {}),
     }),
   };
 }

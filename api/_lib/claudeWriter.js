@@ -12,7 +12,8 @@ export const DEFAULT_WRITER_MODEL = 'claude-sonnet-5-5';
 export const DEFAULT_OPUS_MODEL = 'claude-opus-5-5';
 const API_URL = 'https://api.anthropic.com/v1/messages';
 const API_VERSION = '2023-06-01';
-const TIMEOUT_MS = 55_000;                           // the function limit is 60 s: answer with a clear reason instead of being cut off
+export const WRITER_TIMEOUT_MS = 285_000;
+const TIMEOUT_MS = WRITER_TIMEOUT_MS;                          // api/site.js may run 300 s (vercel.json, Hobby + Fluid compute): answer with a clear reason 15 s before it is cut off
 const PRICES = {                                      // USD per 1M tokens (input, output) - Anthropic's published first-party rates
   'claude-sonnet-5-5': [2, 10], 'claude-sonnet-5': [2, 10], 'claude-sonnet-4-6': [3, 15],
   'claude-opus-5-5': [4, 20], 'claude-opus-5': [5, 25], 'claude-haiku-5-5': [0.1, 0.5], 'claude-haiku-4-5': [1, 5],
@@ -97,32 +98,42 @@ function mapError(status, payload, headers) {
 }
 
 /**
- * One Claude call. Returns { text, json?, jsonValid?, model, inputTokens, outputTokens, costUsd, stopReason, truncated }.
- * Throws WriterError. temperature is never sent (the current Sonnet refuses non-default sampling values).
- * `model`: "sonnet" | "opus" (see resolveModel; default sonnet). `schema`: a JSON schema -> STRUCTURED OUTPUT through Claude tool use (one forced tool whose
- * input_schema is the schema): the answer is the tool's input, an already-parsed object, so a reply that is not valid JSON cannot come back.
+ * STRUCTURED OUTPUT (POST /write "schema"). Three ways, tried in this order; the first one the model accepts is remembered for this server instance:
+ *   native  output_config.format = { type: 'json_schema', schema }  (Anthropic's structured outputs: the reply IS schema-valid JSON text)
+ *   tool    ONE tool whose input_schema is the schema, tool_choice { type: 'auto' } plus a strict "you must call the tool" instruction. NEVER tool_choice 'tool' / 'any':
+ *           the current models refuse both with a 400 ("tool_choice: type "tool" and "any" are not supported for this model"). If no tool call comes back, plain.
+ *   plain   the schema is described in the system prompt and the reply is parsed as JSON text (extractJson), exactly like json_mode.
+ * Structured calls never carry thinking or effort (neither is allowed next to forced / structured output on these models). A 400 costs nothing, so falling back is free.
  */
-export async function claudeWrite({ system, messages, jsonMode = false, maxTokens = 4096, model: requestedModel, schema }, { env = process.env, fetchImpl = globalThis.fetch } = {}) {
-  const apiKey = (env.ANTHROPIC_API_KEY || '').trim();
-  if (!apiKey) throw new WriterError('auth', 503, 'The writer is not configured on the server.');
-  const picked = resolveModel(requestedModel, env);
-  if (!picked) throw new WriterError('bad_request', 400, 'model must be "sonnet" or "opus".');
-  const { model } = picked;
-  const structured = schema !== undefined && schema !== null;
-  if (structured && schemaProblem(schema)) throw new WriterError('bad_request', 400, schemaProblem(schema));
-  const body = {
-    model, max_tokens: maxTokens, messages,
-    system: `${system || ''}${jsonMode && !structured ? JSON_RULE : ''}`.trim() || undefined,
-    output_config: { effort: ['low', 'medium', 'high'].includes(env.CLAUDE_WRITER_EFFORT) ? env.CLAUDE_WRITER_EFFORT : 'medium' },
-  };
-  if (structured) {
-    body.tools = [{ name: 'respond', description: 'Return the answer as structured data that matches the schema.', input_schema: { type: 'object', ...schema } }];
-    body.tool_choice = { type: 'any' };                                    // "use one of the tools" = the only one: no free text. (Not {type:'tool'}: the narrowest, most portable form.)
-    delete body.output_config;                                             // structured calls carry ONLY model, max_tokens, messages, system, tools, tool_choice: nothing the provider could refuse
-  } else if (/sonnet-5-5/.test(model) && env.CLAUDE_WRITER_THINKING !== 'on') body.thinking = { type: 'between_tools' };   // writing needs no hidden reasoning: faster, cheaper
+const thinkingRefused = new Set();                                   // models that answered 400 to the thinking switch (remembered per server instance)
+export const resetThinkingMemory = () => thinkingRefused.clear();
+const STRUCTURED_ORDER = ['native', 'tool', 'plain'];
+let structuredFrom = 0;                                              // index into STRUCTURED_ORDER: how far down the chain this instance has had to go
+export const structuredMode = () => STRUCTURED_ORDER[structuredFrom];
+export const resetStructuredMode = () => { structuredFrom = 0; };
 
+/** additionalProperties:false on every object (structured outputs require closed objects); the caller's schema is not modified. */
+export function strictify(schema) {
+  const walk = (n) => {
+    if (Array.isArray(n)) return n.map(walk);
+    if (!n || typeof n !== 'object') return n;
+    const out = {};
+    for (const [k, v] of Object.entries(n)) out[k] = (k === 'properties' && v && typeof v === 'object') ? Object.fromEntries(Object.entries(v).map(([pk, pv]) => [pk, walk(pv)])) : walk(v);
+    if ((out.type === 'object' || out.properties) && out.additionalProperties === undefined) out.additionalProperties = false;
+    return out;
+  };
+  return walk(schema);
+}
+
+const TOOL_RULE = '\n\nYou MUST answer by calling the `respond` tool exactly once, with the complete answer as its input. Do not write any text outside the tool call.';
+const schemaRule = (schema) => `\n\nOUTPUT FORMAT: reply with ONE valid JSON object that matches this JSON schema, and nothing else - no prose, no markdown fence:\n${JSON.stringify(schema)}`;
+
+/** One HTTP request to the provider within the overall deadline. Returns the parsed payload; throws WriterError. */
+async function callProvider(body, { apiKey, fetchImpl, deadline }) {
+  const left = deadline - Date.now();
+  if (left < 3000) throw new WriterError('provider_timeout', 504, 'The writer took too long. Ask for a shorter piece and try again.');
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => ctl.abort(), left);
   let res;
   try {
     res = await fetchImpl(API_URL, {
@@ -139,17 +150,98 @@ export async function claudeWrite({ system, messages, jsonMode = false, maxToken
   let payload = null;
   try { payload = await res.json(); } catch { /* not JSON */ }
   if (!res.ok) throw mapError(res.status, payload, res.headers);
-
   if (payload?.stop_reason === 'refusal') throw new WriterError('refused', 422, 'The writer declined this request.');
-  const toolUse = structured ? (payload?.content || []).find((b) => b.type === 'tool_use') : null;
-  const text = structured ? (toolUse ? JSON.stringify(toolUse.input ?? {}) : '') : (payload?.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('').trim();
-  const inputTokens = payload?.usage?.input_tokens || 0;
-  const outputTokens = payload?.usage?.output_tokens || 0;
-  const out = {
-    text, model: payload?.model || model, inputTokens, outputTokens, costUsd: costUsd(model, inputTokens, outputTokens, env),
-    stopReason: payload?.stop_reason || null, truncated: payload?.stop_reason === 'max_tokens',
+  return payload;
+}
+
+/**
+ * One Claude call. Returns { text, json?, jsonValid?, model, inputTokens, outputTokens, costUsd, stopReason, truncated, structuredVia? }.
+ * Throws WriterError. temperature is never sent (the current Sonnet refuses non-default sampling values).
+ * `model`: "sonnet" | "opus" (see resolveModel; default sonnet). `schema`: a JSON schema -> STRUCTURED OUTPUT (see above).
+ * Cost: every attempt that returns tokens is billed and ALL of them are added up (a 400 is not billed).
+ */
+export async function claudeWrite({ system, messages, jsonMode = false, maxTokens = 4096, model: requestedModel, schema }, { env = process.env, fetchImpl = globalThis.fetch } = {}) {
+  const apiKey = (env.ANTHROPIC_API_KEY || '').trim();
+  if (!apiKey) throw new WriterError('auth', 503, 'The writer is not configured on the server.');
+  const picked = resolveModel(requestedModel, env);
+  if (!picked) throw new WriterError('bad_request', 400, 'model must be "sonnet" or "opus".');
+  const { model } = picked;
+  const structured = schema !== undefined && schema !== null;
+  if (structured && schemaProblem(schema)) throw new WriterError('bad_request', 400, schemaProblem(schema));
+  const deadline = Date.now() + TIMEOUT_MS;
+  const ctx = { apiKey, fetchImpl, deadline };
+  const base = { model, max_tokens: maxTokens, messages };
+  const effort = ['low', 'medium', 'high'].includes(env.CLAUDE_WRITER_EFFORT) ? env.CLAUDE_WRITER_EFFORT : 'medium';
+  const sys = (extra = '') => `${system || ''}${extra}`.trim() || undefined;
+  let inputTokens = 0; let outputTokens = 0;
+  const finish = (payload, text, extra = {}) => {
+    inputTokens += payload?.usage?.input_tokens || 0; outputTokens += payload?.usage?.output_tokens || 0;
+    return {
+      text, model: payload?.model || model, inputTokens, outputTokens, costUsd: costUsd(model, inputTokens, outputTokens, env),
+      stopReason: payload?.stop_reason || null, truncated: payload?.stop_reason === 'max_tokens', ...extra,
+    };
   };
-  if (structured) { out.json = toolUse && !out.truncated ? (toolUse.input ?? null) : null; out.jsonValid = out.json !== null; out.structured = true; }
-  else if (jsonMode) { const j = extractJson(text); out.json = j; out.jsonValid = j !== null && !out.truncated; }
-  return out;
+  const textOf = (p) => (p?.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('').trim();
+
+  if (!structured) {                                                      // the ordinary path
+    const body = { ...base, system: sys(jsonMode ? JSON_RULE : ''), output_config: { effort } };
+    // Writing needs no hidden reasoning: faster, cheaper. It matters MOST on Opus: hidden reasoning counts against max_tokens, so with it on, a scene that needs 600 tokens of
+    // text used up its whole 1,800-3,000 token budget thinking and came back cut off (measured: 1,714-3,000 output tokens for ~500 tokens of visible script).
+    const thinkingOff = /(sonnet|opus)-5-5/.test(model) && env.CLAUDE_WRITER_THINKING !== 'on' && !thinkingRefused.has(model);
+    if (thinkingOff) body.thinking = { type: 'between_tools' };
+    let payload;
+    try {
+      payload = await callProvider(body, ctx);
+    } catch (err) {
+      if (thinkingOff && err instanceof WriterError && err.reason === 'bad_request') {      // this model refuses the switch (a 400: not billed): remember it and send the same request without it
+        thinkingRefused.add(model);
+        delete body.thinking;
+        payload = await callProvider(body, ctx);
+      } else throw err;
+    }
+    const text = textOf(payload);
+    const out = finish(payload, text);
+    if (jsonMode) { const j = extractJson(text); out.json = j; out.jsonValid = j !== null && !out.truncated; }
+    return out;
+  }
+
+  // ---- structured: walk down the chain from the mode this instance last succeeded with
+  for (let i = structuredFrom; i < STRUCTURED_ORDER.length; i += 1) {
+    const mode = STRUCTURED_ORDER[i];
+    let payload;
+    try {
+      if (mode === 'native') {
+        payload = await callProvider({ ...base, system: sys(), output_config: { format: { type: 'json_schema', schema: strictify(schema) } } }, ctx);
+        const text = textOf(payload);
+        const out = finish(payload, text, { structured: true, structuredVia: 'native' });
+        const j = out.truncated ? null : extractJson(text);
+        out.json = j; out.jsonValid = j !== null;
+        return out;
+      }
+      if (mode === 'tool') {
+        payload = await callProvider({ ...base, system: sys(TOOL_RULE), tools: [{ name: 'respond', description: 'Return the answer as structured data that matches the schema.', input_schema: { type: 'object', ...schema } }],
+          tool_choice: { type: 'auto' } }, ctx);
+        const toolUse = (payload?.content || []).find((b) => b.type === 'tool_use');
+        if (toolUse) {
+          const out = finish(payload, JSON.stringify(toolUse.input ?? {}), { structured: true, structuredVia: 'tool' });
+          out.json = out.truncated ? null : (toolUse.input ?? null); out.jsonValid = out.json !== null;
+          return out;
+        }
+        finish(payload, '');                                              // the model answered in text instead of calling the tool: that was billed; fall through to plain
+        continue;
+      }
+      payload = await callProvider({ ...base, system: sys(schemaRule(schema)) }, ctx);          // no effort, no thinking
+      const text = textOf(payload);
+      const out = finish(payload, text, { structured: true, structuredVia: 'plain' });
+      const j = extractJson(text); out.json = j; out.jsonValid = j !== null && !out.truncated;
+      return out;
+    } catch (err) {
+      if (err instanceof WriterError && err.reason === 'bad_request' && i < STRUCTURED_ORDER.length - 1) {   // the model refused this form (a 400: not billed): remember it, try the next
+        structuredFrom = Math.max(structuredFrom, i + 1);
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw new WriterError('provider_down', 502, 'The writer is temporarily unavailable.');
 }

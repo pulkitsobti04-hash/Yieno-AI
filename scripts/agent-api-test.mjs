@@ -69,10 +69,19 @@ globalThis.fetch = async (url, init = {}) => {
     if (net.claudeMode === '400balance') return err(400, 'invalid_request_error', 'Your credit balance is too low to access the Anthropic API.');
     if (net.claudeMode === '500') return err(500, 'api_error', 'Internal server error');
     if (net.claudeMode === 'fence') return json({ model: body.model, stop_reason: 'end_turn', content: [{ type: 'text', text: 'Here you go:\n```json\n{"title":"Fenced","beats":[1,2]}\n```' }], usage: { input_tokens: 100, output_tokens: 50 } });
-    if (body.tools) {                                                     // structured output: Claude answers with the forced tool's input (an object, never text)
-      if (net.claudeMode === 'schematrunc') return json({ model: body.model, stop_reason: 'max_tokens', content: [{ type: 'tool_use', id: 'tu_1', name: body.tools[0].name, input: { title: 'cut off' } }], usage: { input_tokens: 1000, output_tokens: 8000 } });
-      return json({ id: 'msg_test', model: body.model, stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'tu_1', name: body.tools[0].name, input: { title: 'Schema', beats: [1, 2, 3] } }], usage: { input_tokens: 1000, output_tokens: 500 } });
+    if (body.thinking && net.claudeMode === 'thinkingrefuse' && /opus/.test(body.model)) return err(400, 'invalid_request_error', 'thinking.type: between_tools is not supported for this model');
+    if (body.tool_choice && ['tool', 'any'].includes(body.tool_choice.type)) return err(400, 'invalid_request_error', 'tool_choice: type "tool" and "any" are not supported for this model');   // the REAL provider answer that broke structured output
+    if (body.output_config?.format) {                                     // native structured outputs: the reply is schema-valid JSON text
+      if (['nativefail', 'bothfail', 'notoolcall'].includes(net.claudeMode)) return err(400, 'invalid_request_error', 'output_config.format: not supported for this model');
+      if (net.claudeMode === 'schematrunc') return json({ model: body.model, stop_reason: 'max_tokens', content: [{ type: 'text', text: '{"title":"cut' }], usage: { input_tokens: 1000, output_tokens: 8000 } });
+      return json({ id: 'msg_test', model: body.model, stop_reason: 'end_turn', content: [{ type: 'text', text: '{"title":"Native","beats":[1,2,3]}' }], usage: { input_tokens: 1000, output_tokens: 500 } });
     }
+    if (body.tools) {                                                     // tool use (auto)
+      if (net.claudeMode === 'bothfail') return err(400, 'invalid_request_error', 'tools are not supported for this model');
+      if (net.claudeMode === 'notoolcall') return json({ id: 'msg_test', model: body.model, stop_reason: 'end_turn', content: [{ type: 'text', text: 'Sure, here you go.' }], usage: { input_tokens: 1000, output_tokens: 20 } });
+      return json({ id: 'msg_test', model: body.model, stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'tu_1', name: body.tools[0].name, input: { title: 'Tool', beats: [1, 2, 3] } }], usage: { input_tokens: 1000, output_tokens: 500 } });
+    }
+    if (/matches this JSON schema/.test(body.system || '')) return json({ id: 'msg_test', model: body.model, stop_reason: 'end_turn', content: [{ type: 'text', text: 'Here:\n```json\n{"title":"Plain","beats":[1,2,3]}\n```' }], usage: { input_tokens: 1000, output_tokens: 500 } });
     const text = /ONE valid JSON value/.test(body.system || '') ? '{"title":"Kagaz","beats":[1,2,3]}' : 'A girl found a paper bridge.';
     return json({ id: 'msg_test', model: body.model, stop_reason: 'end_turn', content: [{ type: 'text', text }], usage: { input_tokens: 1000, output_tokens: 500 } });
   }
@@ -324,7 +333,7 @@ console.log('\n=== 5. image, text to speech, sound effects, chat (stubbed networ
   const m1 = await call('POST', 'write', { body: { prompt: 'Write one line.', model: 'opus' } });
   const sentO = net.claude.at(-1);
   check('model "opus" -> the Opus id is sent and the cost uses the OPUS price (1000 in / 500 out = $0.014)', m1.status === 200 && sentO.body.model === 'claude-opus-5-5' && m1.body.model === 'claude-opus-5-5' && m1.body.cost_usd === 0.014 && m1.body.stars_charged === 0, JSON.stringify(m1.body));
-  check('Opus never gets the Sonnet-only thinking switch', !('thinking' in sentO.body));
+  check('Opus gets the same no-hidden-reasoning switch as Sonnet (hidden reasoning eats Opus\'s max_tokens and cuts the script off)', sentO.body.thinking?.type === 'between_tools');
   const m2 = await call('POST', 'write', { body: { prompt: 'Write one line.', model: 'sonnet' } });
   check('model "sonnet" -> the Sonnet id and the Sonnet price ($0.007)', m2.status === 200 && net.claude.at(-1).body.model === 'claude-sonnet-5-5' && m2.body.cost_usd === 0.007, JSON.stringify(m2.body));
   const m3 = await call('POST', 'write', { body: { prompt: 'Write one line.', model: 'claude-opus-5-5' } });
@@ -339,20 +348,57 @@ console.log('\n=== 5. image, text to speech, sound effects, chat (stubbed networ
   check('the alias is trimmed and case-insensitive', m4.status === 200 && net.claude.at(-1).body.model === 'claude-opus-5-5');
 
   fake.resetRate();                                                         // this block adds ~25 calls: a fresh minute
+  const priceMod = await import('../api/_lib/claudeWriter.js');
   const SCHEMA = { type: 'object', required: ['title', 'beats'], properties: { title: { type: 'string' }, beats: { type: 'array', items: { type: 'number' } } } };
+  // --- hidden reasoning: off for Opus too; if a model refuses the switch (400, not billed) the same request goes again without it, and that is remembered
+  net.claudeMode = 'thinkingrefuse'; priceMod.resetThinkingMemory();
+  const thN = net.claude.length;
+  const th1 = await call('POST', 'write', { body: { prompt: 'Write one line.', model: 'opus' } });
+  check('Opus refuses the thinking switch (400) -> the SAME request is sent again without it and succeeds', th1.status === 200 && net.claude.length === thN + 2 && 'thinking' in net.claude[thN].body && !('thinking' in net.claude.at(-1).body) && th1.body.cost_usd === 0.014, `${th1.status} ${net.claude.length - thN}`);
+  const th2 = await call('POST', 'write', { body: { prompt: 'Write another line.', model: 'opus' } });
+  check('... and the refusal is remembered: the next Opus call does not send it (no wasted attempt)', th2.status === 200 && net.claude.length === thN + 3 && !('thinking' in net.claude.at(-1).body));
+  const th3 = await call('POST', 'write', { body: { prompt: 'Write one line.', model: 'sonnet' } });
+  check('Sonnet is unaffected by Opus\'s refusal and still sends the switch', th3.status === 200 && net.claude.at(-1).body.thinking?.type === 'between_tools');
+  net.claudeMode = 'ok'; priceMod.resetThinkingMemory();
+  let sentEnv = null;
+  await priceMod.claudeWrite({ prompt: 'x', messages: [{ role: 'user', content: 'x' }], model: 'opus' }, { env: { ANTHROPIC_API_KEY: 'k', CLAUDE_WRITER_THINKING: 'on' }, fetchImpl: async (u, init) => { sentEnv = JSON.parse(init.body); return new Response(JSON.stringify({ model: 'claude-opus-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: 'ok' }], usage: { input_tokens: 1, output_tokens: 1 } }), { status: 200, headers: { 'content-type': 'application/json' } }); } });
+  check('CLAUDE_WRITER_THINKING=on leaves the model\'s own thinking on (no switch sent)', sentEnv && !('thinking' in sentEnv));
+  priceMod.resetStructuredMode();
   const s1 = await call('POST', 'write', { body: { system: 'You are an editor.', prompt: 'Outline it', schema: SCHEMA } });
   const sentS = net.claude.at(-1);
-  check('schema -> ONE forced tool whose input_schema is the schema (structured output)', s1.status === 200 && sentS.body.tools?.length === 1 && sentS.body.tools[0].name === 'respond' && sentS.body.tools[0].input_schema.required.join() === 'title,beats'
-    && sentS.body.tool_choice?.type === 'any', JSON.stringify(sentS.body.tool_choice));
-  check('structured answer: json is the tool input, json_valid true, no prose parsing involved', s1.body.json_valid === true && s1.body.json.title === 'Schema' && s1.body.json.beats.length === 3 && s1.body.cost_usd === 0.007, JSON.stringify(s1.body));
-  check('structured output sends no thinking switch, no effort setting and no JSON-text rule: only model, max_tokens, messages, system, tools, tool_choice', !('thinking' in sentS.body) && !('output_config' in sentS.body) && !/ONE valid JSON value/.test(sentS.body.system || '')
-    && Object.keys(sentS.body).every((k) => ['model', 'max_tokens', 'messages', 'system', 'tools', 'tool_choice'].includes(k)), Object.keys(sentS.body).join());
+  check('schema -> NATIVE structured output: output_config.format json_schema, no tools, no tool_choice', s1.status === 200 && sentS.body.output_config?.format?.type === 'json_schema' && !('tools' in sentS.body) && !('tool_choice' in sentS.body), JSON.stringify(sentS.body.output_config));
+  check('the schema sent is closed (additionalProperties false on every object) and the caller schema was not changed', sentS.body.output_config.format.schema.additionalProperties === false && SCHEMA.additionalProperties === undefined);
+  check('native answer: json parsed, json_valid true, structured_via reported', s1.body.json_valid === true && s1.body.json.title === 'Native' && s1.body.json.beats.length === 3 && s1.body.structured_via === 'native' && s1.body.cost_usd === 0.007, JSON.stringify(s1.body));
+  check('structured output sends no thinking, no effort and no JSON-text rule', !('thinking' in sentS.body) && !('effort' in (sentS.body.output_config || {})) && !/ONE valid JSON value/.test(sentS.body.system || '') && Object.keys(sentS.body).every((k) => ['model', 'max_tokens', 'messages', 'system', 'output_config'].includes(k)), Object.keys(sentS.body).join());
   const s2 = await call('POST', 'write', { body: { prompt: 'Outline it', schema: SCHEMA, model: 'opus' } });
   check('schema + opus together', s2.status === 200 && net.claude.at(-1).body.model === 'claude-opus-5-5' && s2.body.json_valid === true && s2.body.cost_usd === 0.014);
   net.claudeMode = 'schematrunc';
   const s3 = await call('POST', 'write', { body: { prompt: 'Outline it', schema: SCHEMA } });
   net.claudeMode = 'ok';
   check('a structured answer cut off by max_tokens is reported honestly (truncated, json_valid false), never as valid', s3.status === 200 && s3.body.truncated === true && s3.body.json_valid === false && s3.body.json === null, JSON.stringify(s3.body));
+
+  // --- the exact production failure: tool_choice "tool"/"any" is refused by the model. We never send them, and every fallback works.
+  net.claudeMode = 'nativefail'; priceMod.resetStructuredMode();
+  const n0 = net.claude.length;
+  const f1 = await call('POST', 'write', { body: { prompt: 'Outline it', schema: SCHEMA } });
+  const sentF = net.claude.at(-1);
+  check('native refused (400) -> ONE tool with tool_choice "auto" and a "you must call the tool" instruction, no thinking, no effort', f1.status === 200 && net.claude.length === n0 + 2 && sentF.body.tool_choice?.type === 'auto' && sentF.body.tools?.length === 1
+    && /MUST answer by calling the `respond` tool/.test(sentF.body.system) && !('thinking' in sentF.body) && !('output_config' in sentF.body), `${f1.status} ${JSON.stringify(sentF.body.tool_choice)}`);
+  check('tool answer: json from the tool input, json_valid, structured_via tool', f1.body.json_valid === true && f1.body.json.title === 'Tool' && f1.body.structured_via === 'tool', JSON.stringify(f1.body));
+  const f2 = await call('POST', 'write', { body: { prompt: 'Outline it again', schema: SCHEMA } });
+  check('the working mode is remembered: the next call goes straight to tool use (no wasted native attempt)', f2.status === 200 && net.claude.length === n0 + 3 && f2.body.structured_via === 'tool');
+  net.claudeMode = 'bothfail'; priceMod.resetStructuredMode();
+  const f3 = await call('POST', 'write', { body: { prompt: 'Outline it', schema: SCHEMA } });
+  const sentP = net.claude.at(-1);
+  check('native AND tools refused -> plain JSON text with the schema in the system prompt; still json_valid', f3.status === 200 && f3.body.structured_via === 'plain' && f3.body.json_valid === true && f3.body.json.title === 'Plain' && /matches this JSON schema/.test(sentP.body.system) && !('tools' in sentP.body), JSON.stringify(f3.body));
+  net.claudeMode = 'notoolcall'; priceMod.resetStructuredMode();
+  const n1 = net.claude.length;
+  const f4 = await call('POST', 'write', { body: { prompt: 'Outline it', schema: SCHEMA } });
+  check('the model does not call the tool (answers in text) -> fall back to plain JSON, and BOTH attempts are billed in the cost (2 x 1000 in, 20 + 500 out = $0.0092)', f4.status === 200 && f4.body.structured_via === 'plain' && f4.body.json_valid === true && net.claude.length === n1 + 3
+    && f4.body.output_tokens === 520 && f4.body.input_tokens === 2000 && f4.body.cost_usd === 0.0092, `${f4.status} ${net.claude.length - n1} ${JSON.stringify(f4.body)}`);
+  net.claudeMode = 'ok'; priceMod.resetStructuredMode();
+  check('NO request ever carried tool_choice "tool" or "any" (the models refuse both)', !net.claude.some((c) => ['tool', 'any'].includes(c.body.tool_choice?.type)));
+  check('no structured request ever carried thinking or effort', !net.claude.filter((c) => c.body.output_config?.format || c.body.tools || /matches this JSON schema/.test(c.body.system || '')).some((c) => 'thinking' in c.body || 'effort' in (c.body.output_config || {})));
   const claudeM = net.claude.length;
   for (const [label, badSchema] of [['a string', 'type object'], ['an array', [1]], ['a non-object type', { type: 'array' }], ['a huge schema', { type: 'object', properties: { a: { description: 'x'.repeat(31000) } } }]]) {
     const r = await call('POST', 'write', { body: { prompt: 'x', schema: badSchema } });
@@ -362,12 +408,13 @@ console.log('\n=== 5. image, text to speech, sound effects, chat (stubbed networ
   const i1 = await call('POST', 'write', { body: { prompt: 'Same prompt', model: 'sonnet' }, idem: k1 });
   const i2 = await call('POST', 'write', { body: { prompt: 'Same prompt', model: 'opus' }, idem: k1 });
   check('the Idempotency-Key covers the model: the same key with another model is refused (422), not a replay of the other model\'s answer', i1.status === 200 && i2.status === 422, `${i1.status} ${i2.status}`);
-  const priceMod = await import('../api/_lib/claudeWriter.js');
   check('the env price override only applies to the default model: Opus keeps its own price', priceMod.priceFor('claude-opus-5-5', { CLAUDE_WRITER_PRICE_IN: '9', CLAUDE_WRITER_PRICE_OUT: '9' }).in === 4 && priceMod.priceFor('claude-sonnet-5-5', { CLAUDE_WRITER_PRICE_IN: '9' }).in === 9);
   check('resolveModel: default sonnet, opus alias, nothing else', priceMod.resolveModel(undefined).alias === 'sonnet' && priceMod.resolveModel('opus').model === 'claude-opus-5-5' && priceMod.resolveModel('haiku') === null);
   const pw2 = (await call('GET', 'prices')).body.write;
   check('GET /prices lists BOTH writer models with their own USD prices and the output cap', pw2.models?.sonnet?.usd_per_million_input_tokens === 2 && pw2.models?.sonnet?.usd_per_million_output_tokens === 10
     && pw2.models?.opus?.model === 'claude-opus-5-5' && pw2.models?.opus?.usd_per_million_input_tokens === 4 && pw2.models?.opus?.usd_per_million_output_tokens === 20 && pw2.max_output_tokens === 8000 && pw2.structured_output === true, JSON.stringify(pw2));
+  const vj = JSON.parse((await import('node:fs')).readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+  check('api/site.js (which serves /api/agent/write) may run up to 300 s, and the writer deadline stays inside it', vj.functions['api/site.js'].maxDuration === 300 && priceMod.WRITER_TIMEOUT_MS < 300_000 && priceMod.WRITER_TIMEOUT_MS >= 120_000, JSON.stringify(vj.functions['api/site.js']));
   check('the old /prices fields are unchanged (model, in, out)', pw2.model === 'claude-sonnet-5-5' && pw2.usd_per_million_input_tokens === 2);
   check('the model + schema tests sent only what was valid to Claude', net.claude.length > nBefore);
 
