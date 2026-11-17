@@ -70,8 +70,8 @@ globalThis.fetch = async (url, init = {}) => {
     if (net.claudeMode === '500') return err(500, 'api_error', 'Internal server error');
     if (net.claudeMode === 'fence') return json({ model: body.model, stop_reason: 'end_turn', content: [{ type: 'text', text: 'Here you go:\n```json\n{"title":"Fenced","beats":[1,2]}\n```' }], usage: { input_tokens: 100, output_tokens: 50 } });
     if (body.tools) {                                                     // structured output: Claude answers with the forced tool's input (an object, never text)
-      if (net.claudeMode === 'schematrunc') return json({ model: body.model, stop_reason: 'max_tokens', content: [{ type: 'tool_use', id: 'tu_1', name: body.tool_choice?.name, input: { title: 'cut off' } }], usage: { input_tokens: 1000, output_tokens: 8000 } });
-      return json({ id: 'msg_test', model: body.model, stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'tu_1', name: body.tool_choice?.name, input: { title: 'Schema', beats: [1, 2, 3] } }], usage: { input_tokens: 1000, output_tokens: 500 } });
+      if (net.claudeMode === 'schematrunc') return json({ model: body.model, stop_reason: 'max_tokens', content: [{ type: 'tool_use', id: 'tu_1', name: body.tools[0].name, input: { title: 'cut off' } }], usage: { input_tokens: 1000, output_tokens: 8000 } });
+      return json({ id: 'msg_test', model: body.model, stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'tu_1', name: body.tools[0].name, input: { title: 'Schema', beats: [1, 2, 3] } }], usage: { input_tokens: 1000, output_tokens: 500 } });
     }
     const text = /ONE valid JSON value/.test(body.system || '') ? '{"title":"Kagaz","beats":[1,2,3]}' : 'A girl found a paper bridge.';
     return json({ id: 'msg_test', model: body.model, stop_reason: 'end_turn', content: [{ type: 'text', text }], usage: { input_tokens: 1000, output_tokens: 500 } });
@@ -343,9 +343,10 @@ console.log('\n=== 5. image, text to speech, sound effects, chat (stubbed networ
   const s1 = await call('POST', 'write', { body: { system: 'You are an editor.', prompt: 'Outline it', schema: SCHEMA } });
   const sentS = net.claude.at(-1);
   check('schema -> ONE forced tool whose input_schema is the schema (structured output)', s1.status === 200 && sentS.body.tools?.length === 1 && sentS.body.tools[0].name === 'respond' && sentS.body.tools[0].input_schema.required.join() === 'title,beats'
-    && sentS.body.tool_choice?.type === 'tool' && sentS.body.tool_choice?.name === 'respond', JSON.stringify(sentS.body.tool_choice));
+    && sentS.body.tool_choice?.type === 'any', JSON.stringify(sentS.body.tool_choice));
   check('structured answer: json is the tool input, json_valid true, no prose parsing involved', s1.body.json_valid === true && s1.body.json.title === 'Schema' && s1.body.json.beats.length === 3 && s1.body.cost_usd === 0.007, JSON.stringify(s1.body));
-  check('structured output sends no thinking switch (forced tool use cannot combine with it) and no JSON-text rule', !('thinking' in sentS.body) && !/ONE valid JSON value/.test(sentS.body.system || ''));
+  check('structured output sends no thinking switch, no effort setting and no JSON-text rule: only model, max_tokens, messages, system, tools, tool_choice', !('thinking' in sentS.body) && !('output_config' in sentS.body) && !/ONE valid JSON value/.test(sentS.body.system || '')
+    && Object.keys(sentS.body).every((k) => ['model', 'max_tokens', 'messages', 'system', 'tools', 'tool_choice'].includes(k)), Object.keys(sentS.body).join());
   const s2 = await call('POST', 'write', { body: { prompt: 'Outline it', schema: SCHEMA, model: 'opus' } });
   check('schema + opus together', s2.status === 200 && net.claude.at(-1).body.model === 'claude-opus-5-5' && s2.body.json_valid === true && s2.body.cost_usd === 0.014);
   net.claudeMode = 'schematrunc';

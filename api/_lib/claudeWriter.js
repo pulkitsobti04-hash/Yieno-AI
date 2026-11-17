@@ -89,7 +89,10 @@ function mapError(status, payload, headers) {
   if (status === 529 || type === 'overloaded_error') return new WriterError('overloaded', 503, 'The writer is overloaded right now. Wait and send the same request again.', retryAfter || 15);
   if (status === 401 || status === 403 || type === 'authentication_error' || type === 'permission_error') return new WriterError('auth', 502, 'The writer key was rejected by the provider.');
   if (/credit balance|billing|usage limit/i.test(msg)) return new WriterError('provider_balance', 502, 'The writer account has no balance left.');
-  if (status === 400 || status === 413 || status === 422) return new WriterError('bad_request', 400, 'The writer rejected the request (too long or malformed).');
+  if (status === 400 || status === 413 || status === 422) {
+    console.error(`[writer] provider ${status} ${type}: ${msg.slice(0, 300)}`);       // the provider's reason goes to the server log only, never to the caller
+    return new WriterError('bad_request', 400, 'The writer rejected the request (too long or malformed).');
+  }
   return new WriterError('provider_down', 502, 'The writer is temporarily unavailable.');
 }
 
@@ -114,7 +117,8 @@ export async function claudeWrite({ system, messages, jsonMode = false, maxToken
   };
   if (structured) {
     body.tools = [{ name: 'respond', description: 'Return the answer as structured data that matches the schema.', input_schema: { type: 'object', ...schema } }];
-    body.tool_choice = { type: 'tool', name: 'respond' };                  // forced tool use: no free text, and (by the API's rule) no extended thinking
+    body.tool_choice = { type: 'any' };                                    // "use one of the tools" = the only one: no free text. (Not {type:'tool'}: the narrowest, most portable form.)
+    delete body.output_config;                                             // structured calls carry ONLY model, max_tokens, messages, system, tools, tool_choice: nothing the provider could refuse
   } else if (/sonnet-5-5/.test(model) && env.CLAUDE_WRITER_THINKING !== 'on') body.thinking = { type: 'between_tools' };   // writing needs no hidden reasoning: faster, cheaper
 
   const ctl = new AbortController();
