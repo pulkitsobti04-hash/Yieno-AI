@@ -14,7 +14,8 @@ import videoHandler from '../video.js';
 import soundHandler from '../sound.js';
 import soundToolsHandler from '../sound-tools.js';
 import { videoCreditBreakdown, VIDEO_MODELS } from './credits.js';
-import { ttsStars, soundEffectsStars, musicStars, SFX_DURATION_CAP } from './falCosts.js';
+import { ttsStars, soundEffectsStars, musicStars, SFX_DURATION_CAP, toolStars } from './falCosts.js';
+import { TOOL_MIN_SECONDS, TOOL_MAX_SECONDS } from './videoMedia.js';
 import { invokeHandler } from './agentInvoke.js';
 import { writerModel, priceFor, allowedModels } from './claudeWriter.js';
 import { visionModel, visionCostUsd } from './claudeVision.js';
@@ -70,6 +71,11 @@ export async function buildPrices(userId) {
       models,
       sound_add_on_stars: vid.soundCredits,
     },
+    lipsync: {
+      stars_per_second: { standard: toolStars('lip-sync', 1, { quality: 'standard' }), pro: toolStars('lip-sync', 1, { quality: 'pro' }) },
+      min_seconds: TOOL_MIN_SECONDS, max_seconds: TOOL_MAX_SECONDS, billed: 'the clip you send, in whole seconds rounded up',
+      note: 'POST /lipsync { video_url, audio_url }: the clip is billed by its length. A 5 s clip costs 5 x stars_per_second.',
+    },
     audio: {
       tts: { stars_per_1000_characters: tts.perThousandChars, minimum_stars: 1, max_characters: tts.maxChars, stars_at_max_characters: tts.pricing.standard },
       sfx: { stars: sfx.pricing.standard, max_seconds: SFX_DURATION_CAP },
@@ -114,6 +120,8 @@ export async function estimateStars(endpoint, body, userId) {
       });
       return b ? b.total : null;
     }
+    case 'lipsync':
+      return null;                                           // priced from the clip's real length by the tool itself (see /prices lipsync)
     case 'tts':
       return typeof body.text === 'string' && body.text.trim() ? ttsStars(body.text.trim().length) : null;
     case 'sfx': {
