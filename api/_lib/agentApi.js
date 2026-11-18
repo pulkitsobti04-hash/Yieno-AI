@@ -122,16 +122,32 @@ function prepareVideo(body) {
   if (!prompt) return fail('prompt is required.');
   if (!str(body.model)) return fail('model is required (see GET /api/agent/prices).');
   if (body.image_url !== undefined && typeof body.image_url !== 'string') return fail('image_url must be a string.');
+  // a start picture sent directly (a picture made elsewhere, e.g. in Flow): base64 PNG / JPG, at most ~3.3 MB (Vercel's body limit is 4.5 MB). It is copied into the user's own storage first.
+  const b64 = str(body.image_base64);
+  if (b64 && (body.image_url || b64.length > 4_400_000 || !/^[A-Za-z0-9+/=]+$/.test(b64))) return fail('send ONE of image_url or image_base64 (a PNG / JPG of at most about 3.3 MB).');
   if (body.audio !== undefined && typeof body.audio !== 'boolean') return fail('audio must be true or false.');
-  const mode = body.image_url ? 'image' : 'text';
+  const mode = (body.image_url || b64) ? 'image' : 'text';
   return {
     ok: true, model: body.model,
     variant: { mode, duration: body.duration ?? null, resolution: body.resolution ?? null, audio: body.audio === true, aspect_ratio: body.aspect_ratio ?? '16:9' },
-    call: (userId) => invokeHandler(videoHandler, { userId, body: {
-      model: body.model, mode, prompt, aspectRatio: body.aspect_ratio || '16:9', duration: body.duration, resolution: body.resolution,
-      imageUrl: body.image_url || undefined, withAudio: body.audio === true,
-      soundType: body.sound_type, soundPrompt: body.sound_prompt,
-    } }),
+    call: async (userId) => {
+      let imageUrl = body.image_url || undefined;
+      if (b64) {
+        try {
+          const buf = Buffer.from(b64, 'base64');
+          const isPng = buf.length > 8 && buf.toString('latin1', 1, 4) === 'PNG';
+          imageUrl = await uploadBuffer(buf, generationKey(userId, `video-input-${Math.random().toString(36).slice(2, 8)}`, isPng ? 'png' : 'jpg'), isPng ? 'image/png' : 'image/jpeg');
+        } catch (err) {
+          console.error('[agent] video could not store the start picture —', err?.message || err);
+          return { status: 502, body: { error: 'Could not store the start picture. Nothing was charged.' } };
+        }
+      }
+      return invokeHandler(videoHandler, { userId, body: {
+        model: body.model, mode, prompt, aspectRatio: body.aspect_ratio || '16:9', duration: body.duration, resolution: body.resolution,
+        imageUrl, withAudio: body.audio === true,
+        soundType: body.sound_type, soundPrompt: body.sound_prompt,
+      } });
+    },
     shape: (r) => ({ job_id: r.body.generationId, type: 'video', status: 'pending', stars_charged: r.body.credits_deducted, model: body.model, mode }),
     job: (r) => r.body.generationId,
   };

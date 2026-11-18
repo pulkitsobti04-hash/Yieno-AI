@@ -292,8 +292,10 @@ console.log('\n=== 5. image, text to speech, sound effects, chat (stubbed networ
   const sentVoices = net.falSubmits.slice(nT0).map((x) => x.input.voice);
   check('an Indian preset name reaches fal as its tested voice id (not the name fal rejects)', ind.status === 200 && sentVoices.includes('2F1KINpxsttim2WfMbVs') && !sentVoices.includes('Neerja'), JSON.stringify(sentVoices));
   const bal1 = fake.balance(USER);
-  const unv = await call('POST', 'tts', { idem: id(), body: { text: 'ठीक है।', voice: 'Nikhil' } });
-  check('an Indian preset without a tested id is refused up front (400), nothing charged, no silent switch to another voice', unv.status === 400 && /no working voice id/.test(unv.body.error) && fake.balance(USER) === bal1 && net.falSubmits.slice(nT0).every((x) => x.input.voice !== 'Nikhil'), JSON.stringify(unv.body));
+  const unv = await call('POST', 'tts', { idem: id(), body: { text: 'ठीक है।', voice: 'Aditi' } });
+  check('an Indian preset without a tested id is refused up front (400), nothing charged, no silent switch to another voice', unv.status === 400 && /no working voice id/.test(unv.body.error) && fake.balance(USER) === bal1 && net.falSubmits.slice(nT0).every((x) => x.input.voice !== 'Aditi'), JSON.stringify(unv.body));
+  const nk = await call('POST', 'tts', { idem: id(), body: { text: 'ठीक है।', voice: 'Nikhil' } });
+  check('Nikhil (Kunal) reaches fal as his tested voice id', nk.status === 200 && net.falSubmits.at(-1).input.voice === 'cf9tC611hEQi8k5sX1Hr');
   const raw = await call('POST', 'tts', { idem: id(), body: { text: 'ठीक है।', voice: 'LQ2auZHpAQ9h4azztqMT' } });
   check('a raw voice id passes through unchanged', raw.status === 200 && net.falSubmits.at(-1).input.voice === 'LQ2auZHpAQ9h4azztqMT');
   const tb2 = fake.balance(USER); const ttsWant2 = tb2;   // (prices below are re-read from the balance)
@@ -620,6 +622,20 @@ console.log('\n=== 8. lip sync ===');
   const junk = await call('POST', 'lipsync', { idem: id(), body: { video_base64: 'not base64 !!', audio_url: 'https://files.example.test/voice.mp3' } });
   check('both a URL and base64, or junk base64, are refused (400), no charge', both.status === 400 && junk.status === 400 && fake.balance(USER) === b1 - 12);
   check('the Lip Sync job is a pending lip-sync tool job', gens().some((g) => g.id === r.body.job_id && g.provider_job?.tool === true && g.provider_job?.model === 'lip-sync'));
+}
+
+// ================================================================ 9. a start picture sent as base64 (a Flow image)
+console.log('\n=== 9. video from a base64 start picture ===');
+{
+  const b0 = fake.balance(USER);
+  const key = id();
+  const body = { model: 'minimax-h3', prompt: 'slow push-in', duration: 5, resolution: '768P', audio: false, aspect_ratio: '16:9', image_base64: png.toString('base64') };
+  const r = await call('POST', 'video', { idem: key, body });
+  check('image_base64 -> a pending image-to-video job, charged the table price (15 stars for H3 5 s 768P)', r.status === 202 && UUID(r.body.job_id) && r.body.mode === 'image' && r.body.stars_charged === 15 && fake.balance(USER) === b0 - 15, JSON.stringify(r.body));
+  check('the picture was copied into the own storage folder of the user', [...fake.files.keys()].some((k) => /\/video-input-.*\.png$/.test(k)));
+  const both = await call('POST', 'video', { idem: id(), body: { ...body, image_url: 'https://files.example.test/a.png' } });
+  const junk = await call('POST', 'video', { idem: id(), body: { ...body, image_base64: 'not base64 !!' } });
+  check('both a URL and base64, or junk base64, are refused (400), nothing charged', both.status === 400 && junk.status === 400 && fake.balance(USER) === b0 - 15);
 }
 
 // ================================================================ end

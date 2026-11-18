@@ -36,10 +36,10 @@ const TTS_VOICES = [
 ];
 
 // fal's ElevenLabs v3 does NOT know the Indian preset NAMES ("Voice not found: Neerja"). Each name that has a tested voice maps to its ElevenLabs voice id
-// (tested 2026-11-18, one line each, pitch-checked: Neerja = a young woman, Dev = an adult man, Arjun = a mature male elder, Priya = a mature woman).
+// (tested 2026-11-18, one line each, pitch-checked: Neerja = a young woman, Dev = an adult man, Arjun = a mature male elder, Priya = a mature woman, Nikhil = a crisp adult man, tested 2026-11-18 with 2 other candidates).
 // An Indian preset with no tested id is refused UP FRONT (400, nothing charged) instead of failing at the provider: no silent switch to a non-Indian voice.
-export const INDIAN_VOICE_IDS = { Neerja: '2F1KINpxsttim2WfMbVs', Dev: 'LQ2auZHpAQ9h4azztqMT', Arjun: 'iBRcUZbbi4hxPMzDCm71', Priya: 'HSdLdxNgP1KF3yQK3IkB' };
-export const UNVERIFIED_INDIAN_VOICES = ['Aditi', 'Ananya', 'Kabir', 'Nikhil'];
+export const INDIAN_VOICE_IDS = { Neerja: '2F1KINpxsttim2WfMbVs', Dev: 'LQ2auZHpAQ9h4azztqMT', Arjun: 'iBRcUZbbi4hxPMzDCm71', Priya: 'HSdLdxNgP1KF3yQK3IkB', Nikhil: 'cf9tC611hEQi8k5sX1Hr' };
+export const UNVERIFIED_INDIAN_VOICES = ['Aditi', 'Ananya', 'Kabir'];
 
 const TOOLS = {
   textToSpeech: {
