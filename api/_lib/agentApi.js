@@ -26,6 +26,7 @@ import { claudeVision, imageBlock, MAX_IMAGES } from './claudeVision.js';
 import { invokeHandler, failureReason } from './agentInvoke.js';
 import { buildPrices, estimateStars, IMAGE_MODELS, IMAGE_RESOLUTIONS, IMAGE_ASPECTS } from './agentPrices.js';
 import { appUpdate } from './appUpdate.js';
+import { uploadBuffer, generationKey } from './storage.js';
 import { beginIdempotent, finishIdempotent, releaseIdempotent, logCall, updateJobCall } from './agentStore.js';
 import imageHandler from '../image.js';
 import imageToolsHandler from '../image-tools.js';
@@ -132,6 +133,44 @@ function prepareVideo(body) {
       soundType: body.sound_type, soundPrompt: body.sound_prompt,
     } }),
     shape: (r) => ({ job_id: r.body.generationId, type: 'video', status: 'pending', stars_charged: r.body.credits_deducted, model: body.model, mode }),
+    job: (r) => r.body.generationId,
+  };
+}
+
+// POST /lipsync { video_url, audio_url } -> a lip-synced copy of the clip (the website's own Lip Sync tool: same price, same checks, same refunds).
+// The tool reads files from the user's OWN storage folder, so the two https URLs (the clip and the voice this API returned earlier) are copied there first.
+const LIPSYNC_MAX_VIDEO = 40 * 1024 * 1024, LIPSYNC_MAX_AUDIO = 8 * 1024 * 1024;
+const httpsUrl = (u) => { try { const x = new URL(u); return x.protocol === 'https:' && !x.username && !x.password && !/^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(x.hostname) && x.hostname.includes('.'); } catch { return false; } };
+
+async function fetchBytes(url, max) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`download ${r.status}`);
+  const buf = Buffer.from(await r.arrayBuffer());
+  if (buf.length === 0 || buf.length > max) throw new Error('file size');
+  return { buf, type: String(r.headers?.get?.('content-type') || '') };
+}
+
+function prepareLipsync(body) {
+  const v = str(body.video_url), a = str(body.audio_url), b64 = str(body.video_base64);
+  // the clip is either an https URL this API returned, or (to bill only the seconds that are spoken) a trimmed MP4 sent as base64 (at most ~3.3 MB: Vercel's body limit is 4.5 MB)
+  if ((!b64 && !httpsUrl(v)) || (b64 && (v || b64.length > 4_400_000 || !/^[A-Za-z0-9+/=]+$/.test(b64))) || !httpsUrl(a)) return fail('send audio_url plus ONE of video_url (an https URL this API returned) or video_base64 (a trimmed MP4, at most about 3.3 MB).');
+  const quality = body.quality === 'pro' ? 'pro' : 'standard';
+  return {
+    ok: true, model: 'lip-sync', variant: { quality },
+    call: async (userId) => {
+      let vid, aud;
+      try {
+        [vid, aud] = await Promise.all([b64 ? Promise.resolve({ buf: Buffer.from(b64, 'base64'), type: 'video/mp4' }) : fetchBytes(v, LIPSYNC_MAX_VIDEO), fetchBytes(a, LIPSYNC_MAX_AUDIO)]);
+        const wav = /wav/i.test(aud.type) || /\.wav(\?|$)/i.test(a);
+        const videoUrl = await uploadBuffer(vid.buf, generationKey(userId, `tool-video-${Math.random().toString(36).slice(2, 8)}`, 'mp4'), 'video/mp4');
+        const audioUrl = await uploadBuffer(aud.buf, generationKey(userId, `tool-audio-${Math.random().toString(36).slice(2, 8)}`, wav ? 'wav' : 'mp3'), wav ? 'audio/wav' : 'audio/mpeg');
+        return await invokeHandler(videoHandler, { userId, body: { tool: 'lip-sync', videoUrl, audioUrl, options: { quality, syncMode: 'cut_off' } } });
+      } catch (err) {
+        console.error('[agent] lipsync could not prepare the files —', err?.message || err);
+        return { status: 502, body: { error: 'Could not fetch the clip or the voice. Nothing was charged.' } };
+      }
+    },
+    shape: (r) => ({ job_id: r.body.generationId, type: 'video', status: 'pending', stars_charged: r.body.credits_deducted, model: 'lip-sync', mode: 'lipsync' }),
     job: (r) => r.body.generationId,
   };
 }
@@ -303,7 +342,7 @@ function prepareVision(body) {
 }
 
 const GENERATION = {
-  image: { prepare: prepareImage }, video: { prepare: prepareVideo }, tts: { prepare: prepareTts },
+  image: { prepare: prepareImage }, video: { prepare: prepareVideo }, lipsync: { prepare: prepareLipsync }, tts: { prepare: prepareTts },
   music: { prepare: prepareMusic }, sfx: { prepare: prepareSfx },
   chat: { prepare: prepareChat, keyOptional: true },
   write: { prepare: prepareWrite, keyOptional: true },      // Claude; costs USD (reported per call), no stars
@@ -498,7 +537,7 @@ export default async function handleAgent(req, res) {
 
   const [name, arg] = routeOf(req);
   const method = req.method;
-  const known = { balance: 'GET', prices: 'GET', 'app-update': 'GET', job: 'GET', jobs: 'GET', chat: 'POST', write: 'POST', vision: 'POST', image: 'POST', video: 'POST', tts: 'POST', music: 'POST', sfx: 'POST' };
+  const known = { balance: 'GET', prices: 'GET', 'app-update': 'GET', job: 'GET', jobs: 'GET', chat: 'POST', write: 'POST', vision: 'POST', image: 'POST', video: 'POST', lipsync: 'POST', tts: 'POST', music: 'POST', sfx: 'POST' };
   if (!name || !known[name]) return send(res, 404, { error: 'Not found' });
   if (method !== known[name]) return send(res, 405, { error: `Use ${known[name]} for /${name}.` }, { Allow: known[name] });
 

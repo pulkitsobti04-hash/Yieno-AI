@@ -40,6 +40,13 @@ const { checkAgentKey } = await import('../api/_lib/agentApi.js');
 const net = { unexpected: [], falSubmits: [], groq: [], groqRate: { n: 0, after: 1 }, claude: [], claudeMode: 'ok', failNextFal: false, lockedBalance: false, jobs: new Map(), n: 0 };
 const realFetch = globalThis.fetch;
 const png = await sharp({ create: { width: 512, height: 512, channels: 3, background: '#446688' } }).png().toBuffer();
+// a tiny but real MP4 (ftyp + mdat + moov{mvhd, trak{tkhd, mdia{hdlr}}}) with a stated length, as the Lip Sync tool's own checks read it
+const box = (type, ...parts) => { const body = Buffer.concat(parts); const h = Buffer.alloc(8); h.writeUInt32BE(8 + body.length, 0); h.write(type, 4, 'latin1'); return Buffer.concat([h, body]); };
+const u32 = (n) => { const b = Buffer.alloc(4); b.writeUInt32BE(n >>> 0); return b; };
+const mvhd = (secs) => box('mvhd', Buffer.concat([Buffer.alloc(4), u32(0), u32(0), u32(1000), u32(Math.round(secs * 1000)), Buffer.alloc(80)]));
+const tkhd = () => { const b = Buffer.alloc(84); b.writeUInt32BE(1280 * 65536, 76); b.writeUInt32BE(720 * 65536, 80); return box('tkhd', b); };
+const hdlr = () => box('hdlr', Buffer.concat([Buffer.alloc(8), Buffer.from('vide', 'latin1'), Buffer.alloc(12)]));
+const mp4 = (secs) => Buffer.concat([box('ftyp', Buffer.from('isom', 'latin1'), u32(0), Buffer.from('isom', 'latin1')), box('mdat', Buffer.alloc(2000)), box('moov', mvhd(secs), box('trak', tkhd(), box('mdia', hdlr())))]);
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } });
 globalThis.fetch = async (url, init = {}) => {
   const u = String(url);
@@ -56,6 +63,7 @@ globalThis.fetch = async (url, init = {}) => {
     net.falSubmits.push({ model, input: JSON.parse(init.body) });
     return json({ request_id: id, status_url: `https://queue.fal.run/status/${id}`, response_url: `https://queue.fal.run/resp/${id}`, cancel_url: null });
   }
+  if (u.startsWith('https://files.example.test/') && u.endsWith('.mp4')) return new Response(mp4(5), { headers: { 'content-type': 'video/mp4' } });
   if (u.startsWith('https://files.example.test/') || u.startsWith('https://dry-run.invalid/')) {
     return new Response(u.endsWith('.png') ? png : Buffer.from('ID3-fake-audio-bytes'), { headers: { 'content-type': u.endsWith('.png') ? 'image/png' : 'audio/mpeg' } });
   }
@@ -94,6 +102,13 @@ globalThis.fetch = async (url, init = {}) => {
     }
     const text = body.response_format ? '{"title":"A test","scenes":[1,2,3]}' : 'Hello from the assistant.';
     return json({ choices: [{ message: { content: text } }] });
+  }
+  if (u.startsWith('https://files.example.test/') === false && u.startsWith('https://fake.supabase.test/storage/v1/object/public/generations/')) {   // a file the API copied into the own storage folder of the user
+    const buf = fake.files.get(`generations/${u.split('/public/generations/')[1]}`);
+    if (!buf) return new Response('', { status: 404 });
+    const range = /bytes=(\d+)-(\d+)/.exec(init.headers?.Range || '');
+    if (init.method === 'HEAD') return new Response('', { status: 200, headers: { 'content-length': String(buf.length) } });
+    return range ? new Response(buf.subarray(Number(range[1]), Number(range[2]) + 1), { status: 206 }) : new Response(buf, { status: 200 });
   }
   net.unexpected.push(u);
   throw new Error(`UNEXPECTED NETWORK CALL: ${u}`);
@@ -569,6 +584,32 @@ console.log('\n=== 7. logging and rate limit ===');
   for (let i = 0; i < 25; i++) if ((await call('GET', 'balance', { key: 'guess-' + i })).status === 429) blocked++;
   check('repeated wrong keys from one address are throttled', blocked >= 4, `blocked ${blocked}`);
   fake.resetRate();
+}
+
+// ================================================================ 8. LIP SYNC
+console.log('\n=== 8. lip sync ===');
+{
+  const pr = await call('GET', 'prices');
+  check('/prices lists lip sync: stars per second, and the clip length limits', pr.body.lipsync?.stars_per_second?.standard === 3 && pr.body.lipsync.min_seconds === 3 && pr.body.lipsync.max_seconds === 15, JSON.stringify(pr.body.lipsync));
+  const b0 = fake.balance(USER);
+  const bad1 = await call('POST', 'lipsync', { idem: id(), body: { video_url: 'http://files.example.test/a.mp4', audio_url: 'https://files.example.test/a.mp3' } });
+  const bad2 = await call('POST', 'lipsync', { idem: id(), body: { video_url: 'https://localhost/a.mp4', audio_url: 'https://files.example.test/a.mp3' } });
+  const bad3 = await call('POST', 'lipsync', { body: { video_url: 'https://files.example.test/a.mp4', audio_url: 'https://files.example.test/a.mp3' } });
+  check('http / local addresses / a missing Idempotency-Key are refused (400) and nothing is charged', bad1.status === 400 && bad2.status === 400 && bad3.status === 400 && fake.balance(USER) === b0, `${bad1.status} ${bad2.status} ${bad3.status}`);
+  const key = id();
+  const r = await call('POST', 'lipsync', { idem: key, body: { video_url: 'https://files.example.test/clip.mp4', audio_url: 'https://files.example.test/voice.mp3' } });
+  check('lipsync of a 5 s clip: 202 with a job id, charged 5 s x 3 stars = 15 (the Lip Sync tool price)', r.status === 202 && UUID(r.body.job_id) && r.body.stars_charged === 15 && fake.balance(USER) === b0 - 15, JSON.stringify(r.body));
+  check('the clip and the voice were copied into the own storage folder of the user', [...fake.files.keys()].some((k) => /\/tool-video-/.test(k)) && [...fake.files.keys()].some((k) => /\/tool-audio-.*\.mp3$/.test(k)));
+  check('no provider name in the answer', noProviderNames(r.body));
+  const again = await call('POST', 'lipsync', { idem: key, body: { video_url: 'https://files.example.test/clip.mp4', audio_url: 'https://files.example.test/voice.mp3' } });
+  check('the same Idempotency-Key again replays the answer and charges nothing', again.headers['idempotent-replay'] === 'true' && fake.balance(USER) === b0 - 15);
+  const b1 = fake.balance(USER);
+  const tr = await call('POST', 'lipsync', { idem: id(), body: { video_base64: mp4(4).toString('base64'), audio_url: 'https://files.example.test/voice2.mp3' } });
+  check('a TRIMMED clip sent as base64 is billed by its own length (4 s x 3 = 12 stars)', tr.status === 202 && tr.body.stars_charged === 12 && fake.balance(USER) === b1 - 12, JSON.stringify(tr.body));
+  const both = await call('POST', 'lipsync', { idem: id(), body: { video_url: 'https://files.example.test/clip.mp4', video_base64: 'AAAA', audio_url: 'https://files.example.test/voice.mp3' } });
+  const junk = await call('POST', 'lipsync', { idem: id(), body: { video_base64: 'not base64 !!', audio_url: 'https://files.example.test/voice.mp3' } });
+  check('both a URL and base64, or junk base64, are refused (400), no charge', both.status === 400 && junk.status === 400 && fake.balance(USER) === b1 - 12);
+  check('the Lip Sync job is a pending lip-sync tool job', gens().some((g) => g.id === r.body.job_id && g.provider_job?.tool === true && g.provider_job?.model === 'lip-sync'));
 }
 
 // ================================================================ end
