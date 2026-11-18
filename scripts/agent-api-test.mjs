@@ -287,8 +287,18 @@ console.log('\n=== 5. image, text to speech, sound effects, chat (stubbed networ
   const t = await call('POST', 'tts', { idem: id(), body: { text, voice: 'Rachel', language: 'en' } });
   const ttsWant = Math.max(1, Math.ceil(text.length * prices.audio.tts.stars_per_1000_characters / 1000));
   check('POST /tts -> audio_url, charged per character exactly like the table says', t.status === 200 && !!t.body.audio_url && t.body.stars_charged === ttsWant && tb - fake.balance(USER) === ttsWant, JSON.stringify(t.body));
+  const nT0 = net.falSubmits.length;
+  const ind = await call('POST', 'tts', { idem: id(), body: { text: 'ठीक है।', voice: 'Neerja' } });
+  const sentVoices = net.falSubmits.slice(nT0).map((x) => x.input.voice);
+  check('an Indian preset name reaches fal as its tested voice id (not the name fal rejects)', ind.status === 200 && sentVoices.includes('2F1KINpxsttim2WfMbVs') && !sentVoices.includes('Neerja'), JSON.stringify(sentVoices));
+  const bal1 = fake.balance(USER);
+  const unv = await call('POST', 'tts', { idem: id(), body: { text: 'ठीक है।', voice: 'Nikhil' } });
+  check('an Indian preset without a tested id is refused up front (400), nothing charged, no silent switch to another voice', unv.status === 400 && /no working voice id/.test(unv.body.error) && fake.balance(USER) === bal1 && net.falSubmits.slice(nT0).every((x) => x.input.voice !== 'Nikhil'), JSON.stringify(unv.body));
+  const raw = await call('POST', 'tts', { idem: id(), body: { text: 'ठीक है।', voice: 'LQ2auZHpAQ9h4azztqMT' } });
+  check('a raw voice id passes through unchanged', raw.status === 200 && net.falSubmits.at(-1).input.voice === 'LQ2auZHpAQ9h4azztqMT');
+  const tb2 = fake.balance(USER); const ttsWant2 = tb2;   // (prices below are re-read from the balance)
   const long = await call('POST', 'tts', { idem: id(), body: { text: 'x'.repeat(501) } });
-  check('text over the 500-character limit -> 400, nothing charged', long.status === 400 && fake.balance(USER) === tb - ttsWant);
+  check('text over the 500-character limit -> 400, nothing charged', long.status === 400 && fake.balance(USER) === tb2);
 
   const sb = fake.balance(USER);
   const s = await call('POST', 'sfx', { idem: id(), body: { prompt: 'door creak', duration: 4 } });

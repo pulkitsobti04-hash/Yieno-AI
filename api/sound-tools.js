@@ -35,6 +35,12 @@ const TTS_VOICES = [
   'Chris', 'Brian', 'Daniel', 'Lily', 'Bill',
 ];
 
+// fal's ElevenLabs v3 does NOT know the Indian preset NAMES ("Voice not found: Neerja"). Each name that has a tested voice maps to its ElevenLabs voice id
+// (tested 2026-11-18, one line each, pitch-checked: Neerja = a young woman, Dev = an adult man, Arjun = a mature male elder, Priya = a mature woman).
+// An Indian preset with no tested id is refused UP FRONT (400, nothing charged) instead of failing at the provider: no silent switch to a non-Indian voice.
+export const INDIAN_VOICE_IDS = { Neerja: '2F1KINpxsttim2WfMbVs', Dev: 'LQ2auZHpAQ9h4azztqMT', Arjun: 'iBRcUZbbi4hxPMzDCm71', Priya: 'HSdLdxNgP1KF3yQK3IkB' };
+export const UNVERIFIED_INDIAN_VOICES = ['Aditi', 'Ananya', 'Kabir', 'Nikhil'];
+
 const TOOLS = {
   textToSpeech: {
     creditType: 'textToSpeech',
@@ -43,6 +49,9 @@ const TOOLS = {
     cost(body) {
       const mod = moderatePrompt(body?.text);
       if (!mod.ok) return { ok: false, status: 400, error: mod.error };
+      if (UNVERIFIED_INDIAN_VOICES.includes(String(body?.voice || '').trim())) {
+        return { ok: false, status: 400, error: `The voice ${String(body.voice).trim()} has no working voice id yet. Choose another voice (nothing was charged).` };
+      }
       if (mod.prompt.length > TTS_CHAR_CAP) {
         return { ok: false, status: 400, error: `Text is too long (max ${TTS_CHAR_CAP} characters per generation). Split it into multiple generations.` };
       }
@@ -55,7 +64,7 @@ const TOOLS = {
         throw { status: 400, error: `Text is too long (max ${TTS_CHAR_CAP} characters per generation). Split it into multiple generations.` };
       }
       const voice = (body?.voice && typeof body.voice === 'string' && body.voice.trim()) ? body.voice.trim() : (TTS_VOICES.includes(body?.voice) ? body.voice : 'Rachel');
-      const audio = await generateElevenLabsTTS({ text: mod.prompt, voice });
+      const audio = await generateElevenLabsTTS({ text: mod.prompt, voice: INDIAN_VOICE_IDS[voice] || voice });
       return { audio, promptForRecord: mod.prompt };
     },
   },
