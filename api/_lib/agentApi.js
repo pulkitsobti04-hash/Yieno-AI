@@ -167,17 +167,19 @@ async function fetchBytes(url, max) {
 }
 
 function prepareLipsync(body) {
-  const v = str(body.video_url), a = str(body.audio_url), b64 = str(body.video_base64);
+  const v = str(body.video_url), a = str(body.audio_url), b64 = str(body.video_base64), ab64 = str(body.audio_base64);
   // the clip is either an https URL this API returned, or (to bill only the seconds that are spoken) a trimmed MP4 sent as base64 (at most ~3.3 MB: Vercel's body limit is 4.5 MB)
-  if ((!b64 && !httpsUrl(v)) || (b64 && (v || b64.length > 4_400_000 || !/^[A-Za-z0-9+/=]+$/.test(b64))) || !httpsUrl(a)) return fail('send audio_url plus ONE of video_url (an https URL this API returned) or video_base64 (a trimmed MP4, at most about 3.3 MB).');
+  // the voice is either an https URL this API returned, or a voice made elsewhere (e.g. a free local TTS) sent as base64 (MP3 / WAV, at most ~1.5 MB)
+  if ((ab64 && (a || ab64.length > 2_000_000 || !/^[A-Za-z0-9+/=]+$/.test(ab64))) || (!ab64 && !httpsUrl(a))) return fail('send ONE of audio_url (an https URL this API returned) or audio_base64 (an MP3 / WAV of at most about 1.5 MB).');
+  if ((!b64 && !httpsUrl(v)) || (b64 && (v || b64.length > 4_400_000 || !/^[A-Za-z0-9+/=]+$/.test(b64)))) return fail('send ONE of video_url (an https URL this API returned) or video_base64 (a trimmed MP4, at most about 3.3 MB), plus the voice.');
   const quality = body.quality === 'pro' ? 'pro' : 'standard';
   return {
     ok: true, model: 'lip-sync', variant: { quality },
     call: async (userId) => {
       let vid, aud;
       try {
-        [vid, aud] = await Promise.all([b64 ? Promise.resolve({ buf: Buffer.from(b64, 'base64'), type: 'video/mp4' }) : fetchBytes(v, LIPSYNC_MAX_VIDEO), fetchBytes(a, LIPSYNC_MAX_AUDIO)]);
-        const wav = /wav/i.test(aud.type) || /\.wav(\?|$)/i.test(a);
+        [vid, aud] = await Promise.all([b64 ? Promise.resolve({ buf: Buffer.from(b64, 'base64'), type: 'video/mp4' }) : fetchBytes(v, LIPSYNC_MAX_VIDEO), ab64 ? Promise.resolve({ buf: Buffer.from(ab64, 'base64'), type: '' }) : fetchBytes(a, LIPSYNC_MAX_AUDIO)]);
+        const wav = (aud.buf.length > 12 && aud.buf.toString('latin1', 0, 4) === 'RIFF') || /wav/i.test(aud.type) || /\.wav(\?|$)/i.test(a);
         const videoUrl = await uploadBuffer(vid.buf, generationKey(userId, `tool-video-${Math.random().toString(36).slice(2, 8)}`, 'mp4'), 'video/mp4');
         const audioUrl = await uploadBuffer(aud.buf, generationKey(userId, `tool-audio-${Math.random().toString(36).slice(2, 8)}`, wav ? 'wav' : 'mp3'), wav ? 'audio/wav' : 'audio/mpeg');
         return await invokeHandler(videoHandler, { userId, body: { tool: 'lip-sync', videoUrl, audioUrl, options: { quality, syncMode: 'cut_off' } } });

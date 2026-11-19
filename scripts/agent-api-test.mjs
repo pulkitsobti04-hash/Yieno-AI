@@ -621,6 +621,13 @@ console.log('\n=== 8. lip sync ===');
   const both = await call('POST', 'lipsync', { idem: id(), body: { video_url: 'https://files.example.test/clip.mp4', video_base64: 'AAAA', audio_url: 'https://files.example.test/voice.mp3' } });
   const junk = await call('POST', 'lipsync', { idem: id(), body: { video_base64: 'not base64 !!', audio_url: 'https://files.example.test/voice.mp3' } });
   check('both a URL and base64, or junk base64, are refused (400), no charge', both.status === 400 && junk.status === 400 && fake.balance(USER) === b1 - 12);
+  const wavB = Buffer.concat([Buffer.from('RIFF', 'latin1'), u32(0), Buffer.from('WAVE', 'latin1'), Buffer.from('fmt ', 'latin1'), Buffer.from([16, 0, 0, 0]), Buffer.from([1, 0, 1, 0]), Buffer.from([0x44, 0xac, 0, 0]), Buffer.from([0x88, 0x58, 0x01, 0]), Buffer.from([2, 0, 16, 0]), Buffer.from('data', 'latin1'), Buffer.from([0x20, 0x62, 0x05, 0])]);
+  const b2 = fake.balance(USER);
+  const ab = await call('POST', 'lipsync', { idem: id(), body: { video_base64: mp4(4).toString('base64'), audio_base64: wavB.toString('base64') } });
+  check('a voice sent as base64 (a free local TTS) is accepted: 202, billed by the clip (4 s x 3 = 12 stars), stored as a wav in the own folder', ab.status === 202 && ab.body.stars_charged === 12 && fake.balance(USER) === b2 - 12 && [...fake.files.keys()].some((k) => /\/tool-audio-.*\.wav$/.test(k)), JSON.stringify(ab.body));
+  const abBoth = await call('POST', 'lipsync', { idem: id(), body: { video_base64: mp4(4).toString('base64'), audio_base64: 'AAAA', audio_url: 'https://files.example.test/voice.mp3' } });
+  const abJunk = await call('POST', 'lipsync', { idem: id(), body: { video_base64: mp4(4).toString('base64'), audio_base64: 'not base64 !!' } });
+  check('both an audio URL and base64, or junk base64, are refused (400), nothing charged', abBoth.status === 400 && abJunk.status === 400 && fake.balance(USER) === b2 - 12 && /audio_base64/.test(abBoth.body.error));
   check('the Lip Sync job is a pending lip-sync tool job', gens().some((g) => g.id === r.body.job_id && g.provider_job?.tool === true && g.provider_job?.model === 'lip-sync'));
 }
 
