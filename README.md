@@ -1,110 +1,69 @@
-# 🌟 Yieno AI — Generative AI Media Platform
+<div align="center">
 
-> Create. Generate. Dominate.
+# Yieno AI
 
-India's first AI-powered video production & automation 
-platform built for creators, brands & studios.
+**All-in-One Generative AI Media & Studio Platform (v4.0)**
 
----
+[![Live Platform](https://img.shields.io/badge/Live%20App-yieno--ai.vercel.app-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://yieno-ai.vercel.app)
+[![React](https://img.shields.io/badge/React-18.3-61dafb?style=for-the-badge&logo=react&logoColor=black)](https://react.dev)
+[![Supabase](https://img.shields.io/badge/Supabase-Auth%20%26%20DB-3ecf8e?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com)
+[![Capacitor](https://img.shields.io/badge/Capacitor-Android%20Build-119eff?style=for-the-badge&logo=capacitor&logoColor=white)](https://capacitorjs.com)
 
-## ⚡ What is Yieno AI?
+*A multi-modal generative AI studio enabling creators, brands, and studios to generate production-ready videos, images, avatars, and voiceovers from a single unified workspace — deployed across Web and Android.*
 
-Yieno AI is a next-generation generative AI media platform 
-that lets anyone create professional-quality videos, images, 
-and audio content in minutes — without any editing skills.
-
-Think of it as your entire creative studio, run by AI.
+</div>
 
 ---
 
-## 🎯 Core Features
+## Platform Overview
 
-### 🎬 Video Tools
-- AI News Studio VFX — broadcast quality news intros
-- Talking Head Generator — lip synced AI presenter
-- Motion Control Pro — camera motion & VFX
-- Smart Shot: Cinematic Reels — AI directed cuts
-- Music Video Sync — beat matched visuals
-- LipSync Pro — perfect lip sync every time
-- Video Background Changer — one click swap
-- AI Influencer Creator — build your AI persona
-
-### 🖼️ Image Tools
-- GPT Image 2.0 — hyper realistic imagery
-- Character Builder — consistent AI characters
-- 3D World Generator — immersive environments
-
-### 🎙️ Audio Tools
-- Voice Clone Studio — clone any voice with AI
-- Beat Matcher — sync audio to video
-- Audio Enhance — clean and upgrade audio quality
-
-### 🤖 Automation Tools
-- Reels Factory — 30 ready posts per month
-- AI News Anchor — auto Hindi/English broadcasts
-- RSS News Scrape to Script — auto content pipeline
-- Social Sync Engine — auto post to YouTube & TikTok
-- WhatsApp Business Video Bot — auto video replies
+**Yieno AI** consolidates fragmented AI generation workflows into one creator-first studio. From cinematic short-form reels and lip-synced talking heads to studio photography, product shoots, voice synthesis, and headless Agent API endpoints for desktop automation, Yieno AI streamlines end-to-end media production.
 
 ---
 
-## 🇮🇳 Built for India
+## Core Creative Suites
 
-| Feature | Details |
-|---|---|
-| 💳 Payments | UPI, Razorpay, NetBanking, Cards |
-| 🗣️ Languages | Hindi, Tamil, Telugu, Bengali + 8 more |
-| 💰 Pricing | Starting ₹199/mo |
-| 📱 Export | WhatsApp, Instagram, YouTube, TikTok |
-| 📺 Content | Cricket, Bollywood, News, D2C, Reels |
-
----
-
-## 💰 Pricing
-
-| Plan | Price | Credits |
-|---|---|---|
-| Free | ₹0/mo | 200 daily |
-| Starter | ₹199/mo | 4,000/mo |
-| Pro | ₹799/mo | 12,000/mo |
-| Studio | ₹1,999/mo | 24,000/mo |
-
-**Credit costs:**
-- 1 Image = 1 Credit
-- 10s Talking Head = 5 Credits
-- 10s Advanced Video = 15 Credits
+| Studio Module | Capabilities |
+| :--- | :--- |
+| **Video Generation Suite** | AI News Studio VFX, Talking Head Presenter, Motion Control Pro, Smart Shot Cinematic Reels, Music Video Sync, LipSync Pro, One-Click Video Background Replacement, and AI Influencer Personas. |
+| **Image Generation Suite** | Multi-model image generation, studio portrait & character consistency, commercial product photography, style transfer, upscaling, and visual editing tools. |
+| **Audio & Voice Suite** | Neural text-to-speech voiceovers, multilingual dubbing workflows, and automated audio-visual alignment. |
+| **Agent API & Automation** | Authenticated programmatic API layer consumed by **Yieno Studio** (Windows desktop automation engine) for batch episode generation, asset pipelines, and scheduled publishing. |
 
 ---
 
-## 🏗️ Tech Stack
+## Technology Stack
 
-| Layer | Technology |
-|---|---|
-| Frontend | HTML5, CSS3, Vanilla JS ES6 |
-| Animations | Framer Motion |
-| Styling | Tailwind CSS |
-| Icons | Lucide Icons |
-| Font | Space Grotesk |
-| Payments | Razorpay |
-| Hosting | Vercel |
-| Repo | GitHub Private |
+- **Frontend:** React 18, Vite, Framer Motion, LiquidGL (WebGL glass effects), Lottie Web, Lucide Icons
+- **Backend & Persistence:** Supabase (`@supabase/supabase-js`, `@supabase/ssr`) with Row-Level Security (RLS), authentication, credit ledgers, and storage
+- **Media Processing:** Sharp image pipeline & multi-provider generative AI orchestration
+- **Cross-Platform Delivery:** Vercel Web Hosting + Capacitor 7 (`@capacitor/android`) for native Android packaging
 
 ---
 
-## 📁 Project Structure
+## Development Setup
 
-## Android APK
+```bash
+git clone https://github.com/pulkitsobti04-hash/Yieno-AI.git
+cd Yieno-AI
 
-The Android app is a WebView wrapper for the live site at `https://yieno-ai.vercel.app/`. It requires an internet connection and does not work offline; API requests, sign-in, and payments continue to use the hosted services.
-
-With Node.js, JDK 17, and Android SDK platform 35 installed, build a shareable debug APK from Windows PowerShell:
-
-```powershell
 npm install
-npm run cap:sync
-Push-Location android
-.\gradlew.bat assembleDebug
-Pop-Location
+npm run dev
 ```
 
-The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. Send that file to an Android user, who may need to allow installs from their file-sharing app. This debug build is suitable for direct testing and sharing; Play Store distribution requires a separately signed release build.
+### Available Scripts
+
+| Command | Purpose |
+| :--- | :--- |
+| `npm run dev` | Start the Vite local development server |
+| `npm run build` | Compile production web bundle |
+| `npm run preview` | Preview the production build locally |
+| `npm run studio` | Launch local Studio server (`scripts/dev-studio.mjs`) |
+| `npm run cap:sync` | Build web assets and sync into the Android Capacitor project |
+
+---
+
+## License & Ownership
+
+**Proprietary Software — Copyright © 2025–2026 Yieno AI. All Rights Reserved.**  
+Built by **[Pulkit Sobti](https://pulkit-sobti.vercel.app)** & the Yieno AI Engineering Team.
